@@ -1,0 +1,12 @@
+{
+  "schema": "dovetail-verification-v1",
+  "module": "Dovetail.Examples.UseCases.QuorumCommit",
+  "bundle": "Dovetail.Examples.UseCases.QuorumCommit.bundle",
+  "certificate": "Dovetail.Examples.UseCases.QuorumCommit.certificate",
+  "assumptions": [
+    "Four authenticated validators operate at height 7. At most one can equivocate; honest vote-once state persists. The public vote board is an ideal authentication substrate, and certificates require three distinct signers.",
+    "The stateful-adversary requirement quantifies over every fault configuration with at most one identity and arbitrary randomized private memory; the coalition identities equal the configured equivocation permissions. Safety is independent of activation and scheduling. The original cross-time agreement property is checked on every supported execution path.",
+    "Agreement covers arbitrary scheduling and actions. Termination requires a common honest value and delivery; split honest votes can stall. Two Byzantine validators can fork. This is quorum finality, not full asynchronous consensus.",
+    "Finite domain claims apply to the stated domains. Mathematical certificates do not by themselves establish a deployed storage, network, payment, delivery or cryptographic implementation."
+  ]
+}

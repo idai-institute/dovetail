@@ -18,3 +18,6 @@ lean_lib Dovetail
 
 lean_exe «auction-demo» where
   root := `AuctionDemo
+
+lean_exe «use-cases-demo» where
+  root := `UseCasesDemo

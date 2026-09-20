@@ -32,7 +32,7 @@ because dependency changes should be intentional and reviewed. If only the proof
 library is needed, `lake build` suffices after cache installation. The full validator
 also checks umbrella coverage and catalog regeneration, then runs exploration, certificate
 comparison, the library axiom audit, the reference catalog, and audited semantic regressions.
-It stops on the first failure and overwrites the three root-level `*-output.txt` logs
+It stops on the first failure and overwrites the three root-level `*-output.txt` logs and `protocol-output.json`
 when their corresponding stages run. A successful build alone does not run the audit
 or catalog, and does not check that generated sources match their inputs.
 
@@ -45,6 +45,9 @@ or catalog, and does not check that generated sources match their inputs.
 | `Dovetail/Properties/` | Property specifications; definitions alone are not protocol proofs |
 | `Dovetail/Primitives/` | Ideal primitive contracts and refinement interfaces |
 | `Dovetail/Examples/` | Worked proofs, finite certificates, and counterexamples |
+| `Dovetail/Examples/UseCases/`, `protocols/use-cases/` | Thirteen operational cross-domain examples and manifests |
+| `Dovetail/Mechanisms/`, `Dovetail/Consensus/` | Shared mechanism execution/incentive/privacy bridges and quorum interpreters |
+| `UseCasesDemo.lean` | Executable reference traces and attack witnesses |
 | `Audit.lean` | Dependency-closure axiom audit of safe Dovetail declarations |
 | `Catalog.lean`, `stress/coverage.json` | Generated navigation and checked theorem references |
 | `stress/suite.js`, `stress/results.json` | Supplementary exploration and recorded results |
@@ -104,7 +107,7 @@ python3 - <<'PY'
 import hashlib
 from pathlib import Path
 import subprocess
-excluded = {'source-manifest.sha256', 'audit-output.txt', 'build-output.txt', 'catalog-output.txt'}
+excluded = {'source-manifest.sha256', 'audit-output.txt', 'build-output.txt', 'catalog-output.txt', 'protocol-output.json'}
 paths = subprocess.check_output(['git', 'ls-files', '-z']).decode().split('\0')
 lines = [f'{hashlib.sha256(Path(p).read_bytes()).hexdigest()}  {p}\n'
          for p in sorted(filter(None, paths)) if p not in excluded]
@@ -188,3 +191,23 @@ as well as certificates. V2 manifests require a typed `assurance` declaration. I
 summary is reduced by Lean, parsed as literal data by Python, and reported independently
 of author-written assumption descriptions. Read [AUCTION_PIPELINE.md](AUCTION_PIPELINE.md)
 for contract semantics and the five remaining physical-platform obligations.
+
+
+## Adding a cross-domain use case
+
+Keep heavy finite rule proofs in a separate `*Core.lean` module when certificate or
+metadata changes would otherwise rerun them. `Mechanisms/FiniteReports.dominance_three`
+normalizes away the bidder's overwritten report, preserving all deviations while
+reducing redundant enumeration. Prefer structural proofs for larger domains; kernel
+normalization of deeply nested state updates can be expensive even on small domains.
+Do not replace kernel evidence with `native_decide` to hide that cost.
+
+The full validator recursively checks `protocols/**/*.json`. The CLI returns the actual
+Lean requirement names in a structured list and reports their count. `lake exe
+use-cases-demo` emits one JSON object containing thirteen executable fixtures, including
+strategic deviations and consensus forks; `tests/test_use_cases_demo.py` checks it.
+
+The consensus finite-support invariant bridge is `Protocol/CoalitionSafety`.
+`Consensus/QuorumCoalitions.AllCoalitionsAgree` explicitly couples the attacker's identity
+set to the configured equivocating identities. Changing the fault configuration changes
+the honest vote guards; it must not be treated as only a reporting label.

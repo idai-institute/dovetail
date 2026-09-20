@@ -132,3 +132,46 @@ port isolation, observations, conservation and physical-time bounds. The model c
 is proved unconditionally; physical deployment is reported separately as
 `external-obligations-remain`. The completeness of the author's modeling choices still
 requires review. Existing v1 manifests remain supported.
+
+
+## Reusing the cross-domain protocol layers
+
+For a sealed mechanism, start with `Dovetail/Mechanisms/Sealed.lean`. A `Sealed n`
+record gives private/report/outcome types, a concrete settlement function, utility
+computed from the outcome, and recommended messages. The runtime admits one batch,
+then settles atomically. Raw submit/abstain/abort/malformed/silence actions all have
+semantics. `Setup` supplies the prior, a proved utility bound and a substrate description.
+
+Import `Mechanisms/Privacy` and use `setup.privateBundle` / `privateCertificate` to
+include the seven common operational and privacy requirements. Application requirements
+remain explicit Lean propositions. `setup.memory_incentive` transports dominant-report
+proofs to arbitrary-memory unilateral attacks. `Equilibrium` supplies the weaker Nash
+premise; `Supported` handles a declared prior's support. These variants express different
+claims and should be chosen intentionally.
+
+`Protocol/Script` evaluates finite deterministic command sequences using the original
+interaction-tree interpreter and proves the fold equation. The consensus examples use
+it alongside arena invariants. Randomized response uses `Program.sample` directly and
+proves the released collector transcript's distribution and differential privacy.
+See [all examples and boundaries](USE_CASES.md).
+
+Every protocol manifest under `protocols/` is checked by full validation. JSON reports
+include `requirements` and `requirement_count`, extracted from the reduced Lean bundle;
+the text evidence and dependency audit remain available. To add an example, add its
+source, explicit umbrella imports, manifest, documentation and appropriate execution or
+boundary regressions. Physical realization is not inferred from a verified model.
+
+For long concrete traces, `Protocol/TraceCertificate.Steps` checks each edge against
+the actual transition and derives the DSL result. `Protocol/CertificateBuilders` gives
+`certify_cons` / `certify_nil` for constructing requirement proofs without simplifying
+inside their statements. Named proposition definitions also keep elaboration from
+unnecessarily normalizing deeply nested execution projections. They are ordinary Lean
+definitions whose full contents remain in the dependency audit.
+
+Consensus authors should distinguish agreement at one state from agreement across
+different decision times. `Properties.agreement_of_persistence` combines snapshot
+agreement with persistence to prove the original `Properties.Agreement` trace predicate.
+`Protocol/CoalitionSafety` exposes supported underlying transitions and finite-run
+invariants for private-memory policies. Both consensus examples use these bridges on
+actual execution paths; the quorum model matches coalition identities to its fault
+configuration, while handover retains non-equivocating guards for every request.

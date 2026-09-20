@@ -7,8 +7,8 @@ Assessed on 2026-09-20 against [the original design](ORIGINAL_FORMALIZATION.md).
 Ready to use as an **agent-assisted protocol modeling and proof workflow**. A protocol,
 its substrate and adversaries, execution-derived utilities, a list of requirements, and
 proofs can now be assembled into a checked bundle and verified with one command. The
-sealed-auction example exercises that path. Protocol and proof generation remain the
-agent's responsibility, as requested.
+durable auction and thirteen cross-domain examples exercise that path. Protocol and
+proof generation remain the agent's responsibility, as requested.
 
 This is an experimental verification library. It is not a deployed auction service or
 a proof that a particular network, payment system, or cryptographic implementation
@@ -37,6 +37,23 @@ an interrupted preparation/recovery trace. It is not a network/filesystem/paymen
 The typed assurance report records five unresolved physical-platform contracts and proves
 conditional results using actual supplied platform operations. See [the auction guide](AUCTION_PIPELINE.md).
 
+## Cross-domain evidence
+
+The [new use cases](USE_CASES.md) exercise actual protocols across ten economic/game
+models, two quorum protocols and a randomized survey. Their claims distinguish dominant
+truthfulness from Nash behavior, prior-supported incentives, coalition failures, funded
+conservation and subsidy, welfare objectives, release-time privacy and delivery-dependent
+termination. The common execution bridges quantify over arbitrary private-memory attacks; quorum
+safety additionally ties each attacking coalition to its configured faulty identities.
+Both consensus cases prove the original agreement property across different times,
+using persistent decisions and actual supported execution paths.
+
+The exercise found reusable-framework gaps and supplied sealed admission/payoff/coalition
+bridges, weaker incentive premises, adaptive privacy before settlement, deterministic DSL
+scripts, manifest discovery and structured requirement reports. A committee-switch fork
+is repaired with a joint checkpoint. Small finite models remain the main economic fixtures;
+these examples do not establish arbitrary-size mechanism theorems or physical deployments.
+
 ## Framework coverage
 
 - Typed service programs have stateful probabilistic execution, linking and disjoint-port
@@ -59,10 +76,10 @@ conditional results using actual supplied platform operations. See [the auction 
 ## Verification and installation
 
 The full validator builds every library module, audits dependencies of all safe Dovetail
-declarations, checks the named catalog, runs the compiled auction demo, regenerates the finite certificates, compares
-exploration results, and runs semantic/pipeline regressions. It also builds Duper, audits
-its reconstructed proof, verifies the auction manifest and tests real CLI rejection of
-wrong certificate types, additional axioms and unfinished proofs. See
+declarations, checks the named catalog, runs both compiled demos, regenerates finite
+certificates, compares exploration results, and runs semantic/pipeline regressions. It also builds Duper, audits
+its reconstructed proof, discovers and verifies every protocol manifest, and tests CLI
+rejection of wrong certificate types, additional axioms and unfinished proofs. See
 [VALIDATION.md](../VALIDATION.md) for the resulting counts and local evidence.
 
 Lean 4.19.0, pinned mathlib, Duper and lean-auto are installed on the local ARM64 machine.

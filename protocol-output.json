@@ -1,0 +1,613 @@
+[
+  {
+    "manifest": "protocols/sealed-auction.json",
+    "source_sha256": "fbb598ad3aff5588f05cdef54099364a48b6f21339af762f2809c7627d214e3a",
+    "lean_toolchain": "leanprover/lean4:v4.19.0",
+    "status": "verified",
+    "module": "Dovetail.Examples.AuctionAssurance",
+    "bundle": "Dovetail.Examples.Auction.Complete.bundle",
+    "certificate": "Dovetail.Examples.Auction.Complete.certificate",
+    "requirements": [
+      "conservation/all-behavioral-executions",
+      "conservation/arbitrary-memory-Byzantine-paths",
+      "privacy/adaptive-coalitions-before-release",
+      "settlement/three-enabled-rounds-against-coalitions",
+      "settlement/finality",
+      "admission/retry-and-abort-cannot-rewrite",
+      "incentives/actual-execution-Nash",
+      "incentives/arbitrary-private-memory-deviation",
+      "participation/ex-post-individual-rationality",
+      "semantics/program-interpreter-agreement",
+      "resources/three-service-calls",
+      "boundary/collusion-counterexample",
+      "programs/independent-bidder-execution",
+      "programs/all-controller-deviations",
+      "privacy/full-lifetime-disclosure-simulation",
+      "mechanism/arbitrary-size-truthful-dominance",
+      "mechanism/arbitrary-size-funded-conservation",
+      "allocation/highest-admitted-bid",
+      "allocation/truthful-efficiency",
+      "settlement/no-mechanism-deficit",
+      "settlement/second-price-specification",
+      "server/all-client-program-refinement",
+      "server/full-lifetime-adversarial-privacy",
+      "server/uncommitted-crash-atomicity",
+      "server/committed-crash-durability",
+      "server/repeated-commit-idempotence",
+      "server/materialized-ledger-conservation",
+      "availability/bounded-crash-recovery-deadline",
+      "resources/actual-trace-fee-and-holding-bound",
+      "boundary/permanent-service-outage",
+      "server/independent-local-program-execution",
+      "incentives/actual-cost-approximate-bound",
+      "boundary/positive-fee-participation-failure"
+    ],
+    "requirement_count": 33,
+    "model_assumptions": [
+      "The operational fixture has four authenticated bidders, bids/values 0..3 and three escrow units each. Symbolic mechanism theorems separately quantify over arbitrary finite bidder counts and natural-number amounts.",
+      "The trusted reference server uses an atomic durable append-only log, volatile prepared requests, materialized escrow balances and crash recovery. A particular storage/authentication/payment deployment must discharge the structured external contracts.",
+      "Each bidder runs a resumable local process. Coalitions may pool views and retain arbitrary private memory. Full-lifetime simulation permits one winner/price disclosure query at close.",
+      "Enabled service calls preserve the original three-round auction. The timed execution layer proves a deadline under bounded successful service windows; permanent outage remains a checked failure case.",
+      "Exact unilateral incentives and ex-post participation concern zero-cost quasi-linear utility. Actual trace fees and capital holding costs have separate bounds; positive costs can invalidate zero-cost participation guarantees.",
+      "The certificate includes a profitable collusion counterexample. Physical delivery, service compromise, identity creation, side channels outside the declared views and a cryptographic server replacement require separate models and proofs."
+    ],
+    "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+    "evidence": "'Dovetail.Examples.Auction.Complete.certificate' depends on axioms: [propext, Classical.choice, Quot.sound]\n[\"conservation/all-behavioral-executions\", \"conservation/arbitrary-memory-Byzantine-paths\",\n  \"privacy/adaptive-coalitions-before-release\", \"settlement/three-enabled-rounds-against-coalitions\",\n  \"settlement/finality\", \"admission/retry-and-abort-cannot-rewrite\", \"incentives/actual-execution-Nash\",\n  \"incentives/arbitrary-private-memory-deviation\", \"participation/ex-post-individual-rationality\",\n  \"semantics/program-interpreter-agreement\", \"resources/three-service-calls\", \"boundary/collusion-counterexample\",\n  \"programs/independent-bidder-execution\", \"programs/all-controller-deviations\",\n  \"privacy/full-lifetime-disclosure-simulation\", \"mechanism/arbitrary-size-truthful-dominance\",\n  \"mechanism/arbitrary-size-funded-conservation\", \"allocation/highest-admitted-bid\", \"allocation/truthful-efficiency\",\n  \"settlement/no-mechanism-deficit\", \"settlement/second-price-specification\", \"server/all-client-program-refinement\",\n  \"server/full-lifetime-adversarial-privacy\", \"server/uncommitted-crash-atomicity\", \"server/committed-crash-durability\",\n  \"server/repeated-commit-idempotence\", \"server/materialized-ledger-conservation\",\n  \"availability/bounded-crash-recovery-deadline\", \"resources/actual-trace-fee-and-holding-bound\",\n  \"boundary/permanent-service-outage\", \"server/independent-local-program-execution\",\n  \"incentives/actual-cost-approximate-bound\", \"boundary/positive-fee-participation-failure\"]\n\nDovetail certificate dependency audit passed.\n",
+    "build": "\u26a0 [2353/2401] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':\n  [MeasurableSingletonClass Y]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [MeasurableSingletonClass Y] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [2354/2401] Replayed Dovetail.InfiniteBridge\nwarning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':\n  [Countable H]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [Countable H] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\nBuild completed successfully.\n",
+    "assurance": {
+      "external_contracts": [
+        {
+          "name": "authenticated-ports",
+          "description": "The platform binds every request to its actual bidder and preserves the payload.",
+          "status": "external-obligation"
+        },
+        {
+          "name": "atomic-durable-storage",
+          "description": "Successful append is atomic and durable; recovery retains every committed log entry.",
+          "status": "external-obligation"
+        },
+        {
+          "name": "sealed-server-observations",
+          "description": "The trusted server exports only each bidder's declared view, including the public result.",
+          "status": "external-obligation"
+        },
+        {
+          "name": "collectible-escrow",
+          "description": "The platform's spendable escrow balances agree with the materialized ledger; physical delivery is separate.",
+          "status": "external-obligation"
+        },
+        {
+          "name": "bounded-service-windows",
+          "description": "Authenticated batch delivery and recovery supply bounded successful windows and bounded command-slot duration.",
+          "status": "external-obligation"
+        }
+      ],
+      "established_contracts": [
+        {
+          "name": "local-program-semantics",
+          "description": "Independent bidder programs execute the proved honest auction.",
+          "status": "proved"
+        },
+        {
+          "name": "symbolic-auction-mechanism",
+          "description": "Truthful dominance is symbolic in bidder count and monetary units.",
+          "status": "proved"
+        },
+        {
+          "name": "durable-server-refinement",
+          "description": "Every interface program agrees with the abstract service.",
+          "status": "proved"
+        },
+        {
+          "name": "disclosure-simulation",
+          "description": "Full-lifetime observation and memory simulation for arbitrary coalitions.",
+          "status": "proved"
+        },
+        {
+          "name": "crash-recovery-atomicity",
+          "description": "Crashes discard uncommitted work without changing the durable outcome.",
+          "status": "proved"
+        }
+      ],
+      "conditional_arguments": [
+        {
+          "name": "deployment/auction-transition",
+          "description": "The actual platform append/restart operations implement the auction transition.",
+          "dependencies": [
+            "atomic-durable-storage"
+          ]
+        },
+        {
+          "name": "deployment/authenticated-delivery",
+          "description": "A routed request cannot overwrite another authenticated bidder's buffer slot.",
+          "dependencies": [
+            "authenticated-ports"
+          ]
+        },
+        {
+          "name": "deployment/observation-boundary",
+          "description": "The platform exports exactly the view used by the privacy simulation.",
+          "dependencies": [
+            "sealed-server-observations"
+          ]
+        },
+        {
+          "name": "deployment/escrow-conservation",
+          "description": "The platform's escrow balances conserve all twelve funded units.",
+          "dependencies": [
+            "collectible-escrow"
+          ]
+        },
+        {
+          "name": "deployment/physical-deadline",
+          "description": "Settlement completes within the declared real-time delivery/recovery budget.",
+          "dependencies": [
+            "atomic-durable-storage",
+            "bounded-service-windows"
+          ]
+        }
+      ],
+      "certificate_dependencies": []
+    },
+    "deployment_status": "external-obligations-remain"
+  },
+  {
+    "manifest": "protocols/use-cases/bandwidth-market.json",
+    "source_sha256": "fbb598ad3aff5588f05cdef54099364a48b6f21339af762f2809c7627d214e3a",
+    "lean_toolchain": "leanprover/lean4:v4.19.0",
+    "status": "verified",
+    "module": "Dovetail.Examples.UseCases.BandwidthMarket",
+    "bundle": "Dovetail.Examples.UseCases.BandwidthMarket.bundle",
+    "certificate": "Dovetail.Examples.UseCases.BandwidthMarket.certificate",
+    "requirements": [
+      "admission/binding",
+      "settlement/finality",
+      "semantics/independent-participant-programs",
+      "semantics/service-interpreter",
+      "settlement/arbitrary-memory-coalitions",
+      "payoffs/actual-honest-execution",
+      "privacy/adaptive-coalitions-before-settlement",
+      "incentives/recommended-pure-Nash",
+      "incentives/arbitrary-memory-deviations",
+      "incentives/unique-pure-equilibrium",
+      "allocation/capacity-and-work-conservation",
+      "allocation/nonnegative-shares",
+      "payments/escrow-conservation",
+      "participation/equilibrium-positive-surplus",
+      "boundary/bid-escalation-burns-surplus"
+    ],
+    "requirement_count": 15,
+    "model_assumptions": [
+      "Two fixed-demand clients value a divisible bandwidth unit at 3. Bids range over 0..2, each client escrows 2, and allocation is proportional to bids; zero demand leaves capacity idle.",
+      "The reference substrate provides authenticated sealed admission followed by atomic settlement in two enabled rounds. All malformed, abort, silence and abstention actions are interpreted. There are no execution fees, identity creation or compromised service in this model. Privacy ends at the public settlement outcome.",
+      "Bid 1 is the unique pure equilibrium of this finite game. No truthfulness, continuous-bid equilibrium, arbitrary valuation, or Sybil resistance is claimed.",
+      "Finite domain claims apply to the stated domains. Mathematical certificates do not by themselves establish a deployed storage, network, payment, delivery or cryptographic implementation."
+    ],
+    "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+    "evidence": "'Dovetail.Examples.UseCases.BandwidthMarket.certificate' depends on axioms: [propext, Classical.choice, Quot.sound]\n[\"admission/binding\", \"settlement/finality\", \"semantics/independent-participant-programs\",\n  \"semantics/service-interpreter\", \"settlement/arbitrary-memory-coalitions\", \"payoffs/actual-honest-execution\",\n  \"privacy/adaptive-coalitions-before-settlement\", \"incentives/recommended-pure-Nash\",\n  \"incentives/arbitrary-memory-deviations\", \"incentives/unique-pure-equilibrium\",\n  \"allocation/capacity-and-work-conservation\", \"allocation/nonnegative-shares\", \"payments/escrow-conservation\",\n  \"participation/equilibrium-positive-surplus\", \"boundary/bid-escalation-burns-surplus\"]\nDovetail certificate dependency audit passed.\n",
+    "build": "\u26a0 [2349/2372] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':\n  [MeasurableSingletonClass Y]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [MeasurableSingletonClass Y] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [2350/2372] Replayed Dovetail.InfiniteBridge\nwarning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':\n  [Countable H]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [Countable H] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\nBuild completed successfully.\n",
+    "assurance": null,
+    "deployment_status": "not-assessed"
+  },
+  {
+    "manifest": "protocols/use-cases/bilateral-trade.json",
+    "source_sha256": "fbb598ad3aff5588f05cdef54099364a48b6f21339af762f2809c7627d214e3a",
+    "lean_toolchain": "leanprover/lean4:v4.19.0",
+    "status": "verified",
+    "module": "Dovetail.Examples.UseCases.BilateralTrade",
+    "bundle": "Dovetail.Examples.UseCases.BilateralTrade.bundle",
+    "certificate": "Dovetail.Examples.UseCases.BilateralTrade.certificate",
+    "requirements": [
+      "admission/binding",
+      "settlement/finality",
+      "semantics/independent-participant-programs",
+      "semantics/service-interpreter",
+      "settlement/arbitrary-memory-coalitions",
+      "payoffs/actual-honest-execution",
+      "privacy/adaptive-coalitions-before-settlement",
+      "incentives/posted-price-dominance",
+      "incentives/arbitrary-memory-deviations",
+      "participation/both-traders-IR",
+      "settlement/money-and-item-conservation",
+      "settlement/both-accept-price",
+      "boundary/midpoint-price-manipulation",
+      "boundary/posted-price-misses-gains"
+    ],
+    "requirement_count": 14,
+    "model_assumptions": [
+      "Two authenticated traders exchange one escrowed item for fixed price 2. Buyer value and seller cost lie in 0..4. Buyer escrows 4; absence rejects trade.",
+      "The reference substrate provides authenticated sealed admission followed by atomic settlement in two enabled rounds. All malformed, abort, silence and abstention actions are interpreted. There are no execution fees, identity creation or compromised service in this model. Privacy ends at the public settlement outcome.",
+      "The fixed price can miss beneficial trade. Midpoint pricing has a separate proved manipulation counterexample.",
+      "Finite domain claims apply to the stated domains. Mathematical certificates do not by themselves establish a deployed storage, network, payment, delivery or cryptographic implementation."
+    ],
+    "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+    "evidence": "'Dovetail.Examples.UseCases.BilateralTrade.certificate' depends on axioms: [propext, Classical.choice, Quot.sound]\n[\"admission/binding\", \"settlement/finality\", \"semantics/independent-participant-programs\",\n  \"semantics/service-interpreter\", \"settlement/arbitrary-memory-coalitions\", \"payoffs/actual-honest-execution\",\n  \"privacy/adaptive-coalitions-before-settlement\", \"incentives/posted-price-dominance\",\n  \"incentives/arbitrary-memory-deviations\", \"participation/both-traders-IR\", \"settlement/money-and-item-conservation\",\n  \"settlement/both-accept-price\", \"boundary/midpoint-price-manipulation\", \"boundary/posted-price-misses-gains\"]\nDovetail certificate dependency audit passed.\n",
+    "build": "\u26a0 [2349/2371] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':\n  [MeasurableSingletonClass Y]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [MeasurableSingletonClass Y] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [2350/2371] Replayed Dovetail.InfiniteBridge\nwarning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':\n  [Countable H]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [Countable H] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\nBuild completed successfully.\n",
+    "assurance": null,
+    "deployment_status": "not-assessed"
+  },
+  {
+    "manifest": "protocols/use-cases/committee-handover.json",
+    "source_sha256": "fbb598ad3aff5588f05cdef54099364a48b6f21339af762f2809c7627d214e3a",
+    "lean_toolchain": "leanprover/lean4:v4.19.0",
+    "status": "verified",
+    "module": "Dovetail.Examples.UseCases.CommitteeHandover",
+    "bundle": "Dovetail.Examples.UseCases.CommitteeHandover.bundle",
+    "certificate": "Dovetail.Examples.UseCases.CommitteeHandover.certificate",
+    "requirements": [
+      "safety/actual-arena-agreement",
+      "safety/all-command-sequences",
+      "semantics/DSL-interpreter",
+      "liveness/delivered-handover",
+      "adversaries/stale-checkpoint-rejected",
+      "handover/new-commit-requires-checkpoint",
+      "boundary/naive-switch-forks-without-Byzantines",
+      "repair/joint-checkpoint-blocks-fork",
+      "settlement/decision-finality",
+      "safety/original-cross-time-guarded-agreement"
+    ],
+    "requirement_count": 10,
+    "model_assumptions": [
+      "At height 7, old committee 0,1,2 and new committee 1,2,3 use two-vote majorities. Votes are authenticated and persistent; this model allows omission/crashes but no Byzantine equivocation.",
+      "New commits require a locally installed joint checkpoint. Independent old/new majority switching has a proved fork without Byzantine voters. Delivery assumptions are explicit for the positive handover trace.",
+      "The original cross-time agreement property covers arbitrary randomized private-memory request policies and scheduling. Every request still passes through a persistent non-equivocating vote guard; this does not admit Byzantine bypass of that guard.",
+      "Finite domain claims apply to the stated domains. Mathematical certificates do not by themselves establish a deployed storage, network, payment, delivery or cryptographic implementation."
+    ],
+    "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+    "evidence": "'Dovetail.Examples.UseCases.CommitteeHandover.certificate' depends on axioms: [propext, Classical.choice, Quot.sound]\n[\"safety/actual-arena-agreement\", \"safety/all-command-sequences\", \"semantics/DSL-interpreter\",\n  \"liveness/delivered-handover\", \"adversaries/stale-checkpoint-rejected\", \"handover/new-commit-requires-checkpoint\",\n  \"boundary/naive-switch-forks-without-Byzantines\", \"repair/joint-checkpoint-blocks-fork\",\n  \"settlement/decision-finality\", \"safety/original-cross-time-guarded-agreement\"]\nDovetail certificate dependency audit passed.\n",
+    "build": "\u26a0 [2352/2372] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':\n  [MeasurableSingletonClass Y]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [MeasurableSingletonClass Y] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [2353/2372] Replayed Dovetail.InfiniteBridge\nwarning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':\n  [Countable H]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [Countable H] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\nBuild completed successfully.\n",
+    "assurance": null,
+    "deployment_status": "not-assessed"
+  },
+  {
+    "manifest": "protocols/use-cases/congestion-routing.json",
+    "source_sha256": "fbb598ad3aff5588f05cdef54099364a48b6f21339af762f2809c7627d214e3a",
+    "lean_toolchain": "leanprover/lean4:v4.19.0",
+    "status": "verified",
+    "module": "Dovetail.Examples.UseCases.CongestionRouting",
+    "bundle": "Dovetail.Examples.UseCases.CongestionRouting.bundle",
+    "certificate": "Dovetail.Examples.UseCases.CongestionRouting.certificate",
+    "requirements": [
+      "admission/binding",
+      "settlement/finality",
+      "semantics/independent-participant-programs",
+      "semantics/service-interpreter",
+      "settlement/arbitrary-memory-coalitions",
+      "payoffs/actual-honest-execution",
+      "privacy/adaptive-coalitions-before-settlement",
+      "incentives/recommended-pure-Nash",
+      "incentives/arbitrary-memory-deviations",
+      "welfare/all-priced-equilibria-optimal",
+      "welfare/minimum-latency-seven",
+      "payments/toll-conservation",
+      "boundary/untolled-inefficient-equilibrium"
+    ],
+    "requirement_count": 13,
+    "model_assumptions": [
+      "Three mandatory traffic demands choose road A with latency equal to its load or road B with latency 3. A charges a load-minus-one toll. Missing reports route to B. Each driver escrows 5.",
+      "The reference substrate provides authenticated sealed admission followed by atomic settlement in two enabled rounds. All malformed, abort, silence and abstention actions are interpreted. There are no execution fees, identity creation or compromised service in this model. Privacy ends at the public settlement outcome.",
+      "The recommendation is Nash, not truthful revelation or a dynamic-convergence claim. Every pure equilibrium of this finite priced game minimizes total latency.",
+      "Finite domain claims apply to the stated domains. Mathematical certificates do not by themselves establish a deployed storage, network, payment, delivery or cryptographic implementation."
+    ],
+    "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+    "evidence": "'Dovetail.Examples.UseCases.CongestionRouting.certificate' depends on axioms: [propext, Classical.choice, Quot.sound]\n[\"admission/binding\", \"settlement/finality\", \"semantics/independent-participant-programs\",\n  \"semantics/service-interpreter\", \"settlement/arbitrary-memory-coalitions\", \"payoffs/actual-honest-execution\",\n  \"privacy/adaptive-coalitions-before-settlement\", \"incentives/recommended-pure-Nash\",\n  \"incentives/arbitrary-memory-deviations\", \"welfare/all-priced-equilibria-optimal\", \"welfare/minimum-latency-seven\",\n  \"payments/toll-conservation\", \"boundary/untolled-inefficient-equilibrium\"]\nDovetail certificate dependency audit passed.\n",
+    "build": "\u26a0 [2349/2372] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':\n  [MeasurableSingletonClass Y]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [MeasurableSingletonClass Y] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [2350/2372] Replayed Dovetail.InfiniteBridge\nwarning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':\n  [Countable H]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [Countable H] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\nBuild completed successfully.\n",
+    "assurance": null,
+    "deployment_status": "not-assessed"
+  },
+  {
+    "manifest": "protocols/use-cases/facility-location.json",
+    "source_sha256": "fbb598ad3aff5588f05cdef54099364a48b6f21339af762f2809c7627d214e3a",
+    "lean_toolchain": "leanprover/lean4:v4.19.0",
+    "status": "verified",
+    "module": "Dovetail.Examples.UseCases.FacilityLocation",
+    "bundle": "Dovetail.Examples.UseCases.FacilityLocation.bundle",
+    "certificate": "Dovetail.Examples.UseCases.FacilityLocation.certificate",
+    "requirements": [
+      "admission/binding",
+      "settlement/finality",
+      "semantics/independent-participant-programs",
+      "semantics/service-interpreter",
+      "settlement/arbitrary-memory-coalitions",
+      "payoffs/actual-honest-execution",
+      "privacy/adaptive-coalitions-before-settlement",
+      "incentives/truthful-location",
+      "incentives/arbitrary-memory-deviations",
+      "welfare/minimum-total-distance",
+      "adversaries/two-resident-interval",
+      "boundary/quadratic-welfare-is-different"
+    ],
+    "requirement_count": 12,
+    "model_assumptions": [
+      "Three enrolled residents choose among sites 0..4. Utility is negative distance. The median is selected; missing reports use site 2.",
+      "The reference substrate provides authenticated sealed admission followed by atomic settlement in two enabled rounds. All malformed, abort, silence and abstention actions are interpreted. There are no execution fees, identity creation or compromised service in this model. Privacy ends at the public settlement outcome.",
+      "No participation relative to a zero outside option is claimed. Total-distance optimality does not imply squared-distance optimality.",
+      "Finite domain claims apply to the stated domains. Mathematical certificates do not by themselves establish a deployed storage, network, payment, delivery or cryptographic implementation."
+    ],
+    "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+    "evidence": "'Dovetail.Examples.UseCases.FacilityLocation.certificate' depends on axioms: [propext, Classical.choice, Quot.sound]\n[\"admission/binding\", \"settlement/finality\", \"semantics/independent-participant-programs\",\n  \"semantics/service-interpreter\", \"settlement/arbitrary-memory-coalitions\", \"payoffs/actual-honest-execution\",\n  \"privacy/adaptive-coalitions-before-settlement\", \"incentives/truthful-location\",\n  \"incentives/arbitrary-memory-deviations\", \"welfare/minimum-total-distance\", \"adversaries/two-resident-interval\",\n  \"boundary/quadratic-welfare-is-different\"]\nDovetail certificate dependency audit passed.\n",
+    "build": "\u26a0 [2349/2371] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':\n  [MeasurableSingletonClass Y]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [MeasurableSingletonClass Y] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [2350/2371] Replayed Dovetail.InfiniteBridge\nwarning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':\n  [Countable H]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [Countable H] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\nBuild completed successfully.\n",
+    "assurance": null,
+    "deployment_status": "not-assessed"
+  },
+  {
+    "manifest": "protocols/use-cases/housing.json",
+    "source_sha256": "fbb598ad3aff5588f05cdef54099364a48b6f21339af762f2809c7627d214e3a",
+    "lean_toolchain": "leanprover/lean4:v4.19.0",
+    "status": "verified",
+    "module": "Dovetail.Examples.UseCases.Housing",
+    "bundle": "Dovetail.Examples.UseCases.Housing.bundle",
+    "certificate": "Dovetail.Examples.UseCases.Housing.certificate",
+    "requirements": [
+      "admission/binding",
+      "settlement/finality",
+      "semantics/independent-participant-programs",
+      "semantics/service-interpreter",
+      "settlement/arbitrary-memory-coalitions",
+      "payoffs/actual-honest-execution",
+      "privacy/adaptive-coalitions-before-settlement",
+      "incentives/strategyproof-ranking",
+      "incentives/arbitrary-memory-deviations",
+      "allocation/no-double-assignment",
+      "welfare/Pareto-efficient",
+      "boundary/priority-does-not-prevent-envy"
+    ],
+    "requirement_count": 12,
+    "model_assumptions": [
+      "Three enrolled residents rank three houses using all six strict rankings. Fixed priority 0,1,2 controls serial dictatorship; absence uses the default ranking.",
+      "The reference substrate provides authenticated sealed admission followed by atomic settlement in two enabled rounds. All malformed, abort, silence and abstention actions are interpreted. There are no execution fees, identity creation or compromised service in this model. Privacy ends at the public settlement outcome.",
+      "The certificate proves strategyproofness, feasibility and Pareto efficiency for this model. Fixed priority can cause envy; opting out is not an available housing outcome.",
+      "Finite domain claims apply to the stated domains. Mathematical certificates do not by themselves establish a deployed storage, network, payment, delivery or cryptographic implementation."
+    ],
+    "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+    "evidence": "'Dovetail.Examples.UseCases.Housing.certificate' depends on axioms: [propext, Classical.choice, Quot.sound]\n[\"admission/binding\", \"settlement/finality\", \"semantics/independent-participant-programs\",\n  \"semantics/service-interpreter\", \"settlement/arbitrary-memory-coalitions\", \"payoffs/actual-honest-execution\",\n  \"privacy/adaptive-coalitions-before-settlement\", \"incentives/strategyproof-ranking\",\n  \"incentives/arbitrary-memory-deviations\", \"allocation/no-double-assignment\", \"welfare/Pareto-efficient\",\n  \"boundary/priority-does-not-prevent-envy\"]\nDovetail certificate dependency audit passed.\n",
+    "build": "\u26a0 [2349/2372] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':\n  [MeasurableSingletonClass Y]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [MeasurableSingletonClass Y] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [2350/2372] Replayed Dovetail.InfiniteBridge\nwarning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':\n  [Countable H]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [Countable H] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\nBuild completed successfully.\n",
+    "assurance": null,
+    "deployment_status": "not-assessed"
+  },
+  {
+    "manifest": "protocols/use-cases/peer-prediction.json",
+    "source_sha256": "fbb598ad3aff5588f05cdef54099364a48b6f21339af762f2809c7627d214e3a",
+    "lean_toolchain": "leanprover/lean4:v4.19.0",
+    "status": "verified",
+    "module": "Dovetail.Examples.UseCases.PeerPrediction",
+    "bundle": "Dovetail.Examples.UseCases.PeerPrediction.bundle",
+    "certificate": "Dovetail.Examples.UseCases.PeerPrediction.certificate",
+    "requirements": [
+      "admission/binding",
+      "settlement/finality",
+      "semantics/independent-participant-programs",
+      "semantics/service-interpreter",
+      "settlement/arbitrary-memory-coalitions",
+      "payoffs/actual-honest-execution",
+      "privacy/adaptive-coalitions-before-settlement",
+      "incentives/truth-best-response-on-prior-support",
+      "incentives/supported-arbitrary-memory-deviations",
+      "payments/sponsor-inclusive-conservation",
+      "boundary/uninformative-equilibrium",
+      "boundary/pooling-arbitrary-memory-stable",
+      "boundary/actual-pooling-maximum-reward",
+      "boundary/correlation-assumption-essential"
+    ],
+    "requirement_count": 14,
+    "model_assumptions": [
+      "Two observers receive the same uniformly random binary signal. Both receive one unit when their submitted reports match; sponsor escrows two units.",
+      "The reference substrate provides authenticated sealed admission followed by atomic settlement in two enabled rounds. All malformed, abort, silence and abstention actions are interpreted. There are no execution fees, identity creation or compromised service in this model. Privacy ends at the public settlement outcome.",
+      "Truthful incentives quantify only over the explicitly correlated prior support. Constant uninformative reporting is also stable against arbitrary-memory unilateral deviations and earns the maximum reward.",
+      "Finite domain claims apply to the stated domains. Mathematical certificates do not by themselves establish a deployed storage, network, payment, delivery or cryptographic implementation."
+    ],
+    "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+    "evidence": "'Dovetail.Examples.UseCases.PeerPrediction.certificate' depends on axioms: [propext, Classical.choice, Quot.sound]\n[\"admission/binding\", \"settlement/finality\", \"semantics/independent-participant-programs\",\n  \"semantics/service-interpreter\", \"settlement/arbitrary-memory-coalitions\", \"payoffs/actual-honest-execution\",\n  \"privacy/adaptive-coalitions-before-settlement\", \"incentives/truth-best-response-on-prior-support\",\n  \"incentives/supported-arbitrary-memory-deviations\", \"payments/sponsor-inclusive-conservation\",\n  \"boundary/uninformative-equilibrium\", \"boundary/pooling-arbitrary-memory-stable\",\n  \"boundary/actual-pooling-maximum-reward\", \"boundary/correlation-assumption-essential\"]\nDovetail certificate dependency audit passed.\n",
+    "build": "\u26a0 [2349/2381] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':\n  [MeasurableSingletonClass Y]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [MeasurableSingletonClass Y] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [2350/2381] Replayed Dovetail.InfiniteBridge\nwarning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':\n  [Countable H]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [Countable H] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [2380/2381] Replayed Dovetail.Sampling\nwarning: ././././Dovetail/Sampling.lean:34:0: automatically included section variable(s) unused in theorem 'Dovetail.Sampling.event_bound':\n  [DecidableEq Output]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [DecidableEq Output] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\nBuild completed successfully.\n",
+    "assurance": null,
+    "deployment_status": "not-assessed"
+  },
+  {
+    "manifest": "protocols/use-cases/plurality.json",
+    "source_sha256": "fbb598ad3aff5588f05cdef54099364a48b6f21339af762f2809c7627d214e3a",
+    "lean_toolchain": "leanprover/lean4:v4.19.0",
+    "status": "verified",
+    "module": "Dovetail.Examples.UseCases.Plurality",
+    "bundle": "Dovetail.Examples.UseCases.Plurality.bundle",
+    "certificate": "Dovetail.Examples.UseCases.Plurality.certificate",
+    "requirements": [
+      "admission/binding",
+      "settlement/finality",
+      "semantics/independent-participant-programs",
+      "semantics/service-interpreter",
+      "settlement/arbitrary-memory-coalitions",
+      "payoffs/actual-honest-execution",
+      "privacy/adaptive-coalitions-before-settlement",
+      "election/maximum-tally",
+      "election/majority-wins",
+      "integrity/at-most-three-votes",
+      "boundary/manipulation-is-unilateral",
+      "boundary/actual-truthful-zero-payoff",
+      "boundary/actual-strategic-positive-payoff"
+    ],
+    "requirement_count": 13,
+    "model_assumptions": [
+      "Three authenticated voters rank three candidates. Each submits one candidate or abstains. Highest tally wins with fixed candidate priority 0,1,2.",
+      "The reference substrate provides authenticated sealed admission followed by atomic settlement in two enabled rounds. All malformed, abort, silence and abstention actions are interpreted. There are no execution fees, identity creation or compromised service in this model. Privacy ends at the public settlement outcome.",
+      "Majority correctness and single-ballot integrity are proved. Actual arena executions demonstrate profitable unilateral manipulation; truthfulness is not claimed.",
+      "Finite domain claims apply to the stated domains. Mathematical certificates do not by themselves establish a deployed storage, network, payment, delivery or cryptographic implementation."
+    ],
+    "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+    "evidence": "'Dovetail.Examples.UseCases.Plurality.certificate' depends on axioms: [propext, Classical.choice, Quot.sound]\n[\"admission/binding\", \"settlement/finality\", \"semantics/independent-participant-programs\",\n  \"semantics/service-interpreter\", \"settlement/arbitrary-memory-coalitions\", \"payoffs/actual-honest-execution\",\n  \"privacy/adaptive-coalitions-before-settlement\", \"election/maximum-tally\", \"election/majority-wins\",\n  \"integrity/at-most-three-votes\", \"boundary/manipulation-is-unilateral\", \"boundary/actual-truthful-zero-payoff\",\n  \"boundary/actual-strategic-positive-payoff\"]\nDovetail certificate dependency audit passed.\n",
+    "build": "\u26a0 [2349/2373] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':\n  [MeasurableSingletonClass Y]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [MeasurableSingletonClass Y] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [2350/2373] Replayed Dovetail.InfiniteBridge\nwarning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':\n  [Countable H]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [Countable H] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\nBuild completed successfully.\n",
+    "assurance": null,
+    "deployment_status": "not-assessed"
+  },
+  {
+    "manifest": "protocols/use-cases/procurement.json",
+    "source_sha256": "fbb598ad3aff5588f05cdef54099364a48b6f21339af762f2809c7627d214e3a",
+    "lean_toolchain": "leanprover/lean4:v4.19.0",
+    "status": "verified",
+    "module": "Dovetail.Examples.UseCases.Procurement",
+    "bundle": "Dovetail.Examples.UseCases.Procurement.bundle",
+    "certificate": "Dovetail.Examples.UseCases.Procurement.certificate",
+    "requirements": [
+      "admission/binding",
+      "settlement/finality",
+      "semantics/independent-participant-programs",
+      "semantics/service-interpreter",
+      "settlement/arbitrary-memory-coalitions",
+      "payoffs/actual-honest-execution",
+      "privacy/adaptive-coalitions-before-settlement",
+      "incentives/truthful-reverse-auction",
+      "incentives/arbitrary-memory-deviations",
+      "participation/supplier-IR",
+      "allocation/lowest-admitted-cost",
+      "payments/funded-conservation",
+      "boundary/profitable-bidding-ring"
+    ],
+    "requirement_count": 13,
+    "model_assumptions": [
+      "Three authenticated suppliers have costs 0..4. Lowest reported cost wins; payment is capped at buyer reserve 4. Buyer prepays 4 and verified delivery is trusted.",
+      "The reference substrate provides authenticated sealed admission followed by atomic settlement in two enabled rounds. All malformed, abort, silence and abstention actions are interpreted. There are no execution fees, identity creation or compromised service in this model. Privacy ends at the public settlement outcome.",
+      "Unilateral incentives do not imply bidding-ring resistance: a checked coalition benefits by suppressing an offer.",
+      "Finite domain claims apply to the stated domains. Mathematical certificates do not by themselves establish a deployed storage, network, payment, delivery or cryptographic implementation."
+    ],
+    "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+    "evidence": "'Dovetail.Examples.UseCases.Procurement.certificate' depends on axioms: [propext, Classical.choice, Quot.sound]\n[\"admission/binding\", \"settlement/finality\", \"semantics/independent-participant-programs\",\n  \"semantics/service-interpreter\", \"settlement/arbitrary-memory-coalitions\", \"payoffs/actual-honest-execution\",\n  \"privacy/adaptive-coalitions-before-settlement\", \"incentives/truthful-reverse-auction\",\n  \"incentives/arbitrary-memory-deviations\", \"participation/supplier-IR\", \"allocation/lowest-admitted-cost\",\n  \"payments/funded-conservation\", \"boundary/profitable-bidding-ring\"]\nDovetail certificate dependency audit passed.\n",
+    "build": "\u26a0 [2349/2373] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':\n  [MeasurableSingletonClass Y]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [MeasurableSingletonClass Y] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [2350/2373] Replayed Dovetail.InfiniteBridge\nwarning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':\n  [Countable H]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [Countable H] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\nBuild completed successfully.\n",
+    "assurance": null,
+    "deployment_status": "not-assessed"
+  },
+  {
+    "manifest": "protocols/use-cases/public-project.json",
+    "source_sha256": "fbb598ad3aff5588f05cdef54099364a48b6f21339af762f2809c7627d214e3a",
+    "lean_toolchain": "leanprover/lean4:v4.19.0",
+    "status": "verified",
+    "module": "Dovetail.Examples.UseCases.PublicProject",
+    "bundle": "Dovetail.Examples.UseCases.PublicProject.bundle",
+    "certificate": "Dovetail.Examples.UseCases.PublicProject.certificate",
+    "requirements": [
+      "admission/binding",
+      "settlement/finality",
+      "semantics/independent-participant-programs",
+      "semantics/service-interpreter",
+      "settlement/arbitrary-memory-coalitions",
+      "payoffs/actual-honest-execution",
+      "privacy/adaptive-coalitions-before-settlement",
+      "incentives/Clarke-pivot-truthfulness",
+      "incentives/arbitrary-memory-deviations",
+      "participation/ex-post-IR",
+      "welfare/efficient-public-project",
+      "payments/sponsor-inclusive-conservation",
+      "boundary/external-subsidy-required"
+    ],
+    "requirement_count": 13,
+    "model_assumptions": [
+      "Three residents have values 0..4 for a project costing 4. Clarke-pivot charges require a sponsor escrow of 4; each resident also escrows 4. Project execution is trusted.",
+      "The reference substrate provides authenticated sealed admission followed by atomic settlement in two enabled rounds. All malformed, abort, silence and abstention actions are interpreted. There are no execution fees, identity creation or compromised service in this model. Privacy ends at the public settlement outcome.",
+      "Conservation includes the sponsor. The certificate proves an input with zero resident charges and a four-unit subsidy; it does not claim self-financing provision.",
+      "Finite domain claims apply to the stated domains. Mathematical certificates do not by themselves establish a deployed storage, network, payment, delivery or cryptographic implementation."
+    ],
+    "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+    "evidence": "'Dovetail.Examples.UseCases.PublicProject.certificate' depends on axioms: [propext, Classical.choice, Quot.sound]\n[\"admission/binding\", \"settlement/finality\", \"semantics/independent-participant-programs\",\n  \"semantics/service-interpreter\", \"settlement/arbitrary-memory-coalitions\", \"payoffs/actual-honest-execution\",\n  \"privacy/adaptive-coalitions-before-settlement\", \"incentives/Clarke-pivot-truthfulness\",\n  \"incentives/arbitrary-memory-deviations\", \"participation/ex-post-IR\", \"welfare/efficient-public-project\",\n  \"payments/sponsor-inclusive-conservation\", \"boundary/external-subsidy-required\"]\nDovetail certificate dependency audit passed.\n",
+    "build": "\u26a0 [2349/2372] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':\n  [MeasurableSingletonClass Y]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [MeasurableSingletonClass Y] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [2350/2372] Replayed Dovetail.InfiniteBridge\nwarning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':\n  [Countable H]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [Countable H] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\nBuild completed successfully.\n",
+    "assurance": null,
+    "deployment_status": "not-assessed"
+  },
+  {
+    "manifest": "protocols/use-cases/quorum-commit.json",
+    "source_sha256": "fbb598ad3aff5588f05cdef54099364a48b6f21339af762f2809c7627d214e3a",
+    "lean_toolchain": "leanprover/lean4:v4.19.0",
+    "status": "verified",
+    "module": "Dovetail.Examples.UseCases.QuorumCommit",
+    "bundle": "Dovetail.Examples.UseCases.QuorumCommit.bundle",
+    "certificate": "Dovetail.Examples.UseCases.QuorumCommit.certificate",
+    "requirements": [
+      "safety/actual-arena-agreement",
+      "safety/all-command-sequences",
+      "semantics/DSL-interpreter",
+      "liveness/honest-votes-delivered",
+      "adversaries/duplicate-signers-rejected",
+      "adversaries/stale-certificates-rejected",
+      "settlement/decision-finality",
+      "boundary/two-Byzantine-fork",
+      "boundary/split-honest-votes-stall",
+      "safety/arbitrary-memory-fault-coalitions",
+      "safety/original-cross-time-agreement"
+    ],
+    "requirement_count": 11,
+    "model_assumptions": [
+      "Four authenticated validators operate at height 7. At most one can equivocate; honest vote-once state persists. The public vote board is an ideal authentication substrate, and certificates require three distinct signers.",
+      "The stateful-adversary requirement quantifies over every fault configuration with at most one identity and arbitrary randomized private memory; the coalition identities equal the configured equivocation permissions. Safety is independent of activation and scheduling. The original cross-time agreement property is checked on every supported execution path.",
+      "Agreement covers arbitrary scheduling and actions. Termination requires a common honest value and delivery; split honest votes can stall. Two Byzantine validators can fork. This is quorum finality, not full asynchronous consensus.",
+      "Finite domain claims apply to the stated domains. Mathematical certificates do not by themselves establish a deployed storage, network, payment, delivery or cryptographic implementation."
+    ],
+    "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+    "evidence": "'Dovetail.Examples.UseCases.QuorumCommit.certificate' depends on axioms: [propext, Classical.choice, Quot.sound]\n[\"safety/actual-arena-agreement\", \"safety/all-command-sequences\", \"semantics/DSL-interpreter\",\n  \"liveness/honest-votes-delivered\", \"adversaries/duplicate-signers-rejected\",\n  \"adversaries/stale-certificates-rejected\", \"settlement/decision-finality\", \"boundary/two-Byzantine-fork\",\n  \"boundary/split-honest-votes-stall\", \"safety/arbitrary-memory-fault-coalitions\",\n  \"safety/original-cross-time-agreement\"]\nDovetail certificate dependency audit passed.\n",
+    "build": "\u26a0 [2352/2369] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':\n  [MeasurableSingletonClass Y]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [MeasurableSingletonClass Y] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [2353/2369] Replayed Dovetail.InfiniteBridge\nwarning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':\n  [Countable H]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [Countable H] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\nBuild completed successfully.\n",
+    "assurance": null,
+    "deployment_status": "not-assessed"
+  },
+  {
+    "manifest": "protocols/use-cases/randomized-response.json",
+    "source_sha256": "fbb598ad3aff5588f05cdef54099364a48b6f21339af762f2809c7627d214e3a",
+    "lean_toolchain": "leanprover/lean4:v4.19.0",
+    "status": "verified",
+    "module": "Dovetail.Examples.UseCases.RandomizedResponse",
+    "bundle": "Dovetail.Examples.UseCases.RandomizedResponse.bundle",
+    "certificate": "Dovetail.Examples.UseCases.RandomizedResponse.certificate",
+    "requirements": [
+      "semantics/DSL-collector-transcript",
+      "semantics/actual-arena-law",
+      "privacy/sampler-epsilon-log-three",
+      "privacy/actual-collector-transcript",
+      "privacy/two-release-composition",
+      "accuracy/three-quarters-correct",
+      "boundary/raw-release-no-finite-DP"
+    ],
+    "requirement_count": 7,
+    "model_assumptions": [
+      "One client randomizes a binary survey answer using a private uniform seed in Fin 4, reports truth on three seeds and flips on one, and releases only the report to a public collector.",
+      "The exact DSL collector transcript has epsilon log(3), delta 0 differential privacy. Two independent releases compose additively. Seeds, source inputs and additional side channels are not released; a physical RNG implementation is not proved.",
+      "Finite domain claims apply to the stated domains. Mathematical certificates do not by themselves establish a deployed storage, network, payment, delivery or cryptographic implementation."
+    ],
+    "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+    "evidence": "'Dovetail.Examples.UseCases.RandomizedResponse.certificate' depends on axioms: [propext, Classical.choice, Quot.sound]\n[\"semantics/DSL-collector-transcript\", \"semantics/actual-arena-law\", \"privacy/sampler-epsilon-log-three\",\n  \"privacy/actual-collector-transcript\", \"privacy/two-release-composition\", \"accuracy/three-quarters-correct\",\n  \"boundary/raw-release-no-finite-DP\"]\nDovetail certificate dependency audit passed.\n",
+    "build": "\u26a0 [2349/2375] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':\n  [MeasurableSingletonClass Y]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [MeasurableSingletonClass Y] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [2350/2375] Replayed Dovetail.InfiniteBridge\nwarning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':\n  [Countable H]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [Countable H] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [2371/2375] Replayed Dovetail.Sampling\nwarning: ././././Dovetail/Sampling.lean:34:0: automatically included section variable(s) unused in theorem 'Dovetail.Sampling.event_bound':\n  [DecidableEq Output]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [DecidableEq Output] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [2375/2375] Replayed Dovetail.Examples.UseCases.RandomizedResponse\nwarning: ././././Dovetail/Examples/UseCases/RandomizedResponse.lean:64:2: try 'simp at bound' instead of 'simpa using bound'\nnote: this linter can be disabled with `set_option linter.unnecessarySimpa false`\nBuild completed successfully.\n",
+    "assurance": null,
+    "deployment_status": "not-assessed"
+  },
+  {
+    "manifest": "protocols/use-cases/sponsored-search.json",
+    "source_sha256": "fbb598ad3aff5588f05cdef54099364a48b6f21339af762f2809c7627d214e3a",
+    "lean_toolchain": "leanprover/lean4:v4.19.0",
+    "status": "verified",
+    "module": "Dovetail.Examples.UseCases.SponsoredSearch",
+    "bundle": "Dovetail.Examples.UseCases.SponsoredSearch.bundle",
+    "certificate": "Dovetail.Examples.UseCases.SponsoredSearch.certificate",
+    "requirements": [
+      "admission/binding",
+      "settlement/finality",
+      "semantics/independent-participant-programs",
+      "semantics/service-interpreter",
+      "settlement/arbitrary-memory-coalitions",
+      "payoffs/actual-honest-execution",
+      "privacy/adaptive-coalitions-before-settlement",
+      "incentives/VCG-truthfulness",
+      "incentives/arbitrary-memory-deviations",
+      "participation/ex-post-IR",
+      "allocation/no-double-slot",
+      "welfare/efficient-slot-allocation",
+      "payments/funded-conservation",
+      "boundary/GSP-bid-shading"
+    ],
+    "requirement_count": 14,
+    "model_assumptions": [
+      "Three enrolled advertisers have values/bids 0..4 for two slots with click weights 2 and 1. VCG externality payments are collected from eight-unit escrows. Missing reports mean zero; delivered clicks are trusted.",
+      "The reference substrate provides authenticated sealed admission followed by atomic settlement in two enabled rounds. All malformed, abort, silence and abstention actions are interpreted. There are no execution fees, identity creation or compromised service in this model. Privacy ends at the public settlement outcome.",
+      "VCG truthfulness and welfare are proved. A separate GSP payment rule admits a concrete profitable bid-shading deviation.",
+      "Finite domain claims apply to the stated domains. Mathematical certificates do not by themselves establish a deployed storage, network, payment, delivery or cryptographic implementation."
+    ],
+    "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+    "evidence": "'Dovetail.Examples.UseCases.SponsoredSearch.certificate' depends on axioms: [propext, Classical.choice, Quot.sound]\n[\"admission/binding\", \"settlement/finality\", \"semantics/independent-participant-programs\",\n  \"semantics/service-interpreter\", \"settlement/arbitrary-memory-coalitions\", \"payoffs/actual-honest-execution\",\n  \"privacy/adaptive-coalitions-before-settlement\", \"incentives/VCG-truthfulness\",\n  \"incentives/arbitrary-memory-deviations\", \"participation/ex-post-IR\", \"allocation/no-double-slot\",\n  \"welfare/efficient-slot-allocation\", \"payments/funded-conservation\", \"boundary/GSP-bid-shading\"]\nDovetail certificate dependency audit passed.\n",
+    "build": "\u26a0 [2349/2372] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':\n  [MeasurableSingletonClass Y]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [MeasurableSingletonClass Y] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [2350/2372] Replayed Dovetail.InfiniteBridge\nwarning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':\n  [Countable H]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [Countable H] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\nBuild completed successfully.\n",
+    "assurance": null,
+    "deployment_status": "not-assessed"
+  }
+]

@@ -12,16 +12,19 @@ is `58e86c6`.
 
 | Check | Result |
 |---|---|
-| `lake build` | Passed; all 106 library modules are in the umbrella |
-| `lake env lean Audit.lean` | Passed; 3,733 safe library declarations |
+| `lake build` | Passed; all 137 library modules are in the umbrella |
+| `lake env lean Audit.lean` | Passed; 5,065 safe library declarations |
 | `lake env lean Catalog.lean` | Passed; 138 named proof/boundary references |
 | `lake env lean tests/SemanticRegressions.lean` | Passed; 17 theorems, 55 safe regression declarations audited |
 | `lake build Duper` and `tests/Automation.lean` | Passed; installed pinned Duper/lean-auto and audited a reconstructed proof |
 | `tests/PipelineRegressions.lean` | Passed; disabled-service, malformed-action and off-path sequential-rationality regressions, with dependency audit |
 | `scripts/dovetail.py check protocols/sealed-auction.json` | Passed; all 33 named requirements, typed assurance record and dependency closures checked |
+| All discovered protocol manifests | Passed; 14 manifests, 194 named requirement checks (33 auction, 161 cross-domain), recorded in `protocol-output.json` |
 | `tests/test_pipeline_cli.py` | Passed; 15 checks, including v1 compatibility and rejection of forged/unfinished certificates and assurance records, and wrong bundle types |
 | `tests/AuctionRegressions.lean` | Passed; 12 theorem regressions, 28 safe declarations audited, including crashes, cache recovery, activation and platform-contract failures |
 | `lake build auction-demo` and `tests/test_auction_demo.py` | Passed; 8 compiled executable checks covering settlement, ties, budget limits and invalid input |
+| `lake build use-cases-demo` and `tests/test_use_cases_demo.py` | Passed; 13 compiled cross-domain protocol traces, including strategic manipulation and consensus forks |
+| `tests/UseCaseRegressions.lean` | Passed; 8 semantic regression theorems, 9 safe declarations audited; Nash/dominance, prior support, mandatory participation, checkpoint validity and actual DSL execution |
 | Catalog regeneration | Matches the committed Lean and JSON catalog |
 | `node stress/suite.js` | All 20 exploratory cases and composition checks match |
 | `python3 stress/generate_certificates.py` | All 13 finite-certificate sources match |
@@ -29,7 +32,7 @@ is `58e86c6`.
 | Allowed axiom dependencies | `propext`, `Classical.choice`, `Quot.sound` |
 | Unfinished proofs / additional logical axioms | None in audited declarations or dependencies |
 
-The five baseline nonfatal linter warnings concern unused section instances and tactic
+Nonfatal linter warnings concern unused section instances and unnecessary tactic
 sequencing. The semantic regressions include negative witnesses for changed decisions,
 effects after abort, unpublished blame, unrelated interim utilities, tied history events,
 empty environment classes, active probing, unsolicited ownership transfer, and an
@@ -45,6 +48,14 @@ Timed session executions discharge the admission premise of the net-cost incenti
 bound. A positive-fee example proves that a losing bidder prefers abstention. The
 structured assurance report distinguishes five external platform obligations from
 established contracts and checked conditional arguments.
+
+The thirteen new cross-domain examples include ten economic/game mechanisms, two
+consensus protocols and randomized survey privacy. Their certificates distinguish
+dominance, Nash behavior and prior-supported incentives, connect private-memory attacks
+to actual execution utilities, and check concrete failure boundaries. Both consensus
+cases connect persistent decisions to the original cross-time agreement definition.
+The 194 requirement checks include common requirements instantiated in multiple models;
+they are not 194 distinct abstract property definitions. See [the use-case guide](docs/USE_CASES.md).
 
 The checked-in CI workflow has not yet been executed on the remote hosting service.
 Its presence is not evidence of a successful x86_64 CI run. See
@@ -66,6 +77,7 @@ executable-path lookup to `/proc/self/exe`. It did not change Lean's logical cod
 proof checking, or imported mathematics. Normal Linux installations do not need it.
 
 The archive includes `audit-output.txt`, `build-output.txt`, `catalog-output.txt`,
+`protocol-output.json`,
 the exploratory results, and a SHA-256 manifest of Lean source, configuration,
 scripts and documentation. These results apply to those sources and the stated dependency
 versions. The assumptions and unproved implementation obligations are documented in

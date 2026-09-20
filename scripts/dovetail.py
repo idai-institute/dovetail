@@ -55,7 +55,10 @@ import Dovetail.Protocol.Assurance
 
 example : Dovetail.Verification.Certificate {data['bundle']} := {data['certificate']}
 #print axioms {data['certificate']}
+#eval IO.println "DOVETAIL_REQUIREMENTS_BEGIN"
+set_option maxRecDepth 32768 in
 #reduce ({data['bundle']}.requirements.map Dovetail.Verification.Requirement.name)
+#eval IO.println "DOVETAIL_REQUIREMENTS_END"
 {assurance_check}
 open Lean in
 run_cmd do
@@ -104,6 +107,17 @@ def main():
             evidence = run(['lake', 'env', 'lean', str(source)])
         finally:
             source.unlink(missing_ok=True)
+        start, end = 'DOVETAIL_REQUIREMENTS_BEGIN\n', '\nDOVETAIL_REQUIREMENTS_END'
+        if evidence.count(start) != 1 or evidence.count(end) != 1:
+            raise RuntimeError('Lean did not produce exactly one requirement report.')
+        before, rest = evidence.split(start, 1)
+        payload, after = rest.split(end, 1)
+        requirements = ast.literal_eval(payload.strip())
+        if (not isinstance(requirements, list) or not requirements
+                or not all(isinstance(name, str) for name in requirements)
+                or len(set(requirements)) != len(requirements)):
+            raise RuntimeError('Lean produced an invalid requirement-name report.')
+        evidence = before + payload + after
         assurance = None
         if data['schema'] == 'dovetail-verification-v2':
             start, end = 'DOVETAIL_ASSURANCE_BEGIN\n', '\nDOVETAIL_ASSURANCE_END'
@@ -131,6 +145,8 @@ def main():
             'module': data['module'],
             'bundle': data['bundle'],
             'certificate': data['certificate'],
+            'requirements': requirements,
+            'requirement_count': len(requirements),
             'model_assumptions': data['assumptions'],
             'assumption_scope': 'Descriptions supplied by the author; external implementation realization is not inferred.',
             'evidence': evidence,

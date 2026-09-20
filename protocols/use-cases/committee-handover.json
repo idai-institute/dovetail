@@ -1,0 +1,12 @@
+{
+  "schema": "dovetail-verification-v1",
+  "module": "Dovetail.Examples.UseCases.CommitteeHandover",
+  "bundle": "Dovetail.Examples.UseCases.CommitteeHandover.bundle",
+  "certificate": "Dovetail.Examples.UseCases.CommitteeHandover.certificate",
+  "assumptions": [
+    "At height 7, old committee 0,1,2 and new committee 1,2,3 use two-vote majorities. Votes are authenticated and persistent; this model allows omission/crashes but no Byzantine equivocation.",
+    "New commits require a locally installed joint checkpoint. Independent old/new majority switching has a proved fork without Byzantine voters. Delivery assumptions are explicit for the positive handover trace.",
+    "The original cross-time agreement property covers arbitrary randomized private-memory request policies and scheduling. Every request still passes through a persistent non-equivocating vote guard; this does not admit Byzantine bypass of that guard.",
+    "Finite domain claims apply to the stated domains. Mathematical certificates do not by themselves establish a deployed storage, network, payment, delivery or cryptographic implementation."
+  ]
+}

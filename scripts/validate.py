@@ -54,8 +54,26 @@ command(['lake','env','lean','tests/SemanticRegressions.lean'])
 command(['lake','env','lean','tests/Automation.lean'])
 command(['lake','env','lean','tests/PipelineRegressions.lean'])
 command(['lake','env','lean','tests/AuctionRegressions.lean'])
+command(['lake','env','lean','tests/UseCaseRegressions.lean'])
 command(['lake','build','auction-demo'])
 command([sys.executable, 'tests/test_auction_demo.py'])
+command(['lake', 'build', 'use-cases-demo'])
+command([sys.executable, 'tests/test_use_cases_demo.py'])
 command([sys.executable, 'tests/test_pipeline_cli.py'])
+# Discover every checked protocol, not just the original auction fixture.
+protocols = sorted((ROOT/'protocols').rglob('*.json'))
+if not protocols:
+    raise SystemExit('No protocol manifests found.')
+checked_requirements = 0
+protocol_reports = []
+for manifest in protocols:
+    report = json.loads(command([sys.executable, 'scripts/dovetail.py', 'check',
+                                 str(manifest.relative_to(ROOT)), '--json']))
+    checked_requirements += report['requirement_count']
+    protocol_reports.append({'manifest': str(manifest.relative_to(ROOT)), **report})
+    if report.get('status') != 'verified':
+        raise SystemExit(f'Protocol verification failed: {manifest}')
+(ROOT/'protocol-output.json').write_text(json.dumps(protocol_reports, indent=2) + '\n')
+print(f'Passed: all {len(protocols)} discovered protocol manifests, {checked_requirements} named requirements')
 print((ROOT/'audit-output.txt').read_text().splitlines()[-1])
 print('All 20 topics, finite certificate regeneration, named references, semantic/pipeline/CLI regressions, automation, build and axiom audit passed.')

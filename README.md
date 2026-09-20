@@ -1,7 +1,8 @@
 # Dovetail: protocol modeling and verification
 
 A semantic formalization of observation-based probabilistic protocol games, a property
-library, reusable proof rules, and twenty protocol/mechanism stress tests. This revision
+library, reusable proof rules, twenty protocol/mechanism stress tests, and thirteen
+additional end-to-end cross-domain examples. This revision
 includes the framework extensions and repairs from a semantic review against
 [the original formalization](docs/ORIGINAL_FORMALIZATION.md).
 
@@ -19,6 +20,13 @@ The [authoring guide](docs/PROTOCOL_PIPELINE.md) documents the shared API. The a
 Dovetail supplies their semantics, proof rules, and certificate checking. Run the
 executable reference service with `lake exe auction-demo 3 2 0 0`; its storage primitive
 is simulated in memory, and physical deployment contracts remain explicit.
+
+The [cross-domain guide](docs/USE_CASES.md) covers procurement, public projects,
+facility location, bilateral trade, housing, sponsored search, congestion routing,
+bandwidth markets, voting, peer prediction, quorum finality, committee handover and
+randomized-response surveys. Each has a checked manifest, operational semantics and
+explicit failure boundaries. Run `lake exe use-cases-demo` for their reference traces.
+The validator discovers all manifests under `protocols/` automatically.
 
 The principal distinction is between **a definition of a property**, **a theorem for
 proving that property**, and **a proof that a particular protocol satisfies it**.

@@ -1,0 +1,11 @@
+{
+  "schema": "dovetail-verification-v1",
+  "module": "Dovetail.Examples.UseCases.RandomizedResponse",
+  "bundle": "Dovetail.Examples.UseCases.RandomizedResponse.bundle",
+  "certificate": "Dovetail.Examples.UseCases.RandomizedResponse.certificate",
+  "assumptions": [
+    "One client randomizes a binary survey answer using a private uniform seed in Fin 4, reports truth on three seeds and flips on one, and releases only the report to a public collector.",
+    "The exact DSL collector transcript has epsilon log(3), delta 0 differential privacy. Two independent releases compose additively. Seeds, source inputs and additional side channels are not released; a physical RNG implementation is not proved.",
+    "Finite domain claims apply to the stated domains. Mathematical certificates do not by themselves establish a deployed storage, network, payment, delivery or cryptographic implementation."
+  ]
+}

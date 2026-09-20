@@ -1,0 +1,12 @@
+{
+  "schema": "dovetail-verification-v1",
+  "module": "Dovetail.Examples.UseCases.Procurement",
+  "bundle": "Dovetail.Examples.UseCases.Procurement.bundle",
+  "certificate": "Dovetail.Examples.UseCases.Procurement.certificate",
+  "assumptions": [
+    "Three authenticated suppliers have costs 0..4. Lowest reported cost wins; payment is capped at buyer reserve 4. Buyer prepays 4 and verified delivery is trusted.",
+    "The reference substrate provides authenticated sealed admission followed by atomic settlement in two enabled rounds. All malformed, abort, silence and abstention actions are interpreted. There are no execution fees, identity creation or compromised service in this model. Privacy ends at the public settlement outcome.",
+    "Unilateral incentives do not imply bidding-ring resistance: a checked coalition benefits by suppressing an offer.",
+    "Finite domain claims apply to the stated domains. Mathematical certificates do not by themselves establish a deployed storage, network, payment, delivery or cryptographic implementation."
+  ]
+}
