@@ -75,9 +75,9 @@ at every step. `sampled_rank_bound` handles progress in blocks. These are proof 
 a protocol must establish their scheduling premises. The ring example separately proves
 a concrete 41-step bound for every periodic permutation schedule.
 
-**Remaining work:** complete the CAS example's operation-history/linearization-point
-bridge, and prove probability- and strategy-preservation results for particular concurrent
-object implementations. Strong linearizability is not automatically a strategic-refinement
+**Current status:** `Examples/CASLinearizability` now supplies the checked two-call
+operation-history bridge. General concurrent object implementations still need their own
+probability- and strategy-preservation proofs. Strong linearizability is not automatically a strategic-refinement
 theorem: leakage, costs, scheduler power and feasible deviations also matter.
 
 ## 3. Measure-valued kernels alongside PMFs
@@ -277,3 +277,13 @@ against arbitrary-memory attacks, and includes a collusion counterexample. The C
 example now has an operation-history linearizability proof for its two pre-invoked calls.
 `Sequential` supplies finite public-time information-set assessments, actual Bayes
 posteriors and fully mixed consistency; perfect-recall embedding is an application obligation.
+
+
+## Completed auction pipeline additions
+
+The [auction guide](AUCTION_PIPELINE.md) documents resumable participant programs,
+controller/game/deviation correspondence, concrete history realization, symbolic
+second-price proofs, full-lifetime disclosure simulation, a durable reference service,
+timed crash/recovery and cost analysis, and proof-connected deployment contracts.
+The default manifest checks 33 requirements. Existing exact privacy/incentive contracts
+are preserved; deployment obligations and counterexamples remain explicit.

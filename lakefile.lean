@@ -2,7 +2,7 @@ import Lake
 open Lake DSL
 
 package dovetail where
-  version := v!"0.3.0"
+  version := v!"0.4.0"
   leanOptions := #[⟨`autoImplicit, false⟩]
 
 require mathlib from git
@@ -15,3 +15,6 @@ require Duper from git
 
 @[default_target]
 lean_lib Dovetail
+
+lean_exe «auction-demo» where
+  root := `AuctionDemo

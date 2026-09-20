@@ -20,7 +20,7 @@ not descriptions of the repaired API. The current implementation adds:
 | R6 | Arbitrary-memory active coalition runs and observable laws, iterative step couplings, and a prefix-to-infinite-law uniqueness theorem. Probing regression demonstrates rejection of a protocol that leaks only on attack. Full-transcript privacy requires transcript-valued observations or full prefix laws. |
 | R7 | Bayesian IC and interim IR derive conditional utility from a declared prior and actual game payoff, with supported types and summability. Approximate IC-to-IR theorem and a losing-policy regression. |
 | R8 | Stateful local and pooled coalition controllers, with a dedicated universal-path Byzantine contract; separate private, query and reply tapes in the executable machine. Private-tape preservation regression. |
-| R9 | `Examples/Auction*` adds binding admission, retries, malformed/silent/abstaining actions, an explicit close, optional allocation, wallets and atomic settlement, with operational payoff/dominance proofs and randomized arbitrary-memory unilateral bounds for the specified service schedule. This is still an ideal finite auction substrate. |
+| R9 | `Examples/Auction*` adds binding admission, retries, malformed/silent/abstaining actions, an explicit close, optional allocation, wallets and atomic settlement, with operational payoff/dominance proofs and randomized arbitrary-memory unilateral bounds for the specified service schedule. The later pipeline adds symbolic arbitrary-size mechanism proofs, local programs, full-lifetime disclosure simulation and a durable reference-server realization. Physical platform contracts remain external. |
 | R10 | `HTTPSCorrespondence` models chronological server/client events and proves a prior matching server event for every accepted client commit. Forgery and positive-handshake regressions. |
 
 Additional proof rules cover integrated drift bounds on actual first-completion time,
@@ -48,7 +48,12 @@ execution, composition, service refinement and costs; arbitrary-memory auction p
 and actual-run incentives; continuous infinite kernels and regular conditioning; finite
 belief-based sequential contracts; failure coupling and adaptive pure DP; and the CAS
 example's operation histories. See [PROTOCOL_PIPELINE.md](PROTOCOL_PIPELINE.md) for exact
-statements and scope. Automatic protocol/proof generation is intentionally agent work.
+statements and scope. Automatic protocol/proof generation is intentionally agent work. The subsequent
+[auction pipeline](AUCTION_PIPELINE.md) supplies independent resumable programs,
+controller/coalition execution realization, symbolic second-price proofs, complete
+transcript simulation through disclosure, durable commit/recovery, timed/cost results
+and typed conditional deployment arguments. The executable reference storage is simulated
+in memory; it is not a proof of a particular physical storage or payment system.
 
 The original coverage and module tables below describe the baseline; the repair table
 above supersedes their missing-feature entries where explicitly stated. See

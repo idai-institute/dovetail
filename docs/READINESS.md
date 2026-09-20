@@ -17,23 +17,31 @@ exact interfaces and theorem boundaries.
 
 ## What the auction establishes
 
-The certificate combines pre-release privacy against adaptive coalitions with arbitrary
-memory; conservation against arbitrary Byzantine actions; settlement in three enabled
-rounds; binding admission and finality; actual-execution unilateral incentives; ex-post
-individual rationality; interpreter agreement; and a service-call bound. It also certifies
-a profitable collusion witness. Winner and price disclosure after close is intentional.
+The expanded certificate checks 33 requirements. Independent bidder programs compile to
+private-memory controllers and execute against a durable reference server, with exact
+history/view distribution agreement. The privacy simulation covers the entire permitted
+transcript and retained memory at every finite horizon, allowing one public winner/price
+disclosure at close. The ledger is materialized and proved consistent through commit,
+crash and replay. Explicit bounded service windows give a timed settlement bound, and
+actual traces determine fees and holding costs.
 
-The model has four bidders and values/bids 0..3. Its report-stage incentive proof is
-exhaustive. Those bounds, authenticated fixed identities, sealed binding admission,
-collectible atomic settlement, and the enabled service schedule are substantive premises.
-Larger auctions, real currency ranges, fees, collusion defenses, dynamic identities,
-crashes, cryptographic commitments, or an external settlement layer need their own
-models and proofs. Neither the type checker nor the CLI infers them from a manifest.
+The operational instance still has four bidders and values/bids 0..3. Separate symbolic
+mechanism proofs cover arbitrary finite counts and unbounded natural currency; a checked
+bridge connects the finite winner/price implementation. Exact incentive/participation
+claims retain zero-cost utility. Positive-cost approximate bounds are separate, with a
+checked witness that a submission fee can make abstention preferable. Collusion and
+permanent outage also remain checked failures.
+
+`lake exe auction-demo` executes the reference core with simulated durable storage and
+an interrupted preparation/recovery trace. It is not a network/filesystem/payment adapter.
+The typed assurance report records five unresolved physical-platform contracts and proves
+conditional results using actual supplied platform operations. See [the auction guide](AUCTION_PIPELINE.md).
 
 ## Framework coverage
 
 - Typed service programs have stateful probabilistic execution, linking and disjoint-port
-  composition. Raw channel operations are checked at runtime and compiled to an arena.
+  composition. Resumable local programs have activation, private memory, controller/game
+  agreement and complete representation of the declared controller deviation space. Raw channel operations are checked at runtime and compiled to an arena.
 - Exact service refinement transports all-interface-program observable laws and actual
   program-game payoffs/equilibria. Private-memory information-state behaviors and controller
   games have a strategy/deviation/Nash correspondence.
@@ -51,7 +59,7 @@ models and proofs. Neither the type checker nor the CLI infers them from a manif
 ## Verification and installation
 
 The full validator builds every library module, audits dependencies of all safe Dovetail
-declarations, checks the named catalog, regenerates the finite certificates, compares
+declarations, checks the named catalog, runs the compiled auction demo, regenerates the finite certificates, compares
 exploration results, and runs semantic/pipeline regressions. It also builds Duper, audits
 its reconstructed proof, verifies the auction manifest and tests real CLI rejection of
 wrong certificate types, additional axioms and unfinished proofs. See
@@ -63,8 +71,11 @@ configured for Ubuntu x86_64; no hosted workflow result has been observed.
 
 ## Remaining boundaries
 
-1. **Deployment realization:** cryptography, parsers, authenticated storage, clocks,
-   network behavior, and collectible escrow require implementation/refinement proofs.
+1. **Physical deployment:** the durable Lean reference service and its realization are
+   proved. A specific network, authentication/storage adapter, clock and escrow platform
+   must discharge the typed external contracts. No cryptographic server replacement or
+   physical item delivery is supplied. Generalizing the four-bidder operational fixture
+   remains application work; the mechanism theorems already generalize.
 2. **Authoring obligations:** review observations and activation, priors, outside options,
    scheduler classes, integrability, costs, and every admitted deviation. A true theorem
    about an underspecified model can still be an inadequate deployment guarantee.

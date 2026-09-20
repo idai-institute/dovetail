@@ -36,7 +36,7 @@
     {
       "id": 2,
       "name": "Vickrey auction",
-      "model_and_assumptions": "Four bidders, values/reports 0..3, binding private admission over two service opportunities, explicit close and atomic settlement, genuine abstention, lowest-index ties; arbitrary-memory unilateral payoff bound under the fixed service schedule.",
+      "model_and_assumptions": "Four bidders, values/reports 0..3, binding private admission over two service opportunities, explicit close and atomic settlement, genuine abstention, lowest-index ties; arbitrary-memory unilateral payoff bound, local-program and durable-server realization, full-lifetime disclosure simulation, bounded crash/recovery deadline and actual fee costs. Symbolic mechanism proofs separately cover arbitrary finite bidder counts and natural currency; physical platform contracts remain external.",
       "sources": [
         "Dovetail/Examples/Vickrey.lean",
         "Dovetail/Examples/Integration.lean",
@@ -47,7 +47,17 @@
         "Dovetail/Examples/AuctionProtocol.lean",
         "Dovetail/Examples/AuctionPrivacy.lean",
         "Dovetail/Examples/AuctionIncentives.lean",
-        "Dovetail/Examples/SealedAuction.lean"
+        "Dovetail/Examples/SealedAuction.lean",
+        "Dovetail/Examples/AuctionMechanism.lean",
+        "Dovetail/Examples/AuctionMechanismBridge.lean",
+        "Dovetail/Examples/AuctionProcesses.lean",
+        "Dovetail/Examples/AuctionDisclosure.lean",
+        "Dovetail/Examples/AuctionServer.lean",
+        "Dovetail/Examples/AuctionRealization.lean",
+        "Dovetail/Examples/AuctionEnvironment.lean",
+        "Dovetail/Examples/AuctionCosts.lean",
+        "Dovetail/Examples/AuctionComplete.lean",
+        "Dovetail/Examples/AuctionAssurance.lean"
       ],
       "positive_proofs": [
         "Dovetail.Examples.Vickrey.dominant_truthful",
@@ -70,13 +80,34 @@
         "Dovetail.Examples.Auction.byzantine_conservation",
         "Dovetail.Examples.Auction.interpreter_agreement",
         "Dovetail.Examples.Auction.three_service_calls",
-        "Dovetail.Examples.Auction.certificate"
+        "Dovetail.Examples.Auction.certificate",
+        "Dovetail.Examples.AuctionMechanism.truthful_dominant",
+        "Dovetail.Examples.AuctionMechanism.conservation",
+        "Dovetail.Examples.Auction.winner_agreement",
+        "Dovetail.Examples.Auction.highest_bid_allocation",
+        "Dovetail.Examples.Auction.truthful_efficiency",
+        "Dovetail.Examples.Auction.no_mechanism_deficit",
+        "Dovetail.Examples.Auction.honest_process_execution",
+        "Dovetail.Examples.Auction.Disclosure.full_lifetime_simulation",
+        "Dovetail.Examples.Auction.Server.all_programs",
+        "Dovetail.Examples.Auction.Server.all_participant_programs",
+        "Dovetail.Examples.Auction.Server.full_lifetime_privacy",
+        "Dovetail.Examples.Auction.Server.crash_discards_uncommitted",
+        "Dovetail.Examples.Auction.Server.committed_survives_crash",
+        "Dovetail.Examples.Auction.Server.ledger_conservation",
+        "Dovetail.Examples.Auction.Server.deadline",
+        "Dovetail.Examples.Auction.Server.approximate_net_incentive",
+        "Dovetail.Examples.Auction.Server.timed_net_incentive",
+        "Dovetail.Examples.Auction.Complete.premises_satisfiable",
+        "Dovetail.Examples.Auction.Complete.certificate"
       ],
       "counterexamples_or_boundaries": [
         "Dovetail.Examples.Vickrey.coalition_gain",
         "Dovetail.Examples.Auction.collusion_profitable",
         "Dovetail.Examples.Auction.collusion_execution_profitable",
-        "Dovetail.Examples.Auction.release_reveals"
+        "Dovetail.Examples.Auction.release_reveals",
+        "Dovetail.Examples.Auction.Server.permanent_outage",
+        "Dovetail.Examples.Auction.Server.positive_fee_breaks_participation"
       ],
       "exploration": {
         "id": 2,
@@ -908,6 +939,10 @@
         "Dovetail/Protocol/Game.lean",
         "Dovetail/Protocol/Cost.lean",
         "Dovetail/Protocol/Verification.lean",
+        "Dovetail/Protocol/Process.lean",
+        "Dovetail/Protocol/ProcessGame.lean",
+        "Dovetail/Protocol/Realization.lean",
+        "Dovetail/Protocol/Assurance.lean",
         "scripts/dovetail.py",
         "protocols/sealed-auction.json"
       ]

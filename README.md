@@ -12,9 +12,13 @@ and requirements in Lean; provide proofs; then check the resulting bundle:
 python3 scripts/dovetail.py check protocols/sealed-auction.json
 ```
 
-The [protocol pipeline guide](docs/PROTOCOL_PIPELINE.md) walks through the complete
-sealed-auction example and the authoring API. The agent supplies the protocol and proofs.
-Dovetail supplies their semantics, proof rules, and certificate checking.
+The [auction pipeline guide](docs/AUCTION_PIPELINE.md) connects independent bidder
+programs, symbolic mechanism proofs, a durable server, disclosure privacy, timed recovery
+and costs. The default certificate checks 33 requirements and typed deployment contracts.
+The [authoring guide](docs/PROTOCOL_PIPELINE.md) documents the shared API. The agent supplies the protocol and proofs.
+Dovetail supplies their semantics, proof rules, and certificate checking. Run the
+executable reference service with `lake exe auction-demo 3 2 0 0`; its storage primitive
+is simulated in memory, and physical deployment contracts remain explicit.
 
 The principal distinction is between **a definition of a property**, **a theorem for
 proving that property**, and **a proof that a particular protocol satisfies it**.

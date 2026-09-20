@@ -12,14 +12,16 @@ is `58e86c6`.
 
 | Check | Result |
 |---|---|
-| `lake build` | Passed; all 92 library modules are in the umbrella |
-| `lake env lean Audit.lean` | Passed; 3,081 safe library declarations |
-| `lake env lean Catalog.lean` | Passed; 117 named proof/boundary references |
+| `lake build` | Passed; all 106 library modules are in the umbrella |
+| `lake env lean Audit.lean` | Passed; 3,733 safe library declarations |
+| `lake env lean Catalog.lean` | Passed; 138 named proof/boundary references |
 | `lake env lean tests/SemanticRegressions.lean` | Passed; 17 theorems, 55 safe regression declarations audited |
 | `lake build Duper` and `tests/Automation.lean` | Passed; installed pinned Duper/lean-auto and audited a reconstructed proof |
 | `tests/PipelineRegressions.lean` | Passed; disabled-service, malformed-action and off-path sequential-rationality regressions, with dependency audit |
-| `scripts/dovetail.py check protocols/sealed-auction.json` | Passed; all 12 named requirements and bundle/certificate dependencies checked |
-| `tests/test_pipeline_cli.py` | Passed; 9 checks, including actual rejection of additional axioms, unfinished proofs and a wrong certificate type |
+| `scripts/dovetail.py check protocols/sealed-auction.json` | Passed; all 33 named requirements, typed assurance record and dependency closures checked |
+| `tests/test_pipeline_cli.py` | Passed; 15 checks, including v1 compatibility and rejection of forged/unfinished certificates and assurance records, and wrong bundle types |
+| `tests/AuctionRegressions.lean` | Passed; 12 theorem regressions, 28 safe declarations audited, including crashes, cache recovery, activation and platform-contract failures |
+| `lake build auction-demo` and `tests/test_auction_demo.py` | Passed; 8 compiled executable checks covering settlement, ties, budget limits and invalid input |
 | Catalog regeneration | Matches the committed Lean and JSON catalog |
 | `node stress/suite.js` | All 20 exploratory cases and composition checks match |
 | `python3 stress/generate_certificates.py` | All 13 finite-certificate sources match |
@@ -37,7 +39,12 @@ A stalling-service witness makes the auction's progress premise explicit. The pi
 regressions additionally construct an assessment with a noncredible off-path continuation
 and prove that it fails sequential equilibrium. The auction certificate includes an actual
 three-round profitable collusion witness; winner/price disclosure is separately shown to
-reveal information after settlement.
+reveal information after settlement. The expanded auction proves full-lifetime transcript
+simulation with permitted disclosure and connects it to a durable reference server.
+Timed session executions discharge the admission premise of the net-cost incentive
+bound. A positive-fee example proves that a losing bidder prefers abstention. The
+structured assurance report distinguishes five external platform obligations from
+established contracts and checked conditional arguments.
 
 The checked-in CI workflow has not yet been executed on the remote hosting service.
 Its presence is not evidence of a successful x86_64 CI run. See

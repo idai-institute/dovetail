@@ -171,3 +171,20 @@ audit file which is deleted afterward. CLI regression tests briefly create a del
 invalid fixture module, confirm rejection, then remove the source. Lake artifacts stay in
 ignored `.lake`. Model assumptions in the report are descriptive metadata; review the
 exact Lean requirement statements and [pipeline guide](PROTOCOL_PIPELINE.md).
+
+
+## Auction reference executable and structured reports
+
+`lake exe auction-demo [bid0 bid1 bid2 bid3]` builds and runs the four-bidder reference
+service. Without arguments it uses `3 2 0 0`. The first native build compiles imported
+mathlib C objects and can take substantially longer and more disk space than a Lean-only
+build; subsequent runs use the cache. `lake env lean --run AuctionDemo.lean 3 2 0 0` is
+an interpreter alternative. Both execute simulated durable storage, not a disk backend.
+
+The full validator builds this executable and runs `tests/test_auction_demo.py`, plus
+`tests/AuctionRegressions.lean`. CLI rejection tests temporarily create and then remove
+`Dovetail/CliRejectionFixture.lean`; they check forged and unfinished assurance records
+as well as certificates. V2 manifests require a typed `assurance` declaration. Its data
+summary is reduced by Lean, parsed as literal data by Python, and reported independently
+of author-written assumption descriptions. Read [AUCTION_PIPELINE.md](AUCTION_PIPELINE.md)
+for contract semantics and the five remaining physical-platform obligations.

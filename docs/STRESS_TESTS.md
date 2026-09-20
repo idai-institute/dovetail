@@ -98,7 +98,9 @@ uses linearity to cover arbitrary randomized own reports.
 **Counterexample.** Values/reports `(3,2,1,0)` give the winner utility 1. Joint reports
 `(3,0,1,0)` raise it to 2 without hurting bidder 1. Thus the coalition obtains a Pareto
 and transferable gain; an internal side payment can make both strictly better off.
-The bounded value domain is explicit. This is not an unbounded-value auction theorem.
+The bounded value domain is explicit for these original `Vickrey` theorems. The newer
+`AuctionMechanism` module separately supplies symbolic arbitrary-size, natural-currency
+theorems and a bridge to the finite implementation.
 
 **Operational repair.** `AuctionReports`, `Auction`, `AuctionConservation` and
 `AuctionControllers` add an ideal single-session admission service. Each authenticated
@@ -114,7 +116,14 @@ to plans, and `private_memory_bound` bounds expected utility for every resulting
 law. These proofs assume the declared two-opportunity service schedule and quasilinear
 terminal utility; they do not cover side channels, submission fees, concurrent sessions,
 or adversarial scheduling without a separate model. General `runCoalition` composition
-is not the theorem being claimed by this specialized controller execution.
+is not the theorem being claimed by this specialized controller execution. Later modules
+`AuctionPrivacy` and `AuctionIncentives` connect those guarantees to actual coalition runs.
+`AuctionDisclosure`, `AuctionProcesses` and `AuctionRealization` now additionally connect
+full-lifetime transcript/memory simulation, independent participant programs and a durable
+reference server. `AuctionEnvironment` and `AuctionCosts` add explicit bounded-availability
+and fee/holding-cost results, with outage and positive-fee participation counterexamples.
+The default expanded certificate checks 33 requirements; see [the auction guide](AUCTION_PIPELINE.md)
+for its typed physical-platform obligations and executable demonstration.
 
 ## 3. Posted-price bilateral trade
 

@@ -91,3 +91,17 @@ import Dovetail.Protocol.Refinement
 import Dovetail.Protocol.Verification
 import Dovetail.Sequential
 import Dovetail.StrategyUpdate
+import Dovetail.Examples.AuctionAssurance
+import Dovetail.Examples.AuctionComplete
+import Dovetail.Examples.AuctionCosts
+import Dovetail.Examples.AuctionDisclosure
+import Dovetail.Examples.AuctionEnvironment
+import Dovetail.Examples.AuctionMechanism
+import Dovetail.Examples.AuctionMechanismBridge
+import Dovetail.Examples.AuctionProcesses
+import Dovetail.Examples.AuctionRealization
+import Dovetail.Examples.AuctionServer
+import Dovetail.Protocol.Assurance
+import Dovetail.Protocol.Process
+import Dovetail.Protocol.ProcessGame
+import Dovetail.Protocol.Realization

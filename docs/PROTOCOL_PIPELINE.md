@@ -85,41 +85,50 @@ an explicit transfer bound; this is not the general optimal approximate-DP compo
 
 ## Sealed auction: exact scope
 
-Start with `Dovetail/Examples/SealedAuction.lean`. Its certificate has twelve named
-requirements. Supporting code is in `AuctionProtocol`, `AuctionPrivacy`, and
-`AuctionIncentives`; the underlying admission/settlement model is in `Auction` and
-`AuctionReports`.
+The default manifest selects `AuctionComplete.certificate` and the typed assurance
+record in `AuctionAssurance.lean`. It checks 33 requirements. The original twelve-claim
+bundle remains available in `SealedAuction.lean`. See the [complete auction guide](AUCTION_PIPELINE.md)
+for program code, theorem names, the executable demonstration and precise assumptions.
 
-The example has four fixed authenticated bidders, one item, and bids/values 0 through 3.
-Each bidder has 3 units, so the admitted price is collectible. Two admission opportunities
-are followed by one atomic second-price settlement. Ties use the fixed bidder order.
-Missing reports mean abstention. Malformed messages are ignored; a first valid report
-binds despite retries, changed request IDs, and later aborts.
+The operational instance has four bidders, bids/values 0..3 and three funded units per
+bidder. Its participant programs now execute through the controller and durable-server
+interpreters with exact law agreement, including arbitrary-memory deviations. The
+symbolic second-price mechanism separately handles arbitrary finite bidder counts and
+unbounded natural monetary units, with an explicit affordability premise. A checked
+bridge identifies the finite implementation with that mechanism.
 
-The checked claims are:
+Full-lifetime privacy simulates complete coalition transcripts and retained memory using
+only own inputs and one public-result query at close. A durable append-only reference
+server has materialized-ledger, crash/recovery and all-program refinement proofs. Timed
+command traces have bounded-availability deadlines and fee/holding-cost bounds. Permanent
+outage, profitable collusion and positive-fee participation failure are checked boundaries.
+The demonstration does not implement a filesystem, network or payment adapter.
 
-- Total bidder plus seller funds remain 12 for all behavioral executions and all
-  arbitrary-memory Byzantine paths, including a coalition containing every bidder.
-- Before release, every adaptive coalition has equal observable distributions when its
-  own inputs are fixed. The observer includes pooled own inputs/views and all retained
-  private memory. The same attack code and enabled service schedule are used in both runs.
-- Settlement occurs after three enabled service rounds even against arbitrary coalitions.
-  Final settlement is absorbing and admitted bids cannot be rewritten.
-- Truthful local code is Nash for actual execution-derived payoffs. Every randomized
-  unilateral attacker with arbitrary private memory has expected payoff no greater than
-  that code. Honest participation has nonnegative ex-post utility.
-- The typed program interpreter agrees with the auction transition execution. Its
-  three-call driver has exactly three metered service calls.
-- A checked collusion counterexample shows that two bidders can jointly gain. This is
-  a certified boundary, not a claim of coalition-proof incentives.
+## Resumable participant programs and realizations
 
-The example also checks that winner/price release can reveal information, and that a
-service which never enables a round can stall indefinitely. Privacy is deliberately
-limited to times 0, 1 and 2. The service hides admission data before close and settles
-atomically by construction. These are ideal substrate assumptions, not cryptographic
-implementation or payment-network proofs. They must be realized or replaced for a deployment.
+`Protocol/Process` adds private-memory processes whose local trees observe, sample,
+emit a typed action or wait. Activation is explicit; inactive processes preserve their
+memory. `ProcessGame` relates source execution-derived games to controller games,
+including every represented deviation and Nash equivalence. `Protocol/Realization`
+projects concrete histories and transports controller/coalition laws and views. This
+is an operational program/controller bridge, distinct from a general perfect-recall
+extensive-form-tree compiler.
 
-The bound of four bidders and bids 0..3 is material: the report-stage incentive theorem
-uses exhaustive kernel checking. Generalizing participant counts or monetary ranges
-requires new proofs. The framework itself permits arbitrary finite player counts and
-infinite action/state types; this particular certificate does not generalize automatically.
+## Structured deployment assurance
+
+Schema `dovetail-verification-v2` retains `module`, `bundle`, `certificate` and descriptive
+`assumptions`, and adds an `assurance` declaration. It must have type
+`Verification.Assurance bundle`. `Protocol/Assurance` distinguishes external deployment
+predicates, established contracts with proofs and conditional arguments with checked
+premise names. It requires unique names, no established/external name overlap, and a
+witness that the external predicates can hold together. The CLI audits the assurance
+record's dependencies and reports its Lean-reduced metadata. It never promotes an
+external obligation to a proved fact based on manifest prose.
+
+The auction reports five external platform obligations: authenticated ports, atomic
+durable storage, sealed server observations, collectible escrow, and bounded service
+windows. Conditional arguments connect actual supplied platform operations to transitions,
+port isolation, observations, conservation and physical-time bounds. The model certificate
+is proved unconditionally; physical deployment is reported separately as
+`external-obligations-remain`. The completeness of the author's modeling choices still
+requires review. Existing v1 manifests remain supported.

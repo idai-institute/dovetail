@@ -1,5 +1,19 @@
 # Unreleased
 
+- Added resumable local participant programs, complete controller/coalition deviation
+  representation, source-game Nash correspondence and concrete history realization.
+- Added symbolic second-price auction proofs for arbitrary finite bidder counts and
+  natural currency, linked to the executable finite winner/price implementation.
+- Proved full-lifetime coalition transcript/memory simulation with one permitted
+  public-result disclosure, and transported it to a durable reference server.
+- Added executable append-log preparation/commit/crash/recovery, materialized-ledger
+  proofs, a compiled demonstration, timed service-window deadlines and actual trace costs.
+- Added a positive-fee participation counterexample and an approximate net-incentive bound.
+- Expanded the default certificate to 33 requirements and added v2 typed assurance
+  reports, checked conditional dependencies and jointly satisfiable deployment contracts.
+- Added auction and executable regressions; retained v1 manifest compatibility.
+
+
 - Added the agent-authored verification pipeline and sealed-auction certificate, with
   active coalition privacy, actual-execution incentives, settlement and failure boundaries.
 - Added typed service programs, runtime channel semantics, linking, composition, exact

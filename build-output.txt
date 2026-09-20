@@ -1,39 +1,29 @@
-⚠ [2357/2461] Replayed Dovetail.Resources
+⚠ [2357/2475] Replayed Dovetail.Resources
 warning: ././././Dovetail/Resources.lean:94:23: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
 note: this linter can be disabled with `set_option linter.unnecessarySeqFocus false`
-⚠ [2368/2461] Replayed Dovetail.Sampling
+⚠ [2368/2475] Replayed Dovetail.Sampling
 warning: ././././Dovetail/Sampling.lean:34:0: automatically included section variable(s) unused in theorem 'Dovetail.Sampling.event_bound':
   [DecidableEq Output]
 consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
   omit [DecidableEq Output] in theorem ...
 note: this linter can be disabled with `set_option linter.unusedSectionVars false`
-⚠ [2373/2461] Replayed Dovetail.Principals
+⚠ [2373/2475] Replayed Dovetail.Principals
 warning: ././././Dovetail/Principals.lean:32:0: automatically included section variable(s) unused in theorem 'Dovetail.Ownership.same_owner_control':
   [DecidableEq Principal]
 consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
   omit [DecidableEq Principal] in theorem ...
 note: this linter can be disabled with `set_option linter.unusedSectionVars false`
-⚠ [2389/2461] Replayed Dovetail.KernelArena
+⚠ [2389/2475] Replayed Dovetail.KernelArena
 warning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':
   [MeasurableSingletonClass Y]
 consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
   omit [MeasurableSingletonClass Y] in theorem ...
 note: this linter can be disabled with `set_option linter.unusedSectionVars false`
-⚠ [2390/2461] Replayed Dovetail.InfiniteBridge
+⚠ [2390/2475] Replayed Dovetail.InfiniteBridge
 warning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':
   [Countable H]
 consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
   omit [Countable H] in theorem ...
 note: this linter can be disabled with `set_option linter.unusedSectionVars false`
-✔ [2450/2461] Built Dovetail.Protocol.Language
-✔ [2451/2461] Built Dovetail.Protocol.Network
-✔ [2452/2461] Built Dovetail.Protocol.Verification
-✔ [2453/2461] Built Dovetail.Protocol.Refinement
-✔ [2454/2461] Built Dovetail.Protocol.Game
-✔ [2455/2461] Built Dovetail.Protocol.Cost
-✔ [2456/2461] Built Dovetail.Examples.AuctionProtocol
-✔ [2457/2461] Built Dovetail.Examples.AuctionPrivacy
-✔ [2458/2461] Built Dovetail.Examples.AuctionIncentives
-✔ [2459/2461] Built Dovetail.Examples.SealedAuction
-✔ [2460/2461] Built Dovetail
+✔ [2474/2475] Built Dovetail
 Build completed successfully.

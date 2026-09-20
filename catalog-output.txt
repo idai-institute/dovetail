@@ -23,6 +23,108 @@ Dovetail.Examples.AtomicRPC.all_executions {ρ : Dovetail.Trace Dovetail.Example
     Dovetail.Temporal.Execution (fun x => x = Dovetail.Examples.AtomicRPC.machine.initial)
       Dovetail.Examples.AtomicRPC.machine.Step ρ) :
   Dovetail.Temporal.Always (fun s => Dovetail.Examples.FiniteSystems.rpcSafe s = true) ρ
+Dovetail.Examples.Auction.Complete.certificate :
+  Dovetail.Verification.Certificate Dovetail.Examples.Auction.Complete.bundle
+Dovetail.Examples.Auction.Complete.premises_satisfiable
+  (premise : Dovetail.Verification.Premise Dovetail.Examples.Auction.Complete.Deployment) :
+  premise ∈ Dovetail.Examples.Auction.Complete.premises →
+    premise.holds Dovetail.Examples.Auction.Complete.referenceDeployment
+Dovetail.Examples.Auction.Disclosure.full_lifetime_simulation {C : Set Dovetail.Examples.Auction.Player} {Memory : Type}
+  (values : Dovetail.Examples.Auction.arena.Types) (attack : Dovetail.Examples.Auction.arena.CoalitionPolicy C Memory)
+  (time : ℕ) :
+  PMF.map Dovetail.Examples.Auction.Disclosure.project
+      (Dovetail.Examples.Auction.arena.runCoalition values Dovetail.Examples.Auction.honest
+        Dovetail.Examples.Auction.service attack (fun x => true) (fun x => Dovetail.Examples.Auction.Action.silence)
+        time) =
+    Dovetail.Examples.Auction.Disclosure.simulate (fun i => values ↑i) attack
+      (Dovetail.Examples.Auction.Disclosure.releaseOracle values) time
+Dovetail.Examples.Auction.Server.all_participant_programs {Memory : Dovetail.Examples.Auction.Player → Type}
+  (values : Dovetail.Examples.Auction.arena.Types)
+  (programs : Dovetail.Protocol.Processes.Profile Dovetail.Examples.Auction.Server.operationalArena Memory)
+  (environment : Dovetail.Examples.Auction.arena.Environment) (schedule : Dovetail.Examples.Auction.arena.Activation)
+  (time : ℕ) :
+  PMF.map Dovetail.Examples.Auction.Server.realization.controllerWorld
+      (Dovetail.Protocol.Processes.run Dovetail.Examples.Auction.Server.operationalArena values programs environment
+        (Dovetail.Examples.Auction.Server.realization.activation schedule) time) =
+    Dovetail.Protocol.Processes.run Dovetail.Examples.Auction.arena values programs environment schedule time
+Dovetail.Examples.Auction.Server.all_programs
+  (p : Dovetail.Protocol.Program Dovetail.Examples.Auction.roundInterface Unit) :
+  PMF.map (fun out => (Dovetail.Examples.Auction.Server.project out.1, out.2))
+      (Dovetail.Protocol.Program.run Dovetail.Examples.Auction.Server.service p) =
+    Dovetail.Protocol.Program.run Dovetail.Examples.Auction.roundService p
+Dovetail.Examples.Auction.Server.approximate_net_incentive (values : Dovetail.Examples.Auction.arena.Types)
+  (i : Dovetail.Examples.Auction.Player) (fee rate : ℝ)
+  (faults : Fin 3 → List Dovetail.Examples.Auction.Server.Interruption)
+  (attackTrace : List Dovetail.Examples.Auction.Server.Command) (hf : 0 ≤ fee) (hr : 0 ≤ rate)
+  (admitted :
+    Dovetail.Examples.Auction.Admitted values {i} 3
+      (Dovetail.Examples.Auction.Server.project
+        (Dovetail.Examples.Auction.Server.run Dovetail.Examples.Auction.Server.initial attackTrace)))
+  (slots : ℕ) (bounded : (Dovetail.Examples.Auction.Server.honestTrace values faults).length ≤ slots) :
+  Dovetail.Examples.Auction.Server.netUtility values i fee rate attackTrace ≤
+    Dovetail.Examples.Auction.Server.netUtility values i fee rate
+        (Dovetail.Examples.Auction.Server.honestTrace values faults) +
+      (fee + 3 * rate) * ↑slots
+Dovetail.Examples.Auction.Server.committed_survives_crash (s : Dovetail.Examples.Auction.Server.State)
+  (request : Dovetail.Examples.Auction.Server.Request) :
+  Dovetail.Examples.Auction.Server.project
+      (Dovetail.Examples.Auction.Server.recover
+        (Dovetail.Examples.Auction.Server.crash (Dovetail.Examples.Auction.Server.execute s request))) =
+    Dovetail.Examples.Auction.transition (Dovetail.Examples.Auction.Server.project s) request.1 request.2
+Dovetail.Examples.Auction.Server.crash_discards_uncommitted (s : Dovetail.Examples.Auction.Server.State)
+  (request : Dovetail.Examples.Auction.Server.Request) :
+  Dovetail.Examples.Auction.Server.project
+      (Dovetail.Examples.Auction.Server.recover
+        (Dovetail.Examples.Auction.Server.crash (Dovetail.Examples.Auction.Server.prepare s request))) =
+    Dovetail.Examples.Auction.Server.project s
+Dovetail.Examples.Auction.Server.deadline (faults : Fin 3 → List Dovetail.Examples.Auction.Server.Interruption)
+  (actions : Fin 3 → Dovetail.Examples.Auction.Player → Dovetail.Examples.Auction.Action) (delayBound : ℕ)
+  (bounded : ∀ (k : Fin 3), (faults k).length ≤ delayBound) :
+  (Dovetail.Examples.Auction.Server.project
+          (Dovetail.Examples.Auction.Server.run Dovetail.Examples.Auction.Server.initial
+            (Dovetail.Examples.Auction.Server.session faults actions))).clock =
+      3 ∧
+    (Dovetail.Examples.Auction.Server.session faults actions).length ≤ 3 * (delayBound + 3)
+Dovetail.Examples.Auction.Server.full_lifetime_privacy {C : Set Dovetail.Examples.Auction.Player} {Memory : Type}
+  (values : Dovetail.Examples.Auction.arena.Types)
+  (attack : Dovetail.Examples.Auction.Server.operationalArena.CoalitionPolicy C Memory) (time : ℕ) :
+  PMF.map (Dovetail.Examples.Auction.Disclosure.project ∘ Dovetail.Examples.Auction.Server.realization.world)
+      (Dovetail.Examples.Auction.Server.operationalArena.runCoalition values Dovetail.Examples.Auction.honest
+        Dovetail.Examples.Auction.service attack (fun x => true) (fun x => Dovetail.Examples.Auction.Action.silence)
+        time) =
+    Dovetail.Examples.Auction.Disclosure.simulate (fun i => values ↑i)
+      (Dovetail.Examples.Auction.Server.realization.policy attack)
+      (Dovetail.Examples.Auction.Disclosure.releaseOracle values) time
+Dovetail.Examples.Auction.Server.ledger_conservation (s : Dovetail.Examples.Auction.Server.State) :
+  (Dovetail.Examples.Auction.Server.replay s.durable).ledger.seller +
+      ∑ i, (Dovetail.Examples.Auction.Server.replay s.durable).ledger.bidder i =
+    12
+Dovetail.Examples.Auction.Server.permanent_outage (slots : ℕ) :
+  (Dovetail.Examples.Auction.Server.project
+        (Dovetail.Examples.Auction.Server.run
+          (Dovetail.Examples.Auction.Server.crash Dovetail.Examples.Auction.Server.initial)
+          (List.replicate slots Dovetail.Examples.Auction.Server.Command.idle))).clock =
+    0
+Dovetail.Examples.Auction.Server.positive_fee_breaks_participation :
+  Dovetail.Examples.Auction.Server.netUtility Dovetail.Examples.Auction.Server.feeExample 3 1 0
+        (Dovetail.Examples.Auction.Server.honestTrace Dovetail.Examples.Auction.Server.feeExample fun x => []) =
+      -1 ∧
+    Dovetail.Examples.Auction.Server.netUtility Dovetail.Examples.Auction.Server.feeExample 3 1 0
+        Dovetail.Examples.Auction.Server.abstainingTrace =
+      0
+Dovetail.Examples.Auction.Server.timed_net_incentive (values : Dovetail.Examples.Auction.arena.Types)
+  (i : Dovetail.Examples.Auction.Player) (fee rate : ℝ)
+  (faults : Fin 3 → List Dovetail.Examples.Auction.Server.Interruption)
+  (actions : Fin 3 → Dovetail.Examples.Auction.Player → Dovetail.Examples.Auction.Action) (hf : 0 ≤ fee) (hr : 0 ≤ rate)
+  (outside :
+    ∀ (j : Dovetail.Examples.Auction.Player),
+      j ≠ i → actions 0 j = Dovetail.Examples.Auction.Action.submit 0 (values j))
+  (delayBound : ℕ) (bounded : ∀ (k : Fin 3), (faults k).length ≤ delayBound) :
+  Dovetail.Examples.Auction.Server.netUtility values i fee rate
+      (Dovetail.Examples.Auction.Server.session faults actions) ≤
+    Dovetail.Examples.Auction.Server.netUtility values i fee rate
+        (Dovetail.Examples.Auction.Server.honestTrace values faults) +
+      (fee + 3 * rate) * ↑(3 * (delayBound + 3))
 Dovetail.Examples.Auction.active_privacy_before_release (C : Set Dovetail.Examples.Auction.Player) :
   Dovetail.Examples.Auction.verificationModel.ConfidentialUntil 3 C (fun x x => True) (fun x => true) fun x =>
     Dovetail.Examples.Auction.Action.silence
@@ -75,12 +177,24 @@ Dovetail.Examples.Auction.collusion_profitable :
         (fun j => some (Dovetail.Examples.Auction.collusionValues j)) 1
 Dovetail.Examples.Auction.conservation (s : Dovetail.Examples.Auction.State) :
   Dovetail.Examples.Auction.ledgerTotal s = 12
+Dovetail.Examples.Auction.highest_bid_allocation (r : Dovetail.Examples.Auction.Reports)
+  (i : Dovetail.Examples.Auction.Player) (hw : Dovetail.Examples.Auction.chooseWinner r = some i) :
+  ∃ b,
+    Dovetail.Examples.Auction.naturalReports r i = some b ∧
+      ∀ (j : Fin 4) (c : ℕ), Dovetail.Examples.Auction.naturalReports r j = some c → c ≤ b
+Dovetail.Examples.Auction.honest_process_execution (values : Dovetail.Examples.Auction.arena.Types) :
+  Dovetail.Protocol.Processes.run Dovetail.Examples.Auction.arena values Dovetail.Examples.Auction.bidderProcess
+      Dovetail.Examples.Auction.service Dovetail.Examples.Auction.processActivation 3 =
+    PMF.pure (Dovetail.Examples.Auction.planHistory (Dovetail.Examples.Auction.recommendations values) 3, fun x => ())
 Dovetail.Examples.Auction.interpreter_agreement
   (plans : Dovetail.Examples.Auction.Player → Dovetail.Examples.Auction.Plan) :
   PMF.map Prod.fst
       (Dovetail.Protocol.Program.run Dovetail.Examples.Auction.roundService
         (Dovetail.Examples.Auction.executionProgram plans)) =
     PMF.pure (Dovetail.Examples.Auction.runPlans plans 3)
+Dovetail.Examples.Auction.no_mechanism_deficit (r : Dovetail.Examples.Auction.Reports) :
+  (∑ i, if Dovetail.Examples.Auction.chooseWinner r = some i then Dovetail.Examples.Auction.price r else 0) =
+    Dovetail.Examples.Auction.price r
 Dovetail.Examples.Auction.operational_dominance
   (values : Dovetail.Examples.Auction.Player → Dovetail.Examples.Auction.Bid)
   (plans : Dovetail.Examples.Auction.Player → Dovetail.Examples.Auction.Plan) (i : Dovetail.Examples.Auction.Player)
@@ -114,6 +228,21 @@ Dovetail.Examples.Auction.three_service_calls
       (Dovetail.Protocol.Program.run (Dovetail.Examples.Auction.roundService.metered fun x x_1 x => 1)
         (Dovetail.Examples.Auction.executionProgram plans)) =
     PMF.pure 3
+Dovetail.Examples.Auction.truthful_efficiency
+  (values : Dovetail.Examples.Auction.Player → Dovetail.Examples.Auction.Bid) (i : Dovetail.Examples.Auction.Player)
+  (hw : (Dovetail.Examples.Auction.chooseWinner fun j => some (values j)) = some i)
+  (j : Dovetail.Examples.Auction.Player) : ↑(values j) ≤ ↑(values i)
+Dovetail.Examples.Auction.winner_agreement (r : Dovetail.Examples.Auction.Reports) :
+  Dovetail.Examples.Auction.chooseWinner r =
+    Dovetail.Examples.AuctionMechanism.winner (Dovetail.Examples.Auction.naturalReports r)
+Dovetail.Examples.AuctionMechanism.conservation {n : ℕ} (r : Dovetail.Examples.AuctionMechanism.Reports n)
+  (budget : Fin n → ℕ) (funded : ∀ (i : Fin n) (b : ℕ), r i = some b → b ≤ budget i) :
+  ∑ i, (budget i - Dovetail.Examples.AuctionMechanism.debit r i) + Dovetail.Examples.AuctionMechanism.price r =
+    ∑ i, budget i
+Dovetail.Examples.AuctionMechanism.truthful_dominant {n : ℕ} (r : Dovetail.Examples.AuctionMechanism.Reports n)
+  (i : Fin n) (value : ℕ) (deviation : Option ℕ) :
+  Dovetail.Examples.AuctionMechanism.utility value (Function.update r i deviation) i ≤
+    Dovetail.Examples.AuctionMechanism.utility value (Function.update r i (some value)) i
 Dovetail.Examples.Beacon.abort_bias (xor : Bool) : Dovetail.Examples.Beacon.output xor xor = false
 Dovetail.Examples.Beacon.honest_unbiased :
   (Dovetail.Sampling.law Dovetail.Examples.Beacon.xorCoins) false =
