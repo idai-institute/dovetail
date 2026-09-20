@@ -1,6 +1,6 @@
 {
-  "schema": "dovetail-verification-v2",
-  "module": "Dovetail.Examples.AuctionAssurance",
+  "schema": "dovetail-verification-v3",
+  "module": "Dovetail.Examples.AuctionAssumptions",
   "bundle": "Dovetail.Examples.Auction.Complete.bundle",
   "certificate": "Dovetail.Examples.Auction.Complete.certificate",
   "assumptions": [
@@ -11,5 +11,6 @@
     "Exact unilateral incentives and ex-post participation concern zero-cost quasi-linear utility. Actual trace fees and capital holding costs have separate bounds; positive costs can invalidate zero-cost participation guarantees.",
     "The certificate includes a profitable collusion counterexample. Physical delivery, service compromise, identity creation, side channels outside the declared views and a cryptographic server replacement require separate models and proofs."
   ],
-  "assurance": "Dovetail.Examples.Auction.Complete.assurance"
+  "assurance": "Dovetail.Examples.Auction.Complete.assurance",
+  "assumption_audit": "Dovetail.Examples.Auction.Complete.assumptionAudit"
 }

@@ -30,7 +30,7 @@ seeds rather than pretending to provide a deployed random-number generator.
 | `bilateral-trade` | Buyer and seller values/costs 0..4; escrowed item exchange at posted price 2. Dominant truthful acceptance, both-side IR, voluntary exchange, money/item conservation. | Midpoint pricing is manipulable; fixed pricing can miss positive gains from trade. |
 | `housing` | Three residents and houses, all six strict rankings; fixed-priority serial dictatorship. Strategyproofness, no duplicate allocation and Pareto efficiency. | Priority can create envy. All residents are enrolled; silence uses a default ranking. |
 | `sponsored-search` | Three advertisers, values 0..4, click weights 2 and 1; VCG externality payments. Truthfulness, IR, efficient distinct-slot allocation (including alternatives with unused slots), funded conservation. | Under GSP payments, the highest-value advertiser profits by shading from 4 to 2. |
-| `congestion-routing` | Three traffic demands; road A latency equals load, B latency 3; A toll equals load minus one. A prescribed Nash equilibrium and optimality of every pure equilibrium of the priced game. | Untolled all-A routing is Nash with total latency 9; the optimum is 7. No convergence claim. |
+| `congestion-routing` | Three traffic demands; road A latency equals load, B latency 3; A toll equals load minus one. A prescribed Nash equilibrium and optimality of every pure equilibrium of the priced game. | Untolled all-A routing is Nash with total latency 9; the optimum is 7. Strict unilateral improvement dynamics now has a proved potential-based convergence bound; arbitrary stalling is excluded. |
 | `bandwidth-market` | Two clients, unit value 3, bids 0..2; proportional bandwidth and pay-your-bid charges. Capacity, funded conservation, unique pure equilibrium at bids 1,1 and positive equilibrium surplus. | Raising both bids preserves shares but burns surplus. Bids are strategic expenditures, not truthful value reports. |
 | `plurality` | Three voters and candidates; authenticated single ballots, abstention and fixed candidate tie priority. Maximum tally, majority correctness and at most three votes. | Actual arena executions show a unilateral strategic ballot changing utility from 0 to 1. |
 | `peer-prediction` | Two observers see the same uniformly random bit; matching submitted reports earn one unit each. Truthful best responses on that prior's support, including arbitrary private-memory deviations; sponsor-inclusive conservation. | Constant reports also form an equilibrium and earn the maximum payment. Agreement alone does not elicit information uniquely; perfect correlation is explicit. |
@@ -100,7 +100,10 @@ The economic domains are deliberately small and explicit. Finite proofs establis
 universal claims **within those domains**, including ties, boundary values and missing
 messages. They do not establish arbitrary-population or continuous-type versions of
 the mechanisms. The earlier auction's symbolic theorems separately cover arbitrary
-finite bidder counts and natural currency amounts.
+finite bidder counts and natural currency amounts. `Mechanisms/Groves` additionally proves
+report-stage Clarke truthfulness for arbitrary finite outcome/population types and
+unbounded rational reports; `Consensus/GeneralQuorum` proves parameterized agreement.
+These separate results do not silently enlarge the fixtures or their operational bridges.
 
 Private-memory incentive transport quantifies over arbitrary memory types and PMFs,
 even when the mechanism's report domain is finite. Those are unilateral results;
@@ -112,3 +115,9 @@ The source declares actual allocation/payment functions and derives utilities fr
 them. Conservation includes every modeled funder. A proof of monetary conservation
 cannot establish physical delivery of a house, item, project or click. Such realization
 obligations remain visible in each manifest rather than being counted as proved.
+
+
+The routing manifest now points to `RoutingDynamics.dynamicBundle`, retaining the original
+requirements and adding potential decrease and convergence. Two further manifests outside
+`use-cases/` exercise the concurrent mailbox and typed theoretical assumption packages.
+See [theory extensions](THEORY_EXTENSIONS.md) and [assumption audit](ASSUMPTIONS.md) for scope.

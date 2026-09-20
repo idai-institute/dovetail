@@ -1,0 +1,13 @@
+{
+  "schema": "dovetail-verification-v3",
+  "module": "Dovetail.Examples.TheoreticalAssumptions",
+  "bundle": "Dovetail.Examples.TheoreticalAssumptions.bundle",
+  "certificate": "Dovetail.Examples.TheoreticalAssumptions.certificate",
+  "assumptions": [
+    "A theoretical protected register with code, payload and version projections. Hardware integrity, rollback resistance, confidentiality and bounded responsiveness are distinct typed predicates on a platform.",
+    "The reference platform witnesses joint satisfiability. Conditional conclusions about another platform require evidence of the listed premises; allowing a package does not establish its truth.",
+    "Bounded responsiveness imposes eventual responses, not honest message contents. The ideal reference arena certificate and conditional platform arguments have different quantified scopes."
+  ],
+  "assurance": "Dovetail.Examples.TheoreticalAssumptions.assurance",
+  "assumption_audit": "Dovetail.Examples.TheoreticalAssumptions.assumptionAudit"
+}

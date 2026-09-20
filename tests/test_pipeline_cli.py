@@ -11,8 +11,25 @@ ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('dovetail_cli', ROOT/'scripts/dovetail.py')
 cli = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(cli)
-base = json.loads((ROOT/'protocols/sealed-auction.json').read_text())
+packaged = json.loads((ROOT/'protocols/sealed-auction.json').read_text())
+base = {key: value for key, value in packaged.items() if key != 'assumption_audit'}
+base['schema'] = 'dovetail-verification-v2'
 checks = 0
+
+# A claim cannot hide the certificate's dependencies by reusing its report key.
+from types import SimpleNamespace
+collision = {'external_contracts': [{'name': 'required'}],
+             'conditional_arguments': [{'name': 'model-certificate', 'dependencies': []}],
+             'certificate_dependencies': ['required']}
+policy = SimpleNamespace(allow_assumption=[], allow_package=[], ban_assumption=['required'],
+                         ban_package=[], claim=[], strict_assumptions=True)
+try:
+    cli.check_assumption_policy(collision, [], policy)
+except ValueError as error:
+    assert 'model-certificate' in str(error)
+    checks += 1
+else:
+    raise AssertionError('A claim shadowed certificate policy dependencies')
 
 with tempfile.TemporaryDirectory() as directory:
     manifest = Path(directory)/'protocol.json'
@@ -28,10 +45,10 @@ with tempfile.TemporaryDirectory() as directory:
         else:
             raise AssertionError(f'Invalid manifest accepted: {candidate}')
 
-    def check(data, accepted, diagnostic=''):
+    def check(data, accepted, diagnostic='', flags=()):
         global checks
         manifest.write_text(json.dumps(data))
-        result = subprocess.run([sys.executable, str(ROOT/'scripts/dovetail.py'), 'check', str(manifest), '--json'],
+        result = subprocess.run([sys.executable, str(ROOT/'scripts/dovetail.py'), 'check', str(manifest), '--json', *flags],
                                 cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         report = json.loads(result.stdout)
         assert (result.returncode == 0) == accepted, (result.stdout, result.stderr)
@@ -44,7 +61,7 @@ with tempfile.TemporaryDirectory() as directory:
             assert len(report['requirements']) == 33
             assert 'privacy/adaptive-coalitions-before-release' in report['requirements']
             assert 'privacy/adaptive-coalitions-before-release' in report['evidence']
-            if data['schema'] == 'dovetail-verification-v2':
+            if data['schema'] in ('dovetail-verification-v2', 'dovetail-verification-v3'):
                 assurance = report['assurance']
                 assert len(assurance['external_contracts']) == 5
                 assert all(c['status'] == 'external-obligation' for c in assurance['external_contracts'])
@@ -56,13 +73,24 @@ with tempfile.TemporaryDirectory() as directory:
         checks += 1
 
     check(base, True)
+    check(packaged, True, flags=['--strict-assumptions'])
+    check(packaged, True, flags=['--allow-package', 'funded-settlement', '--claim', 'deployment/escrow-conservation'])
+    check(packaged, True, flags=['--ban-assumption', 'sealed-server-observations', '--claim', 'deployment/escrow-conservation'])
+    check(packaged, False, 'Assumption policy rejected', flags=['--ban-assumption', 'atomic-durable-storage'])
+    check(packaged, False, 'Assumption policy rejected', flags=['--allow-package', 'responsive-service'])
+    check(packaged, False, 'Assumption policy rejected', flags=['--allow-package', 'funded-settlement', '--ban-package', 'durable-state'])
+    check(packaged, False, 'Unknown assumption', flags=['--ban-assumption', 'typo'])
+    check(packaged, False, 'Unknown package', flags=['--allow-package', 'typo'])
+    check(packaged, False, 'Unknown claim', flags=['--claim', 'typo'])
+    check(base, False, 'requires a v3', flags=['--strict-assumptions'])
+    check(packaged, False, 'Banned logical axiom', flags=['--ban-logical-axiom', 'Classical.choice'])
     legacy = {key: value for key, value in base.items() if key != 'assurance'}
     legacy['schema'] = 'dovetail-verification-v1'
     check(legacy, True)
     fixture = ROOT/'Dovetail/CliRejectionFixture.lean'
     # Exclusive creation protects an unrelated file if the name is already occupied.
     with fixture.open('x') as handle:
-        handle.write('''import Dovetail.Examples.AuctionAssurance
+        handle.write('''import Dovetail.Examples.AuctionAssumptions
 namespace Dovetail.CliRejectionFixture
 axiom unsupported : False
 theorem forged : Verification.Certificate Examples.Auction.Complete.bundle := False.elim unsupported
@@ -72,6 +100,14 @@ noncomputable def forgedAssurance : Verification.Assurance Examples.Auction.Comp
 noncomputable def unfinishedAssurance : Verification.Assurance Examples.Auction.Complete.bundle := by sorry
 noncomputable def wrongBundleAssurance : Verification.Assurance Examples.Auction.bundle := by
   sorry
+noncomputable def forgedAudit : Verification.AssumptionAudit Examples.Auction.Complete.bundle where
+  assurance := Examples.Auction.Complete.assurance
+  packages := False.elim unsupported
+  unique_packages := False.elim unsupported
+noncomputable def unfinishedAudit : Verification.AssumptionAudit Examples.Auction.Complete.bundle where
+  assurance := Examples.Auction.Complete.assurance
+  packages := by sorry
+  unique_packages := by sorry
 end Dovetail.CliRejectionFixture
 ''')
     try:
@@ -83,6 +119,10 @@ end Dovetail.CliRejectionFixture
                                       ('wrongBundleAssurance', 'type mismatch')]:
             check({**base, 'module': 'Dovetail.CliRejectionFixture',
                    'assurance': f'Dovetail.CliRejectionFixture.{assurance}'}, False, diagnostic)
+        for audit, diagnostic in [('forgedAudit', 'Unexpected axiom'),
+                                  ('unfinishedAudit', 'sorryAx'), ('wrong', 'type mismatch')]:
+            check({**packaged, 'module': 'Dovetail.CliRejectionFixture',
+                   'assumption_audit': f'Dovetail.CliRejectionFixture.{audit}'}, False, diagnostic)
     finally:
         fixture.unlink()
 

@@ -1,8 +1,8 @@
 # Dovetail: protocol modeling and verification
 
 A semantic formalization of observation-based probabilistic protocol games, a property
-library, reusable proof rules, twenty protocol/mechanism stress tests, and thirteen
-additional end-to-end cross-domain examples. This revision
+library, reusable proof rules, twenty protocol/mechanism stress tests, thirteen
+additional end-to-end cross-domain examples, and a concurrent protocol language. This revision
 includes the framework extensions and repairs from a semantic review against
 [the original formalization](docs/ORIGINAL_FORMALIZATION.md).
 
@@ -27,6 +27,13 @@ bandwidth markets, voting, peer prediction, quorum finality, committee handover 
 randomized-response surveys. Each has a checked manifest, operational semantics and
 explicit failure boundaries. Run `lake exe use-cases-demo` for their reference traces.
 The validator discovers all manifests under `protocols/` automatically.
+
+[Assumption packages](docs/ASSUMPTIONS.md) group typed premises into reusable sets and
+let the checker allow or ban them per conditional claim. The auction and protected-register
+manifests use this checked v3 interface; legacy models report their policy coverage explicitly.
+The [theory extensions](docs/THEORY_EXTENSIONS.md) add dynamic fork/join and channel allocation,
+general finite-outcome Clarke mechanisms, parameterized quorum agreement, adaptive
+approximate privacy composition, and a proved convergence example.
 
 The principal distinction is between **a definition of a property**, **a theorem for
 proving that property**, and **a proof that a particular protocol satisfies it**.
@@ -147,7 +154,10 @@ infinite executions, with almost-everywhere integrability and an averaging theor
 `ChannelSystem` defines heterogeneous FIFO queues, send/receive operations and an
 authorized-action interface. `MachineState` factors local state, queues, shared objects,
 clock and resources. `Protocol/Network` executes raw channel actions with runtime
-permissions and compiles them to an arena. `Protocol/Language` supplies typed service interaction programs,
+permissions and compiles them to an arena. `Protocol/Concurrent` adds dynamic tasks, fresh channel capabilities, explicit delegation,
+parent-only joins and potentially unbounded iteration, with a checked freshness invariant.
+See [its execution and adversary scope](docs/THEORY_EXTENSIONS.md).
+`Protocol/Language` supplies typed service interaction programs,
 stateful interpretation, linking, and disjoint-port composition with proved law agreement.
 `Protocol/Refinement`, `Protocol/Game`, and `Protocol/Cost` connect service simulation,
 actual program payoffs, every interface deviation, and call metering. Lean is the authoring

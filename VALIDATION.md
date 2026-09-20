@@ -12,19 +12,20 @@ is `58e86c6`.
 
 | Check | Result |
 |---|---|
-| `lake build` | Passed; all 137 library modules are in the umbrella |
-| `lake env lean Audit.lean` | Passed; 5,065 safe library declarations |
+| `lake build` | Passed; all 149 library modules are in the umbrella |
+| `lake env lean Audit.lean` | Passed; 5,562 safe library declarations |
 | `lake env lean Catalog.lean` | Passed; 138 named proof/boundary references |
 | `lake env lean tests/SemanticRegressions.lean` | Passed; 17 theorems, 55 safe regression declarations audited |
 | `lake build Duper` and `tests/Automation.lean` | Passed; installed pinned Duper/lean-auto and audited a reconstructed proof |
 | `tests/PipelineRegressions.lean` | Passed; disabled-service, malformed-action and off-path sequential-rationality regressions, with dependency audit |
 | `scripts/dovetail.py check protocols/sealed-auction.json` | Passed; all 33 named requirements, typed assurance record and dependency closures checked |
-| All discovered protocol manifests | Passed; 14 manifests, 194 named requirement checks (33 auction, 161 cross-domain), recorded in `protocol-output.json` |
-| `tests/test_pipeline_cli.py` | Passed; 15 checks, including v1 compatibility and rejection of forged/unfinished certificates and assurance records, and wrong bundle types |
+| All discovered protocol manifests | Passed; 16 manifests, 206 named requirement checks (33 auction, 163 cross-domain, 8 concurrent, 2 protected-register), recorded in `protocol-output.json` |
+| `tests/test_pipeline_cli.py` | Passed; 30 checks, including v1/v2 compatibility, allow/ban policies, strict legacy rejection, dependency-key collision protection, and forged/unfinished/wrong-typed certificates, assurance and package records |
 | `tests/AuctionRegressions.lean` | Passed; 12 theorem regressions, 28 safe declarations audited, including crashes, cache recovery, activation and platform-contract failures |
 | `lake build auction-demo` and `tests/test_auction_demo.py` | Passed; 8 compiled executable checks covering settlement, ties, budget limits and invalid input |
 | `lake build use-cases-demo` and `tests/test_use_cases_demo.py` | Passed; 13 compiled cross-domain protocol traces, including strategic manipulation and consensus forks |
 | `tests/UseCaseRegressions.lean` | Passed; 8 semantic regression theorems, 9 safe declarations audited; Nash/dominance, prior support, mandatory participation, checkpoint validity and actual DSL execution |
+| `tests/TheoryRegressions.lean` | Passed; 12 theorems, 33 safe declarations audited; independent assumptions, capability delegation/join rejection, negative-valuation participation and nonzero-delta adaptive privacy |
 | Catalog regeneration | Matches the committed Lean and JSON catalog |
 | `node stress/suite.js` | All 20 exploratory cases and composition checks match |
 | `python3 stress/generate_certificates.py` | All 13 finite-certificate sources match |
@@ -54,8 +55,16 @@ consensus protocols and randomized survey privacy. Their certificates distinguis
 dominance, Nash behavior and prior-supported incentives, connect private-memory attacks
 to actual execution utilities, and check concrete failure boundaries. Both consensus
 cases connect persistent decisions to the original cross-time agreement definition.
-The 194 requirement checks include common requirements instantiated in multiple models;
-they are not 194 distinct abstract property definitions. See [the use-case guide](docs/USE_CASES.md).
+The 206 requirement checks include common requirements instantiated in multiple models;
+they are not 206 distinct abstract property definitions. See [the use-case guide](docs/USE_CASES.md).
+
+Typed assumption policies are checked for the auction and theoretical protected register.
+The other fourteen manifests report `not-audited` package coverage; their logical proof
+dependencies are still audited. New library theorems include all-schedule concurrent
+freshness, generalized Clarke truthfulness and quorum cross-time agreement, additive
+adaptive approximate-DP composition and finite transcript budgets, and potential-based
+Nash convergence. The routing manifest includes the concrete convergence instantiation.
+See [the assumption audit](docs/ASSUMPTIONS.md) and [theory scope](docs/THEORY_EXTENSIONS.md).
 
 The checked-in CI workflow has not yet been executed on the remote hosting service.
 Its presence is not evidence of a successful x86_64 CI run. See

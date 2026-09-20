@@ -1,0 +1,136 @@
+# Assumptions, packages and policy
+
+Domain assumptions are **typed theorem premises**, not additional Lean axioms. A
+protocol theorem can say “for every platform satisfying these predicates, this
+property holds.” A package groups named predicates. Allowing the package permits
+reliance on them; it does not prove that a chosen platform satisfies them.
+
+`Protocol/Assumptions.lean` extends the proof-connected assurance API. Each atom has a
+name, description and `Subject → Prop` meaning. Each conditional argument carries a
+proof receiving its declared premises. Packages have checked membership and unique
+names; `AssumptionPackage.combine` forms a deduplicated union, with a proof that its
+meaning is the conjunction of the component packages. An assurance record supplies a
+witness that all its predicates can hold together, ruling out an inconsistent premise
+set. Alternative, mutually inconsistent models should use separate assurance records.
+Packages are scoped to one premise registry; reusable predicate constructors can be
+instantiated across models, but matching names do not establish matching semantics.
+
+## Packages supplied
+
+| Manifest | Package | Exact members |
+|---|---|---|
+| `theoretical-assumptions.json` | `untampered-hardware` | `hardware/code-integrity`, `hardware/data-integrity`, `hardware/no-rollback` |
+| Same | `confidential-hardware` | `hardware/observation-boundary` |
+| Same | `responsive-participants` | `participants/bounded-response` |
+| `sealed-auction.json` | `durable-state` | `atomic-durable-storage` |
+| Same | `private-authenticated-service` | `authenticated-ports`, `sealed-server-observations` |
+| Same | `responsive-service` | `bounded-service-windows` |
+| Same | `funded-settlement` | `atomic-durable-storage`, `collectible-escrow` |
+
+The protected-register example gives these labels operational meanings. Interference
+preserves code or payload, cannot decrease the version counter, or respects an explicit
+public observation projection. Bounded responsiveness requires a response by a stated
+future time. It does not constrain whether the message is truthful or helpful.
+
+These contracts are intentionally separate. Checked counterexamples show a platform
+that preserves code/data/version while leaking the payload, and another that responds
+while corrupting the payload. Version monotonicity does not guarantee confidentiality,
+correct execution, availability, or protection from malicious version increases.
+
+`Protocol/AssumptionContracts.lean` also provides unbounded eventual responsiveness and
+proves bounded responsiveness implies it. Applications must define requests and matching
+responses precisely, including fresh request identifiers where needed. A single-state
+observation boundary is a useful primitive contract; full transcript privacy still needs
+an execution theorem. The existing auction has such a theorem.
+
+## Checking a policy
+
+V3 manifests add `assumption_audit` to the v2 fields. It must have type
+`Verification.AssumptionAudit bundle`, and its assurance must definitionally equal the
+manifest's assurance. Membership proofs, conditional proofs, witnesses and the entire
+record are included in the recursive logical-axiom audit.
+
+```sh
+# Only bounded response may be assumed for this conditional claim.
+python3 scripts/dovetail.py check protocols/theoretical-assumptions.json \
+  --strict-assumptions --allow-package responsive-participants \
+  --claim participants/eventual-response
+
+# Integrity is permitted; banning rollback resistance rejects the version claim.
+python3 scripts/dovetail.py check protocols/theoretical-assumptions.json \
+  --allow-package untampered-hardware --ban-assumption hardware/no-rollback \
+  --claim register/version-advances
+
+# Check conservation without granting a secrecy assumption.
+python3 scripts/dovetail.py check protocols/sealed-auction.json \
+  --allow-package funded-settlement --claim deployment/escrow-conservation --json
+```
+
+The middle command is expected to fail. Repeat `--allow-assumption`, `--allow-package`,
+`--ban-assumption`, `--ban-package` and `--claim` as needed. Any explicit allow flag starts
+a whitelist; otherwise all declared atoms are allowed. Bans override allowances. Without
+`--claim`, policy checks all conditional arguments. With it, policy checks the selected
+arguments and always the certificate's declared dependencies; the ordinary model
+certificate and full assurance record are still kernel-checked. Unknown names fail.
+
+V1 and v2 compatibility remains available. Their package-policy status is `not-audited`;
+requesting a policy or `--strict-assumptions` rejects them. Strict mode requires typed
+metadata; it does **not** certify completeness of the model's assumption inventory.
+The JSON report records the allowed/banned sets, selected claims, required atoms and
+dependency lists (`model-certificate` and `claim:<name>` keys cannot collide). Legacy `external-obligation` and `deployment_status` fields are retained
+for compatibility; a premise can describe a wholly theoretical platform.
+
+## What the audit establishes
+
+There are three distinct layers:
+
+1. **Logical axioms.** Recursive dependency checking permits only Lean's `propext`,
+   `Classical.choice` and `Quot.sound`. `--ban-logical-axiom` can further restrict that
+   list. There is no switch to accept an arbitrary new axiom. `sorryAx` and native
+   decision axioms fail. These foundational dependencies are separate from hardware,
+   scheduling and economic assumptions.
+2. **Declared conditional premises.** Argument proofs receive evidence only through
+   their declared dependency list. Package/policy checking controls those names.
+   Dependencies are sound upper bounds, not necessarily minimal: equivalent propositions
+   or a stronger allowed premise may imply another predicate. Banning a name is not a
+   theorem that no equivalent assumption is used anywhere in mathematics.
+3. **Model choices.** Transition laws, observations, player domains, utilities, prior
+   support and adversary restrictions are definitions. Prose in a manifest does not
+   turn them into switchable premises. Changing one generally requires changing the
+   model and rechecking its proofs. Neither Lean nor this registry proves that an
+   English intention has been fully captured.
+
+The joint witness prevents vacuous inconsistency, but does not prove that a particular
+subject satisfies the premises. The reference register certificate is unconditional
+about the reference model; its parameterized platform arguments are conditional.
+The same distinction holds between the reference auction and its platform contracts.
+
+## Audit of the current examples
+
+The review covered the current manifests, corresponding model definitions and shared
+execution bridges. It found no need for a new logical axiom. The principal semantic
+boundaries are recorded below; **only the two v3 manifests have package policy coverage**.
+
+| Models | Material assumptions and boundaries |
+|---|---|
+| Durable auction (v3) | Four operational bidders with bounded balances; sealed authenticated service and release boundary; funded transfers; progress windows and cost assumptions. Five typed platform predicates are checked conditionally. The general second-price theorem has a separate scope. |
+| Protected register (v3) | Explicit interference and observation functions; independent integrity, rollback, observation and responsiveness predicates. The reference platform witnesses joint consistency. |
+| Procurement, public project, sponsored search | Finite valuation/report spaces, quasilinear utilities, trusted allocation/delivery, funded settlement and appropriate reserve/sponsor balances. General Groves results are separately available; they do not automatically generalize these operational fixtures. |
+| Facility location, housing | Binding enrollment, finite alternatives/preferences and specified defaults/priorities. Negative distance utility is not voluntary participation with a zero outside option. |
+| Bilateral trade | Fixed price and escrowed item, finite buyer/seller types; trade efficiency is relative to the stated rule, not unrestricted efficient truthful budget-balanced trade. |
+| Bandwidth market | Two fixed-demand clients, bounded bids and the specified proportional allocation. The checked equilibrium is not a dominant-strategy theorem. |
+| Congestion routing | Three mandatory demands, explicit latency and toll functions. Convergence assumes strict unilateral improvement until equilibrium and persistence thereafter; arbitrary stalling or simultaneous moves are excluded. |
+| Plurality | Three fixed voters/candidates, fixed tie-breaking, declared ranking utility; manipulation is a checked failure. |
+| Peer prediction | Prior support contains perfectly correlated signals; incentives are prior-supported, not ex post for arbitrary signals. |
+| All ten sealed economic examples | Ideal authenticated admission and atomic settlement, activation-dependent progress, privacy only before public settlement, stated utility bounds/integrability. No automatic sybil, coalition, bribery or unmodeled external-benefit guarantee. These are v1 model choices, not package-audited premises. |
+| Quorum finality | Authenticated vote provenance, persistent honest vote-once guards, distinct signers and a configured fault set. The generalized theorem assumes quorum intersection. Safety alone gives no delivery/leader-election/termination theorem. |
+| Committee handover | Persistent authenticated non-equivocating votes, including coordinated requests; omission/crash scope. The joint checkpoint repairs the illustrated fork but is not Byzantine reconfiguration in general. |
+| Randomized survey | Private uniform seed and only the declared report released. Pure DP and accuracy concern that distribution, not auxiliary side channels. |
+| Concurrent mailbox | Fixed economic principals and fixed initial task code, unbounded dynamic task/channel allocation, ideal services with the whole supplied call interface available to each task, runtime channel capabilities. Service-call authentication is separate. Arena deviations choose owned tasks to schedule; they do not replace task code. Generic freshness additionally quantifies over arbitrary initial code. Completion uses an explicit scheduler. |
+
+Existing stress examples retain their detailed assumption inventory in
+[STRESS_TESTS.md](STRESS_TESTS.md) and the checked [coverage catalog](../stress/coverage.json).
+They are covered by the library's logical-axiom audit, not automatically by the new
+package policy. To make a structural choice switchable, parameterize the model, state
+its precise predicate and prove the result from that predicate; copying its prose into
+a package is insufficient.

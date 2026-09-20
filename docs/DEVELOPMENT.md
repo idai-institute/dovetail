@@ -172,7 +172,8 @@ The existing mathlib dependency includes `omega`, `linarith`, `nlinarith`, `aeso
 to standard output. Verification builds the selected module and creates a temporary Lean
 audit file which is deleted afterward. CLI regression tests briefly create a deliberately
 invalid fixture module, confirm rejection, then remove the source. Lake artifacts stay in
-ignored `.lake`. Model assumptions in the report are descriptive metadata; review the
+ignored `.lake`. The `model_assumptions` prose remains descriptive metadata; v3 additionally reports
+proof-connected packages and conditional-premise policy coverage. Review the
 exact Lean requirement statements and [pipeline guide](PROTOCOL_PIPELINE.md).
 
 
@@ -211,3 +212,12 @@ The consensus finite-support invariant bridge is `Protocol/CoalitionSafety`.
 `Consensus/QuorumCoalitions.AllCoalitionsAgree` explicitly couples the attacker's identity
 set to the configured equivocating identities. Changing the fault configuration changes
 the honest vote guards; it must not be treated as only a reporting label.
+
+
+V3 manifests additionally name an `AssumptionAudit` linked to their assurance. CLI tests
+cover allowances, bans, unknown names, strict legacy rejection, and forged/unfinished
+package records. `tests/TheoryRegressions.lean` checks semantic separation of hardware
+properties, response versus integrity, actual delegation/join behavior, the sign premise
+for Groves participation, and nonzero-delta adaptive privacy. Its safe declarations have
+an independent recursive axiom audit. Read [ASSUMPTIONS.md](ASSUMPTIONS.md) and
+[THEORY_EXTENSIONS.md](THEORY_EXTENSIONS.md) before extending these APIs.

@@ -1,5 +1,18 @@
 # Unreleased
 
+- Added typed assumption packages, composition, v3 manifests and per-claim allow/ban policy;
+  retained strict recursive logical-axiom rejection and documented model-policy coverage.
+- Added separate hardware integrity, rollback, observation and responsiveness contracts,
+  their theoretical example and checked counterexamples to conflating their guarantees.
+- Added dynamic task/channel allocation, delegation, blocking joins and iteration with
+  runtime authorization and a generic freshness invariant; certified an actual mailbox run.
+- Generalized Clarke truthfulness to finite outcomes/populations with rational valuations,
+  and quorum agreement to parameterized populations, thresholds and value types.
+- Proved adaptive approximate-DP composition, finite transcript budgets and exact pairwise
+  excess characterization; added nonzero-delta and failed-pure-privacy regressions.
+- Added potential-based convergence and a routing instantiation, plus cost-efficiency and
+  griefing property interfaces; expanded discovered manifests and regression validation.
+
 - Added resumable local participant programs, complete controller/coalition deviation
   representation, source-game Nash correspondence and concrete history realization.
 - Added symbolic second-price auction proofs for arbitrary finite bidder counts and

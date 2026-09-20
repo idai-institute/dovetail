@@ -246,7 +246,9 @@ and relation preservation are explicit obligations. Its coalition theorem applie
 `runCoalition`. `path_law_of_prefixes` establishes infinite observation-law equality from
 all finite prefixes, not merely matching one-time marginals. `ApproximatePrivacy` supplies
 failure coupling, dependent-event union bounds and conditional failure bounds. `AdaptivePrivacy` supplies adaptive pure-DP composition and
-transfer from statistical implementation error; optimal general approximate-DP composition
+transfer from statistical implementation error. `ApproximateComposition` now adds additive
+epsilon/delta adaptive composition, finite transcript budgets and exact finite pairwise
+excess characterization; optimal general approximate-DP composition
 is not claimed.
 
 `Bayesian.lean` replaces arbitrary interim utility tables with posterior expectations of
@@ -287,3 +289,8 @@ second-price proofs, full-lifetime disclosure simulation, a durable reference se
 timed crash/recovery and cost analysis, and proof-connected deployment contracts.
 The default manifest checks 33 requirements. Existing exact privacy/incentive contracts
 are preserved; deployment obligations and counterexamples remain explicit.
+
+
+The newer [theory extensions](THEORY_EXTENSIONS.md) add a concurrent DSL, generalized
+Groves and quorum results and potential-based dynamics. [Assumption packages](ASSUMPTIONS.md)
+make declared conditional premises policy-checkable while preserving their precise scope.

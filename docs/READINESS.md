@@ -7,7 +7,8 @@ Assessed on 2026-09-20 against [the original design](ORIGINAL_FORMALIZATION.md).
 Ready to use as an **agent-assisted protocol modeling and proof workflow**. A protocol,
 its substrate and adversaries, execution-derived utilities, a list of requirements, and
 proofs can now be assembled into a checked bundle and verified with one command. The
-durable auction and thirteen cross-domain examples exercise that path. Protocol and
+durable auction, thirteen cross-domain examples, concurrent mailbox and protected-register
+assumption example exercise that path. Protocol and
 proof generation remain the agent's responsibility, as requested.
 
 This is an experimental verification library. It is not a deployed auction service or
@@ -52,10 +53,19 @@ The exercise found reusable-framework gaps and supplied sealed admission/payoff/
 bridges, weaker incentive premises, adaptive privacy before settlement, deterministic DSL
 scripts, manifest discovery and structured requirement reports. A committee-switch fork
 is repaired with a joint checkpoint. Small finite models remain the main economic fixtures;
-these examples do not establish arbitrary-size mechanism theorems or physical deployments.
+their exact operational domains remain explicit. Separate symbolic Groves/Clarke and
+parameterized quorum modules now provide broader mechanism and agreement results.
 
 ## Framework coverage
 
+- Typed assumption packages support allow/ban policies over conditional theorem premises,
+  with joint consistency witnesses and recursive logical-axiom checking. Model choices and
+  unregistered premises still require review; [the audit](ASSUMPTIONS.md) records coverage.
+- A concurrent small-step DSL supports dynamic tasks, fresh channels, delegation, blocking
+  parent joins and iteration. Freshness holds for arbitrary schedules and initial code;
+  the example also proves actual arena completion under its specified scheduler.
+- Generic finite-outcome Clarke truthfulness, quorum cross-time agreement, potential-based
+  Nash convergence and the priced-routing instantiation extend the theory layer.
 - Typed service programs have stateful probabilistic execution, linking and disjoint-port
   composition. Resumable local programs have activation, private memory, controller/game
   agreement and complete representation of the declared controller deviation space. Raw channel operations are checked at runtime and compiled to an arena.
@@ -69,7 +79,8 @@ these examples do not establish arbitrary-size mechanism theorems or physical de
   Bayes posteriors from fully mixed trembles. The two-call CAS example now has an actual
   operation-history linearizability proof, including pending calls.
 - Failure couplings, dependent-event union bounds, conditional failure bounds, adaptive
-  pure-DP composition and transfer with statistical implementation error are checked.
+  pure-DP and additive approximate-DP composition and transfer with statistical implementation
+  error are checked. Finite adaptive transcripts carry summed privacy budgets.
 - The previous semantic repairs, expected-time drift, detection/deposit and Bellman rules
   remain available. Their model-specific premises still require proofs.
 
@@ -88,22 +99,25 @@ configured for Ubuntu x86_64; no hosted workflow result has been observed.
 
 ## Remaining boundaries
 
-1. **Physical deployment:** the durable Lean reference service and its realization are
-   proved. A specific network, authentication/storage adapter, clock and escrow platform
-   must discharge the typed external contracts. No cryptographic server replacement or
-   physical item delivery is supplied. Generalizing the four-bidder operational fixture
-   remains application work; the mechanism theorems already generalize.
-2. **Authoring obligations:** review observations and activation, priors, outside options,
-   scheduler classes, integrability, costs, and every admitted deviation. A true theorem
-   about an underspecified model can still be an inadequate deployment guarantee.
+1. **Model fidelity and policy coverage:** observations, activation, priors, outside options,
+   costs, integrability and deviations still need semantic review. Only the two v3 manifests
+   have package policy coverage; strict mode rejects legacy metadata. Policies govern
+   declared conditional premises, not every choice built into a model.
+2. **Scope of new theorems:** concurrent tasks retain fixed economic principals and initial
+   code; arena adversaries schedule owned tasks. General freshness is not complete
+   noninterference, and liveness still needs progress assumptions. Groves generalization
+   covers report-stage mechanisms; unbounded-report operational incentives need suitable
+   integrability. General quorum agreement supplies safety, not a complete consensus stack.
 3. **Broader research scope:** no general perfect-recall tree compiler/converse, optimal
-   approximate-DP composition theorem, unbounded identity-creation model, automatic
-   abstraction algorithm, or universal synthesis/decidability claim is supplied. The
-   implemented controller correspondence and finite public-time assessments have their
-   stated scope. These limitations do not prevent writing and proving a new protocol.
-4. **Release maintenance:** API stability is not promised; the first hosted CI run and a
+   universal approximate-DP composition, unbounded economic identity creation, automatic
+   abstraction, or universal synthesis/decidability claim is supplied. New concurrent code
+   does not automatically inherit every original sequential refinement/cost theorem.
+4. **Project maturity:** API stability is not promised; the first hosted CI run and a
    reuse-license choice remain release decisions. Kernel enumeration can take minutes;
    portable minimum resource requirements have not been established.
+5. **Beyond the current theoretical target:** concrete network, authentication/storage,
+   clock, escrow and delivery implementations would need their own realization proofs.
+   No physical adapters are required for modeling and proving the theoretical protocol.
 
 The useful readiness test is now concrete: add a model and its explicit requirements,
 write the proofs, and run the bundle checker. The checked auction provides a working

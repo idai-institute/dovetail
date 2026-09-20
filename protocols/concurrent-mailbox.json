@@ -1,0 +1,11 @@
+{
+  "schema": "dovetail-verification-v1",
+  "module": "Dovetail.Examples.ConcurrentMailbox",
+  "bundle": "Dovetail.Examples.ConcurrentMailbox.bundle",
+  "certificate": "Dovetail.Examples.ConcurrentMailbox.certificate",
+  "assumptions": [
+    "Theoretical concurrent runtime with fixed economic principals, dynamically spawned tasks, fresh FIFO channel capabilities and explicit delegation. Services are ideal Lean transition laws.",
+    "Task-allocation count is public. Completed values are visible only to the owning principal. Possessing a channel capability authorizes sending, receiving and delegation; secrecy from timing or allocation metadata is not claimed.",
+    "Safety holds for arbitrary scheduling and task code. Completion of the example uses the specified honest scheduler; general fairness and termination are not assumed or proved."
+  ]
+}

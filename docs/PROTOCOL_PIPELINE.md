@@ -50,6 +50,8 @@ production runtime, network server, or deployed smart contract.
 
 | Module | What is connected and proved |
 |---|---|
+| `Protocol/Assumptions`, `Protocol/AssumptionContracts` | Typed packages, allow/ban policies, checked dependency membership and reusable integrity/responsiveness predicates |
+| `Protocol/Concurrent`, `ConcurrentSafety` | Dynamic tasks, fresh FIFO capabilities, delegation, joins, iteration, runtime checks and all-schedule freshness |
 | `Protocol/Language` | Typed calls, finite-support sampling, continuations, persistent service evaluation, linking and exact linked-interpreter agreement |
 | `Protocol/Network` | Raw send/receive/malformed actions, runtime permissions, authenticated senders, FIFO state, arena compilation, invariant for all strategies/environments |
 | `Protocol/Refinement` | Exact initial and per-call simulation implies all-client-program state/output-law agreement; sequential and disjoint-port composition |
@@ -59,7 +61,7 @@ production runtime, network server, or deployed smart contract.
 | `Continuous`, `ContinuousBridge` | Infinite measures on general measurable states, complete prefix laws, and exact agreement with finite kernel iteration and `Plant.run` |
 | `ContinuousBayesian` | Own-type regular conditioning of utilities integrated over actual infinite runs; almost-everywhere integrability, averaging, Bayesian IC and interim IR contracts |
 | `Sequential` | Actual finite continuation kernels, information-set beliefs, fully mixed trembles, Bayes posteriors and sequential rationality/consistency |
-| `ApproximatePrivacy`, `AdaptivePrivacy` | Failure-event coupling bounds, dependent-event union bounds, conditional failure bounds, adaptive pure-DP transcript composition and DP transfer with statistical implementation error |
+| `ApproximatePrivacy`, `AdaptivePrivacy`, `ApproximateComposition` | Failure-event coupling bounds, dependent-event union bounds, conditional failure bounds, adaptive pure/approximate-DP transcript composition and DP transfer with statistical implementation error |
 | `Examples/CASLinearizability` | Operation-history linearizability of every reachable state and prefix of the checked two-operation CAS example, including pending calls |
 
 `Program` is an inductive, terminating interaction tree. Reply domains may be infinite,
@@ -80,8 +82,10 @@ rounds cannot silently acquire a clock. The separate perfect-recall condition is
 application obligation. The library does not claim a general perfect-recall tree compilation
 and converse for all arena models. Regular conditional guarantees for continuous types
 hold almost everywhere; the chosen posterior at a null type is not a canonical belief.
-Adaptive DP currently composes pure DP directly. Approximate implementation errors have
-an explicit transfer bound; this is not the general optimal approximate-DP composition theorem.
+Adaptive DP composes pure DP and, with finite first-release types, approximate DP with
+additive epsilon/delta budgets. Any finite adaptive transcript over a finite alphabet
+has the summed budgets. Statistical implementation error has a separate transfer bound.
+This does not establish optimal universal approximate-DP composition.
 
 ## Sealed auction: exact scope
 
@@ -175,3 +179,17 @@ agreement with persistence to prove the original `Properties.Agreement` trace pr
 invariants for private-memory policies. Both consensus examples use these bridges on
 actual execution paths; the quorum model matches coalition identities to its fault
 configuration, while handover retains non-equivocating guards for every request.
+
+
+## Packages and concurrent authoring
+
+V3 manifests add `assumption_audit : Verification.AssumptionAudit bundle`; the CLI checks
+that it uses the stated assurance and audits all its proofs. Allow/ban flags operate on
+typed conditional premises and packages; `--strict-assumptions` rejects legacy manifests.
+See [the assumption semantics, commands and current-model audit](ASSUMPTIONS.md).
+
+For dynamic fork/join, fresh channels and loops, use `Protocol/Concurrent`. Its small-step
+runtime and arena are separate from the original terminating `Program` interpreter.
+[Theory extensions](THEORY_EXTENSIONS.md) describes constructors, ownership, observations,
+adversary scope, generic freshness, completion evidence and remaining refinement limits.
+It also documents generalized Groves/quorum proofs, approximate privacy and game dynamics.
