@@ -1,6 +1,19 @@
 # Validation record
 
-Validated on 2026-09-14.
+Revalidated independently on 2026-09-20 on Linux ARM64 using the official Lean
+4.19.0 release (commit `6caaee842e94`), Lake 5.0.0, Python 3.13.5, and Node.js 22.22.1.
+`python3 scripts/validate.py` passed all stages. Audit and catalog output matched the
+original records exactly; `build-output.txt` was refreshed with the clean local build.
+All nine dependency checkouts match the lockfile, all 59 library modules appear in the
+umbrella import, and catalog regeneration produced no changes. Five nonfatal existing
+linter warnings remain (unused section variables and unnecessary tactic sequencing).
+No compatibility shim or modifications to Lean were needed for this run. Installed
+Lean and Lake artifacts occupy about 7.2 GB, plus a 277 MB mathlib download cache.
+See [local installation notes](docs/DEVELOPMENT.md#local-installation-on-the-assessment-machine)
+and the [readiness assessment](docs/READINESS.md).
+
+The original archive was validated on 2026-09-14 and is preserved in baseline Git
+commit `5738ad3`. The results below were reproduced on 2026-09-20.
 
 | Check | Result |
 |---|---|
@@ -23,8 +36,8 @@ not whitelisted as dependencies: any nonstandard axiom reached from a safe decla
 causes the audit to fail. No hand-written unsafe or partial definitions occur in the
 Dovetail source.
 
-The build used the official Lean binaries and kernel without modification. This
-execution environment exposes `/proc/self/exe` but restricts numeric process paths;
+The original 2026-09-14 build used the official Lean binaries and kernel without
+modification. That execution environment exposes `/proc/self/exe` but restricts numeric process paths;
 a local application-path compatibility shim redirected the current process's own
 executable-path lookup to `/proc/self/exe`. It did not change Lean's logical code,
 proof checking, or imported mathematics. Normal Linux installations do not need it.

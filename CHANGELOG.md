@@ -1,3 +1,11 @@
+# Unreleased
+
+- Initialized Git history with the original 0.2.0 source snapshot.
+- Documented tool installation, repository layout, validation side effects,
+  generated-file maintenance, and checksum regeneration.
+- Added a repository readiness assessment and local setup notes.
+- Ignore Python bytecode and dependency directories supplied through symlinks.
+
 # 0.2.0 — integrated stress suite
 
 - Preserved the uploaded foundation and four-player assurance example.

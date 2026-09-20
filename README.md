@@ -64,6 +64,10 @@ python3 scripts/validate.py
 The JavaScript exploration is supplementary. Building the supplied Lean source requires
 neither JavaScript nor certificate regeneration.
 
+See [Development and reproducibility](docs/DEVELOPMENT.md) for prerequisites,
+script side effects, generated-file maintenance, and checksum updates.
+See [Readiness assessment](docs/READINESS.md) for the current verification and gaps.
+
 ## Core semantics
 
 `Arena n` contains states, events, per-player action/type/view types, environment

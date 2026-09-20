@@ -1,0 +1,128 @@
+# Development and reproducibility
+
+## Required tools
+
+- Git and network access for the pinned Lake dependencies.
+- [elan](https://github.com/leanprover/elan), which selects Lean from `lean-toolchain`.
+  Lean includes Lake; do not install a separate Lake package.
+- Python 3 and Node.js for the full validation workflow. The scripts use only their
+  standard libraries: no pip, npm, virtual environment, or JavaScript package install
+  is needed. Python 3.13.5 and Node.js 22.22.1 were used for the September 2026 check;
+  minimum supported versions have not been established.
+- `curl` and archive utilities for downloading the toolchain and dependency cache.
+
+Allow several GB of persistent free space for Lean, mathlib, and compiled artifacts.
+An editor is optional; the Lean 4 extension for VS Code can use the pinned toolchain.
+
+With elan installed and its `bin` directory on `PATH`, run from the repository root:
+
+```sh
+elan toolchain install leanprover/lean4:v4.19.0
+lean --version
+lake exe cache get
+python3 scripts/validate.py
+```
+
+`lake exe cache get` downloads the pinned dependency sources and precompiled mathlib
+artifacts. Retain `lake-manifest.json`; do not run `lake update` as a routine setup step,
+because dependency changes should be intentional and reviewed. If only the proof
+library is needed, `lake build` suffices after cache installation. The full validator
+also runs the exploration, certificate comparison, axiom audit, and reference catalog.
+It stops on the first failure and overwrites the three root-level `*-output.txt` logs
+when their corresponding stages run. A successful build alone does not run the audit
+or catalog, and does not check that generated sources match their inputs.
+
+## Repository map
+
+| Location | Purpose |
+|---|---|
+| `Dovetail.lean` | Umbrella import for the entire library, including examples |
+| `Dovetail/Core.lean`, `Channels.lean`, `Temporal.lean` | Arenas, communication, temporal semantics |
+| `Dovetail/Properties/` | Property specifications; definitions alone are not protocol proofs |
+| `Dovetail/Primitives/` | Ideal primitive contracts and refinement interfaces |
+| `Dovetail/Examples/` | Worked proofs, finite certificates, and counterexamples |
+| `Audit.lean` | Dependency-closure axiom audit of safe Dovetail declarations |
+| `Catalog.lean`, `stress/coverage.json` | Generated navigation and checked theorem references |
+| `stress/suite.js`, `stress/results.json` | Supplementary exploration and recorded results |
+| `stress/graphs.json` | Input graphs for the 13 finite certificate files |
+| `scripts/validate.py` | Combined validation entry point |
+
+For a focused edit, run `lake env lean Dovetail/Path/Module.lean` after building its
+imports. Before committing proof changes, run the full validator. Keep public modules
+reachable from `Dovetail.lean` so the umbrella build and audit cover them. The audit
+allows only `propext`, `Classical.choice`, and `Quot.sound`; it is not a review of whether
+a theorem's premises faithfully model a real implementation.
+
+## Generated artifacts
+
+Certificate generation defaults to comparison without writes:
+
+```sh
+python3 stress/generate_certificates.py
+```
+
+After deliberately changing the graph inputs or generator, regenerate and validate:
+
+```sh
+python3 stress/generate_certificates.py --write
+python3 scripts/validate.py
+```
+
+`stress/graphs.json` is a checked-in input; `stress/suite.js` does not regenerate it.
+JavaScript graph flags are untrusted: Lean checks certificates against its own
+successor functions and safety predicates.
+
+The named-reference catalog is maintained through `ROWS` in `scripts/make_catalog.py`:
+
+```sh
+python3 scripts/make_catalog.py
+lake env lean Catalog.lean
+```
+
+This overwrites `Catalog.lean` and `stress/coverage.json`, using `stress/results.json`
+for exploration metadata. The full validator elaborates the catalog but does not
+regenerate it. Review `git diff` after regeneration. To intentionally update exploration
+results, write `node stress/suite.js > stress/results.json`, inspect the changes, then
+regenerate the catalog and run full validation. Never accept changed results solely
+because regeneration succeeded.
+
+## Source checksums
+
+`source-manifest.sha256` records the source snapshot, excluding itself and generated
+validation logs. Check it with `sha256sum -c source-manifest.sha256`. After intentional
+source/documentation changes, stage the intended files and regenerate it from tracked
+files with this command, then stage the manifest too:
+
+```sh
+python3 - <<'PY'
+import hashlib
+from pathlib import Path
+import subprocess
+excluded = {'source-manifest.sha256', 'audit-output.txt', 'build-output.txt', 'catalog-output.txt'}
+paths = subprocess.check_output(['git', 'ls-files', '-z']).decode().split('\0')
+lines = [f'{hashlib.sha256(Path(p).read_bytes()).hexdigest()}  {p}\n'
+         for p in sorted(filter(None, paths)) if p not in excluded]
+Path('source-manifest.sha256').write_text(''.join(lines))
+PY
+sha256sum -c source-manifest.sha256
+```
+
+These hashes detect snapshot changes; they are not signatures or independent proof
+of correctness. Git preserves the original imported manifest and validation evidence.
+
+## Local installation on the assessment machine
+
+On 2026-09-20, the root filesystem had only about 2 GB free. Dependencies were placed
+on the existing persistent data volume at
+`/mnt/HC_Volume_106408095/ax/dovetail-deps/`:
+
+- `elan/toolchains/leanprover--lean4---v4.19.0` contains the official ARM64 toolchain.
+  `~/.elan/toolchains/leanprover--lean4---v4.19.0` is a symlink to that directory.
+- The repository's ignored `.lake` symlink points to the volume's `lake` directory,
+  holding dependency checkouts and build artifacts.
+- The normal mathlib download cache remains under `~/.cache/mathlib`.
+
+Ordinary `lean`, `lake`, and validation commands work without environment overrides.
+The existing Lean 4.29.1 installation and global default were left in place; this
+repository selects 4.19.0 through `lean-toolchain`. The volume must remain mounted.
+These paths are machine-specific and are not requirements for other checkouts.
