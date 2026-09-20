@@ -79,8 +79,8 @@ def HistoryExtends {Id Client Input Output : Type}
   (∀ o ∈ h.operations, ∃ p ∈ k.operations,
     o.id = p.id ∧ o.client = p.client ∧ o.input = p.input ∧ o.invoked = p.invoked ∧
     (∀ response, o.response = some response → p.response = some response) ∧
-    (∀ t v, p.response = some (t, v) → t < h.time → o.response = some (t, v))) ∧
-  (∀ p ∈ k.operations, p.id ∉ h.operations.map Operation.id → h.time ≤ p.invoked)
+    (∀ t v, p.response = some (t, v) → t ≤ h.time → o.response = some (t, v))) ∧
+  (∀ p ∈ k.operations, p.id ∉ h.operations.map Operation.id → h.time < p.invoked)
 
 def IsLinearization {Id Client Input Output : Type}
     (legal : List (Client × Input × Output) → Prop)

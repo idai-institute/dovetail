@@ -2,7 +2,8 @@
 
 A semantic formalization of observation-based probabilistic protocol games, a property
 library, reusable proof rules, and twenty protocol/mechanism stress tests. This revision
-integrates the original project with the five approved framework extensions.
+includes the framework extensions and repairs from a semantic review against
+[the original formalization](docs/ORIGINAL_FORMALIZATION.md).
 
 The principal distinction is between **a definition of a property**, **a theorem for
 proving that property**, and **a proof that a particular protocol satisfies it**.
@@ -23,8 +24,8 @@ lake env lean Audit.lean
 The archive contains source and the dependency lockfile. Lean, mathlib source and
 compiled dependencies are downloaded by Lake and are not bundled.
 
-Validation completed with a successful `lake build` and an axiom audit of **1,972 safe
-kernel declarations**. No unfinished proofs, `sorryAx`, native decision axioms, or
+The validation workflow builds the library, checks semantic regressions, and audits every
+safe library declaration and regression proof. No unfinished proofs, `sorryAx`, native decision axioms, or
 additional logical axioms occur in their dependencies. The allowed standard Lean
 axioms are `propext`, `Classical.choice`, and `Quot.sound`. See `VALIDATION.md`.
 
@@ -88,7 +89,11 @@ Player strategies receive only their own type and declared view. The environment
 has a view-based strategy. Independent joint action sampling is defined recursively in
 `independent`; current action choices do not observe each other. Shared signals belong
 in state and views. `nextCoalition` additionally supports pooled observations and a
-correlated joint action distribution for a coalition.
+correlated joint action distribution for a coalition. `Controllers.lean` adds explicit
+private memory, physical activation opportunities, and iterated coalition execution.
+`ActiveConfidentiality` quantifies over adversarial coalition code and retained memory.
+`StatefulByzantineCorrect` supplies the corresponding universal-path correctness contract.
+Use transcript-valued views when the observer retains its observation history.
 
 `History` records the initial state and every round's environment action, joint action,
 emitted events and resulting state. `run` constructs finite laws by PMF bind and map.
@@ -97,6 +102,8 @@ Ionescu–Tulcea theorem; it is not an assumed execution-measure field. The cons
 requires countable histories, equipped with the discrete sigma algebra, and proves
 normalization. `InfiniteBridge.lean` now proves unconditional finite-prefix consistency
 and exact agreement of every infinite time marginal with the original finite `Arena.run`.
+`Coupling.lean` separately derives infinite law equality from equality of all finite
+observation prefixes; equality of individual time marginals alone is insufficient.
 
 `Arena.Executions` describes all support-compatible infinite paths. These include
 individual paths of probability zero. Universal path termination and almost-sure
@@ -168,13 +175,16 @@ temporal logic: Lean propositions provide the common specification layer.
   a transition bound. A scheduler allowed to stutter needs a separate progress argument.
 - **Bellman certificate:** local upper-bound inequalities imply a payoff upper bound
   for every randomized policy in a finite decision problem. This can be used to bound
-  deviations after fixing the other players' strategies. Compilation from an arbitrary
-  arena to this decision problem is not yet implemented.
+  deviations after fixing the other players' strategies. `BestResponseCertificate` and
+  `best_response_equilibrium` require an explicit representation and payoff bound for
+  every deviation; automatic compilation from arbitrary arenas is not implemented.
 - **Equilibrium implications:** dominant strategies imply Nash; Nash plus an available
   outside-option deviation implies individual rationality; per-member coalition bounds
   imply transferable and Pareto coalition resistance.
 - **Privacy coupling:** a joint distribution with the required marginals and equal
-  observations on its support establishes equality of observable distributions.
+  observations on its support establishes equality of observable distributions. Step
+  couplings iterate over actual controller executions; full prefix equality determines
+  an infinite observation law.
 - **Strategic refinement:** if every concrete deviation has an abstract representative,
   an abstract epsilon-equilibrium transfers with error `ε + δD + δH`. The two errors
   control deviating and honest utilities separately.
@@ -182,6 +192,19 @@ temporal logic: Lean propositions provide the common specification layer.
 `Probability.expectation` requires a summability proof. `IntegrableUtility` and
 `ExpectedCostAtMost` require integrability. This prevents a divergent sum or integral's
 default Lean value from being accepted as a meaningful expected utility.
+
+The repaired contracts and API migrations are described in
+[the semantic review](docs/SEMANTIC_REVIEW.md). `BayesianIC` and `InterimIR` now use
+prior-conditioned actual payoffs. `OperationalContext` binds the environment class,
+utility, horizon, prior and outside options. History timestamps denote unique event
+positions. Agreement is cross-time; atomicity and accountability include resolution
+and publication conditions respectively.
+
+`ExpectedTime.lean` proves a tail-sum identity for first completion and an integrated
+drift bound, including measure-zero nontermination. `Enforcement.lean` proves the
+explicit detection/deposit inequality under bounds on gross benefit and expected penalty.
+`Examples/Auction.lean` provides a multi-round ideal auction in addition to the original
+reporting game; `HTTPSCorrespondence.lean` supplies chronological authentication events.
 
 ## Four-player assurance example
 

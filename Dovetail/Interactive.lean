@@ -13,7 +13,7 @@ def interactiveStep {State : Type} (code : Program) (oracle : StatefulOracle Sta
   if stopped w.1 then PMF.pure w else
   match code[w.1.pc]? with
   | some (.query port _) =>
-    (oracle w.2 port w.1.tape.serialize).map (fun out => (transition code w.1 out.2, out.1))
+    (oracle w.2 port w.1.queryTape.serialize).map (fun out => (transition code w.1 out.2, out.1))
   | _ => PMF.pure (transition code w.1 [], w.2)
 
 def interactiveRun {State : Type} (code : Program) (oracle : StatefulOracle State) :
@@ -62,7 +62,7 @@ structure InteractiveAdversary (State : Type) (allowed : StatefulOracle State �
   terminates : ∀ security input, input.length ≤ inputBound security →
     ∀ oracle, allowed oracle → ∀ initialState w,
       w ∈ (interactiveRun code oracle (budget.bound security)
-        (⟨0, ⟨[], input⟩, 0, 0, none, false⟩, initialState)).support →
+        ((initialConfig input), initialState)).support →
       w.1.result.isSome = true ∧ w.1.faulted = false ∧ w.1.work ≤ budget.bound security
 
 structure InteractiveContext (State : Type) where
@@ -80,7 +80,7 @@ def interactiveExperiment {State : Type} (initial : ℕ → PMF State)
   allowedAttack := fun _ => True
   run security adversary context := ((initial security).bind (fun state =>
     interactiveRun adversary.code (context.oracle security) (adversary.budget.bound security)
-      (⟨0, ⟨[], context.input security⟩, 0, 0, none, false⟩, state))).map
+      ((initialConfig (context.input security)), state))).map
         (fun w => w.1.result.getD false)
 
 /-- Nonempty, terminating machine class even for an arbitrary protected state. -/
@@ -90,8 +90,8 @@ def interactiveHalt {State : Type} (answer : Bool) (allowed : StatefulOracle Sta
   budget := ⟨1, 0⟩
   terminates := by
     intro security input _ oracle _ initialState w hw
-    have he : w = (⟨0, ⟨[], input⟩, 1, 0, some answer, false⟩, initialState) := by
-      simpa [PolynomialBudget.bound, interactiveRun, interactiveStep, transition, stopped] using hw
+    have he : w = ({initialConfig input with work := 1, result := some answer}, initialState) := by
+      simpa [PolynomialBudget.bound, interactiveRun, interactiveStep, transition, stopped, initialConfig] using hw
     subst w
-    simp [PolynomialBudget.bound]
+    simp [PolynomialBudget.bound, initialConfig]
 end Dovetail.Resources

@@ -20,8 +20,8 @@ def Termination (done : S → Prop) : TraceProperty S := Eventually done
     when the global state includes every participant's decision. -/
 def Agreement (honest : Set Player) (decision : S → Player → Option Value)
     (ρ : Trace S) : Prop :=
-  ∀ t, ∀ i ∈ honest, ∀ j ∈ honest, ∀ x y,
-    decision (ρ t) i = some x → decision (ρ t) j = some y → x = y
+  ∀ t u, ∀ i ∈ honest, ∀ j ∈ honest, ∀ x y,
+    decision (ρ t) i = some x → decision (ρ u) j = some y → x = y
 def EventualConsistency (honest : Set Player) (view : S → Player → Value)
     (ρ : Trace S) : Prop :=
   ∃ t, ∀ u ≥ t, ∀ i ∈ honest, ∀ j ∈ honest, view (ρ u) i = view (ρ u) j
@@ -67,12 +67,16 @@ def NonRepudiation (check : Evidence → Claim → Prop) (available : S → Set 
     (ρ : Trace S) : Prop :=
   EvidenceSound check available occurred ρ ∧ EvidenceAvailable acted available check ρ
 
-/-- Basic accountability: no false blame, and a fault is identified after a violation.
-    `blamed` must be derived from the verifier's actual evidence/observations. -/
-def Accountability (faulty blamed : Trace S → Set Player)
-    (violation : TraceProperty S) (runs : Set (Trace S)) : Prop :=
-  (∀ ρ ∈ runs, blamed ρ ⊆ faulty ρ) ∧
-  (∀ ρ ∈ runs, violation ρ → (blamed ρ).Nonempty)
+/-- Evidence must actually be available to the verifier at a finite state.
+    Violations trigger eventual verifiable blame; future trace oracles cannot
+    supply evidence on behalf of the system. -/
+def Accountability (faulty : Trace S → Set Player)
+    (available : S → Set Evidence) (blames : Evidence → Player → Prop)
+    (violation : S → Prop) (runs : Set (Trace S)) : Prop :=
+  runs.Nonempty ∧
+  (∀ ρ ∈ runs, ∀ t e, e ∈ available (ρ t) → ∀ i, blames e i → i ∈ faulty ρ) ∧
+  (∀ ρ ∈ runs, LeadsTo violation (fun s => ∃ e ∈ available s, ∃ i, blames e i) ρ)
+
 /-- An interface for a chosen causal/counterfactual blame semantics, not a claim
     that ordinary trace soundness alone establishes causality. -/
 def CounterfactualAccountability (blamed : Trace S → Set Player)
@@ -86,10 +90,20 @@ def EquivocationDetection (conflict evidence : S → Prop) : TraceProperty S :=
   LeadsTo conflict evidence
 
 /-- All-or-nothing effects. Resolution is a distinct liveness requirement. -/
-def Atomicity (participants : Tx → Set Player) (effect : S → Tx → Player → Prop)
+def AllOrNoneEffects (participants : Tx → Set Player) (effect : S → Tx → Player → Prop)
     (ρ : Trace S) : Prop :=
   ∀ t tx, (∀ i ∈ participants tx, effect (ρ t) tx i) ∨
     (∀ i ∈ participants tx, ¬ effect (ρ t) tx i)
+/-- Atomic outcomes connect committed effects to the decision. Resolution is
+    separate; an aborted or undecided transaction cannot have committed effects. -/
+def Atomicity (participants : Tx → Set Player) (effect : S → Tx → Player → Prop)
+    (committed aborted : Tx → S → Prop) (ρ : Trace S) : Prop :=
+  AllOrNoneEffects participants effect ρ ∧
+  (∀ t tx i, i ∈ participants tx → effect (ρ t) tx i → committed tx (ρ t)) ∧
+  (∀ t tx, committed tx (ρ t) → ∀ i ∈ participants tx, effect (ρ t) tx i) ∧
+  (∀ t tx, aborted tx (ρ t) → ¬ committed tx (ρ t) ∧
+    ∀ i ∈ participants tx, ¬ effect (ρ t) tx i)
+
 def TransactionResolution (started committed aborted : Tx → S → Prop)
     (ρ : Trace S) : Prop :=
   ∀ tx, LeadsTo (started tx) (fun s => committed tx s ∨ aborted tx s) ρ

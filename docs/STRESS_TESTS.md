@@ -100,6 +100,22 @@ uses linearity to cover arbitrary randomized own reports.
 and transferable gain; an internal side payment can make both strictly better off.
 The bounded value domain is explicit. This is not an unbounded-value auction theorem.
 
+**Operational repair.** `AuctionReports`, `Auction`, `AuctionConservation` and
+`AuctionControllers` add an ideal single-session admission service. Each authenticated
+bidder has two submission opportunities; its first valid report binds. Retries, aborts,
+malformed actions and silence cannot overwrite a report. Missing reports are abstention,
+so an empty auction has no winner. Settlement occurs at the third enabled service step,
+is final, and conserves the four initial wallets of three units each including the seller.
+
+`arena_settlement` connects deterministic contingent plans to the arena. `executePair`
+uses actual substrate transitions; `actual_second_view` verifies the local information
+used by arbitrary-memory controllers. `controller_reduction` connects their outcome law
+to plans, and `private_memory_bound` bounds expected utility for every resulting action-pair
+law. These proofs assume the declared two-opportunity service schedule and quasilinear
+terminal utility; they do not cover side channels, submission fees, concurrent sessions,
+or adversarial scheduling without a separate model. General `runCoalition` composition
+is not the theorem being claimed by this specialized controller execution.
+
 ## 3. Posted-price bilateral trade
 
 **Requirements.** Buyer value and seller cost range over 0..4; the posted price is 2.
@@ -331,6 +347,12 @@ fields; invalid/out-of-order input closes the connection.
 match the bank's key, current nonce and required application protocol. `honest_acceptance`
 and `changed_nonce_rejected` are separate statements. `TLSRecords` checks the six-state
 closure and proves the accepted sequence always equals `range next`.
+
+`HTTPS.matching_prior_server_event` (module `HTTPSCorrespondence`)
+adds the missing chronological statement: every client commit has a matching server-run
+event in its strict prior list prefix. The transition checks ideal issued-token provenance.
+This is noninjective correspondence; replay prevention or handshake/record composition
+requires additional proofs. The earlier `matching_server_run` is only token equality.
 
 **Counterexample.** Removing hostname checking accepts a valid certificate belonging to
 the other server. Trusting a CA-signed certificate and authenticating the intended service

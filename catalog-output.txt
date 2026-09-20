@@ -23,6 +23,44 @@ Dovetail.Examples.AtomicRPC.all_executions {ρ : Dovetail.Trace Dovetail.Example
     Dovetail.Temporal.Execution (fun x => x = Dovetail.Examples.AtomicRPC.machine.initial)
       Dovetail.Examples.AtomicRPC.machine.Step ρ) :
   Dovetail.Temporal.Always (fun s => Dovetail.Examples.FiniteSystems.rpcSafe s = true) ρ
+Dovetail.Examples.Auction.actual_second_view (plans : Dovetail.Examples.Auction.Player → Dovetail.Examples.Auction.Plan)
+  (i : Dovetail.Examples.Auction.Player) (a : Dovetail.Examples.Auction.Action) :
+  Dovetail.Examples.Auction.view
+      (Dovetail.Examples.Auction.transition Dovetail.Examples.Auction.initial true
+        (Function.update (Dovetail.Examples.Auction.firstActions plans) i a))
+      i =
+    Dovetail.Examples.Auction.secondView a
+Dovetail.Examples.Auction.admission_replay (id : Dovetail.Examples.Auction.RequestId)
+  (bid : Dovetail.Examples.Auction.Bid) (a : Dovetail.Examples.Auction.Action) :
+  Dovetail.Examples.Auction.admit (some (id, bid)) a = some (id, bid)
+Dovetail.Examples.Auction.arena_settlement (values : Dovetail.Examples.Auction.Player → Dovetail.Examples.Auction.Bid)
+  (plans : Dovetail.Examples.Auction.Player → Dovetail.Examples.Auction.Plan) :
+  PMF.map Dovetail.History.current
+      (Dovetail.Examples.Auction.arena.run values (Dovetail.Examples.Auction.planProfile plans)
+        Dovetail.Examples.Auction.service 3) =
+    PMF.pure (Dovetail.Examples.Auction.runPlans plans 3)
+Dovetail.Examples.Auction.conservation (s : Dovetail.Examples.Auction.State) :
+  Dovetail.Examples.Auction.ledgerTotal s = 12
+Dovetail.Examples.Auction.operational_dominance
+  (values : Dovetail.Examples.Auction.Player → Dovetail.Examples.Auction.Bid)
+  (plans : Dovetail.Examples.Auction.Player → Dovetail.Examples.Auction.Plan) (i : Dovetail.Examples.Auction.Player)
+  (d : Dovetail.Examples.Auction.Plan) :
+  (Dovetail.Examples.Auction.game values).payoff ((Dovetail.Examples.Auction.game values).change plans i d) i ≤
+    (Dovetail.Examples.Auction.game values).payoff
+      ((Dovetail.Examples.Auction.game values).change plans i (Dovetail.Examples.Auction.honestPlan (values i))) i
+Dovetail.Examples.Auction.operational_ir (values : Dovetail.Examples.Auction.Player → Dovetail.Examples.Auction.Bid)
+  (i : Dovetail.Examples.Auction.Player) :
+  0 ≤ (Dovetail.Examples.Auction.game values).payoff (Dovetail.Examples.Auction.recommendations values) i
+Dovetail.Examples.Auction.private_memory_bound {Memory : Type}
+  (values : Dovetail.Examples.Auction.Player → Dovetail.Examples.Auction.Bid) (i : Dovetail.Examples.Auction.Player)
+  (controller : Dovetail.Examples.Auction.arena.Controller i Memory) :
+  (Dovetail.FiniteUtility.expected (Dovetail.Examples.Auction.controllerPairs i (values i) controller) fun a =>
+      ↑(Dovetail.Examples.Auction.terminalUtility (values i)
+          (Dovetail.Examples.Auction.executePair (Dovetail.Examples.Auction.recommendations values) i a) i)) ≤
+    ↑((Dovetail.Examples.Auction.game values).payoff (Dovetail.Examples.Auction.recommendations values) i)
+Dovetail.Examples.Auction.settlement_final (s : Dovetail.Examples.Auction.State) (h : 3 ≤ s.clock) (service : Bool)
+  (a : Dovetail.Examples.Auction.Player → Dovetail.Examples.Auction.Action) :
+  Dovetail.Examples.Auction.transition s service a = s
 Dovetail.Examples.Beacon.abort_bias (xor : Bool) : Dovetail.Examples.Beacon.output xor xor = false
 Dovetail.Examples.Beacon.honest_unbiased :
   (Dovetail.Sampling.law Dovetail.Examples.Beacon.xorCoins) false =
@@ -127,6 +165,8 @@ Dovetail.Examples.HTTPS.hostname_check_required :
     Dovetail.Examples.HTTPS.accepts true (Dovetail.Examples.HTTPS.certificates 1) false false
         (Dovetail.Examples.HTTPS.tokens 2) (Dovetail.Examples.HTTPS.tokens 2) =
       false
+Dovetail.Examples.HTTPS.matching_prior_server_event (commands : List Dovetail.Examples.HTTPS.Command) :
+  Dovetail.Examples.HTTPS.Correspondence (Dovetail.Examples.HTTPS.handshakeRun commands)
 Dovetail.Examples.HTTPS.matching_server_run (c : Fin 3) (nonce alpn : Bool) (sig fin : Fin 7) :
   Dovetail.Examples.HTTPS.accepts true (Dovetail.Examples.HTTPS.certificates c) nonce alpn
         (Dovetail.Examples.HTTPS.tokens sig) (Dovetail.Examples.HTTPS.tokens fin) =

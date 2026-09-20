@@ -23,9 +23,18 @@ variable {Id Client Input Output : Type*}
 abbrev Op := Operation Id Client Input Output
 abbrev Done := Completed Id Client Input Output
 
+/-- Timestamps are unique positions in an invocation/response event sequence, not
+    coarse clock readings. Records are listed in invocation order. A sequential
+    client must receive a response before issuing its next call. -/
+def EventPositions (h : List (Op (Id := Id) (Client := Client) (Input := Input) (Output := Output))) : List ℕ :=
+  h.flatMap fun o => o.invoked :: (o.response.toList.map Prod.fst)
+
 def WellFormed (h : List (Op (Id := Id) (Client := Client) (Input := Input) (Output := Output))) : Prop :=
   (h.map Operation.id).Nodup ∧
-  ∀ o ∈ h, ∀ t v, o.response = some (t, v) → o.invoked ≤ t
+  (∀ o ∈ h, ∀ t v, o.response = some (t, v) → o.invoked < t) ∧
+  (EventPositions h).Nodup ∧
+  h.Pairwise (fun a b => a.invoked < b.invoked ∧
+    (a.client = b.client → ∃ t v, a.response = some (t, v) ∧ t < b.invoked))
 
 /-- A completion retains every completed call and may complete or discard pending calls.
     New returns for pending calls occur after the observed prefix's end `endTime`. -/
@@ -35,10 +44,10 @@ def IsCompletion (endTime : ℕ)
   (c.map Completed.id).Nodup ∧
   (∀ o ∈ h, o.invoked ≤ endTime ∧ ∀ t v, o.response = some (t, v) → t ≤ endTime) ∧
   (∀ d ∈ c, ∃ o ∈ h, d.id = o.id ∧ d.client = o.client ∧
-    d.input = o.input ∧ d.invoked = o.invoked ∧ d.invoked ≤ d.returned ∧
+    d.input = o.input ∧ d.invoked = o.invoked ∧ d.invoked < d.returned ∧
     match o.response with
     | some (t, v) => d.returned = t ∧ d.output = v
-    | none => endTime ≤ d.returned) ∧
+    | none => endTime < d.returned) ∧
   (∀ o ∈ h, ∀ t v, o.response = some (t, v) → ∃ d ∈ c, d.id = o.id)
 
 /-- Index-based ordering avoids assuming that identifiers have an arbitrary ordering. -/

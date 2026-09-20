@@ -37,7 +37,8 @@ theorem same_owner_control {C : Set Principal} {i j : Identity}
     identities of outsiders cannot disappear or change owner. -/
 def AdmissibleChange (N : Ownership Principal Identity) (C : Set Principal) : Prop :=
   (∀ id ∈ N.active, id ∉ O.active → N.owner id ∈ C) ∧
-  (∀ id ∈ O.active, O.owner id ∉ C → id ∈ N.active ∧ N.owner id = O.owner id)
+  (∀ id ∈ O.active, O.owner id ∉ C → id ∈ N.active ∧ N.owner id = O.owner id) ∧
+  (∀ id ∈ O.active, id ∈ N.active → O.owner id ∈ C → N.owner id ∈ C)
 
 end Ownership
 

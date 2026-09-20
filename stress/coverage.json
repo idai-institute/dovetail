@@ -36,17 +36,29 @@
     {
       "id": 2,
       "name": "Vickrey auction",
-      "model_and_assumptions": "Four bidders, values/reports 0..3, simultaneous private submissions, lowest-index tie rule, atomic second-price settlement.",
+      "model_and_assumptions": "Four bidders, values/reports 0..3, binding private admission over two service opportunities, explicit close and atomic settlement, genuine abstention, lowest-index ties; arbitrary-memory unilateral payoff bound under the fixed service schedule.",
       "sources": [
         "Dovetail/Examples/Vickrey.lean",
-        "Dovetail/Examples/Integration.lean"
+        "Dovetail/Examples/Integration.lean",
+        "Dovetail/Examples/AuctionReports.lean",
+        "Dovetail/Examples/Auction.lean",
+        "Dovetail/Examples/AuctionConservation.lean",
+        "Dovetail/Examples/AuctionControllers.lean"
       ],
       "positive_proofs": [
         "Dovetail.Examples.Vickrey.dominant_truthful",
         "Dovetail.Examples.Vickrey.individual_rational",
         "Dovetail.Examples.Vickrey.efficient",
         "Dovetail.Examples.Integration.auction_execution",
-        "Dovetail.Examples.Integration.auction_randomized_truthful"
+        "Dovetail.Examples.Integration.auction_randomized_truthful",
+        "Dovetail.Examples.Auction.operational_dominance",
+        "Dovetail.Examples.Auction.operational_ir",
+        "Dovetail.Examples.Auction.private_memory_bound",
+        "Dovetail.Examples.Auction.conservation",
+        "Dovetail.Examples.Auction.arena_settlement",
+        "Dovetail.Examples.Auction.admission_replay",
+        "Dovetail.Examples.Auction.settlement_final",
+        "Dovetail.Examples.Auction.actual_second_view"
       ],
       "counterexamples_or_boundaries": [
         "Dovetail.Examples.Vickrey.coalition_gain"
@@ -562,12 +574,14 @@
     {
       "id": 14,
       "name": "HTTPS: idealized 1-RTT channel",
-      "model_and_assumptions": "Ideal tokens, finite certificate/nonce/ALPN domains, two record sequence numbers and context binding; no actual TLS cryptographic or parser realization.",
+      "model_and_assumptions": "Ideal tokens with chronological prior-server-event correspondence, finite certificate/nonce/ALPN domains, two record sequence numbers and context binding; no actual TLS cryptographic or parser realization.",
       "sources": [
         "Dovetail/Examples/HTTPS.lean",
+        "Dovetail/Examples/HTTPSCorrespondence.lean",
         "Dovetail/Examples/TLSRecords.lean"
       ],
       "positive_proofs": [
+        "Dovetail.Examples.HTTPS.matching_prior_server_event",
         "Dovetail.Examples.HTTPS.matching_server_run",
         "Dovetail.Examples.HTTPS.honest_acceptance",
         "Dovetail.Examples.HTTPS.changed_nonce_rejected",
@@ -833,7 +847,10 @@
       "name": "Measure-valued kernels and probability bridges",
       "sources": [
         "Dovetail/KernelArena.lean",
-        "Dovetail/InfiniteBridge.lean"
+        "Dovetail/InfiniteBridge.lean",
+        "Dovetail/Controllers.lean",
+        "Dovetail/Coupling.lean",
+        "Dovetail/ExpectedTime.lean"
       ]
     },
     {
@@ -850,7 +867,10 @@
       "name": "Economic principals and implementation requirements",
       "sources": [
         "Dovetail/Principals.lean",
-        "Dovetail/Utility.lean"
+        "Dovetail/Utility.lean",
+        "Dovetail/Bayesian.lean",
+        "Dovetail/OperationalContext.lean",
+        "Dovetail/Enforcement.lean"
       ]
     }
   ],

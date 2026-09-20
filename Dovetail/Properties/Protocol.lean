@@ -43,13 +43,13 @@ theorem invariant_all_paths {θ : A.Types} {I : A.State → Prop} (inv : A.Invar
     pooled-information faults can instead use `nextCoalition` in the execution law. -/
 def ByzantineCorrect (honest : A.Profile) (environments : Set A.Environment)
     (k : ℕ) (correct : Finset (Fin n) → (ℕ → A.Hist) → Prop) : Prop :=
-  ∀ θ B, B.card ≤ k → ∀ σ, A.AgreesOutside honest σ B →
+  environments.Nonempty ∧ ∀ θ B, B.card ≤ k → ∀ σ, A.AgreesOutside honest σ B →
     ∀ η ∈ environments, ∀ ρ ∈ A.Executions θ σ η, correct B ρ
 
 def FiniteConfidentiality {Public : Type} (honest : A.Profile)
     (environments : Set A.Environment) (samePublic : A.Types → A.Types → Prop)
     (observe : A.Hist → Public) : Prop :=
-  ∀ η ∈ environments, ∀ t θ θ', samePublic θ θ' →
+  environments.Nonempty ∧ ∀ η ∈ environments, ∀ t θ θ', samePublic θ θ' →
     (A.run θ honest η t).map observe = (A.run θ' honest η t).map observe
 
 end Arena

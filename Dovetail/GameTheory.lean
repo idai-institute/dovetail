@@ -119,11 +119,11 @@ def ExPostIC (σ : B.Policy) : Prop :=
   ∀ θ i τ, B.payoff θ (Function.update (B.atType σ θ) i τ) i ≤ B.payoff θ (B.atType σ θ) i
 /-- `interim i t σ` must be constructed by conditioning a declared common prior
     on the player's positive-probability type, or from explicitly declared beliefs. -/
-def BayesianIC (interim : (i : Player) → B.PrivateType i → B.Policy → ℝ)
+def InterimIncentiveInequality (interim : (i : Player) → B.PrivateType i → B.Policy → ℝ)
     (supported : (i : Player) → B.PrivateType i → Prop) (σ : B.Policy) : Prop :=
   ∀ i t, supported i t → ∀ τ : B.PrivateType i → B.Strategy i,
     interim i t (Function.update σ i τ) ≤ interim i t σ
-def InterimIR (interim : (i : Player) → B.PrivateType i → B.Policy → ℝ)
+def InterimParticipationInequality (interim : (i : Player) → B.PrivateType i → B.Policy → ℝ)
     (outside : (i : Player) → B.PrivateType i → ℝ)
     (supported : (i : Player) → B.PrivateType i → Prop) (σ : B.Policy) : Prop :=
   ∀ i t, supported i t → outside i t ≤ interim i t σ

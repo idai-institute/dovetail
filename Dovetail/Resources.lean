@@ -13,6 +13,13 @@ inductive Instruction where
   | right (next : ℕ)
   | branch (ifZero ifOne : ℕ)
   | query (port next : ℕ)
+  | queryWrite (bit : Bool) (next : ℕ)
+  | queryLeft (next : ℕ)
+  | queryRight (next : ℕ)
+  | copyToQuery (next : ℕ)
+  | readReply (next : ℕ)
+  | replyLeft (next : ℕ)
+  | replyRight (next : ℕ)
   deriving DecidableEq, Repr
 
 abbrev Program := List Instruction
@@ -38,9 +45,13 @@ structure Config where
   queries : ℕ := 0
   result : Option Bool := none
   faulted : Bool := false
+  queryTape : Tape := {}
+  replyTape : Tape := {}
   deriving DecidableEq, Repr
 
 def stopped (c : Config) : Bool := c.result.isSome || c.faulted
+
+def initialConfig (input : Bits) : Config := { tape := ⟨[], input⟩ }
 
 /-- `reply` is consumed only by a query instruction. Queries charge serialization
     and reply size; oracle implementation work is charged separately by its contract. -/
@@ -54,12 +65,26 @@ def transition (code : Program) (c : Config) (reply : Bits) : Config :=
   | some (.right next) => {c with work := c.work + 1, pc := next, tape := c.tape.right}
   | some (.branch ifZero ifOne) =>
     {c with work := c.work + 1, pc := if c.tape.read then ifOne else ifZero}
+  | some (.queryWrite b next) =>
+    {c with work := c.work + 1, pc := next, queryTape := c.queryTape.write b}
+  | some (.queryLeft next) =>
+    {c with work := c.work + 1, pc := next, queryTape := c.queryTape.left}
+  | some (.queryRight next) =>
+    {c with work := c.work + 1, pc := next, queryTape := c.queryTape.right}
+  | some (.copyToQuery next) =>
+    {c with work := c.work + 1, pc := next, queryTape := c.queryTape.write c.tape.read}
+  | some (.readReply next) =>
+    {c with work := c.work + 1, pc := next, tape := c.tape.write c.replyTape.read}
+  | some (.replyLeft next) =>
+    {c with work := c.work + 1, pc := next, replyTape := c.replyTape.left}
+  | some (.replyRight next) =>
+    {c with work := c.work + 1, pc := next, replyTape := c.replyTape.right}
   | some (.query _ next) =>
     {c with
-      work := c.work + 1 + c.tape.serialize.length + reply.length
+      work := c.work + 1 + c.queryTape.serialize.length + reply.length
       queries := c.queries + 1
       pc := next
-      tape := ⟨[], reply⟩}
+      replyTape := ⟨[], reply⟩}
 
 theorem transition_work_monotone (code : Program) (c : Config) (reply : Bits) :
     c.work ≤ (transition code c reply).work := by
@@ -82,7 +107,7 @@ noncomputable def step (code : Program) (oracle : Oracle) (c : Config) : PMF Con
   if stopped c then PMF.pure c else
   match code[c.pc]? with
   | some (.query port _) =>
-    (oracle port c.tape.serialize).map (transition code c)
+    (oracle port c.queryTape.serialize).map (transition code c)
   | _ => PMF.pure (transition code c [])
 
 noncomputable def execute (code : Program) (oracle : Oracle) : ℕ → Config → PMF Config
@@ -104,7 +129,7 @@ def PolynomialTime (code : Program) (allowedOracle : Oracle → Prop)
     (inputBound : ℕ → ℕ) : Prop :=
   ∃ budget : PolynomialBudget, ∀ (security : ℕ) (input : Bits),
     input.length ≤ inputBound security → ∀ oracle, allowedOracle oracle →
-    ∀ c ∈ (execute code oracle (budget.bound security) ⟨0, ⟨[], input⟩, 0, 0, none, false⟩).support,
+    ∀ c ∈ (execute code oracle (budget.bound security) (initialConfig input)).support,
       c.result.isSome = true ∧ c.faulted = false ∧ c.work ≤ budget.bound security
 
 structure Adversary (allowedOracle : Oracle → Prop) (inputBound : ℕ → ℕ) where
@@ -121,5 +146,11 @@ structure SecurityBudget where
 
 def boundedError (perQuery : ℕ → ℝ) (b : SecurityBudget) : ℝ :=
   b.queries * perQuery b.security
+
+/-- Query input is the public query tape; private work survives every response. -/
+theorem query_preserves_private_tape (code : Program) (c : Config) (port next : ℕ)
+    (running : stopped c = false) (instruction : code[c.pc]? = some (.query port next))
+    (reply : Bits) : (transition code c reply).tape = c.tape := by
+  simp [transition, running, instruction]
 
 end Dovetail.Resources

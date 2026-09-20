@@ -9,6 +9,14 @@ import Dovetail
 #check Dovetail.Examples.Assurance.termination_within_four
 #check Dovetail.Examples.AtomicRPC.all_arena_strategies
 #check Dovetail.Examples.AtomicRPC.all_executions
+#check Dovetail.Examples.Auction.actual_second_view
+#check Dovetail.Examples.Auction.admission_replay
+#check Dovetail.Examples.Auction.arena_settlement
+#check Dovetail.Examples.Auction.conservation
+#check Dovetail.Examples.Auction.operational_dominance
+#check Dovetail.Examples.Auction.operational_ir
+#check Dovetail.Examples.Auction.private_memory_bound
+#check Dovetail.Examples.Auction.settlement_final
 #check Dovetail.Examples.Beacon.abort_bias
 #check Dovetail.Examples.Beacon.honest_unbiased
 #check Dovetail.Examples.Beacon.no_penalty_profitable
@@ -41,6 +49,7 @@ import Dovetail
 #check Dovetail.Examples.HTTPS.changed_nonce_rejected
 #check Dovetail.Examples.HTTPS.honest_acceptance
 #check Dovetail.Examples.HTTPS.hostname_check_required
+#check Dovetail.Examples.HTTPS.matching_prior_server_event
 #check Dovetail.Examples.HTTPS.matching_server_run
 #check Dovetail.Examples.Integration.auction_execution
 #check Dovetail.Examples.Integration.auction_randomized_truthful

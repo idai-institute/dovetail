@@ -1,71 +1,60 @@
 # Repository readiness assessment
 
-Assessed on 2026-09-20. This assessment concerns the repository and its reproducibility;
-it is not an independent mathematical review of every theorem statement or model.
+Assessed on 2026-09-20 against [the original design](ORIGINAL_FORMALIZATION.md).
 
 ## Verdict
 
-Suitable as a research proof library and a foundation for further formalization,
-with the full local validation workflow passing. It is not a deployable protocol implementation
-or a general protocol synthesis tool. The README and technical guides already explain
-that distinction and document substantial assumptions and remaining proof obligations.
+Ready for continued research and review as a checked semantic/proof library. The concrete
+semantic defects identified in the baseline review have been repaired, with regression
+proofs. This is still a **partial implementation of the broader design**, not a complete
+protocol synthesizer or a deployable system. See the repair table in
+[SEMANTIC_REVIEW.md](SEMANTIC_REVIEW.md) and the exact assumptions in the technical guides.
 
-## Verification on 2026-09-20
+## Verification
 
-| Check | Result |
-|---|---|
-| Original source-manifest verification | All entries matched before edits |
-| Official Lean 4.19.0 and pinned dependencies | Installed; all nine revisions match |
-| `python3 scripts/validate.py` | Passed every stage |
-| Lean build | Passed, with five existing nonfatal linter warnings |
-| Axiom audit | 1,972 safe declarations; only the three allowed standard axioms |
-| Reference catalog | All 95 references elaborate; regeneration is unchanged |
-| Exploration | All 20 cases and composition checks match recorded JSON |
-| Certificate generation | All 13 files match |
-| Umbrella coverage | All 59 library modules are directly imported |
+The full local validator checks all 70 library modules, all 104 named catalog references,
+20 exploratory cases, 13 generated certificates, library axiom dependencies and semantic
+regression proofs. It also checks umbrella coverage and catalog regeneration. Current
+counts and evidence are recorded in [VALIDATION.md](../VALIDATION.md). No `sorry`, native
+decision axiom or additional logical axiom is accepted. Existing nonfatal linter warnings
+are recorded in the build log.
 
-The proof sources and dependency pins were unchanged during this assessment. The
-initial archive is preserved in commit `5738ad3`; current build evidence and the
-updated source manifest accompany the documentation changes. See `../VALIDATION.md`.
+Lean 4.19.0 and the pinned mathlib dependencies are installed on the local ARM64 machine.
+The GitHub Actions workflow supplies reproducible validation on Ubuntu x86_64, but a
+remote workflow run has not been observed. Local success is the evidence presently held.
 
-## Strengths
+## Semantic repairs
 
-- Lean and mathlib are pinned, with a complete Lake dependency lockfile.
-- The library includes reusable semantic definitions, proof rules, twenty worked topics,
-  and both positive results and explicit counterexamples.
-- Finite certificates are checked against Lean transition functions. JavaScript results
-  are supplementary rather than trusted logical evidence.
-- The audit traverses dependencies of safe Dovetail declarations and rejects unexpected
-  axioms, including proof holes. The named-reference catalog checks 95 references.
-- The existing scope documentation distinguishes definitions, reusable theorems,
-  bounded examples, and implementation obligations unusually clearly.
-- A baseline Git commit preserves the original archive and validation evidence.
+- History positions now faithfully order invocation/response events and sequential clients.
+- Agreement is cross-time; atomicity links effects and resolution; accountability requires
+  eventual available evidence; operational environment classes cannot be empty.
+- Bayesian utility is derived from the declared prior and actual execution/game payoff.
+- Controllers and coalitions can retain arbitrary private memory. Active privacy and
+  stateful Byzantine correctness quantify over those attacks. Oracle work memory is private.
+- Local step couplings connect to actual coalition runs; complete prefix equality determines
+  the infinite observation law. Single-time observation equality is not enough by itself.
+- The ideal auction includes admission, real abstention, close and final settlement.
+  Its conservation and unilateral incentive results include the declared two-opportunity
+  controller execution. HTTPS now has a chronological prior-server-event theorem.
+- Expected-time, enforcement and Bellman rules expose their substantive premises.
 
-## Gaps before a maintained public release
+## Remaining scope and release decisions
 
-1. **Automated validation:** no CI configuration is included. Run the full validation
-   command on proposed changes, and add CI before relying on ongoing repository health.
-   Include catalog regeneration and source-manifest verification; the current combined
-   validator does not perform either check.
-2. **License decision:** no license file or package license declaration is supplied.
-   The owner should choose and add one before publishing the project for reuse.
-3. **Maintenance policy:** supported platforms and minimum Python/Node versions, API
-   stability, release procedure, and contribution expectations are not established.
-   The pinned local setup is now documented in `DEVELOPMENT.md`.
-4. **Coverage discipline:** the audit roots are safe declarations in the `Dovetail`
-   namespace imported by `Audit.lean`. New modules must be imported into the umbrella;
-   the audit does not automatically prove that every file or namespace is covered.
-5. **Validation ergonomics:** validation captures subprocess output until each stage
-   exits, stops at the first failure, and overwrites tracked logs. It has no timeouts.
-   Several finite examples disable Lean heartbeat limits, so expensive edits can run
-   for a long time. These are workflow limitations, not evidence of unsound proofs.
+1. **Physical realization:** real cryptography, TLS parsing, hardware, authenticated storage,
+   clocks and escrow still require implementations and refinement/security proofs.
+2. **Unfinished design extensions:** the general channel-machine compiler and port composition,
+   CAS operation-history linearization proof, continuous infinite games and conditioning,
+   belief-based sequential equilibrium, and automatic synthesis are not supplied. These are
+   explicit scope gaps, not established theorems disguised as implementation results.
+3. **Application obligations:** protocols must prove admissible scheduling, information-flow,
+   drift, payoff integrability, and deviation representation. The specialized auction uses
+   a fixed service schedule; its controller theorem is not a general concurrent auction
+   or arbitrary-scheduler theorem. Coupling with failure and adaptive DP need separate rules.
+4. **License:** no reuse license has been selected. This is an owner decision before publication.
+5. **Maintenance:** the API is experimental. CI configuration exists but still needs its first
+   hosted run. Exhaustive kernel proofs can require several minutes and substantial memory;
+   no portable minimum resource requirement has been established.
 
-## Boundaries before real-system assurance
-
-Real cryptography, TLS parsing, authenticated storage, hardware behavior, clocks, and
-escrow need separate realization/refinement arguments. A passing kernel audit says
-that the checked conclusions follow from their premises; it does not certify those
-premises against a deployment. Further formalization includes the documented CAS
-history-linearizability proof, general drift results, continuous Bayesian conditioning,
-belief-based sequential equilibrium, and unbounded identity creation. See
-`STRESS_TESTS.md` and `EXTENSIONS.md` for exact theorem scopes.
+Passing the kernel audit establishes conclusions from the written premises. The regression
+suite additionally checks that specific previously admitted bad behaviors are now rejected;
+it is not a proof that every future application faithfully models its deployment.

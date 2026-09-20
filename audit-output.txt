@@ -48,4 +48,13 @@
 'Dovetail.Examples.LeaderElection.almost_sure_termination' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Dovetail.Examples.ProgressCases.all_periodic_orders_finish' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Dovetail.Examples.TEERollback.counterexample_valid' depends on axioms: [propext]
-Axiom audit passed for 1972 safe Dovetail declarations.
+'Dovetail.Examples.Auction.private_memory_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Examples.Auction.conservation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Examples.Auction.arena_settlement' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Examples.HTTPS.matching_prior_server_event' depends on axioms: [propext, Quot.sound]
+'Dovetail.BayesianGame.bayesian_ic_ir' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Probability.expected_drift_completion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Probability.path_law_of_prefixes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.best_response_equilibrium' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.enforcement_deters' depends on axioms: [propext, Classical.choice, Quot.sound]
+Axiom audit passed for 2431 safe Dovetail declarations.

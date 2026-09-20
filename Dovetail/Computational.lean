@@ -11,7 +11,7 @@ theorem Adversary.finishes {allowedOracle : Oracle → Prop} {inputBound : ℕ �
     (A : Adversary allowedOracle inputBound) (security : ℕ) (input : Bits)
     (hinput : input.length ≤ inputBound security) (oracle : Oracle) (horacle : allowedOracle oracle)
     (c : Config) (hc : c ∈ (execute A.code oracle (A.budget.bound security)
-      ⟨0, ⟨[], input⟩, 0, 0, none, false⟩).support) :
+      (initialConfig input)).support) :
     c.result.isSome = true ∧ c.faulted = false ∧ c.work ≤ A.budget.bound security :=
   Classical.choose_spec A.polynomial security input hinput oracle horacle c hc
 
@@ -31,7 +31,7 @@ def experiment (allowedOracle : Oracle → Prop) (inputBound : ℕ → ℕ) : Pr
   allowedAttack := fun _ => True
   run security adversary context :=
     (execute adversary.code (context.oracle security) (adversary.budget.bound security)
-      ⟨0, ⟨[], context.input security⟩, 0, 0, none, false⟩).map (fun c => c.result.getD false)
+      (initialConfig (context.input security))).map (fun c => c.result.getD false)
 
 /-- The computational adversary class is inhabited by a genuine program whose
     successful termination and charged work are proved, for all input lengths. -/
@@ -39,10 +39,10 @@ theorem halt_polynomial (answer : Bool) (allowedOracle : Oracle → Prop) (input
     PolynomialTime [.halt answer] allowedOracle inputBound := by
   refine ⟨⟨1, 0⟩, ?_⟩
   intro security input _ oracle _ c hc
-  have he : c = ⟨0, ⟨[], input⟩, 1, 0, some answer, false⟩ := by
-    simpa [PolynomialBudget.bound, execute, step, transition, stopped] using hc
+  have he : c = {initialConfig input with work := 1, result := some answer} := by
+    simpa [PolynomialBudget.bound, execute, step, transition, stopped, initialConfig] using hc
   subst c
-  simp [PolynomialBudget.bound]
+  simp [PolynomialBudget.bound, initialConfig]
 
 def haltAdversary (answer : Bool) (allowedOracle : Oracle → Prop) (inputBound : ℕ → ℕ) :
     Adversary allowedOracle inputBound := ⟨[.halt answer], halt_polynomial answer allowedOracle inputBound⟩

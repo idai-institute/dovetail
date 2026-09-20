@@ -47,6 +47,16 @@ import Dovetail
 #print axioms Dovetail.Examples.ProgressCases.all_periodic_orders_finish
 #print axioms Dovetail.Examples.TEERollback.counterexample_valid
 
+#print axioms Dovetail.Examples.Auction.private_memory_bound
+#print axioms Dovetail.Examples.Auction.conservation
+#print axioms Dovetail.Examples.Auction.arena_settlement
+#print axioms Dovetail.Examples.HTTPS.matching_prior_server_event
+#print axioms Dovetail.BayesianGame.bayesian_ic_ir
+#print axioms Dovetail.Probability.expected_drift_completion
+#print axioms Dovetail.Probability.path_law_of_prefixes
+#print axioms Dovetail.best_response_equilibrium
+#print axioms Dovetail.enforcement_deters
+
 /- Audit all safe kernel declarations under Dovetail, including helper theorems
    and definitions. Lean also generates unsafe compiler implementation stubs; these
    are not logical declarations available to proofs. Every dependency of every

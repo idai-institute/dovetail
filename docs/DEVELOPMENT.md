@@ -27,7 +27,8 @@ python3 scripts/validate.py
 artifacts. Retain `lake-manifest.json`; do not run `lake update` as a routine setup step,
 because dependency changes should be intentional and reviewed. If only the proof
 library is needed, `lake build` suffices after cache installation. The full validator
-also runs the exploration, certificate comparison, axiom audit, and reference catalog.
+also checks umbrella coverage and catalog regeneration, then runs exploration, certificate
+comparison, the library axiom audit, the reference catalog, and audited semantic regressions.
 It stops on the first failure and overwrites the three root-level `*-output.txt` logs
 when their corresponding stages run. A successful build alone does not run the audit
 or catalog, and does not check that generated sources match their inputs.
@@ -80,8 +81,8 @@ lake env lean Catalog.lean
 ```
 
 This overwrites `Catalog.lean` and `stress/coverage.json`, using `stress/results.json`
-for exploration metadata. The full validator elaborates the catalog but does not
-regenerate it. Review `git diff` after regeneration. To intentionally update exploration
+for exploration metadata. The full validator regenerates the catalog in a temporary directory and checks it
+against the committed files before elaborating the references. Review `git diff` after regeneration. To intentionally update exploration
 results, write `node stress/suite.js > stress/results.json`, inspect the changes, then
 regenerate the catalog and run full validation. Never accept changed results solely
 because regeneration succeeded.
@@ -126,3 +127,19 @@ Ordinary `lean`, `lake`, and validation commands work without environment overri
 The existing Lean 4.29.1 installation and global default were left in place; this
 repository selects 4.19.0 through `lean-toolchain`. The volume must remain mounted.
 These paths are machine-specific and are not requirements for other checkouts.
+
+
+## Maintenance and compatibility
+
+The API is experimental. Semantic repairs may intentionally strengthen predicates and
+change their parameters; callers must migrate to the documented contracts. Record API
+changes in `CHANGELOG.md`, add counterexample-based regressions for semantic defects,
+and run the full validator before committing. Keep `docs/ORIGINAL_FORMALIZATION.md`
+as the primary design reference and document bounded-model assumptions explicitly.
+
+The supplied GitHub Actions workflow runs validation on Ubuntu x86_64 with Python 3.13
+and Node 22; local verification has been performed on Linux ARM64. The workflow must
+run on the hosting service before its remote-platform result can be claimed. Other
+platforms and older Python/Node versions have no support claim. Before release, inspect
+the coverage/readiness documents, refresh the source manifest, and retain validation
+logs. Choosing a license remains the repository owner's decision.

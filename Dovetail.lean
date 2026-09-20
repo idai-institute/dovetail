@@ -57,3 +57,14 @@ import Dovetail.Resources
 import Dovetail.Sampling
 import Dovetail.Utility
 import Dovetail.Interactive
+import Dovetail.Bayesian
+import Dovetail.Controllers
+import Dovetail.Coupling
+import Dovetail.OperationalContext
+import Dovetail.ExpectedTime
+import Dovetail.Enforcement
+import Dovetail.Examples.AuctionReports
+import Dovetail.Examples.Auction
+import Dovetail.Examples.HTTPSCorrespondence
+import Dovetail.Examples.AuctionConservation
+import Dovetail.Examples.AuctionControllers

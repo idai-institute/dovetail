@@ -61,7 +61,8 @@ Witnesses erase concrete invocation/return timestamps. A pending call may be lin
 before its eventual return timestamp is known; the sequential result still includes its
 ID, client, input and output. `ObservedHistory.Valid` and `HistoryExtends` constrain
 observed timestamps, preserve previous responses and prevent forgetting responses from
-strictly earlier clock ticks.
+the current observed event position as well as earlier positions. Timestamps are unique
+event positions; the underlying histories require invocation order and sequential clients.
 
 `ClockedRefinement` supplies a monotone, non-skipping clock correspondence plus a
 **future-coverage obligation**. Every future abstract time must be reached at a later
@@ -115,8 +116,11 @@ undefined/divergent expectation must not silently become a useful payoff.
 ## 4. Resource/security parameters and computational adversaries
 
 `Resources.lean` contains finite code for a bit-tape machine: write, left/right movement,
-branch, oracle query and halt instructions. Every instruction consumes work. A query
-also charges serialized input and response lengths. Query count never exceeds charged
+branch, oracle query and halt instructions, plus explicit query/reply tape access. Every instruction consumes work. A query
+also charges serialized input and response lengths. The private work tape survives
+queries unchanged; only the dedicated query tape is sent, and replies enter a separate
+reply tape. `initialConfig` places input on the private tape, so programs must explicitly
+copy information into their outgoing query. Query count never exceeds charged
 work. The code is fixed across all security parameters.
 
 `PolynomialBudget` witnesses a bound `c*(security+1)^degree`. `PolynomialTime` requires
@@ -148,6 +152,7 @@ polynomial termination; it does not silently substitute expected-polynomial time
 identity universe may be infinite while the active set is finite. Coalitions control
 the active identities whose owners belong to the coalition. `AdmissibleChange` allows
 new coalition-owned identities while preserving outsiders' identities and ownership.
+A retained coalition-owned identity cannot be transferred onto an outsider without consent.
 Reward aggregation preserves the total reward by `Ownership.total_reward`.
 
 `Implementation.Specification` includes a solution concept, an outcome map and an outcome
@@ -222,3 +227,38 @@ reduction proving all of TLS/consensus/hardware secure at once.
 
 These references explain relevant protocol/security concepts. They are not substitutes
 for missing Lean implementation-realization theorems.
+
+
+## Semantic repair additions
+
+`Controllers.lean` supplies arbitrary private memory for individual controllers and
+pooled coalitions, explicit activation/idle behavior, actual finite execution laws and
+execution-derived coalition payoffs. `StatefulByzantineCorrect` quantifies over
+arbitrary-memory coalition code and all support-compatible infinite paths; the original
+`ByzantineCorrect` retains its view-based strategy scope. `ActiveConfidentiality` compares the same attack
+code and environment with fixed coalition inputs. Views must include retained transcripts
+when transcript privacy is intended. Activation itself must model physical opportunities;
+calling a controller on every hidden global tick can leak timing through memory.
+
+`Coupling.lean` iterates a coupling of initial states and transitions. Both marginals
+and relation preservation are explicit obligations. Its coalition theorem applies to
+`runCoalition`. `path_law_of_prefixes` establishes infinite observation-law equality from
+all finite prefixes, not merely matching one-time marginals. Approximate cumulative
+failure bounds and general adaptive differential-privacy composition remain separate work.
+
+`Bayesian.lean` replaces arbitrary interim utility tables with posterior expectations of
+the game's payoff. `BayesianGame.Context` requires conditional summability and conditions
+only on supported types. `bayesian_ic_ir` derives approximate interim IR from approximate
+IC and an available outside-option deviation. The former table predicates remain under
+the deliberately narrower names `InterimIncentiveInequality` and
+`InterimParticipationInequality`. `OperationalContext` binds a prior, a nonempty environment
+class, horizon, actual utility and outside options to an arena. Its `bayesianContext`
+uses that declared prior and additionally requires conditional summability.
+
+`ExpectedTime.lean` defines first-completion time as an extended tail sum, proves the
+expectation identity, and derives an expected-time bound and measure-zero nontermination
+from integrated drift. Deriving that integrated inequality from a particular protocol's
+conditional drift is a remaining application obligation. `Enforcement.lean` proves
+`G / p ≤ D` suffices when every deviation's gross gain is at most `G` and expected
+collectible penalty is at least `p * D`, with `p > 0`. Its Bellman-to-equilibrium bridge
+requires a policy representation and payoff bound for every game deviation.

@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Portable full validation: run under the pinned Lean toolchain (see README)."""
 import json
+import importlib.util
+import tempfile
 from pathlib import Path
 import subprocess
 import sys
@@ -17,6 +19,28 @@ def command(args, log=None):
     print('Passed: ' + ' '.join(args))
     return result.stdout
 
+# Every production module must be reachable by the audited umbrella.
+imports = set((ROOT/'Dovetail.lean').read_text().splitlines())
+modules = {'import ' + str(p.relative_to(ROOT).with_suffix('')).replace('/', '.')
+           for p in (ROOT/'Dovetail').rglob('*.lean')}
+missing = modules - imports
+if missing:
+    raise SystemExit('Unaudited library modules: ' + ', '.join(sorted(missing)))
+print(f'Passed: umbrella covers all {len(modules)} library modules')
+
+spec = importlib.util.spec_from_file_location('catalog_generator', ROOT/'scripts/make_catalog.py')
+generator = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(generator)
+with tempfile.TemporaryDirectory() as directory:
+    temporary = Path(directory)
+    (temporary/'stress').mkdir()
+    (temporary/'stress/results.json').write_bytes((ROOT/'stress/results.json').read_bytes())
+    generator.ROOT = temporary
+    generator.generate()
+    for path in ['Catalog.lean', 'stress/coverage.json']:
+        if (temporary/path).read_bytes() != (ROOT/path).read_bytes():
+            raise SystemExit(f'{path} is stale; run python3 scripts/make_catalog.py')
+print('Passed: catalog regeneration matches')
 command([sys.executable, 'stress/generate_certificates.py'])
 actual = json.loads(command(['node','stress/suite.js']))
 expected = json.loads((ROOT/'stress/results.json').read_text())
@@ -25,5 +49,6 @@ if actual != expected:
 command(['lake','build'], 'build-output.txt')
 command(['lake','env','lean','Audit.lean'], 'audit-output.txt')
 command(['lake','env','lean','Catalog.lean'], 'catalog-output.txt')
+command(['lake','env','lean','tests/SemanticRegressions.lean'])
 print((ROOT/'audit-output.txt').read_text().splitlines()[-1])
-print('All 20 topics, finite certificate regeneration, named references, build and axiom audit passed.')
+print('All 20 topics, finite certificate regeneration, named references, semantic regressions, build and axiom audit passed.')

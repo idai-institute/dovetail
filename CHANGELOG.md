@@ -1,5 +1,20 @@
 # Unreleased
 
+- Repaired event ordering, cross-time agreement, abort/effect atomicity, evidence-based
+  accountability, and nonempty operational environment classes.
+- Derived Bayesian IC and interim IR from prior-conditioned actual payoff, with
+  integrability and supported-type obligations and an approximate IC-to-IR theorem.
+- Added private-memory controllers, iterated pooled attacks, active confidentiality,
+  stateful Byzantine correctness, step couplings and infinite observation-law uniqueness.
+- Separated private work, query and reply tapes; prevented oracle queries from exposing
+  or overwriting all private memory. Retained identity ownership cannot burden outsiders.
+- Added integrated expected-time drift, deposit enforcement, and a Bellman-to-game bridge.
+- Added binding multi-round auction admission/settlement, conservation, arena/payoff
+  bridges and arbitrary-memory unilateral payoff bounds under the explicit service schedule.
+- Added chronological ideal HTTPS authentication with prior server-event correspondence.
+- Added audited semantic regressions, umbrella/catalog freshness checks, and a CI workflow.
+- Recorded the original design, historical semantic review, repair status and scope limits.
+
 - Initialized Git history with the original 0.2.0 source snapshot.
 - Documented tool installation, repository layout, validation side effects,
   generated-file maintenance, and checksum regeneration.

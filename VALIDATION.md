@@ -1,32 +1,37 @@
 # Validation record
 
-Revalidated independently on 2026-09-20 on Linux ARM64 using the official Lean
-4.19.0 release (commit `6caaee842e94`), Lake 5.0.0, Python 3.13.5, and Node.js 22.22.1.
-`python3 scripts/validate.py` passed all stages. Audit and catalog output matched the
-original records exactly; `build-output.txt` was refreshed with the clean local build.
-All nine dependency checkouts match the lockfile, all 59 library modules appear in the
-umbrella import, and catalog regeneration produced no changes. Five nonfatal existing
-linter warnings remain (unused section variables and unnecessary tactic sequencing).
-No compatibility shim or modifications to Lean were needed for this run. Installed
-Lean and Lake artifacts occupy about 7.2 GB, plus a 277 MB mathlib download cache.
-See [local installation notes](docs/DEVELOPMENT.md#local-installation-on-the-assessment-machine)
-and the [readiness assessment](docs/READINESS.md).
-
-The original archive was validated on 2026-09-14 and is preserved in baseline Git
-commit `5738ad3`. The results below were reproduced on 2026-09-20.
+Validated locally on 2026-09-20 on Linux ARM64 using official Lean 4.19.0
+(commit `6caaee842e94`), Lake 5.0.0, Python 3.13.5 and Node.js 22.22.1.
+The repository pins mathlib at `c44e0c8ee63ca166450922a373c7409c5d26b00b`.
+The semantic repairs are documented in [SEMANTIC_REVIEW.md](docs/SEMANTIC_REVIEW.md).
+The original archive remains in Git commit `5738ad3`; the pre-repair setup/docs snapshot
+is `58e86c6`.
 
 | Check | Result |
 |---|---|
-| Lean | 4.19.0, official Linux release, commit `6caaee842e94` |
-| mathlib | `c44e0c8ee63ca166450922a373c7409c5d26b00b` |
-| `lake build` | Passed |
-| `lake env lean Audit.lean` | Passed: 1,972 safe Dovetail kernel declarations |
-| `lake env lean Catalog.lean` | Passed: all 95 named proof/boundary references |
-| `node stress/suite.js` | Passed: all 20 exploratory cases and composition checks |
-| `python3 stress/generate_certificates.py` | Passed: all 13 generated finite-certificate sources match |
-| `python3 scripts/validate.py` | Passed: combined build/audit/catalog/exploration workflow |
+| `lake build` | Passed; all 70 library modules are in the umbrella |
+| `lake env lean Audit.lean` | Passed; 2,431 safe library declarations |
+| `lake env lean Catalog.lean` | Passed; 104 named proof/boundary references |
+| `lake env lean tests/SemanticRegressions.lean` | Passed; 17 theorems, 55 safe regression declarations audited |
+| Catalog regeneration | Matches the committed Lean and JSON catalog |
+| `node stress/suite.js` | All 20 exploratory cases and composition checks match |
+| `python3 stress/generate_certificates.py` | All 13 finite-certificate sources match |
+| `python3 scripts/validate.py` | Passed; coverage/freshness/build/audit/regression workflow |
 | Allowed axiom dependencies | `propext`, `Classical.choice`, `Quot.sound` |
-| Unfinished proofs / additional logical axioms | None in audited declarations or their dependencies |
+| Unfinished proofs / additional logical axioms | None in audited declarations or dependencies |
+
+The five baseline nonfatal linter warnings concern unused section instances and tactic
+sequencing. The semantic regressions include negative witnesses for changed decisions,
+effects after abort, unpublished blame, unrelated interim utilities, tied history events,
+empty environment classes, active probing, unsolicited ownership transfer, and an
+unissued handshake. Positive witnesses cover a legal sequential history, an issued
+handshake, private tape retention, auction abstention and binding retry/abort semantics.
+A stalling-service witness makes the auction's progress premise explicit.
+
+The checked-in CI workflow has not yet been executed on the remote hosting service.
+Its presence is not evidence of a successful x86_64 CI run. See
+[local setup](docs/DEVELOPMENT.md#local-installation-on-the-assessment-machine) and
+[readiness](docs/READINESS.md) for installation and remaining scope.
 
 The audit recursively visits the dependencies of all safe declarations in the Dovetail
 namespace. This includes helper definitions and theorems, with shared dependency
@@ -48,12 +53,6 @@ scripts and documentation. These results apply to those sources and the stated d
 versions. The assumptions and unproved implementation obligations are documented in
 the README.
 
-
-The original uploaded project was recovered and its baseline build was checked before
-integration. The original core, temporal, game-theory, probability, refinement, channel,
-property and assurance-example source files were retained. This revision adds the stress
-examples and extension modules, updates the umbrella imports/audit/catalog/documentation,
-and advances the package version to 0.2.0.
 
 Finite decision proofs use `decide` or `decide +kernel`; no `native_decide` is used.
 The latter option requests kernel reduction and does not introduce a native-code

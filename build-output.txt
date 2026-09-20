@@ -1,83 +1,34 @@
-✔ [2349/2409] Built Dovetail.Prelude
-✔ [2350/2409] Built Dovetail.Temporal
-✔ [2351/2409] Built Dovetail.Properties.Histories
-✔ [2352/2409] Built Dovetail.Primitives.AtomicStore
-✔ [2353/2409] Built Dovetail.GameTheory
-✔ [2354/2409] Built Dovetail.Core
-✔ [2355/2409] Built Dovetail.Examples.ForkLog
-✔ [2356/2409] Built Dovetail.Bellman
-✔ [2357/2409] Built Dovetail.FiniteGame
-⚠ [2358/2409] Built Dovetail.Principals
-warning: ././././Dovetail/Principals.lean:32:0: automatically included section variable(s) unused in theorem 'Dovetail.Ownership.same_owner_control':
-  [DecidableEq Principal]
-consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
-  omit [DecidableEq Principal] in theorem ...
-note: this linter can be disabled with `set_option linter.unusedSectionVars false`
-✔ [2359/2409] Built Dovetail.Properties.Trace
-✔ [2360/2409] Built Dovetail.Refinement
-✔ [2361/2409] Built Dovetail.Progress
-✔ [2362/2409] Built Dovetail.OneShot
-✔ [2363/2409] Built Dovetail.Channels
-✔ [2364/2409] Built Dovetail.Finite
-✔ [2365/2409] Built Dovetail.Examples.PostedPrice
-✔ [2366/2409] Built Dovetail.Properties.Privacy
-✔ [2367/2409] Built Dovetail.Examples.Congestion
-⚠ [2368/2409] Built Dovetail.Resources
-warning: ././././Dovetail/Resources.lean:69:23: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+⚠ [2357/2420] Replayed Dovetail.Resources
+warning: ././././Dovetail/Resources.lean:94:23: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
 note: this linter can be disabled with `set_option linter.unnecessarySeqFocus false`
-✔ [2369/2409] Built Dovetail.Probability
-✔ [2370/2409] Built Dovetail.Examples.Sybil
-✔ [2371/2409] Built Dovetail.Online
-✔ [2372/2409] Built Dovetail.Certificates
-⚠ [2373/2409] Built Dovetail.Sampling
+⚠ [2368/2420] Replayed Dovetail.Sampling
 warning: ././././Dovetail/Sampling.lean:34:0: automatically included section variable(s) unused in theorem 'Dovetail.Sampling.event_bound':
   [DecidableEq Output]
 consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
   omit [DecidableEq Output] in theorem ...
 note: this linter can be disabled with `set_option linter.unusedSectionVars false`
-✔ [2374/2409] Built Dovetail.Properties.Protocol
-✔ [2375/2409] Built Dovetail.Primitives.Emulation
-✔ [2376/2409] Built Dovetail.Utility
-⚠ [2377/2409] Built Dovetail.KernelArena
+⚠ [2373/2420] Replayed Dovetail.Principals
+warning: ././././Dovetail/Principals.lean:32:0: automatically included section variable(s) unused in theorem 'Dovetail.Ownership.same_owner_control':
+  [DecidableEq Principal]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [DecidableEq Principal] in theorem ...
+note: this linter can be disabled with `set_option linter.unusedSectionVars false`
+⚠ [2389/2420] Replayed Dovetail.KernelArena
 warning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':
   [MeasurableSingletonClass Y]
 consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
   omit [MeasurableSingletonClass Y] in theorem ...
 note: this linter can be disabled with `set_option linter.unusedSectionVars false`
-✔ [2378/2409] Built Dovetail.Examples.Assurance
-✔ [2379/2409] Built Dovetail.Examples.FiniteSystems
-✔ [2380/2409] Built Dovetail.Examples.Beacon
-✔ [2381/2409] Built Dovetail.Computational
-✔ [2382/2409] Built Dovetail.Examples.Shamir
-✔ [2383/2409] Built Dovetail.Primitives.Interface
-✔ [2384/2409] Built Dovetail.Examples.RandomizedResponse
-✔ [2385/2409] Built Dovetail.Examples.Blockchain
-✔ [2386/2409] Built Dovetail.Examples.TEERollback
-⚠ [2387/2409] Built Dovetail.InfiniteBridge
+⚠ [2390/2420] Replayed Dovetail.InfiniteBridge
 warning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':
   [Countable H]
 consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
   omit [Countable H] in theorem ...
 note: this linter can be disabled with `set_option linter.unusedSectionVars false`
-✔ [2388/2409] Built Dovetail.Examples.TwoPCTimeout
-✔ [2389/2409] Built Dovetail.Examples.TEEDurable
-✔ [2390/2409] Built Dovetail.Examples.OneTimePad
-✔ [2391/2409] Built Dovetail.Examples.SplitRPC
-✔ [2392/2409] Built Dovetail.Examples.LostUpdate
-✔ [2393/2409] Built Dovetail.Examples.TLSRecords
-✔ [2394/2409] Built Dovetail.Examples.EarlyDataReplay
-✔ [2395/2409] Built Dovetail.Examples.EarlyDataDedup
-✔ [2396/2409] Built Dovetail.Examples.GCounter
-✔ [2397/2409] Built Dovetail.Examples.TokenRing
-✔ [2398/2409] Built Dovetail.Examples.TwoPC
-✔ [2399/2409] Built Dovetail.Examples.AtomicRPC
-✔ [2400/2409] Built Dovetail.Examples.CAS
-✔ [2401/2409] Built Dovetail.Primitives.Hardware
-✔ [2402/2409] Built Dovetail.Interactive
-✔ [2403/2409] Built Dovetail.Examples.LeaderElection
-✔ [2404/2409] Built Dovetail.Examples.HTTPS
-✔ [2405/2409] Built Dovetail.Examples.ProgressCases
-✔ [2406/2409] Built Dovetail.Examples.Vickrey
-✔ [2407/2409] Built Dovetail.Examples.Integration
-✔ [2408/2409] Built Dovetail
+✔ [2414/2420] Built Dovetail.Coupling
+✔ [2415/2420] Built Dovetail.Examples.AuctionReports
+✔ [2416/2420] Built Dovetail.Examples.Auction
+✔ [2417/2420] Built Dovetail.Examples.AuctionControllers
+✔ [2418/2420] Built Dovetail.Examples.AuctionConservation
+✔ [2419/2420] Built Dovetail
 Build completed successfully.
