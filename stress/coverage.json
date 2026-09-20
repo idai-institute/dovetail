@@ -1,0 +1,864 @@
+{
+  "schema": "dovetail-stress-coverage-v1",
+  "meaning": "Navigation manifest, not a verified requirements compiler. Read theorem types and premises.",
+  "lean_toolchain": "leanprover/lean4:v4.19.0",
+  "mathlib_commit": "c44e0c8ee63ca166450922a373c7409c5d26b00b",
+  "proof_evidence": "../audit-output.txt; ../build-output.txt; ../catalog-output.txt",
+  "examples": [
+    {
+      "id": 1,
+      "name": "Sequential assurance",
+      "model_and_assumptions": "Four principals, ideal authenticated escrow, four enabled decision rounds; pure reduced SPE; arbitrary PMF coalition payoff bound.",
+      "sources": [
+        "Dovetail/Examples/Assurance.lean"
+      ],
+      "positive_proofs": [
+        "Dovetail.Examples.Assurance.arbitrary_strategies_conserve",
+        "Dovetail.Examples.Assurance.termination_within_four",
+        "Dovetail.Examples.Assurance.honest_nash",
+        "Dovetail.Examples.Assurance.randomized_transferable_resistance",
+        "Dovetail.Examples.Assurance.spe_iff_all_join"
+      ],
+      "counterexamples_or_boundaries": [
+        "Dovetail.Examples.Assurance.all_decline_is_nash"
+      ],
+      "exploration": {
+        "id": 1,
+        "name": "Sequential assurance",
+        "profiles": 16,
+        "NE": 12,
+        "SPE": 1,
+        "ledgerChecks": 120,
+        "coalitionChecks": 80,
+        "boundary": "Multiple Nash equilibria; unique pure subgame-perfect profile in this reduced game; termination counted in enabled decisions."
+      }
+    },
+    {
+      "id": 2,
+      "name": "Vickrey auction",
+      "model_and_assumptions": "Four bidders, values/reports 0..3, simultaneous private submissions, lowest-index tie rule, atomic second-price settlement.",
+      "sources": [
+        "Dovetail/Examples/Vickrey.lean",
+        "Dovetail/Examples/Integration.lean"
+      ],
+      "positive_proofs": [
+        "Dovetail.Examples.Vickrey.dominant_truthful",
+        "Dovetail.Examples.Vickrey.individual_rational",
+        "Dovetail.Examples.Vickrey.efficient",
+        "Dovetail.Examples.Integration.auction_execution",
+        "Dovetail.Examples.Integration.auction_randomized_truthful"
+      ],
+      "counterexamples_or_boundaries": [
+        "Dovetail.Examples.Vickrey.coalition_gain"
+      ],
+      "exploration": {
+        "id": 2,
+        "name": "Vickrey auction",
+        "DSICChecks": 4096,
+        "truthfulProfiles": 256,
+        "coalition": {
+          "values": [
+            3,
+            2,
+            1,
+            0
+          ],
+          "deviation": [
+            3,
+            0,
+            1,
+            0
+          ],
+          "before": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "after": [
+            2,
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "Posted-price bilateral trade",
+      "model_and_assumptions": "Buyer value and seller cost 0..4, fixed price 2, accept/reject, quasilinear utility.",
+      "sources": [
+        "Dovetail/Examples/PostedPrice.lean"
+      ],
+      "positive_proofs": [
+        "Dovetail.Examples.PostedPrice.dominant",
+        "Dovetail.Examples.PostedPrice.individual_rational",
+        "Dovetail.Examples.PostedPrice.truthful_nash"
+      ],
+      "counterexamples_or_boundaries": [
+        "Dovetail.Examples.PostedPrice.gains_from_trade_missed"
+      ],
+      "exploration": {
+        "id": 3,
+        "name": "Posted-price bilateral trade",
+        "DSICChecks": 200,
+        "valueCostPairs": 25,
+        "efficiencyGap": {
+          "v": 1,
+          "c": 0,
+          "price": 2,
+          "gains": 1
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "Commit-reveal beacon",
+      "model_and_assumptions": "Four independent coins and last-revealer continuation game; binding commitments and collectible abort penalty; value of zero is 2.",
+      "sources": [
+        "Dovetail/Examples/Beacon.lean"
+      ],
+      "positive_proofs": [
+        "Dovetail.Examples.Beacon.honest_unbiased",
+        "Dovetail.Examples.Beacon.reveal_optimal",
+        "Dovetail.Examples.Beacon.reveal_strict"
+      ],
+      "counterexamples_or_boundaries": [
+        "Dovetail.Examples.Beacon.abort_bias",
+        "Dovetail.Examples.Beacon.weak_incentives_allow_bias",
+        "Dovetail.Examples.Beacon.no_penalty_profitable"
+      ],
+      "exploration": {
+        "id": 4,
+        "name": "Commit-reveal beacon",
+        "histories": 16,
+        "behaviorPolicies": 65536,
+        "valueOfZero": 2,
+        "honestExpectedUtility": 1,
+        "penalties": [
+          0,
+          2,
+          3
+        ],
+        "bestExpectedUtilities": [
+          2,
+          1,
+          1
+        ],
+        "optimalPolicyCounts": [
+          256,
+          256,
+          1
+        ],
+        "counterexample": "Without penalty, reveal iff XOR=0 and otherwise abort: output is always zero."
+      }
+    },
+    {
+      "id": 5,
+      "name": "Congestion routing",
+      "model_and_assumptions": "Four routers, latency A=load and B=3; finite pure equilibria and enabled strict-improvement steps.",
+      "sources": [
+        "Dovetail/Examples/Congestion.lean",
+        "Dovetail/Examples/Integration.lean"
+      ],
+      "positive_proofs": [
+        "Dovetail.Examples.Congestion.improvement_decreases",
+        "Dovetail.Examples.Integration.congestion_equilibria",
+        "Dovetail.Examples.Congestion.weak_implementation"
+      ],
+      "counterexamples_or_boundaries": [
+        "Dovetail.Examples.Congestion.not_full_implementation",
+        "Dovetail.Examples.Congestion.inefficient_equilibrium"
+      ],
+      "exploration": {
+        "id": 5,
+        "name": "Congestion routing",
+        "profiles": 16,
+        "strictImprovementEdges": 20,
+        "NE": 10,
+        "optimalSocialCost": 10,
+        "equilibriumCosts": [
+          10,
+          12
+        ],
+        "result": "Every strict unilateral improvement reduces integer potential; some equilibria are inefficient."
+      }
+    },
+    {
+      "id": 6,
+      "name": "Token-ring mutual exclusion",
+      "model_and_assumptions": "Four nodes, one token, one request each; unrestricted-scheduler safety and periodic-permutation completion bound.",
+      "sources": [
+        "Dovetail/Examples/TokenRing.lean",
+        "Dovetail/Examples/ProgressCases.lean"
+      ],
+      "positive_proofs": [
+        "Dovetail.Examples.TokenRing.all_executions",
+        "Dovetail.Examples.TokenRing.all_arena_strategies",
+        "Dovetail.Examples.ProgressCases.all_periodic_orders_finish"
+      ],
+      "counterexamples_or_boundaries": [
+        "Dovetail.Examples.ProgressCases.unfair_ring_stalls"
+      ],
+      "exploration": {
+        "id": 6,
+        "name": "Token-ring mutual exclusion",
+        "states": 15,
+        "edges": 60,
+        "periodicRoundRobinSchedules": 24,
+        "worstCompletionSteps": 41,
+        "counterexamples": [
+          "Schedule node 1 forever: node 0 remains pending.",
+          "Two initial tokens permit two simultaneous critical sections."
+        ]
+      }
+    },
+    {
+      "id": 7,
+      "name": "Concurrent fetch-and-increment",
+      "model_and_assumptions": "Two increments, initial memory zero, atomic CAS versus separate read/write; state/return invariant, not a completed history-linearizability proof.",
+      "sources": [
+        "Dovetail/Examples/CAS.lean",
+        "Dovetail/Examples/LostUpdate.lean"
+      ],
+      "positive_proofs": [
+        "Dovetail.Examples.CAS.all_executions",
+        "Dovetail.Examples.CAS.all_arena_strategies"
+      ],
+      "counterexamples_or_boundaries": [
+        "Dovetail.Examples.LostUpdate.counterexample_valid"
+      ],
+      "exploration": {
+        "id": 7,
+        "name": "Concurrent fetch-and-increment",
+        "CASStates": 14,
+        "CASSteps": 16,
+        "unsafeStates": 13,
+        "lostUpdate": {
+          "state": {
+            "mem": 1,
+            "pc": [
+              2,
+              2
+            ],
+            "read": [
+              0,
+              0
+            ],
+            "ret": [
+              0,
+              0
+            ]
+          },
+          "path": [
+            "read 0",
+            "read 1",
+            "write 0",
+            "write 1"
+          ]
+        }
+      }
+    },
+    {
+      "id": 8,
+      "name": "Two-phase commit",
+      "model_and_assumptions": "Two participants, crash-stop coordinator, explicit prepared/commit/abort states; agreement distinct from progress.",
+      "sources": [
+        "Dovetail/Examples/TwoPC.lean",
+        "Dovetail/Examples/TwoPCTimeout.lean",
+        "Dovetail/Examples/ProgressCases.lean"
+      ],
+      "positive_proofs": [
+        "Dovetail.Examples.TwoPC.all_executions",
+        "Dovetail.Examples.TwoPC.all_arena_strategies"
+      ],
+      "counterexamples_or_boundaries": [
+        "Dovetail.Examples.TwoPCTimeout.counterexample_valid",
+        "Dovetail.Examples.ProgressCases.reachable_block",
+        "Dovetail.Examples.ProgressCases.coordinator_crash_blocks"
+      ],
+      "exploration": {
+        "id": 8,
+        "name": "Two-phase commit",
+        "states": 34,
+        "edges": 42,
+        "blockingTrace": [
+          "prepare 0",
+          "prepare 1",
+          "coordinator crashes"
+        ],
+        "unsafeTimeout": {
+          "state": {
+            "p": [
+              2,
+              3
+            ],
+            "decision": "C",
+            "crashed": false
+          },
+          "path": [
+            "prepare 0",
+            "prepare 1",
+            "decide commit",
+            "deliver C to 0",
+            "local timeout abort 1"
+          ]
+        },
+        "scope": "Decision agreement, not an instantaneous visibility claim; permanent crash is allowed."
+      }
+    },
+    {
+      "id": 9,
+      "name": "Idempotent RPC",
+      "model_and_assumptions": "Two IDs, durable effect and dedup marker, volatile pending marker; arbitrary retries and crash/recovery.",
+      "sources": [
+        "Dovetail/Examples/AtomicRPC.lean",
+        "Dovetail/Examples/SplitRPC.lean"
+      ],
+      "positive_proofs": [
+        "Dovetail.Examples.AtomicRPC.all_executions",
+        "Dovetail.Examples.AtomicRPC.all_arena_strategies"
+      ],
+      "counterexamples_or_boundaries": [
+        "Dovetail.Examples.SplitRPC.counterexample_valid"
+      ],
+      "exploration": {
+        "id": 9,
+        "name": "Idempotent RPC",
+        "atomicStates": 4,
+        "atomicEdges": 12,
+        "splitWriteCounterexample": {
+          "state": {
+            "seen": [
+              0,
+              0
+            ],
+            "effects": [
+              2,
+              0
+            ],
+            "pending": 0
+          },
+          "path": [
+            "deliver request 0",
+            "crash/recover",
+            "deliver request 0"
+          ]
+        }
+      }
+    },
+    {
+      "id": 10,
+      "name": "G-counter CRDT",
+      "model_and_assumptions": "Finite model: two replicas with one increment each; general semilattice laws: arbitrary index type and natural components.",
+      "sources": [
+        "Dovetail/Examples/GCounter.lean",
+        "Dovetail/Examples/ProgressCases.lean"
+      ],
+      "positive_proofs": [
+        "Dovetail.Examples.GCounter.all_executions",
+        "Dovetail.Examples.ProgressCases.merge_idempotent",
+        "Dovetail.Examples.ProgressCases.merge_commutative",
+        "Dovetail.Examples.ProgressCases.merge_associative",
+        "Dovetail.Examples.ProgressCases.merge_monotone",
+        "Dovetail.Examples.ProgressCases.quiescent_merge"
+      ],
+      "counterexamples_or_boundaries": [
+        "Dovetail.Examples.ProgressCases.forged_snapshot_breaks_validity"
+      ],
+      "exploration": {
+        "id": 10,
+        "name": "G-counter CRDT",
+        "states": 9,
+        "edges": 24,
+        "algebraicChecks": 819,
+        "counterexample": {
+          "forgedSnapshot": [
+            99,
+            99
+          ],
+          "honestAfterMerge": [
+            99,
+            99
+          ]
+        },
+        "scope": "Honest update/merge semantics; arbitrary snapshots violate update validity."
+      }
+    },
+    {
+      "id": 11,
+      "name": "Fork-consistent audit log",
+      "model_and_assumptions": "Generic authenticated inclusive-prefix binding; cryptographic realization and eventual comparison are external obligations.",
+      "sources": [
+        "Dovetail/Examples/ForkLog.lean"
+      ],
+      "positive_proofs": [
+        "Dovetail.Examples.ForkLog.no_join",
+        "Dovetail.Examples.ForkLog.concrete_no_join"
+      ],
+      "counterexamples_or_boundaries": [
+        "Dovetail.Examples.ForkLog.convergence_does_not_follow",
+        "Dovetail.Examples.ForkLog.unbound_silent_rejoin"
+      ],
+      "exploration": {
+        "id": 11,
+        "name": "Fork-consistent audit log",
+        "candidateLogs": 65,
+        "validLogs": [
+          [],
+          [
+            "a"
+          ],
+          [
+            "b"
+          ],
+          [
+            "a",
+            "c"
+          ],
+          [
+            "b",
+            "d"
+          ]
+        ],
+        "validLogPairs": 25,
+        "unboundOperationCounterexample": {
+          "a": [
+            "a"
+          ],
+          "b": [
+            "b",
+            "a"
+          ]
+        },
+        "boundary": "Divergent signed heads are detectable when compared; neither forced convergence nor eventual comparison is guaranteed."
+      }
+    },
+    {
+      "id": 12,
+      "name": "Randomized leader election",
+      "model_and_assumptions": "Four independent fair coins per round; successes absorb; expected-stopping-time integral identity is not proved here.",
+      "sources": [
+        "Dovetail/Examples/LeaderElection.lean"
+      ],
+      "positive_proofs": [
+        "Dovetail.Examples.LeaderElection.weights",
+        "Dovetail.Examples.LeaderElection.failure_after",
+        "Dovetail.Examples.LeaderElection.almost_sure_termination"
+      ],
+      "counterexamples_or_boundaries": [
+        "Dovetail.Examples.LeaderElection.nonterminating_support_path"
+      ],
+      "exploration": {
+        "id": 12,
+        "name": "Randomized leader election",
+        "oneRoundWeights": [
+          12,
+          1,
+          1,
+          1,
+          1
+        ],
+        "roundLawChecks": 20,
+        "failureAfter20": "3486784401/1099511627776",
+        "expectedRounds": 4,
+        "counterexample": "All-zero coin outcomes forever is a support-compatible, probability-zero nonterminating path."
+      }
+    },
+    {
+      "id": 13,
+      "name": "Synchronous four-validator blockchain",
+      "model_and_assumptions": "Two synchronous authenticated-broadcast rounds, two proposal values, empty default, four validators/static one-fault abstraction, ideal signature provenance; not HotStuff.",
+      "sources": [
+        "Dovetail/Examples/Blockchain.lean"
+      ],
+      "positive_proofs": [
+        "Dovetail.Examples.Blockchain.byzantine_agreement",
+        "Dovetail.Examples.Blockchain.honest_validity_without_relays",
+        "Dovetail.Examples.Blockchain.wrong_height_rejected",
+        "Dovetail.Examples.Blockchain.late_single_signature_rejected",
+        "Dovetail.Examples.Blockchain.four_validator_quorums",
+        "Dovetail.Examples.Blockchain.chain_conservation",
+        "Dovetail.Examples.Blockchain.spent_output_replay"
+      ],
+      "counterexamples_or_boundaries": [
+        "Dovetail.Examples.Blockchain.two_fault_counterexample",
+        "Dovetail.Examples.Blockchain.ordering_coalition_profit"
+      ],
+      "exploration": {
+        "id": 13,
+        "name": "Synchronous four-validator blockchain",
+        "ByzantineProposerSchedules": 4096,
+        "honestProposerCases": 128,
+        "quorumChecks": 80,
+        "ledgerHistories": 81,
+        "lateSignatureCounterexample": {
+          "first": [
+            0,
+            0,
+            0
+          ],
+          "late": [
+            0,
+            0,
+            1
+          ],
+          "outcomes": [
+            "empty",
+            "empty",
+            "A"
+          ]
+        },
+        "lostSynchronyCounterexample": {
+          "first": [
+            1,
+            0,
+            0
+          ],
+          "outcomes": [
+            "A",
+            "empty",
+            "empty"
+          ]
+        },
+        "twoFaultQuorums": {
+          "faults": [
+            0,
+            1
+          ],
+          "certificateA": [
+            0,
+            1,
+            2
+          ],
+          "certificateB": [
+            0,
+            1,
+            3
+          ]
+        },
+        "orderingCoalition": {
+          "coalition": [
+            0,
+            1
+          ],
+          "honestUtilities": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "deviatingUtilities": [
+            4,
+            3,
+            1,
+            1
+          ]
+        },
+        "scope": "Two proposal values plus an empty default, two synchronous rounds, ideal signatures, static fault bound 1; not HotStuff."
+      }
+    },
+    {
+      "id": 14,
+      "name": "HTTPS: idealized 1-RTT channel",
+      "model_and_assumptions": "Ideal tokens, finite certificate/nonce/ALPN domains, two record sequence numbers and context binding; no actual TLS cryptographic or parser realization.",
+      "sources": [
+        "Dovetail/Examples/HTTPS.lean",
+        "Dovetail/Examples/TLSRecords.lean"
+      ],
+      "positive_proofs": [
+        "Dovetail.Examples.HTTPS.matching_server_run",
+        "Dovetail.Examples.HTTPS.honest_acceptance",
+        "Dovetail.Examples.HTTPS.changed_nonce_rejected",
+        "Dovetail.Examples.TLSRecords.all_executions"
+      ],
+      "counterexamples_or_boundaries": [
+        "Dovetail.Examples.HTTPS.hostname_check_required"
+      ],
+      "exploration": {
+        "id": 14,
+        "name": "HTTPS: idealized 1-RTT channel",
+        "handshakeCombinations": 588,
+        "acceptedHandshakes": 2,
+        "recordStates": 6,
+        "recordEdges": 51,
+        "missingHostnameCheck": {
+          "target": "bank",
+          "certificate": {
+            "name": "evil",
+            "key": "E",
+            "trusted": true
+          },
+          "nonce": 0,
+          "alpn": 0
+        },
+        "scope": "Two sessions, two records, ideal authentication tokens; no actual TLS cryptographic security or parser proof."
+      }
+    },
+    {
+      "id": 15,
+      "name": "HTTPS: replicated 0-RTT handling",
+      "model_and_assumptions": "One replayable request and two instances; repaired model assumes shared atomic dedup plus effect.",
+      "sources": [
+        "Dovetail/Examples/EarlyDataReplay.lean",
+        "Dovetail/Examples/EarlyDataDedup.lean"
+      ],
+      "positive_proofs": [
+        "Dovetail.Examples.EarlyDataDedup.all_executions",
+        "Dovetail.Examples.EarlyDataDedup.all_arena_strategies"
+      ],
+      "counterexamples_or_boundaries": [
+        "Dovetail.Examples.EarlyDataReplay.counterexample_valid"
+      ],
+      "exploration": {
+        "id": 15,
+        "name": "HTTPS: replicated 0-RTT handling",
+        "localCacheStates": 4,
+        "localCacheCounterexample": {
+          "state": {
+            "seen": [
+              1,
+              1
+            ],
+            "effects": 2
+          },
+          "path": [
+            "early-data replay to server 0",
+            "early-data replay to server 1"
+          ]
+        },
+        "globalAtomicDedupStates": 3,
+        "repair": "Shared atomic application deduplication plus effect, or restrict to replay-safe operations."
+      }
+    },
+    {
+      "id": 16,
+      "name": "One-time-pad channel",
+      "model_and_assumptions": "Two-bit messages and uniform keys; independent fresh pads; ciphertext-only alternative openings.",
+      "sources": [
+        "Dovetail/Examples/OneTimePad.lean"
+      ],
+      "positive_proofs": [
+        "Dovetail.Examples.OneTimePad.perfect_privacy",
+        "Dovetail.Examples.OneTimePad.alternative_opening",
+        "Dovetail.Examples.OneTimePad.fresh_pair_privacy"
+      ],
+      "counterexamples_or_boundaries": [
+        "Dovetail.Examples.OneTimePad.reuse_disjoint",
+        "Dovetail.Examples.OneTimePad.reuse_leaks"
+      ],
+      "exploration": {
+        "id": 16,
+        "name": "One-time-pad channel",
+        "singleMessageLaws": 4,
+        "alternateOpenings": 64,
+        "independentPadPairLaws": 16,
+        "reusedPadStatisticalDistance": 1,
+        "boundary": "Plausible alternate openings concern ciphertext-only views; neither authentication nor general coercion resistance follows."
+      }
+    },
+    {
+      "id": 17,
+      "name": "Threshold secret sharing",
+      "model_and_assumptions": "Degree-one sharing over F5 at coordinates 1,2,3; uniform slope; no malicious-share authentication.",
+      "sources": [
+        "Dovetail/Examples/Shamir.lean"
+      ],
+      "positive_proofs": [
+        "Dovetail.Examples.Shamir.one_share_privacy",
+        "Dovetail.Examples.Shamir.two_share_reconstruction"
+      ],
+      "counterexamples_or_boundaries": [
+        "Dovetail.Examples.Shamir.unauthenticated_share_attack"
+      ],
+      "exploration": {
+        "id": 17,
+        "name": "Threshold secret sharing",
+        "field": 5,
+        "oneSharePrivacyLaws": 15,
+        "reconstructionCases": 75,
+        "privacyThreshold": 1,
+        "reconstructionThreshold": 2,
+        "boundary": "Two colluding share holders learn the secret; reconstruction alone does not authenticate malicious shares."
+      }
+    },
+    {
+      "id": 18,
+      "name": "Differentially private randomized response",
+      "model_and_assumptions": "3:1 randomized response, one/two/three independent releases; event-level DP, not general adaptive composition.",
+      "sources": [
+        "Dovetail/Examples/RandomizedResponse.lean"
+      ],
+      "positive_proofs": [
+        "Dovetail.Examples.RandomizedResponse.differential_privacy",
+        "Dovetail.Examples.RandomizedResponse.two_release_privacy",
+        "Dovetail.Examples.RandomizedResponse.three_release_privacy"
+      ],
+      "counterexamples_or_boundaries": [
+        "Dovetail.Examples.RandomizedResponse.original_budget_fails"
+      ],
+      "exploration": {
+        "id": 18,
+        "name": "Differentially private randomized response",
+        "eventInequalities": 552,
+        "releaseCounts": [
+          1,
+          2,
+          3
+        ],
+        "tightLikelihoodRatios": [
+          3,
+          9,
+          27
+        ],
+        "originalBudgetFailure": {
+          "event": [
+            [
+              0,
+              0
+            ]
+          ],
+          "input": 0,
+          "weights": [
+            9,
+            1
+          ],
+          "denominator": 16
+        },
+        "epsilonPerRelease": "log(3)",
+        "delta": 0
+      }
+    },
+    {
+      "id": 19,
+      "name": "TEE-backed wallet",
+      "model_and_assumptions": "One-unit wallet, authentic snapshot replay; repair assumes globally scoped atomic version/state advancement gating receipt release; no physical TEE realization.",
+      "sources": [
+        "Dovetail/Examples/TEERollback.lean",
+        "Dovetail/Examples/TEEDurable.lean"
+      ],
+      "positive_proofs": [
+        "Dovetail.Examples.TEEDurable.all_executions",
+        "Dovetail.Examples.TEEDurable.all_arena_strategies"
+      ],
+      "counterexamples_or_boundaries": [
+        "Dovetail.Examples.TEERollback.counterexample_valid"
+      ],
+      "exploration": {
+        "id": 19,
+        "name": "TEE-backed wallet",
+        "sealedStateModelStates": 4,
+        "rollbackCounterexample": {
+          "state": {
+            "balance": 0,
+            "version": 1,
+            "external": 0,
+            "receipts": 2
+          },
+          "path": [
+            "spend with attested code",
+            "restore authentic initial snapshot",
+            "spend with attested code"
+          ]
+        },
+        "atomicVersionStoreStates": 3,
+        "nonAtomicCounterCounterexample": [
+          "clone A checks version 0",
+          "clone B checks version 0",
+          "A pays and increments",
+          "B pays and increments"
+        ],
+        "repair": "A globally scoped linearizable compare-and-advance bound to the authenticated state, with safe receipt release; host may still deny service."
+      }
+    },
+    {
+      "id": 20,
+      "name": "Sybil subsidy sharing",
+      "model_and_assumptions": "Two economic principals, 1..4 identities each, pot 12, additional identity cost 1; pure equilibrium characterization.",
+      "sources": [
+        "Dovetail/Examples/Sybil.lean",
+        "Dovetail/Examples/Integration.lean"
+      ],
+      "positive_proofs": [
+        "Dovetail.Examples.Sybil.sybil_equilibrium",
+        "Dovetail.Examples.Sybil.real_sybil_equilibrium",
+        "Dovetail.Examples.Sybil.aliases_jointly_controlled",
+        "Dovetail.Examples.Integration.unique_sybil_equilibrium"
+      ],
+      "counterexamples_or_boundaries": [
+        "Dovetail.Examples.Sybil.identity_splitting_profitable",
+        "Dovetail.Examples.Sybil.equilibrium_rent_dissipation"
+      ],
+      "exploration": {
+        "id": 20,
+        "name": "Sybil subsidy sharing",
+        "principalProfiles": 16,
+        "fixedBudget": 12,
+        "extraIdentityCost": 1,
+        "honestUtility": 6,
+        "deviationUtility": 7,
+        "equilibria": [
+          [
+            3,
+            3
+          ]
+        ],
+        "equilibriumUtility": 4,
+        "boundary": "Coalitions must range over economic principals and all identities they control."
+      }
+    }
+  ],
+  "extensions": [
+    {
+      "number": 1,
+      "name": "Interactive primitive contracts and contextual refinement",
+      "sources": [
+        "Dovetail/Primitives/Interface.lean",
+        "Dovetail/Primitives/Emulation.lean",
+        "Dovetail/Primitives/Hardware.lean",
+        "Dovetail/Interactive.lean"
+      ]
+    },
+    {
+      "number": 2,
+      "name": "Strong linearizability and progress-aware refinement",
+      "sources": [
+        "Dovetail/Online.lean",
+        "Dovetail/Progress.lean"
+      ]
+    },
+    {
+      "number": 3,
+      "name": "Measure-valued kernels and probability bridges",
+      "sources": [
+        "Dovetail/KernelArena.lean",
+        "Dovetail/InfiniteBridge.lean"
+      ]
+    },
+    {
+      "number": 4,
+      "name": "Explicit computational adversaries and resource/security parameters",
+      "sources": [
+        "Dovetail/Resources.lean",
+        "Dovetail/Computational.lean",
+        "Dovetail/Interactive.lean"
+      ]
+    },
+    {
+      "number": 5,
+      "name": "Economic principals and implementation requirements",
+      "sources": [
+        "Dovetail/Principals.lean",
+        "Dovetail/Utility.lean"
+      ]
+    }
+  ],
+  "not_claimed": [
+    "Real TLS/SGX/SEV/HotStuff realization",
+    "A universal protocol solver or synthesis engine",
+    "A verified natural-language/JSON frontend",
+    "General continuous infinite-game semantics",
+    "General equilibrium-existence decidability"
+  ]
+}

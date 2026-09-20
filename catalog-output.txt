@@ -1,0 +1,317 @@
+Dovetail.Examples.Assurance.all_decline_is_nash :
+  Dovetail.Examples.Assurance.game.Nash Dovetail.Examples.Assurance.allDecline
+Dovetail.Examples.Assurance.arbitrary_strategies_conserve (θ : Dovetail.Examples.Assurance.arena.Types)
+  (σ : Dovetail.Examples.Assurance.arena.Profile) (η : Dovetail.Examples.Assurance.arena.Environment) (t : ℕ)
+  (h : Dovetail.Examples.Assurance.arena.Hist) (hh : h ∈ (Dovetail.Examples.Assurance.arena.run θ σ η t).support) :
+  Dovetail.Examples.Assurance.Conserved (Dovetail.History.current h)
+Dovetail.Examples.Assurance.honest_nash : Dovetail.Examples.Assurance.game.Nash Dovetail.Examples.Assurance.allJoin
+Dovetail.Examples.Assurance.randomized_transferable_resistance (k : ℕ) :
+  Dovetail.Examples.Assurance.outcomeCoalitions.Transferable k Dovetail.Examples.Assurance.allJoin
+Dovetail.Examples.Assurance.spe_iff_all_join (σ : Dovetail.Examples.Assurance.Choices) :
+  Dovetail.Examples.Assurance.SPE σ ↔ Dovetail.Examples.Assurance.Success σ
+Dovetail.Examples.Assurance.termination_within_four (ρ : Dovetail.Trace Dovetail.Examples.Assurance.State)
+  (h₀ : ρ 0 = Dovetail.Examples.Assurance.State.open 0)
+  (steps : ∀ (t : ℕ), ∃ e a, ρ (t + 1) = Dovetail.Examples.Assurance.transition (ρ t) e a) :
+  ∃ t ≤ 4, Dovetail.Examples.Assurance.done (ρ t)
+Dovetail.Examples.AtomicRPC.all_arena_strategies (θ : Dovetail.Examples.AtomicRPC.machine.arena.Types)
+  (σ : Dovetail.Examples.AtomicRPC.machine.arena.Profile) (η : Dovetail.Examples.AtomicRPC.machine.arena.Environment)
+  (time : ℕ) (h : Dovetail.Examples.AtomicRPC.machine.arena.Hist) :
+  h ∈ (Dovetail.Examples.AtomicRPC.machine.arena.run θ σ η time).support →
+    Dovetail.Examples.FiniteSystems.rpcSafe (Dovetail.History.current h) = true
+Dovetail.Examples.AtomicRPC.all_executions {ρ : Dovetail.Trace Dovetail.Examples.FiniteSystems.RPCState}
+  (hρ :
+    Dovetail.Temporal.Execution (fun x => x = Dovetail.Examples.AtomicRPC.machine.initial)
+      Dovetail.Examples.AtomicRPC.machine.Step ρ) :
+  Dovetail.Temporal.Always (fun s => Dovetail.Examples.FiniteSystems.rpcSafe s = true) ρ
+Dovetail.Examples.Beacon.abort_bias (xor : Bool) : Dovetail.Examples.Beacon.output xor xor = false
+Dovetail.Examples.Beacon.honest_unbiased :
+  (Dovetail.Sampling.law Dovetail.Examples.Beacon.xorCoins) false =
+    (Dovetail.Sampling.law Dovetail.Examples.Beacon.xorCoins) true
+Dovetail.Examples.Beacon.no_penalty_profitable :
+  Dovetail.Examples.Beacon.utility 0 true false < Dovetail.Examples.Beacon.utility 0 true true
+Dovetail.Examples.Beacon.reveal_optimal (penalty : ℝ) (hp : 2 ≤ penalty) (xor abort : Bool) :
+  Dovetail.Examples.Beacon.utility penalty xor abort ≤ Dovetail.Examples.Beacon.utility penalty xor false
+Dovetail.Examples.Beacon.reveal_strict (penalty : ℝ) (hp : 2 < penalty) (xor : Bool) :
+  Dovetail.Examples.Beacon.utility penalty xor true < Dovetail.Examples.Beacon.utility penalty xor false
+Dovetail.Examples.Beacon.weak_incentives_allow_bias :
+  Dovetail.Examples.Beacon.utility 2 true true = Dovetail.Examples.Beacon.utility 2 true false
+Dovetail.Examples.Blockchain.byzantine_agreement (height : ℕ) (first : Fin 3 → Set Bool)
+  (received : Fin 3 → List Dovetail.Examples.Blockchain.Chain)
+  (delivery : Dovetail.Examples.Blockchain.Reliable height first received) (i j : Fin 3) :
+  Dovetail.Examples.Blockchain.decision (Dovetail.Examples.Blockchain.seen height first received i) =
+    Dovetail.Examples.Blockchain.decision (Dovetail.Examples.Blockchain.seen height first received j)
+Dovetail.Examples.Blockchain.chain_conservation (blocks : List (Option Bool))
+  (s : Dovetail.Examples.Blockchain.Ledger) :
+  Dovetail.Examples.Blockchain.total (List.foldl Dovetail.Examples.Blockchain.applyBlock s blocks) =
+    Dovetail.Examples.Blockchain.total s
+Dovetail.Examples.Blockchain.four_validator_quorums (left right faults : Finset (Fin 4)) (hl : left.card = 3)
+  (hr : right.card = 3) (hf : faults.card ≤ 1) : ∃ v ∈ left, v ∈ right ∧ v ∉ faults
+Dovetail.Examples.Blockchain.honest_validity_without_relays (height : ℕ) (value : Bool)
+  (received : Fin 3 → List Dovetail.Examples.Blockchain.Chain) (i : Fin 3) :
+  Dovetail.Examples.Blockchain.decision (Dovetail.Examples.Blockchain.seen height (fun x => {value}) received i) =
+    some value
+Dovetail.Examples.Blockchain.late_single_signature_rejected (height : ℕ) (first : Fin 3 → Set Bool) (v : Bool) :
+  ¬Dovetail.Examples.Blockchain.Authentic height first { height := height, value := v, signers := [0] }
+Dovetail.Examples.Blockchain.ordering_coalition_profit :
+  Dovetail.Examples.Blockchain.orderingGame.payoff Dovetail.Examples.Blockchain.prescribed 0 <
+      Dovetail.Examples.Blockchain.orderingGame.payoff Dovetail.Examples.Blockchain.reordered 0 ∧
+    Dovetail.Examples.Blockchain.orderingGame.payoff Dovetail.Examples.Blockchain.prescribed 1 <
+      Dovetail.Examples.Blockchain.orderingGame.payoff Dovetail.Examples.Blockchain.reordered 1
+Dovetail.Examples.Blockchain.spent_output_replay (s : Dovetail.Examples.Blockchain.Ledger) (block : Option Bool)
+  (h : s.unspent = false) : Dovetail.Examples.Blockchain.applyBlock s block = s
+Dovetail.Examples.Blockchain.two_fault_counterexample : ¬∃ v ∈ {0, 1, 2}, v ∈ {0, 1, 3} ∧ v ∉ {0, 1}
+Dovetail.Examples.Blockchain.wrong_height_rejected (height : ℕ) (first : Fin 3 → Set Bool)
+  (m : Dovetail.Examples.Blockchain.Chain) (h : m.height ≠ height) :
+  ¬Dovetail.Examples.Blockchain.Authentic height first m
+Dovetail.Examples.CAS.all_arena_strategies (θ : Dovetail.Examples.CAS.machine.arena.Types)
+  (σ : Dovetail.Examples.CAS.machine.arena.Profile) (η : Dovetail.Examples.CAS.machine.arena.Environment) (time : ℕ)
+  (h : Dovetail.Examples.CAS.machine.arena.Hist) :
+  h ∈ (Dovetail.Examples.CAS.machine.arena.run θ σ η time).support →
+    Dovetail.Examples.FiniteSystems.counterSafe (Dovetail.History.current h) = true
+Dovetail.Examples.CAS.all_executions {ρ : Dovetail.Trace Dovetail.Examples.FiniteSystems.CounterState}
+  (hρ :
+    Dovetail.Temporal.Execution (fun x => x = Dovetail.Examples.CAS.machine.initial) Dovetail.Examples.CAS.machine.Step
+      ρ) :
+  Dovetail.Temporal.Always (fun s => Dovetail.Examples.FiniteSystems.counterSafe s = true) ρ
+Dovetail.Examples.Congestion.improvement_decreases (r : Dovetail.Examples.Congestion.Routes) (i : Fin 4) (d : Bool) :
+  Dovetail.Examples.Congestion.cost (Function.update r i d) i < Dovetail.Examples.Congestion.cost r i →
+    Dovetail.Examples.Congestion.potential (Function.update r i d) < Dovetail.Examples.Congestion.potential r
+Dovetail.Examples.Congestion.inefficient_equilibrium :
+  Dovetail.Examples.Congestion.socialCost Dovetail.Examples.Congestion.goodEquilibrium = 10 ∧
+    Dovetail.Examples.Congestion.socialCost Dovetail.Examples.Congestion.badEquilibrium = 12
+Dovetail.Examples.Congestion.not_full_implementation :
+  ¬Dovetail.Implementation.Specification.Full Dovetail.Examples.Congestion.game.toReal
+      Dovetail.Examples.Congestion.requirement
+Dovetail.Examples.Congestion.weak_implementation :
+  Dovetail.Implementation.Specification.Weak Dovetail.Examples.Congestion.game.toReal
+    Dovetail.Examples.Congestion.requirement
+Dovetail.Examples.EarlyDataDedup.all_arena_strategies (θ : Dovetail.Examples.EarlyDataDedup.machine.arena.Types)
+  (σ : Dovetail.Examples.EarlyDataDedup.machine.arena.Profile)
+  (η : Dovetail.Examples.EarlyDataDedup.machine.arena.Environment) (time : ℕ)
+  (h : Dovetail.Examples.EarlyDataDedup.machine.arena.Hist) :
+  h ∈ (Dovetail.Examples.EarlyDataDedup.machine.arena.run θ σ η time).support →
+    Dovetail.Examples.FiniteSystems.earlySafe (Dovetail.History.current h) = true
+Dovetail.Examples.EarlyDataDedup.all_executions {ρ : Dovetail.Trace Dovetail.Examples.FiniteSystems.EarlyState}
+  (hρ :
+    Dovetail.Temporal.Execution (fun x => x = Dovetail.Examples.EarlyDataDedup.machine.initial)
+      Dovetail.Examples.EarlyDataDedup.machine.Step ρ) :
+  Dovetail.Temporal.Always (fun s => Dovetail.Examples.FiniteSystems.earlySafe s = true) ρ
+Dovetail.Examples.EarlyDataReplay.counterexample_valid :
+  Dovetail.Examples.EarlyDataReplay.machine.BadPrefix Dovetail.Examples.FiniteSystems.earlySafe
+    Dovetail.Examples.EarlyDataReplay.counterexample
+Dovetail.Examples.ForkLog.concrete_no_join : Dovetail.Properties.NoJoin Dovetail.Examples.ForkLog.views
+Dovetail.Examples.ForkLog.convergence_does_not_follow :
+  Dovetail.Examples.ForkLog.views 0 ≠ Dovetail.Examples.ForkLog.views 1
+Dovetail.Examples.ForkLog.no_join {Id Client : Type} (binding : Id → List Id) (views : Client → List Id)
+  (valid : ∀ (i : Client), Dovetail.Examples.ForkLog.BoundLog binding (views i)) : Dovetail.Properties.NoJoin views
+Dovetail.Examples.ForkLog.unbound_silent_rejoin : ¬Dovetail.Properties.NoJoin Dovetail.Examples.ForkLog.unboundViews
+Dovetail.Examples.GCounter.all_executions {ρ : Dovetail.Trace Dovetail.Examples.FiniteSystems.GCounterState}
+  (hρ :
+    Dovetail.Temporal.Execution (fun x => x = Dovetail.Examples.GCounter.machine.initial)
+      Dovetail.Examples.GCounter.machine.Step ρ) :
+  Dovetail.Temporal.Always (fun s => Dovetail.Examples.FiniteSystems.gCounterSafe s = true) ρ
+Dovetail.Examples.HTTPS.changed_nonce_rejected (nonce : Bool) :
+  Dovetail.Examples.HTTPS.accepts true (Dovetail.Examples.HTTPS.certificates 0) (!nonce) false
+      (some { bankKey := true, nonce := nonce, alpn := false })
+      (some { bankKey := true, nonce := nonce, alpn := false }) =
+    false
+Dovetail.Examples.HTTPS.honest_acceptance (nonce : Bool) :
+  Dovetail.Examples.HTTPS.accepts true (Dovetail.Examples.HTTPS.certificates 0) nonce false
+      (some { bankKey := true, nonce := nonce, alpn := false })
+      (some { bankKey := true, nonce := nonce, alpn := false }) =
+    true
+Dovetail.Examples.HTTPS.hostname_check_required :
+  Dovetail.Examples.HTTPS.accepts false (Dovetail.Examples.HTTPS.certificates 1) false false
+        (Dovetail.Examples.HTTPS.tokens 2) (Dovetail.Examples.HTTPS.tokens 2) =
+      true ∧
+    Dovetail.Examples.HTTPS.accepts true (Dovetail.Examples.HTTPS.certificates 1) false false
+        (Dovetail.Examples.HTTPS.tokens 2) (Dovetail.Examples.HTTPS.tokens 2) =
+      false
+Dovetail.Examples.HTTPS.matching_server_run (c : Fin 3) (nonce alpn : Bool) (sig fin : Fin 7) :
+  Dovetail.Examples.HTTPS.accepts true (Dovetail.Examples.HTTPS.certificates c) nonce alpn
+        (Dovetail.Examples.HTTPS.tokens sig) (Dovetail.Examples.HTTPS.tokens fin) =
+      true →
+    (Dovetail.Examples.HTTPS.certificates c).bankKey = true ∧
+      alpn = false ∧
+        Dovetail.Examples.HTTPS.tokens sig = some { bankKey := true, nonce := nonce, alpn := false } ∧
+          Dovetail.Examples.HTTPS.tokens fin = some { bankKey := true, nonce := nonce, alpn := false }
+Dovetail.Examples.Integration.auction_execution (values reports : Dovetail.Examples.Vickrey.Bids) (i : Fin 4) :
+  PMF.map (fun state => Dovetail.OneShot.utility (Dovetail.Examples.Vickrey.game values).toReal state i)
+      (PMF.map Dovetail.History.current
+        ((Dovetail.OneShot.arena (Dovetail.Examples.Vickrey.game values).toReal).run
+          (Dovetail.OneShot.types (Dovetail.Examples.Vickrey.game values).toReal)
+          (Dovetail.OneShot.pureProfile (Dovetail.Examples.Vickrey.game values).toReal reports)
+          (Dovetail.OneShot.environment (Dovetail.Examples.Vickrey.game values).toReal) 1)) =
+    PMF.pure ((Dovetail.Examples.Vickrey.game values).toReal.payoff reports i)
+Dovetail.Examples.Integration.auction_randomized_truthful (v : Dovetail.Examples.Vickrey.Bid)
+  (reports : Dovetail.Examples.Vickrey.Bids) (i : Fin 4) (deviation : PMF Dovetail.Examples.Vickrey.Bid) :
+  (Dovetail.FiniteUtility.expected deviation fun d =>
+      ↑(Dovetail.Examples.Vickrey.utility v (Function.update reports i d) i)) ≤
+    ↑(Dovetail.Examples.Vickrey.utility v (Function.update reports i v) i)
+Dovetail.Examples.Integration.congestion_equilibria (r : Dovetail.Examples.Congestion.Routes) :
+  Dovetail.Examples.Congestion.game.Nash r ↔
+    Dovetail.Examples.Congestion.loadA r = 2 ∨ Dovetail.Examples.Congestion.loadA r = 3
+Dovetail.Examples.Integration.unique_sybil_equilibrium (s : Dovetail.Examples.Sybil.Strategies) :
+  Dovetail.Examples.Sybil.game.Nash s ↔ s = Dovetail.Examples.Sybil.threeEach
+Dovetail.Examples.LeaderElection.almost_sure_termination :
+  (Dovetail.Probability.infiniteLaw (PMF.pure none) Dovetail.Examples.LeaderElection.next)
+      {path | ∀ (t : ℕ), path t = none} =
+    0
+Dovetail.Examples.LeaderElection.failure_after (t : ℕ) : (Dovetail.Examples.LeaderElection.rounds t) none = (3 / 4) ^ t
+Dovetail.Examples.LeaderElection.nonterminating_support_path (t : ℕ) :
+  none ∈ (Dovetail.Examples.LeaderElection.rounds t).support
+Dovetail.Examples.LeaderElection.weights :
+  Dovetail.Sampling.count Dovetail.Examples.LeaderElection.elect none = 12 ∧
+    ∀ (i : Fin 4), Dovetail.Sampling.count Dovetail.Examples.LeaderElection.elect (some i) = 1
+Dovetail.Examples.LostUpdate.counterexample_valid :
+  Dovetail.Examples.LostUpdate.machine.BadPrefix Dovetail.Examples.FiniteSystems.counterSafe
+    Dovetail.Examples.LostUpdate.counterexample
+Dovetail.Examples.OneTimePad.alternative_opening (message key alternative : Fin 4) :
+  Dovetail.Examples.OneTimePad.encrypt alternative
+      (Dovetail.Examples.OneTimePad.encrypt (Dovetail.Examples.OneTimePad.encrypt message key) alternative) =
+    Dovetail.Examples.OneTimePad.encrypt message key
+Dovetail.Examples.OneTimePad.fresh_pair_privacy (m n : Fin 4 × Fin 4) :
+  Dovetail.Sampling.law (Dovetail.Examples.OneTimePad.freshPair m) =
+    Dovetail.Sampling.law (Dovetail.Examples.OneTimePad.freshPair n)
+Dovetail.Examples.OneTimePad.perfect_privacy :
+  Dovetail.Properties.PerfectPrivacy Dovetail.Examples.OneTimePad.law fun x x => True
+Dovetail.Examples.OneTimePad.reuse_disjoint (k l : Fin 4) :
+  Dovetail.Examples.OneTimePad.reused (0, 0) k ≠ Dovetail.Examples.OneTimePad.reused (0, 1) l
+Dovetail.Examples.OneTimePad.reuse_leaks :
+  Dovetail.Sampling.law (Dovetail.Examples.OneTimePad.reused (0, 0)) ≠
+    Dovetail.Sampling.law (Dovetail.Examples.OneTimePad.reused (0, 1))
+Dovetail.Examples.PostedPrice.dominant (v c : Fin 5) (a : Dovetail.Examples.PostedPrice.Choices) (i : Fin 2)
+  (d : Bool) :
+  Dovetail.Examples.PostedPrice.utility v c (Function.update a i d) i ≤
+    Dovetail.Examples.PostedPrice.utility v c (Function.update a i (Dovetail.Examples.PostedPrice.truthful v c i)) i
+Dovetail.Examples.PostedPrice.gains_from_trade_missed :
+  0 < 1 ∧
+    Dovetail.Examples.PostedPrice.truthful 1 0 0 = false ∧
+      Dovetail.Examples.PostedPrice.utility 1 0 (Dovetail.Examples.PostedPrice.truthful 1 0) 0 = 0
+Dovetail.Examples.PostedPrice.individual_rational (v c : Fin 5) (i : Fin 2) :
+  0 ≤ Dovetail.Examples.PostedPrice.utility v c (Dovetail.Examples.PostedPrice.truthful v c) i
+Dovetail.Examples.PostedPrice.truthful_nash (v c : Fin 5) :
+  (Dovetail.Examples.PostedPrice.game v c).Nash (Dovetail.Examples.PostedPrice.truthful v c)
+Dovetail.Examples.ProgressCases.all_periodic_orders_finish (order : Fin 4 → Fin 4) :
+  Function.Bijective order → (Dovetail.Examples.ProgressCases.ringRun order 41).done = [1, 1, 1, 1]
+Dovetail.Examples.ProgressCases.coordinator_crash_blocks :
+  Dovetail.Examples.FiniteSystems.commitNext false Dovetail.Examples.ProgressCases.blockedCommit = [] ∧
+    Dovetail.Examples.ProgressCases.blockedCommit.participants = [1, 1]
+Dovetail.Examples.ProgressCases.forged_snapshot_breaks_validity :
+  Dovetail.Examples.FiniteSystems.gCounterSafe { values := [[99, 99], [0, 0]], incremented := [0, 0] } = false
+Dovetail.Examples.ProgressCases.merge_associative {Index : Type} (a b c : Index → ℕ) :
+  Dovetail.Examples.ProgressCases.merge (Dovetail.Examples.ProgressCases.merge a b) c =
+    Dovetail.Examples.ProgressCases.merge a (Dovetail.Examples.ProgressCases.merge b c)
+Dovetail.Examples.ProgressCases.merge_commutative {Index : Type} (a b : Index → ℕ) :
+  Dovetail.Examples.ProgressCases.merge a b = Dovetail.Examples.ProgressCases.merge b a
+Dovetail.Examples.ProgressCases.merge_idempotent {Index : Type} (a : Index → ℕ) :
+  Dovetail.Examples.ProgressCases.merge a a = a
+Dovetail.Examples.ProgressCases.merge_monotone {Index : Type} (a b : Index → ℕ) (i : Index) :
+  a i ≤ Dovetail.Examples.ProgressCases.merge a b i
+Dovetail.Examples.ProgressCases.quiescent_merge (s : Dovetail.Examples.FiniteSystems.GCounterState) :
+  s ∈ Dovetail.Examples.GCounter.certificateStates →
+    Dovetail.Examples.FiniteSystems.join (Dovetail.Examples.FiniteSystems.row s.values 0)
+        (Dovetail.Examples.FiniteSystems.row s.values 1) =
+      s.incremented
+Dovetail.Examples.ProgressCases.reachable_block :
+  Dovetail.Examples.ProgressCases.blockingPath.head? = some Dovetail.Examples.TwoPC.machine.initial ∧
+    List.Chain' Dovetail.Examples.TwoPC.machine.Step Dovetail.Examples.ProgressCases.blockingPath
+Dovetail.Examples.ProgressCases.unfair_ring_stalls :
+  Dovetail.Examples.FiniteSystems.ringAction Dovetail.Examples.TokenRing.machine.initial 1 =
+    Dovetail.Examples.TokenRing.machine.initial
+Dovetail.Examples.RandomizedResponse.differential_privacy :
+  Dovetail.Properties.DifferentialPrivacy (Real.log 3) 0 (fun x x => True) Dovetail.Examples.RandomizedResponse.law
+Dovetail.Examples.RandomizedResponse.original_budget_fails :
+  Dovetail.Sampling.count (Dovetail.Examples.RandomizedResponse.pairSample true) (true, true) >
+    3 * Dovetail.Sampling.count (Dovetail.Examples.RandomizedResponse.pairSample false) (true, true)
+Dovetail.Examples.RandomizedResponse.three_release_privacy :
+  Dovetail.Properties.DifferentialPrivacy (Real.log 27) 0 (fun x x => True) fun s =>
+    Dovetail.Sampling.law (Dovetail.Examples.RandomizedResponse.tripleSample s)
+Dovetail.Examples.RandomizedResponse.two_release_privacy :
+  Dovetail.Properties.DifferentialPrivacy (Real.log 9) 0 (fun x x => True) fun s =>
+    Dovetail.Sampling.law (Dovetail.Examples.RandomizedResponse.pairSample s)
+Dovetail.Examples.Shamir.one_share_privacy (secret other : ZMod 5) (i : Fin 3) :
+  (Dovetail.Sampling.law fun slope =>
+      Dovetail.Examples.Shamir.share secret slope (Dovetail.Examples.Shamir.coordinate i)) =
+    Dovetail.Sampling.law fun slope =>
+      Dovetail.Examples.Shamir.share other slope (Dovetail.Examples.Shamir.coordinate i)
+Dovetail.Examples.Shamir.two_share_reconstruction (secret slope : ZMod 5) (i j : Fin 3) :
+  i ≠ j →
+    Dovetail.Examples.Shamir.reconstruct (Dovetail.Examples.Shamir.coordinate i) (Dovetail.Examples.Shamir.coordinate j)
+        (Dovetail.Examples.Shamir.share secret slope (Dovetail.Examples.Shamir.coordinate i))
+        (Dovetail.Examples.Shamir.share secret slope (Dovetail.Examples.Shamir.coordinate j)) =
+      secret
+Dovetail.Examples.Shamir.unauthenticated_share_attack :
+  Dovetail.Examples.Shamir.reconstruct (Dovetail.Examples.Shamir.coordinate 0) (Dovetail.Examples.Shamir.coordinate 1) 0
+      1 ≠
+    0
+Dovetail.Examples.SplitRPC.counterexample_valid :
+  Dovetail.Examples.SplitRPC.machine.BadPrefix Dovetail.Examples.FiniteSystems.rpcSafe
+    Dovetail.Examples.SplitRPC.counterexample
+Dovetail.Examples.Sybil.aliases_jointly_controlled :
+  Dovetail.Examples.Sybil.ownership.Controls {0} 0 ∧ Dovetail.Examples.Sybil.ownership.Controls {0} 1
+Dovetail.Examples.Sybil.equilibrium_rent_dissipation :
+  Dovetail.Examples.Sybil.game.payoff Dovetail.Examples.Sybil.threeEach 0 = 4
+Dovetail.Examples.Sybil.identity_splitting_profitable :
+  Dovetail.Examples.Sybil.game.payoff Dovetail.Examples.Sybil.oneEach 0 = 6 ∧
+    Dovetail.Examples.Sybil.game.payoff Dovetail.Examples.Sybil.twoAgainstOne 0 = 7
+Dovetail.Examples.Sybil.real_sybil_equilibrium :
+  Dovetail.Examples.Sybil.game.toReal.Nash Dovetail.Examples.Sybil.threeEach
+Dovetail.Examples.Sybil.sybil_equilibrium : Dovetail.Examples.Sybil.game.Nash Dovetail.Examples.Sybil.threeEach
+Dovetail.Examples.TEEDurable.all_arena_strategies (θ : Dovetail.Examples.TEEDurable.machine.arena.Types)
+  (σ : Dovetail.Examples.TEEDurable.machine.arena.Profile) (η : Dovetail.Examples.TEEDurable.machine.arena.Environment)
+  (time : ℕ) (h : Dovetail.Examples.TEEDurable.machine.arena.Hist) :
+  h ∈ (Dovetail.Examples.TEEDurable.machine.arena.run θ σ η time).support →
+    Dovetail.Examples.FiniteSystems.walletSafe (Dovetail.History.current h) = true
+Dovetail.Examples.TEEDurable.all_executions {ρ : Dovetail.Trace Dovetail.Examples.FiniteSystems.WalletState}
+  (hρ :
+    Dovetail.Temporal.Execution (fun x => x = Dovetail.Examples.TEEDurable.machine.initial)
+      Dovetail.Examples.TEEDurable.machine.Step ρ) :
+  Dovetail.Temporal.Always (fun s => Dovetail.Examples.FiniteSystems.walletSafe s = true) ρ
+Dovetail.Examples.TEERollback.counterexample_valid :
+  Dovetail.Examples.TEERollback.machine.BadPrefix Dovetail.Examples.FiniteSystems.walletSafe
+    Dovetail.Examples.TEERollback.counterexample
+Dovetail.Examples.TLSRecords.all_executions {ρ : Dovetail.Trace Dovetail.Examples.FiniteSystems.RecordState}
+  (hρ :
+    Dovetail.Temporal.Execution (fun x => x = Dovetail.Examples.TLSRecords.machine.initial)
+      Dovetail.Examples.TLSRecords.machine.Step ρ) :
+  Dovetail.Temporal.Always (fun s => Dovetail.Examples.FiniteSystems.recordSafe s = true) ρ
+Dovetail.Examples.TokenRing.all_arena_strategies (θ : Dovetail.Examples.TokenRing.machine.arena.Types)
+  (σ : Dovetail.Examples.TokenRing.machine.arena.Profile) (η : Dovetail.Examples.TokenRing.machine.arena.Environment)
+  (time : ℕ) (h : Dovetail.Examples.TokenRing.machine.arena.Hist) :
+  h ∈ (Dovetail.Examples.TokenRing.machine.arena.run θ σ η time).support →
+    Dovetail.Examples.FiniteSystems.ringSafe (Dovetail.History.current h) = true
+Dovetail.Examples.TokenRing.all_executions {ρ : Dovetail.Trace Dovetail.Examples.FiniteSystems.RingState}
+  (hρ :
+    Dovetail.Temporal.Execution (fun x => x = Dovetail.Examples.TokenRing.machine.initial)
+      Dovetail.Examples.TokenRing.machine.Step ρ) :
+  Dovetail.Temporal.Always (fun s => Dovetail.Examples.FiniteSystems.ringSafe s = true) ρ
+Dovetail.Examples.TwoPC.all_arena_strategies (θ : Dovetail.Examples.TwoPC.machine.arena.Types)
+  (σ : Dovetail.Examples.TwoPC.machine.arena.Profile) (η : Dovetail.Examples.TwoPC.machine.arena.Environment) (time : ℕ)
+  (h : Dovetail.Examples.TwoPC.machine.arena.Hist) :
+  h ∈ (Dovetail.Examples.TwoPC.machine.arena.run θ σ η time).support →
+    Dovetail.Examples.FiniteSystems.commitSafe (Dovetail.History.current h) = true
+Dovetail.Examples.TwoPC.all_executions {ρ : Dovetail.Trace Dovetail.Examples.FiniteSystems.CommitState}
+  (hρ :
+    Dovetail.Temporal.Execution (fun x => x = Dovetail.Examples.TwoPC.machine.initial)
+      Dovetail.Examples.TwoPC.machine.Step ρ) :
+  Dovetail.Temporal.Always (fun s => Dovetail.Examples.FiniteSystems.commitSafe s = true) ρ
+Dovetail.Examples.TwoPCTimeout.counterexample_valid :
+  Dovetail.Examples.TwoPCTimeout.machine.BadPrefix Dovetail.Examples.FiniteSystems.commitSafe
+    Dovetail.Examples.TwoPCTimeout.counterexample
+Dovetail.Examples.Vickrey.coalition_gain :
+  Dovetail.Examples.Vickrey.utility (Dovetail.Examples.Vickrey.values 0) Dovetail.Examples.Vickrey.values 0 = 1 ∧
+    Dovetail.Examples.Vickrey.utility (Dovetail.Examples.Vickrey.values 0) Dovetail.Examples.Vickrey.jointDeviation 0 =
+        2 ∧
+      Dovetail.Examples.Vickrey.utility (Dovetail.Examples.Vickrey.values 1) Dovetail.Examples.Vickrey.values 1 = 0 ∧
+        Dovetail.Examples.Vickrey.utility (Dovetail.Examples.Vickrey.values 1) Dovetail.Examples.Vickrey.jointDeviation
+            1 =
+          0
+Dovetail.Examples.Vickrey.dominant_truthful (v : Dovetail.Examples.Vickrey.Bid) (b : Dovetail.Examples.Vickrey.Bids)
+  (i : Fin 4) (d : Dovetail.Examples.Vickrey.Bid) :
+  Dovetail.Examples.Vickrey.utility v (Function.update b i d) i ≤
+    Dovetail.Examples.Vickrey.utility v (Function.update b i v) i
+Dovetail.Examples.Vickrey.efficient (v : Dovetail.Examples.Vickrey.Bids) (i : Fin 4) :
+  v i ≤ v (Dovetail.Examples.Vickrey.winner v)
+Dovetail.Examples.Vickrey.individual_rational (v : Dovetail.Examples.Vickrey.Bids) (i : Fin 4) :
+  0 ≤ Dovetail.Examples.Vickrey.utility (v i) v i

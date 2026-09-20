@@ -1,0 +1,67 @@
+import Dovetail
+
+#print axioms Dovetail.Arena.run_invariant
+#print axioms Dovetail.Arena.invariant_all_paths
+#print axioms Dovetail.Temporal.rank_termination
+#print axioms Dovetail.Probability.conditional_prefix
+#print axioms Dovetail.Probability.infiniteLaw_probability
+#print axioms Dovetail.StrategicGame.dominant_nash
+#print axioms Dovetail.StrategicGame.nash_ir
+#print axioms Dovetail.DecisionProblem.bellman_upper
+#print axioms Dovetail.StrategicRefinement.transport
+#print axioms Dovetail.Properties.privacy_of_coupling
+#print axioms Dovetail.Examples.Assurance.arbitrary_strategies_conserve
+#print axioms Dovetail.Examples.Assurance.termination_within_four
+#print axioms Dovetail.Examples.Assurance.payoff_matches_execution
+#print axioms Dovetail.Examples.Assurance.honest_nash
+#print axioms Dovetail.Examples.Assurance.transferable_coalition_resistance
+#print axioms Dovetail.Examples.Assurance.spe_iff_all_join
+#print axioms Dovetail.Examples.Assurance.unique_spe_outcome
+#print axioms Dovetail.Examples.Assurance.honest_funding_law
+#print axioms Dovetail.Examples.Assurance.randomized_transferable_resistance
+#print axioms Dovetail.ExplicitMachine.safety_of_check
+#print axioms Dovetail.ExplicitMachine.arena_safe
+#print axioms Dovetail.Probability.infinite_marginal
+#print axioms Dovetail.Probability.perpetual_failure_zero
+#print axioms Dovetail.Primitives.Emulation.comp
+#print axioms Dovetail.Primitives.Emulation.wrap
+#print axioms Dovetail.Primitives.quorum_certificate_unique
+#print axioms Dovetail.Properties.strongLinearization_of_events
+#print axioms Dovetail.ClockedRefinement.response
+#print axioms Dovetail.MeasureSemantics.discrete_comp
+#print axioms Dovetail.MeasureSemantics.unitPrior_no_atoms
+#print axioms Dovetail.Resources.interactiveRun_cost
+#print axioms Dovetail.Resources.interactiveHalt
+#print axioms Dovetail.CoalitionRefinement.transport
+#print axioms Dovetail.FiniteUtility.error
+#print axioms Dovetail.Implementation.transport_full
+#print axioms Dovetail.Examples.Integration.auction_randomized_truthful
+#print axioms Dovetail.Examples.Congestion.not_full_implementation
+#print axioms Dovetail.Examples.Blockchain.byzantine_agreement
+#print axioms Dovetail.Examples.Blockchain.chain_conservation
+#print axioms Dovetail.Examples.HTTPS.matching_server_run
+#print axioms Dovetail.Examples.OneTimePad.perfect_privacy
+#print axioms Dovetail.Examples.Shamir.two_share_reconstruction
+#print axioms Dovetail.Examples.RandomizedResponse.two_release_privacy
+#print axioms Dovetail.Examples.LeaderElection.almost_sure_termination
+#print axioms Dovetail.Examples.ProgressCases.all_periodic_orders_finish
+#print axioms Dovetail.Examples.TEERollback.counterexample_valid
+
+/- Audit all safe kernel declarations under Dovetail, including helper theorems
+   and definitions. Lean also generates unsafe compiler implementation stubs; these
+   are not logical declarations available to proofs. Every dependency of every
+   audited declaration is checked, including private helpers and imported results. -/
+open Lean in
+run_cmd do
+  let env ← Lean.getEnv
+  let mut checked := 0
+  let mut state : Lean.CollectAxioms.State := {}
+  for (name, info) in env.constants.toList do
+    if name.getRoot == `Dovetail && !info.isUnsafe then
+      let (_, nextState) := ((Lean.CollectAxioms.collect name).run env).run state
+      state := nextState
+      for ax in state.axioms do
+        unless #[`propext, `Classical.choice, `Quot.sound].contains ax do
+          throwError "Unexpected axiom {ax} in {name}"
+      checked := checked + 1
+  logInfo m!"Axiom audit passed for {checked} safe Dovetail declarations."

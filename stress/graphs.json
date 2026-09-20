@@ -1,0 +1,4398 @@
+[
+  {
+    "edges": [
+      {
+        "from": 0,
+        "label": "schedule 0",
+        "to": 1
+      },
+      {
+        "from": 0,
+        "label": "schedule 1",
+        "to": 0
+      },
+      {
+        "from": 0,
+        "label": "schedule 2",
+        "to": 0
+      },
+      {
+        "from": 0,
+        "label": "schedule 3",
+        "to": 0
+      },
+      {
+        "from": 1,
+        "label": "schedule 0",
+        "to": 2
+      },
+      {
+        "from": 1,
+        "label": "schedule 1",
+        "to": 1
+      },
+      {
+        "from": 1,
+        "label": "schedule 2",
+        "to": 1
+      },
+      {
+        "from": 1,
+        "label": "schedule 3",
+        "to": 1
+      },
+      {
+        "from": 2,
+        "label": "schedule 0",
+        "to": 3
+      },
+      {
+        "from": 2,
+        "label": "schedule 1",
+        "to": 2
+      },
+      {
+        "from": 2,
+        "label": "schedule 2",
+        "to": 2
+      },
+      {
+        "from": 2,
+        "label": "schedule 3",
+        "to": 2
+      },
+      {
+        "from": 3,
+        "label": "schedule 0",
+        "to": 3
+      },
+      {
+        "from": 3,
+        "label": "schedule 1",
+        "to": 4
+      },
+      {
+        "from": 3,
+        "label": "schedule 2",
+        "to": 3
+      },
+      {
+        "from": 3,
+        "label": "schedule 3",
+        "to": 3
+      },
+      {
+        "from": 4,
+        "label": "schedule 0",
+        "to": 4
+      },
+      {
+        "from": 4,
+        "label": "schedule 1",
+        "to": 5
+      },
+      {
+        "from": 4,
+        "label": "schedule 2",
+        "to": 4
+      },
+      {
+        "from": 4,
+        "label": "schedule 3",
+        "to": 4
+      },
+      {
+        "from": 5,
+        "label": "schedule 0",
+        "to": 5
+      },
+      {
+        "from": 5,
+        "label": "schedule 1",
+        "to": 6
+      },
+      {
+        "from": 5,
+        "label": "schedule 2",
+        "to": 5
+      },
+      {
+        "from": 5,
+        "label": "schedule 3",
+        "to": 5
+      },
+      {
+        "from": 6,
+        "label": "schedule 0",
+        "to": 6
+      },
+      {
+        "from": 6,
+        "label": "schedule 1",
+        "to": 6
+      },
+      {
+        "from": 6,
+        "label": "schedule 2",
+        "to": 7
+      },
+      {
+        "from": 6,
+        "label": "schedule 3",
+        "to": 6
+      },
+      {
+        "from": 7,
+        "label": "schedule 0",
+        "to": 7
+      },
+      {
+        "from": 7,
+        "label": "schedule 1",
+        "to": 7
+      },
+      {
+        "from": 7,
+        "label": "schedule 2",
+        "to": 8
+      },
+      {
+        "from": 7,
+        "label": "schedule 3",
+        "to": 7
+      },
+      {
+        "from": 8,
+        "label": "schedule 0",
+        "to": 8
+      },
+      {
+        "from": 8,
+        "label": "schedule 1",
+        "to": 8
+      },
+      {
+        "from": 8,
+        "label": "schedule 2",
+        "to": 9
+      },
+      {
+        "from": 8,
+        "label": "schedule 3",
+        "to": 8
+      },
+      {
+        "from": 9,
+        "label": "schedule 0",
+        "to": 9
+      },
+      {
+        "from": 9,
+        "label": "schedule 1",
+        "to": 9
+      },
+      {
+        "from": 9,
+        "label": "schedule 2",
+        "to": 9
+      },
+      {
+        "from": 9,
+        "label": "schedule 3",
+        "to": 10
+      },
+      {
+        "from": 10,
+        "label": "schedule 0",
+        "to": 10
+      },
+      {
+        "from": 10,
+        "label": "schedule 1",
+        "to": 10
+      },
+      {
+        "from": 10,
+        "label": "schedule 2",
+        "to": 10
+      },
+      {
+        "from": 10,
+        "label": "schedule 3",
+        "to": 11
+      },
+      {
+        "from": 11,
+        "label": "schedule 0",
+        "to": 11
+      },
+      {
+        "from": 11,
+        "label": "schedule 1",
+        "to": 11
+      },
+      {
+        "from": 11,
+        "label": "schedule 2",
+        "to": 11
+      },
+      {
+        "from": 11,
+        "label": "schedule 3",
+        "to": 12
+      },
+      {
+        "from": 12,
+        "label": "schedule 0",
+        "to": 13
+      },
+      {
+        "from": 12,
+        "label": "schedule 1",
+        "to": 12
+      },
+      {
+        "from": 12,
+        "label": "schedule 2",
+        "to": 12
+      },
+      {
+        "from": 12,
+        "label": "schedule 3",
+        "to": 12
+      },
+      {
+        "from": 13,
+        "label": "schedule 0",
+        "to": 13
+      },
+      {
+        "from": 13,
+        "label": "schedule 1",
+        "to": 14
+      },
+      {
+        "from": 13,
+        "label": "schedule 2",
+        "to": 13
+      },
+      {
+        "from": 13,
+        "label": "schedule 3",
+        "to": 13
+      },
+      {
+        "from": 14,
+        "label": "schedule 0",
+        "to": 14
+      },
+      {
+        "from": 14,
+        "label": "schedule 1",
+        "to": 14
+      },
+      {
+        "from": 14,
+        "label": "schedule 2",
+        "to": 11
+      },
+      {
+        "from": 14,
+        "label": "schedule 3",
+        "to": 14
+      }
+    ],
+    "expectedSafe": true,
+    "initial": 0,
+    "name": "token_ring",
+    "safe": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "states": [
+      {
+        "done": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "inside": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "token": [
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "done": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "inside": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "token": [
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "done": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "inside": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "token": [
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "done": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "inside": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "token": [
+          0,
+          1,
+          0,
+          0
+        ]
+      },
+      {
+        "done": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "inside": [
+          0,
+          1,
+          0,
+          0
+        ],
+        "token": [
+          0,
+          1,
+          0,
+          0
+        ]
+      },
+      {
+        "done": [
+          1,
+          1,
+          0,
+          0
+        ],
+        "inside": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "token": [
+          0,
+          1,
+          0,
+          0
+        ]
+      },
+      {
+        "done": [
+          1,
+          1,
+          0,
+          0
+        ],
+        "inside": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "token": [
+          0,
+          0,
+          1,
+          0
+        ]
+      },
+      {
+        "done": [
+          1,
+          1,
+          0,
+          0
+        ],
+        "inside": [
+          0,
+          0,
+          1,
+          0
+        ],
+        "token": [
+          0,
+          0,
+          1,
+          0
+        ]
+      },
+      {
+        "done": [
+          1,
+          1,
+          1,
+          0
+        ],
+        "inside": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "token": [
+          0,
+          0,
+          1,
+          0
+        ]
+      },
+      {
+        "done": [
+          1,
+          1,
+          1,
+          0
+        ],
+        "inside": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "token": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "done": [
+          1,
+          1,
+          1,
+          0
+        ],
+        "inside": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "token": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "done": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "inside": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "token": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "done": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "inside": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "token": [
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "done": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "inside": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "token": [
+          0,
+          1,
+          0,
+          0
+        ]
+      },
+      {
+        "done": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "inside": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "token": [
+          0,
+          0,
+          1,
+          0
+        ]
+      }
+    ]
+  },
+  {
+    "edges": [
+      {
+        "from": 0,
+        "label": "read 0",
+        "to": 1
+      },
+      {
+        "from": 0,
+        "label": "read 1",
+        "to": 2
+      },
+      {
+        "from": 1,
+        "label": "CAS 0",
+        "to": 3
+      },
+      {
+        "from": 1,
+        "label": "read 1",
+        "to": 4
+      },
+      {
+        "from": 2,
+        "label": "read 0",
+        "to": 4
+      },
+      {
+        "from": 2,
+        "label": "CAS 1",
+        "to": 5
+      },
+      {
+        "from": 3,
+        "label": "read 1",
+        "to": 6
+      },
+      {
+        "from": 4,
+        "label": "CAS 0",
+        "to": 7
+      },
+      {
+        "from": 4,
+        "label": "CAS 1",
+        "to": 8
+      },
+      {
+        "from": 5,
+        "label": "read 0",
+        "to": 9
+      },
+      {
+        "from": 6,
+        "label": "CAS 1",
+        "to": 10
+      },
+      {
+        "from": 7,
+        "label": "CAS retry 1",
+        "to": 11
+      },
+      {
+        "from": 8,
+        "label": "CAS retry 0",
+        "to": 12
+      },
+      {
+        "from": 9,
+        "label": "CAS 0",
+        "to": 13
+      },
+      {
+        "from": 11,
+        "label": "read 1",
+        "to": 6
+      },
+      {
+        "from": 12,
+        "label": "read 0",
+        "to": 9
+      },
+      {
+        "from": 10,
+        "label": "idle in terminal or blocked state",
+        "to": 10
+      },
+      {
+        "from": 13,
+        "label": "idle in terminal or blocked state",
+        "to": 13
+      }
+    ],
+    "expectedSafe": true,
+    "initial": 0,
+    "name": "cas_increment",
+    "safe": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "states": [
+      {
+        "mem": 0,
+        "pc": [
+          0,
+          0
+        ],
+        "read": [
+          -1,
+          -1
+        ],
+        "ret": [
+          -1,
+          -1
+        ]
+      },
+      {
+        "mem": 0,
+        "pc": [
+          1,
+          0
+        ],
+        "read": [
+          0,
+          -1
+        ],
+        "ret": [
+          -1,
+          -1
+        ]
+      },
+      {
+        "mem": 0,
+        "pc": [
+          0,
+          1
+        ],
+        "read": [
+          -1,
+          0
+        ],
+        "ret": [
+          -1,
+          -1
+        ]
+      },
+      {
+        "mem": 1,
+        "pc": [
+          2,
+          0
+        ],
+        "read": [
+          0,
+          -1
+        ],
+        "ret": [
+          0,
+          -1
+        ]
+      },
+      {
+        "mem": 0,
+        "pc": [
+          1,
+          1
+        ],
+        "read": [
+          0,
+          0
+        ],
+        "ret": [
+          -1,
+          -1
+        ]
+      },
+      {
+        "mem": 1,
+        "pc": [
+          0,
+          2
+        ],
+        "read": [
+          -1,
+          0
+        ],
+        "ret": [
+          -1,
+          0
+        ]
+      },
+      {
+        "mem": 1,
+        "pc": [
+          2,
+          1
+        ],
+        "read": [
+          0,
+          1
+        ],
+        "ret": [
+          0,
+          -1
+        ]
+      },
+      {
+        "mem": 1,
+        "pc": [
+          2,
+          1
+        ],
+        "read": [
+          0,
+          0
+        ],
+        "ret": [
+          0,
+          -1
+        ]
+      },
+      {
+        "mem": 1,
+        "pc": [
+          1,
+          2
+        ],
+        "read": [
+          0,
+          0
+        ],
+        "ret": [
+          -1,
+          0
+        ]
+      },
+      {
+        "mem": 1,
+        "pc": [
+          1,
+          2
+        ],
+        "read": [
+          1,
+          0
+        ],
+        "ret": [
+          -1,
+          0
+        ]
+      },
+      {
+        "mem": 2,
+        "pc": [
+          2,
+          2
+        ],
+        "read": [
+          0,
+          1
+        ],
+        "ret": [
+          0,
+          1
+        ]
+      },
+      {
+        "mem": 1,
+        "pc": [
+          2,
+          0
+        ],
+        "read": [
+          0,
+          0
+        ],
+        "ret": [
+          0,
+          -1
+        ]
+      },
+      {
+        "mem": 1,
+        "pc": [
+          0,
+          2
+        ],
+        "read": [
+          0,
+          0
+        ],
+        "ret": [
+          -1,
+          0
+        ]
+      },
+      {
+        "mem": 2,
+        "pc": [
+          2,
+          2
+        ],
+        "read": [
+          1,
+          0
+        ],
+        "ret": [
+          1,
+          0
+        ]
+      }
+    ]
+  },
+  {
+    "edges": [
+      {
+        "from": 0,
+        "label": "read 0",
+        "to": 1
+      },
+      {
+        "from": 0,
+        "label": "read 1",
+        "to": 2
+      },
+      {
+        "from": 1,
+        "label": "write 0",
+        "to": 3
+      },
+      {
+        "from": 1,
+        "label": "read 1",
+        "to": 4
+      },
+      {
+        "from": 2,
+        "label": "read 0",
+        "to": 4
+      },
+      {
+        "from": 2,
+        "label": "write 1",
+        "to": 5
+      },
+      {
+        "from": 3,
+        "label": "read 1",
+        "to": 6
+      },
+      {
+        "from": 4,
+        "label": "write 0",
+        "to": 7
+      },
+      {
+        "from": 4,
+        "label": "write 1",
+        "to": 8
+      },
+      {
+        "from": 5,
+        "label": "read 0",
+        "to": 9
+      },
+      {
+        "from": 6,
+        "label": "write 1",
+        "to": 10
+      },
+      {
+        "from": 7,
+        "label": "write 1",
+        "to": 11
+      },
+      {
+        "from": 8,
+        "label": "write 0",
+        "to": 11
+      },
+      {
+        "from": 9,
+        "label": "write 0",
+        "to": 12
+      },
+      {
+        "from": 10,
+        "label": "idle in terminal or blocked state",
+        "to": 10
+      },
+      {
+        "from": 11,
+        "label": "idle in terminal or blocked state",
+        "to": 11
+      },
+      {
+        "from": 12,
+        "label": "idle in terminal or blocked state",
+        "to": 12
+      }
+    ],
+    "expectedSafe": false,
+    "initial": 0,
+    "name": "split_increment",
+    "safe": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true
+    ],
+    "states": [
+      {
+        "mem": 0,
+        "pc": [
+          0,
+          0
+        ],
+        "read": [
+          -1,
+          -1
+        ],
+        "ret": [
+          -1,
+          -1
+        ]
+      },
+      {
+        "mem": 0,
+        "pc": [
+          1,
+          0
+        ],
+        "read": [
+          0,
+          -1
+        ],
+        "ret": [
+          -1,
+          -1
+        ]
+      },
+      {
+        "mem": 0,
+        "pc": [
+          0,
+          1
+        ],
+        "read": [
+          -1,
+          0
+        ],
+        "ret": [
+          -1,
+          -1
+        ]
+      },
+      {
+        "mem": 1,
+        "pc": [
+          2,
+          0
+        ],
+        "read": [
+          0,
+          -1
+        ],
+        "ret": [
+          0,
+          -1
+        ]
+      },
+      {
+        "mem": 0,
+        "pc": [
+          1,
+          1
+        ],
+        "read": [
+          0,
+          0
+        ],
+        "ret": [
+          -1,
+          -1
+        ]
+      },
+      {
+        "mem": 1,
+        "pc": [
+          0,
+          2
+        ],
+        "read": [
+          -1,
+          0
+        ],
+        "ret": [
+          -1,
+          0
+        ]
+      },
+      {
+        "mem": 1,
+        "pc": [
+          2,
+          1
+        ],
+        "read": [
+          0,
+          1
+        ],
+        "ret": [
+          0,
+          -1
+        ]
+      },
+      {
+        "mem": 1,
+        "pc": [
+          2,
+          1
+        ],
+        "read": [
+          0,
+          0
+        ],
+        "ret": [
+          0,
+          -1
+        ]
+      },
+      {
+        "mem": 1,
+        "pc": [
+          1,
+          2
+        ],
+        "read": [
+          0,
+          0
+        ],
+        "ret": [
+          -1,
+          0
+        ]
+      },
+      {
+        "mem": 1,
+        "pc": [
+          1,
+          2
+        ],
+        "read": [
+          1,
+          0
+        ],
+        "ret": [
+          -1,
+          0
+        ]
+      },
+      {
+        "mem": 2,
+        "pc": [
+          2,
+          2
+        ],
+        "read": [
+          0,
+          1
+        ],
+        "ret": [
+          0,
+          1
+        ]
+      },
+      {
+        "mem": 1,
+        "pc": [
+          2,
+          2
+        ],
+        "read": [
+          0,
+          0
+        ],
+        "ret": [
+          0,
+          0
+        ]
+      },
+      {
+        "mem": 2,
+        "pc": [
+          2,
+          2
+        ],
+        "read": [
+          1,
+          0
+        ],
+        "ret": [
+          1,
+          0
+        ]
+      }
+    ]
+  },
+  {
+    "edges": [
+      {
+        "from": 0,
+        "label": "coordinator crashes",
+        "to": 1
+      },
+      {
+        "from": 0,
+        "label": "prepare 0",
+        "to": 2
+      },
+      {
+        "from": 0,
+        "label": "prepare 1",
+        "to": 3
+      },
+      {
+        "from": 0,
+        "label": "decide abort",
+        "to": 4
+      },
+      {
+        "from": 2,
+        "label": "coordinator crashes",
+        "to": 5
+      },
+      {
+        "from": 2,
+        "label": "prepare 1",
+        "to": 6
+      },
+      {
+        "from": 2,
+        "label": "decide abort",
+        "to": 7
+      },
+      {
+        "from": 3,
+        "label": "coordinator crashes",
+        "to": 8
+      },
+      {
+        "from": 3,
+        "label": "prepare 0",
+        "to": 6
+      },
+      {
+        "from": 3,
+        "label": "decide abort",
+        "to": 9
+      },
+      {
+        "from": 4,
+        "label": "coordinator crashes",
+        "to": 10
+      },
+      {
+        "from": 4,
+        "label": "deliver A to 0",
+        "to": 11
+      },
+      {
+        "from": 4,
+        "label": "deliver A to 1",
+        "to": 12
+      },
+      {
+        "from": 6,
+        "label": "coordinator crashes",
+        "to": 13
+      },
+      {
+        "from": 6,
+        "label": "decide abort",
+        "to": 14
+      },
+      {
+        "from": 6,
+        "label": "decide commit",
+        "to": 15
+      },
+      {
+        "from": 7,
+        "label": "coordinator crashes",
+        "to": 16
+      },
+      {
+        "from": 7,
+        "label": "deliver A to 0",
+        "to": 11
+      },
+      {
+        "from": 7,
+        "label": "deliver A to 1",
+        "to": 17
+      },
+      {
+        "from": 9,
+        "label": "coordinator crashes",
+        "to": 18
+      },
+      {
+        "from": 9,
+        "label": "deliver A to 0",
+        "to": 19
+      },
+      {
+        "from": 9,
+        "label": "deliver A to 1",
+        "to": 12
+      },
+      {
+        "from": 11,
+        "label": "coordinator crashes",
+        "to": 20
+      },
+      {
+        "from": 11,
+        "label": "deliver A to 1",
+        "to": 21
+      },
+      {
+        "from": 12,
+        "label": "coordinator crashes",
+        "to": 22
+      },
+      {
+        "from": 12,
+        "label": "deliver A to 0",
+        "to": 21
+      },
+      {
+        "from": 14,
+        "label": "coordinator crashes",
+        "to": 23
+      },
+      {
+        "from": 14,
+        "label": "deliver A to 0",
+        "to": 19
+      },
+      {
+        "from": 14,
+        "label": "deliver A to 1",
+        "to": 17
+      },
+      {
+        "from": 15,
+        "label": "coordinator crashes",
+        "to": 24
+      },
+      {
+        "from": 15,
+        "label": "deliver C to 0",
+        "to": 25
+      },
+      {
+        "from": 15,
+        "label": "deliver C to 1",
+        "to": 26
+      },
+      {
+        "from": 17,
+        "label": "coordinator crashes",
+        "to": 27
+      },
+      {
+        "from": 17,
+        "label": "deliver A to 0",
+        "to": 21
+      },
+      {
+        "from": 19,
+        "label": "coordinator crashes",
+        "to": 28
+      },
+      {
+        "from": 19,
+        "label": "deliver A to 1",
+        "to": 21
+      },
+      {
+        "from": 21,
+        "label": "coordinator crashes",
+        "to": 29
+      },
+      {
+        "from": 25,
+        "label": "coordinator crashes",
+        "to": 30
+      },
+      {
+        "from": 25,
+        "label": "deliver C to 1",
+        "to": 31
+      },
+      {
+        "from": 26,
+        "label": "coordinator crashes",
+        "to": 32
+      },
+      {
+        "from": 26,
+        "label": "deliver C to 0",
+        "to": 31
+      },
+      {
+        "from": 31,
+        "label": "coordinator crashes",
+        "to": 33
+      },
+      {
+        "from": 1,
+        "label": "idle in terminal or blocked state",
+        "to": 1
+      },
+      {
+        "from": 5,
+        "label": "idle in terminal or blocked state",
+        "to": 5
+      },
+      {
+        "from": 8,
+        "label": "idle in terminal or blocked state",
+        "to": 8
+      },
+      {
+        "from": 10,
+        "label": "idle in terminal or blocked state",
+        "to": 10
+      },
+      {
+        "from": 13,
+        "label": "idle in terminal or blocked state",
+        "to": 13
+      },
+      {
+        "from": 16,
+        "label": "idle in terminal or blocked state",
+        "to": 16
+      },
+      {
+        "from": 18,
+        "label": "idle in terminal or blocked state",
+        "to": 18
+      },
+      {
+        "from": 20,
+        "label": "idle in terminal or blocked state",
+        "to": 20
+      },
+      {
+        "from": 22,
+        "label": "idle in terminal or blocked state",
+        "to": 22
+      },
+      {
+        "from": 23,
+        "label": "idle in terminal or blocked state",
+        "to": 23
+      },
+      {
+        "from": 24,
+        "label": "idle in terminal or blocked state",
+        "to": 24
+      },
+      {
+        "from": 27,
+        "label": "idle in terminal or blocked state",
+        "to": 27
+      },
+      {
+        "from": 28,
+        "label": "idle in terminal or blocked state",
+        "to": 28
+      },
+      {
+        "from": 29,
+        "label": "idle in terminal or blocked state",
+        "to": 29
+      },
+      {
+        "from": 30,
+        "label": "idle in terminal or blocked state",
+        "to": 30
+      },
+      {
+        "from": 32,
+        "label": "idle in terminal or blocked state",
+        "to": 32
+      },
+      {
+        "from": 33,
+        "label": "idle in terminal or blocked state",
+        "to": 33
+      }
+    ],
+    "expectedSafe": true,
+    "initial": 0,
+    "name": "two_pc",
+    "safe": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "states": [
+      {
+        "crashed": false,
+        "decision": "",
+        "p": [
+          0,
+          0
+        ]
+      },
+      {
+        "crashed": true,
+        "decision": "",
+        "p": [
+          0,
+          0
+        ]
+      },
+      {
+        "crashed": false,
+        "decision": "",
+        "p": [
+          1,
+          0
+        ]
+      },
+      {
+        "crashed": false,
+        "decision": "",
+        "p": [
+          0,
+          1
+        ]
+      },
+      {
+        "crashed": false,
+        "decision": "A",
+        "p": [
+          0,
+          0
+        ]
+      },
+      {
+        "crashed": true,
+        "decision": "",
+        "p": [
+          1,
+          0
+        ]
+      },
+      {
+        "crashed": false,
+        "decision": "",
+        "p": [
+          1,
+          1
+        ]
+      },
+      {
+        "crashed": false,
+        "decision": "A",
+        "p": [
+          1,
+          0
+        ]
+      },
+      {
+        "crashed": true,
+        "decision": "",
+        "p": [
+          0,
+          1
+        ]
+      },
+      {
+        "crashed": false,
+        "decision": "A",
+        "p": [
+          0,
+          1
+        ]
+      },
+      {
+        "crashed": true,
+        "decision": "A",
+        "p": [
+          0,
+          0
+        ]
+      },
+      {
+        "crashed": false,
+        "decision": "A",
+        "p": [
+          3,
+          0
+        ]
+      },
+      {
+        "crashed": false,
+        "decision": "A",
+        "p": [
+          0,
+          3
+        ]
+      },
+      {
+        "crashed": true,
+        "decision": "",
+        "p": [
+          1,
+          1
+        ]
+      },
+      {
+        "crashed": false,
+        "decision": "A",
+        "p": [
+          1,
+          1
+        ]
+      },
+      {
+        "crashed": false,
+        "decision": "C",
+        "p": [
+          1,
+          1
+        ]
+      },
+      {
+        "crashed": true,
+        "decision": "A",
+        "p": [
+          1,
+          0
+        ]
+      },
+      {
+        "crashed": false,
+        "decision": "A",
+        "p": [
+          1,
+          3
+        ]
+      },
+      {
+        "crashed": true,
+        "decision": "A",
+        "p": [
+          0,
+          1
+        ]
+      },
+      {
+        "crashed": false,
+        "decision": "A",
+        "p": [
+          3,
+          1
+        ]
+      },
+      {
+        "crashed": true,
+        "decision": "A",
+        "p": [
+          3,
+          0
+        ]
+      },
+      {
+        "crashed": false,
+        "decision": "A",
+        "p": [
+          3,
+          3
+        ]
+      },
+      {
+        "crashed": true,
+        "decision": "A",
+        "p": [
+          0,
+          3
+        ]
+      },
+      {
+        "crashed": true,
+        "decision": "A",
+        "p": [
+          1,
+          1
+        ]
+      },
+      {
+        "crashed": true,
+        "decision": "C",
+        "p": [
+          1,
+          1
+        ]
+      },
+      {
+        "crashed": false,
+        "decision": "C",
+        "p": [
+          2,
+          1
+        ]
+      },
+      {
+        "crashed": false,
+        "decision": "C",
+        "p": [
+          1,
+          2
+        ]
+      },
+      {
+        "crashed": true,
+        "decision": "A",
+        "p": [
+          1,
+          3
+        ]
+      },
+      {
+        "crashed": true,
+        "decision": "A",
+        "p": [
+          3,
+          1
+        ]
+      },
+      {
+        "crashed": true,
+        "decision": "A",
+        "p": [
+          3,
+          3
+        ]
+      },
+      {
+        "crashed": true,
+        "decision": "C",
+        "p": [
+          2,
+          1
+        ]
+      },
+      {
+        "crashed": false,
+        "decision": "C",
+        "p": [
+          2,
+          2
+        ]
+      },
+      {
+        "crashed": true,
+        "decision": "C",
+        "p": [
+          1,
+          2
+        ]
+      },
+      {
+        "crashed": true,
+        "decision": "C",
+        "p": [
+          2,
+          2
+        ]
+      }
+    ]
+  },
+  {
+    "edges": [
+      {
+        "from": 0,
+        "label": "coordinator crashes",
+        "to": 1
+      },
+      {
+        "from": 0,
+        "label": "prepare 0",
+        "to": 2
+      },
+      {
+        "from": 0,
+        "label": "prepare 1",
+        "to": 3
+      },
+      {
+        "from": 0,
+        "label": "decide abort",
+        "to": 4
+      },
+      {
+        "from": 2,
+        "label": "coordinator crashes",
+        "to": 5
+      },
+      {
+        "from": 2,
+        "label": "prepare 1",
+        "to": 6
+      },
+      {
+        "from": 2,
+        "label": "decide abort",
+        "to": 7
+      },
+      {
+        "from": 2,
+        "label": "local timeout abort 0",
+        "to": 8
+      },
+      {
+        "from": 3,
+        "label": "coordinator crashes",
+        "to": 9
+      },
+      {
+        "from": 3,
+        "label": "prepare 0",
+        "to": 6
+      },
+      {
+        "from": 3,
+        "label": "decide abort",
+        "to": 10
+      },
+      {
+        "from": 3,
+        "label": "local timeout abort 1",
+        "to": 11
+      },
+      {
+        "from": 4,
+        "label": "coordinator crashes",
+        "to": 12
+      },
+      {
+        "from": 4,
+        "label": "deliver A to 0",
+        "to": 13
+      },
+      {
+        "from": 4,
+        "label": "deliver A to 1",
+        "to": 14
+      },
+      {
+        "from": 5,
+        "label": "local timeout abort 0",
+        "to": 15
+      },
+      {
+        "from": 6,
+        "label": "coordinator crashes",
+        "to": 16
+      },
+      {
+        "from": 6,
+        "label": "decide abort",
+        "to": 17
+      },
+      {
+        "from": 6,
+        "label": "decide commit",
+        "to": 18
+      },
+      {
+        "from": 6,
+        "label": "local timeout abort 0",
+        "to": 19
+      },
+      {
+        "from": 6,
+        "label": "local timeout abort 1",
+        "to": 20
+      },
+      {
+        "from": 7,
+        "label": "coordinator crashes",
+        "to": 21
+      },
+      {
+        "from": 7,
+        "label": "deliver A to 0",
+        "to": 13
+      },
+      {
+        "from": 7,
+        "label": "deliver A to 1",
+        "to": 22
+      },
+      {
+        "from": 7,
+        "label": "local timeout abort 0",
+        "to": 13
+      },
+      {
+        "from": 8,
+        "label": "coordinator crashes",
+        "to": 15
+      },
+      {
+        "from": 8,
+        "label": "prepare 1",
+        "to": 19
+      },
+      {
+        "from": 8,
+        "label": "decide abort",
+        "to": 13
+      },
+      {
+        "from": 9,
+        "label": "local timeout abort 1",
+        "to": 23
+      },
+      {
+        "from": 10,
+        "label": "coordinator crashes",
+        "to": 24
+      },
+      {
+        "from": 10,
+        "label": "deliver A to 0",
+        "to": 25
+      },
+      {
+        "from": 10,
+        "label": "deliver A to 1",
+        "to": 14
+      },
+      {
+        "from": 10,
+        "label": "local timeout abort 1",
+        "to": 14
+      },
+      {
+        "from": 11,
+        "label": "coordinator crashes",
+        "to": 23
+      },
+      {
+        "from": 11,
+        "label": "prepare 0",
+        "to": 20
+      },
+      {
+        "from": 11,
+        "label": "decide abort",
+        "to": 14
+      },
+      {
+        "from": 13,
+        "label": "coordinator crashes",
+        "to": 26
+      },
+      {
+        "from": 13,
+        "label": "deliver A to 1",
+        "to": 27
+      },
+      {
+        "from": 14,
+        "label": "coordinator crashes",
+        "to": 28
+      },
+      {
+        "from": 14,
+        "label": "deliver A to 0",
+        "to": 27
+      },
+      {
+        "from": 16,
+        "label": "local timeout abort 0",
+        "to": 29
+      },
+      {
+        "from": 16,
+        "label": "local timeout abort 1",
+        "to": 30
+      },
+      {
+        "from": 17,
+        "label": "coordinator crashes",
+        "to": 31
+      },
+      {
+        "from": 17,
+        "label": "deliver A to 0",
+        "to": 25
+      },
+      {
+        "from": 17,
+        "label": "deliver A to 1",
+        "to": 22
+      },
+      {
+        "from": 17,
+        "label": "local timeout abort 0",
+        "to": 25
+      },
+      {
+        "from": 17,
+        "label": "local timeout abort 1",
+        "to": 22
+      },
+      {
+        "from": 18,
+        "label": "coordinator crashes",
+        "to": 32
+      },
+      {
+        "from": 18,
+        "label": "deliver C to 0",
+        "to": 33
+      },
+      {
+        "from": 18,
+        "label": "deliver C to 1",
+        "to": 34
+      },
+      {
+        "from": 18,
+        "label": "local timeout abort 0",
+        "to": 35
+      },
+      {
+        "from": 18,
+        "label": "local timeout abort 1",
+        "to": 36
+      },
+      {
+        "from": 19,
+        "label": "coordinator crashes",
+        "to": 29
+      },
+      {
+        "from": 19,
+        "label": "decide abort",
+        "to": 25
+      },
+      {
+        "from": 19,
+        "label": "local timeout abort 1",
+        "to": 37
+      },
+      {
+        "from": 20,
+        "label": "coordinator crashes",
+        "to": 30
+      },
+      {
+        "from": 20,
+        "label": "decide abort",
+        "to": 22
+      },
+      {
+        "from": 20,
+        "label": "local timeout abort 0",
+        "to": 37
+      },
+      {
+        "from": 21,
+        "label": "local timeout abort 0",
+        "to": 26
+      },
+      {
+        "from": 22,
+        "label": "coordinator crashes",
+        "to": 38
+      },
+      {
+        "from": 22,
+        "label": "deliver A to 0",
+        "to": 27
+      },
+      {
+        "from": 22,
+        "label": "local timeout abort 0",
+        "to": 27
+      },
+      {
+        "from": 24,
+        "label": "local timeout abort 1",
+        "to": 28
+      },
+      {
+        "from": 25,
+        "label": "coordinator crashes",
+        "to": 39
+      },
+      {
+        "from": 25,
+        "label": "deliver A to 1",
+        "to": 27
+      },
+      {
+        "from": 25,
+        "label": "local timeout abort 1",
+        "to": 27
+      },
+      {
+        "from": 27,
+        "label": "coordinator crashes",
+        "to": 40
+      },
+      {
+        "from": 29,
+        "label": "local timeout abort 1",
+        "to": 41
+      },
+      {
+        "from": 30,
+        "label": "local timeout abort 0",
+        "to": 41
+      },
+      {
+        "from": 31,
+        "label": "local timeout abort 0",
+        "to": 39
+      },
+      {
+        "from": 31,
+        "label": "local timeout abort 1",
+        "to": 38
+      },
+      {
+        "from": 32,
+        "label": "local timeout abort 0",
+        "to": 42
+      },
+      {
+        "from": 32,
+        "label": "local timeout abort 1",
+        "to": 43
+      },
+      {
+        "from": 33,
+        "label": "coordinator crashes",
+        "to": 44
+      },
+      {
+        "from": 33,
+        "label": "deliver C to 1",
+        "to": 45
+      },
+      {
+        "from": 33,
+        "label": "local timeout abort 1",
+        "to": 46
+      },
+      {
+        "from": 34,
+        "label": "coordinator crashes",
+        "to": 47
+      },
+      {
+        "from": 34,
+        "label": "deliver C to 0",
+        "to": 45
+      },
+      {
+        "from": 34,
+        "label": "local timeout abort 0",
+        "to": 48
+      },
+      {
+        "from": 35,
+        "label": "coordinator crashes",
+        "to": 42
+      },
+      {
+        "from": 35,
+        "label": "deliver C to 1",
+        "to": 48
+      },
+      {
+        "from": 35,
+        "label": "local timeout abort 1",
+        "to": 49
+      },
+      {
+        "from": 36,
+        "label": "coordinator crashes",
+        "to": 43
+      },
+      {
+        "from": 36,
+        "label": "deliver C to 0",
+        "to": 46
+      },
+      {
+        "from": 36,
+        "label": "local timeout abort 0",
+        "to": 49
+      },
+      {
+        "from": 37,
+        "label": "coordinator crashes",
+        "to": 41
+      },
+      {
+        "from": 37,
+        "label": "decide abort",
+        "to": 27
+      },
+      {
+        "from": 38,
+        "label": "local timeout abort 0",
+        "to": 40
+      },
+      {
+        "from": 39,
+        "label": "local timeout abort 1",
+        "to": 40
+      },
+      {
+        "from": 42,
+        "label": "local timeout abort 1",
+        "to": 50
+      },
+      {
+        "from": 43,
+        "label": "local timeout abort 0",
+        "to": 50
+      },
+      {
+        "from": 44,
+        "label": "local timeout abort 1",
+        "to": 51
+      },
+      {
+        "from": 45,
+        "label": "coordinator crashes",
+        "to": 52
+      },
+      {
+        "from": 46,
+        "label": "coordinator crashes",
+        "to": 51
+      },
+      {
+        "from": 47,
+        "label": "local timeout abort 0",
+        "to": 53
+      },
+      {
+        "from": 48,
+        "label": "coordinator crashes",
+        "to": 53
+      },
+      {
+        "from": 49,
+        "label": "coordinator crashes",
+        "to": 50
+      },
+      {
+        "from": 1,
+        "label": "idle in terminal or blocked state",
+        "to": 1
+      },
+      {
+        "from": 12,
+        "label": "idle in terminal or blocked state",
+        "to": 12
+      },
+      {
+        "from": 15,
+        "label": "idle in terminal or blocked state",
+        "to": 15
+      },
+      {
+        "from": 23,
+        "label": "idle in terminal or blocked state",
+        "to": 23
+      },
+      {
+        "from": 26,
+        "label": "idle in terminal or blocked state",
+        "to": 26
+      },
+      {
+        "from": 28,
+        "label": "idle in terminal or blocked state",
+        "to": 28
+      },
+      {
+        "from": 40,
+        "label": "idle in terminal or blocked state",
+        "to": 40
+      },
+      {
+        "from": 41,
+        "label": "idle in terminal or blocked state",
+        "to": 41
+      },
+      {
+        "from": 50,
+        "label": "idle in terminal or blocked state",
+        "to": 50
+      },
+      {
+        "from": 51,
+        "label": "idle in terminal or blocked state",
+        "to": 51
+      },
+      {
+        "from": 52,
+        "label": "idle in terminal or blocked state",
+        "to": 52
+      },
+      {
+        "from": 53,
+        "label": "idle in terminal or blocked state",
+        "to": 53
+      }
+    ],
+    "expectedSafe": false,
+    "initial": 0,
+    "name": "two_pc_timeout",
+    "safe": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true,
+      false
+    ],
+    "states": [
+      {
+        "crashed": false,
+        "decision": "",
+        "p": [
+          0,
+          0
+        ]
+      },
+      {
+        "crashed": true,
+        "decision": "",
+        "p": [
+          0,
+          0
+        ]
+      },
+      {
+        "crashed": false,
+        "decision": "",
+        "p": [
+          1,
+          0
+        ]
+      },
+      {
+        "crashed": false,
+        "decision": "",
+        "p": [
+          0,
+          1
+        ]
+      },
+      {
+        "crashed": false,
+        "decision": "A",
+        "p": [
+          0,
+          0
+        ]
+      },
+      {
+        "crashed": true,
+        "decision": "",
+        "p": [
+          1,
+          0
+        ]
+      },
+      {
+        "crashed": false,
+        "decision": "",
+        "p": [
+          1,
+          1
+        ]
+      },
+      {
+        "crashed": false,
+        "decision": "A",
+        "p": [
+          1,
+          0
+        ]
+      },
+      {
+        "crashed": false,
+        "decision": "",
+        "p": [
+          3,
+          0
+        ]
+      },
+      {
+        "crashed": true,
+        "decision": "",
+        "p": [
+          0,
+          1
+        ]
+      },
+      {
+        "crashed": false,
+        "decision": "A",
+        "p": [
+          0,
+          1
+        ]
+      },
+      {
+        "crashed": false,
+        "decision": "",
+        "p": [
+          0,
+          3
+        ]
+      },
+      {
+        "crashed": true,
+        "decision": "A",
+        "p": [
+          0,
+          0
+        ]
+      },
+      {
+        "crashed": false,
+        "decision": "A",
+        "p": [
+          3,
+          0
+        ]
+      },
+      {
+        "crashed": false,
+        "decision": "A",
+        "p": [
+          0,
+          3
+        ]
+      },
+      {
+        "crashed": true,
+        "decision": "",
+        "p": [
+          3,
+          0
+        ]
+      },
+      {
+        "crashed": true,
+        "decision": "",
+        "p": [
+          1,
+          1
+        ]
+      },
+      {
+        "crashed": false,
+        "decision": "A",
+        "p": [
+          1,
+          1
+        ]
+      },
+      {
+        "crashed": false,
+        "decision": "C",
+        "p": [
+          1,
+          1
+        ]
+      },
+      {
+        "crashed": false,
+        "decision": "",
+        "p": [
+          3,
+          1
+        ]
+      },
+      {
+        "crashed": false,
+        "decision": "",
+        "p": [
+          1,
+          3
+        ]
+      },
+      {
+        "crashed": true,
+        "decision": "A",
+        "p": [
+          1,
+          0
+        ]
+      },
+      {
+        "crashed": false,
+        "decision": "A",
+        "p": [
+          1,
+          3
+        ]
+      },
+      {
+        "crashed": true,
+        "decision": "",
+        "p": [
+          0,
+          3
+        ]
+      },
+      {
+        "crashed": true,
+        "decision": "A",
+        "p": [
+          0,
+          1
+        ]
+      },
+      {
+        "crashed": false,
+        "decision": "A",
+        "p": [
+          3,
+          1
+        ]
+      },
+      {
+        "crashed": true,
+        "decision": "A",
+        "p": [
+          3,
+          0
+        ]
+      },
+      {
+        "crashed": false,
+        "decision": "A",
+        "p": [
+          3,
+          3
+        ]
+      },
+      {
+        "crashed": true,
+        "decision": "A",
+        "p": [
+          0,
+          3
+        ]
+      },
+      {
+        "crashed": true,
+        "decision": "",
+        "p": [
+          3,
+          1
+        ]
+      },
+      {
+        "crashed": true,
+        "decision": "",
+        "p": [
+          1,
+          3
+        ]
+      },
+      {
+        "crashed": true,
+        "decision": "A",
+        "p": [
+          1,
+          1
+        ]
+      },
+      {
+        "crashed": true,
+        "decision": "C",
+        "p": [
+          1,
+          1
+        ]
+      },
+      {
+        "crashed": false,
+        "decision": "C",
+        "p": [
+          2,
+          1
+        ]
+      },
+      {
+        "crashed": false,
+        "decision": "C",
+        "p": [
+          1,
+          2
+        ]
+      },
+      {
+        "crashed": false,
+        "decision": "C",
+        "p": [
+          3,
+          1
+        ]
+      },
+      {
+        "crashed": false,
+        "decision": "C",
+        "p": [
+          1,
+          3
+        ]
+      },
+      {
+        "crashed": false,
+        "decision": "",
+        "p": [
+          3,
+          3
+        ]
+      },
+      {
+        "crashed": true,
+        "decision": "A",
+        "p": [
+          1,
+          3
+        ]
+      },
+      {
+        "crashed": true,
+        "decision": "A",
+        "p": [
+          3,
+          1
+        ]
+      },
+      {
+        "crashed": true,
+        "decision": "A",
+        "p": [
+          3,
+          3
+        ]
+      },
+      {
+        "crashed": true,
+        "decision": "",
+        "p": [
+          3,
+          3
+        ]
+      },
+      {
+        "crashed": true,
+        "decision": "C",
+        "p": [
+          3,
+          1
+        ]
+      },
+      {
+        "crashed": true,
+        "decision": "C",
+        "p": [
+          1,
+          3
+        ]
+      },
+      {
+        "crashed": true,
+        "decision": "C",
+        "p": [
+          2,
+          1
+        ]
+      },
+      {
+        "crashed": false,
+        "decision": "C",
+        "p": [
+          2,
+          2
+        ]
+      },
+      {
+        "crashed": false,
+        "decision": "C",
+        "p": [
+          2,
+          3
+        ]
+      },
+      {
+        "crashed": true,
+        "decision": "C",
+        "p": [
+          1,
+          2
+        ]
+      },
+      {
+        "crashed": false,
+        "decision": "C",
+        "p": [
+          3,
+          2
+        ]
+      },
+      {
+        "crashed": false,
+        "decision": "C",
+        "p": [
+          3,
+          3
+        ]
+      },
+      {
+        "crashed": true,
+        "decision": "C",
+        "p": [
+          3,
+          3
+        ]
+      },
+      {
+        "crashed": true,
+        "decision": "C",
+        "p": [
+          2,
+          3
+        ]
+      },
+      {
+        "crashed": true,
+        "decision": "C",
+        "p": [
+          2,
+          2
+        ]
+      },
+      {
+        "crashed": true,
+        "decision": "C",
+        "p": [
+          3,
+          2
+        ]
+      }
+    ]
+  },
+  {
+    "edges": [
+      {
+        "from": 0,
+        "label": "crash/recover",
+        "to": 0
+      },
+      {
+        "from": 0,
+        "label": "deliver request 0",
+        "to": 1
+      },
+      {
+        "from": 0,
+        "label": "deliver request 1",
+        "to": 2
+      },
+      {
+        "from": 1,
+        "label": "crash/recover",
+        "to": 1
+      },
+      {
+        "from": 1,
+        "label": "deliver request 0",
+        "to": 1
+      },
+      {
+        "from": 1,
+        "label": "deliver request 1",
+        "to": 3
+      },
+      {
+        "from": 2,
+        "label": "crash/recover",
+        "to": 2
+      },
+      {
+        "from": 2,
+        "label": "deliver request 0",
+        "to": 3
+      },
+      {
+        "from": 2,
+        "label": "deliver request 1",
+        "to": 2
+      },
+      {
+        "from": 3,
+        "label": "crash/recover",
+        "to": 3
+      },
+      {
+        "from": 3,
+        "label": "deliver request 0",
+        "to": 3
+      },
+      {
+        "from": 3,
+        "label": "deliver request 1",
+        "to": 3
+      }
+    ],
+    "expectedSafe": true,
+    "initial": 0,
+    "name": "atomic_rpc",
+    "safe": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "states": [
+      {
+        "effects": [
+          0,
+          0
+        ],
+        "pending": -1,
+        "seen": [
+          0,
+          0
+        ]
+      },
+      {
+        "effects": [
+          1,
+          0
+        ],
+        "pending": -1,
+        "seen": [
+          1,
+          0
+        ]
+      },
+      {
+        "effects": [
+          0,
+          1
+        ],
+        "pending": -1,
+        "seen": [
+          0,
+          1
+        ]
+      },
+      {
+        "effects": [
+          1,
+          1
+        ],
+        "pending": -1,
+        "seen": [
+          1,
+          1
+        ]
+      }
+    ]
+  },
+  {
+    "edges": [
+      {
+        "from": 0,
+        "label": "crash/recover",
+        "to": 0
+      },
+      {
+        "from": 0,
+        "label": "deliver request 0",
+        "to": 1
+      },
+      {
+        "from": 0,
+        "label": "deliver request 1",
+        "to": 2
+      },
+      {
+        "from": 1,
+        "label": "crash/recover",
+        "to": 3
+      },
+      {
+        "from": 1,
+        "label": "persist dedup marker",
+        "to": 4
+      },
+      {
+        "from": 2,
+        "label": "crash/recover",
+        "to": 5
+      },
+      {
+        "from": 2,
+        "label": "persist dedup marker",
+        "to": 6
+      },
+      {
+        "from": 3,
+        "label": "crash/recover",
+        "to": 3
+      },
+      {
+        "from": 3,
+        "label": "deliver request 0",
+        "to": 7
+      },
+      {
+        "from": 3,
+        "label": "deliver request 1",
+        "to": 8
+      },
+      {
+        "from": 4,
+        "label": "crash/recover",
+        "to": 4
+      },
+      {
+        "from": 4,
+        "label": "deliver request 0",
+        "to": 4
+      },
+      {
+        "from": 4,
+        "label": "deliver request 1",
+        "to": 9
+      },
+      {
+        "from": 5,
+        "label": "crash/recover",
+        "to": 5
+      },
+      {
+        "from": 5,
+        "label": "deliver request 0",
+        "to": 10
+      },
+      {
+        "from": 5,
+        "label": "deliver request 1",
+        "to": 11
+      },
+      {
+        "from": 6,
+        "label": "crash/recover",
+        "to": 6
+      },
+      {
+        "from": 6,
+        "label": "deliver request 0",
+        "to": 12
+      },
+      {
+        "from": 6,
+        "label": "deliver request 1",
+        "to": 6
+      },
+      {
+        "from": 8,
+        "label": "crash/recover",
+        "to": 13
+      },
+      {
+        "from": 8,
+        "label": "persist dedup marker",
+        "to": 14
+      },
+      {
+        "from": 9,
+        "label": "crash/recover",
+        "to": 15
+      },
+      {
+        "from": 9,
+        "label": "persist dedup marker",
+        "to": 16
+      },
+      {
+        "from": 10,
+        "label": "crash/recover",
+        "to": 13
+      },
+      {
+        "from": 10,
+        "label": "persist dedup marker",
+        "to": 15
+      },
+      {
+        "from": 12,
+        "label": "crash/recover",
+        "to": 14
+      },
+      {
+        "from": 12,
+        "label": "persist dedup marker",
+        "to": 16
+      },
+      {
+        "from": 13,
+        "label": "crash/recover",
+        "to": 13
+      },
+      {
+        "from": 13,
+        "label": "deliver request 0",
+        "to": 17
+      },
+      {
+        "from": 13,
+        "label": "deliver request 1",
+        "to": 18
+      },
+      {
+        "from": 14,
+        "label": "crash/recover",
+        "to": 14
+      },
+      {
+        "from": 14,
+        "label": "deliver request 0",
+        "to": 19
+      },
+      {
+        "from": 14,
+        "label": "deliver request 1",
+        "to": 14
+      },
+      {
+        "from": 15,
+        "label": "crash/recover",
+        "to": 15
+      },
+      {
+        "from": 15,
+        "label": "deliver request 0",
+        "to": 15
+      },
+      {
+        "from": 15,
+        "label": "deliver request 1",
+        "to": 20
+      },
+      {
+        "from": 16,
+        "label": "crash/recover",
+        "to": 16
+      },
+      {
+        "from": 16,
+        "label": "deliver request 0",
+        "to": 16
+      },
+      {
+        "from": 16,
+        "label": "deliver request 1",
+        "to": 16
+      },
+      {
+        "from": 7,
+        "label": "idle in terminal or blocked state",
+        "to": 7
+      },
+      {
+        "from": 11,
+        "label": "idle in terminal or blocked state",
+        "to": 11
+      },
+      {
+        "from": 17,
+        "label": "idle in terminal or blocked state",
+        "to": 17
+      },
+      {
+        "from": 18,
+        "label": "idle in terminal or blocked state",
+        "to": 18
+      },
+      {
+        "from": 19,
+        "label": "idle in terminal or blocked state",
+        "to": 19
+      },
+      {
+        "from": 20,
+        "label": "idle in terminal or blocked state",
+        "to": 20
+      }
+    ],
+    "expectedSafe": false,
+    "initial": 0,
+    "name": "split_rpc",
+    "safe": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false
+    ],
+    "states": [
+      {
+        "effects": [
+          0,
+          0
+        ],
+        "pending": -1,
+        "seen": [
+          0,
+          0
+        ]
+      },
+      {
+        "effects": [
+          1,
+          0
+        ],
+        "pending": 0,
+        "seen": [
+          0,
+          0
+        ]
+      },
+      {
+        "effects": [
+          0,
+          1
+        ],
+        "pending": 1,
+        "seen": [
+          0,
+          0
+        ]
+      },
+      {
+        "effects": [
+          1,
+          0
+        ],
+        "pending": -1,
+        "seen": [
+          0,
+          0
+        ]
+      },
+      {
+        "effects": [
+          1,
+          0
+        ],
+        "pending": -1,
+        "seen": [
+          1,
+          0
+        ]
+      },
+      {
+        "effects": [
+          0,
+          1
+        ],
+        "pending": -1,
+        "seen": [
+          0,
+          0
+        ]
+      },
+      {
+        "effects": [
+          0,
+          1
+        ],
+        "pending": -1,
+        "seen": [
+          0,
+          1
+        ]
+      },
+      {
+        "effects": [
+          2,
+          0
+        ],
+        "pending": 0,
+        "seen": [
+          0,
+          0
+        ]
+      },
+      {
+        "effects": [
+          1,
+          1
+        ],
+        "pending": 1,
+        "seen": [
+          0,
+          0
+        ]
+      },
+      {
+        "effects": [
+          1,
+          1
+        ],
+        "pending": 1,
+        "seen": [
+          1,
+          0
+        ]
+      },
+      {
+        "effects": [
+          1,
+          1
+        ],
+        "pending": 0,
+        "seen": [
+          0,
+          0
+        ]
+      },
+      {
+        "effects": [
+          0,
+          2
+        ],
+        "pending": 1,
+        "seen": [
+          0,
+          0
+        ]
+      },
+      {
+        "effects": [
+          1,
+          1
+        ],
+        "pending": 0,
+        "seen": [
+          0,
+          1
+        ]
+      },
+      {
+        "effects": [
+          1,
+          1
+        ],
+        "pending": -1,
+        "seen": [
+          0,
+          0
+        ]
+      },
+      {
+        "effects": [
+          1,
+          1
+        ],
+        "pending": -1,
+        "seen": [
+          0,
+          1
+        ]
+      },
+      {
+        "effects": [
+          1,
+          1
+        ],
+        "pending": -1,
+        "seen": [
+          1,
+          0
+        ]
+      },
+      {
+        "effects": [
+          1,
+          1
+        ],
+        "pending": -1,
+        "seen": [
+          1,
+          1
+        ]
+      },
+      {
+        "effects": [
+          2,
+          1
+        ],
+        "pending": 0,
+        "seen": [
+          0,
+          0
+        ]
+      },
+      {
+        "effects": [
+          1,
+          2
+        ],
+        "pending": 1,
+        "seen": [
+          0,
+          0
+        ]
+      },
+      {
+        "effects": [
+          2,
+          1
+        ],
+        "pending": 0,
+        "seen": [
+          0,
+          1
+        ]
+      },
+      {
+        "effects": [
+          1,
+          2
+        ],
+        "pending": 1,
+        "seen": [
+          1,
+          0
+        ]
+      }
+    ]
+  },
+  {
+    "edges": [
+      {
+        "from": 0,
+        "label": "increment 0",
+        "to": 1
+      },
+      {
+        "from": 0,
+        "label": "merge 0 to 1",
+        "to": 0
+      },
+      {
+        "from": 0,
+        "label": "increment 1",
+        "to": 2
+      },
+      {
+        "from": 0,
+        "label": "merge 1 to 0",
+        "to": 0
+      },
+      {
+        "from": 1,
+        "label": "merge 0 to 1",
+        "to": 3
+      },
+      {
+        "from": 1,
+        "label": "increment 1",
+        "to": 4
+      },
+      {
+        "from": 1,
+        "label": "merge 1 to 0",
+        "to": 1
+      },
+      {
+        "from": 2,
+        "label": "increment 0",
+        "to": 4
+      },
+      {
+        "from": 2,
+        "label": "merge 0 to 1",
+        "to": 2
+      },
+      {
+        "from": 2,
+        "label": "merge 1 to 0",
+        "to": 5
+      },
+      {
+        "from": 3,
+        "label": "merge 0 to 1",
+        "to": 3
+      },
+      {
+        "from": 3,
+        "label": "increment 1",
+        "to": 6
+      },
+      {
+        "from": 3,
+        "label": "merge 1 to 0",
+        "to": 3
+      },
+      {
+        "from": 4,
+        "label": "merge 0 to 1",
+        "to": 6
+      },
+      {
+        "from": 4,
+        "label": "merge 1 to 0",
+        "to": 7
+      },
+      {
+        "from": 5,
+        "label": "increment 0",
+        "to": 7
+      },
+      {
+        "from": 5,
+        "label": "merge 0 to 1",
+        "to": 5
+      },
+      {
+        "from": 5,
+        "label": "merge 1 to 0",
+        "to": 5
+      },
+      {
+        "from": 6,
+        "label": "merge 0 to 1",
+        "to": 6
+      },
+      {
+        "from": 6,
+        "label": "merge 1 to 0",
+        "to": 8
+      },
+      {
+        "from": 7,
+        "label": "merge 0 to 1",
+        "to": 8
+      },
+      {
+        "from": 7,
+        "label": "merge 1 to 0",
+        "to": 7
+      },
+      {
+        "from": 8,
+        "label": "merge 0 to 1",
+        "to": 8
+      },
+      {
+        "from": 8,
+        "label": "merge 1 to 0",
+        "to": 8
+      }
+    ],
+    "expectedSafe": true,
+    "initial": 0,
+    "name": "g_counter",
+    "safe": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "states": [
+      {
+        "inc": [
+          0,
+          0
+        ],
+        "v": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "inc": [
+          1,
+          0
+        ],
+        "v": [
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "inc": [
+          0,
+          1
+        ],
+        "v": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            1
+          ]
+        ]
+      },
+      {
+        "inc": [
+          1,
+          0
+        ],
+        "v": [
+          [
+            1,
+            0
+          ],
+          [
+            1,
+            0
+          ]
+        ]
+      },
+      {
+        "inc": [
+          1,
+          1
+        ],
+        "v": [
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ]
+        ]
+      },
+      {
+        "inc": [
+          0,
+          1
+        ],
+        "v": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            1
+          ]
+        ]
+      },
+      {
+        "inc": [
+          1,
+          1
+        ],
+        "v": [
+          [
+            1,
+            0
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      {
+        "inc": [
+          1,
+          1
+        ],
+        "v": [
+          [
+            1,
+            1
+          ],
+          [
+            0,
+            1
+          ]
+        ]
+      },
+      {
+        "inc": [
+          1,
+          1
+        ],
+        "v": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "edges": [
+      {
+        "from": 0,
+        "label": "deliver {\"session\":0,\"direction\":0,\"epoch\":0,\"seq\":0,\"valid\":true}",
+        "to": 1
+      },
+      {
+        "from": 0,
+        "label": "deliver {\"session\":0,\"direction\":0,\"epoch\":0,\"seq\":1,\"valid\":true}",
+        "to": 2
+      },
+      {
+        "from": 0,
+        "label": "deliver {\"session\":0,\"direction\":0,\"epoch\":1,\"seq\":0,\"valid\":true}",
+        "to": 2
+      },
+      {
+        "from": 0,
+        "label": "deliver {\"session\":0,\"direction\":0,\"epoch\":1,\"seq\":1,\"valid\":true}",
+        "to": 2
+      },
+      {
+        "from": 0,
+        "label": "deliver {\"session\":0,\"direction\":1,\"epoch\":0,\"seq\":0,\"valid\":true}",
+        "to": 2
+      },
+      {
+        "from": 0,
+        "label": "deliver {\"session\":0,\"direction\":1,\"epoch\":0,\"seq\":1,\"valid\":true}",
+        "to": 2
+      },
+      {
+        "from": 0,
+        "label": "deliver {\"session\":0,\"direction\":1,\"epoch\":1,\"seq\":0,\"valid\":true}",
+        "to": 2
+      },
+      {
+        "from": 0,
+        "label": "deliver {\"session\":0,\"direction\":1,\"epoch\":1,\"seq\":1,\"valid\":true}",
+        "to": 2
+      },
+      {
+        "from": 0,
+        "label": "deliver {\"session\":1,\"direction\":0,\"epoch\":0,\"seq\":0,\"valid\":true}",
+        "to": 2
+      },
+      {
+        "from": 0,
+        "label": "deliver {\"session\":1,\"direction\":0,\"epoch\":0,\"seq\":1,\"valid\":true}",
+        "to": 2
+      },
+      {
+        "from": 0,
+        "label": "deliver {\"session\":1,\"direction\":0,\"epoch\":1,\"seq\":0,\"valid\":true}",
+        "to": 2
+      },
+      {
+        "from": 0,
+        "label": "deliver {\"session\":1,\"direction\":0,\"epoch\":1,\"seq\":1,\"valid\":true}",
+        "to": 2
+      },
+      {
+        "from": 0,
+        "label": "deliver {\"session\":1,\"direction\":1,\"epoch\":0,\"seq\":0,\"valid\":true}",
+        "to": 2
+      },
+      {
+        "from": 0,
+        "label": "deliver {\"session\":1,\"direction\":1,\"epoch\":0,\"seq\":1,\"valid\":true}",
+        "to": 2
+      },
+      {
+        "from": 0,
+        "label": "deliver {\"session\":1,\"direction\":1,\"epoch\":1,\"seq\":0,\"valid\":true}",
+        "to": 2
+      },
+      {
+        "from": 0,
+        "label": "deliver {\"session\":1,\"direction\":1,\"epoch\":1,\"seq\":1,\"valid\":true}",
+        "to": 2
+      },
+      {
+        "from": 0,
+        "label": "deliver {\"session\":0,\"direction\":0,\"epoch\":0,\"seq\":0,\"valid\":false}",
+        "to": 2
+      },
+      {
+        "from": 1,
+        "label": "deliver {\"session\":0,\"direction\":0,\"epoch\":0,\"seq\":0,\"valid\":true}",
+        "to": 3
+      },
+      {
+        "from": 1,
+        "label": "deliver {\"session\":0,\"direction\":0,\"epoch\":0,\"seq\":1,\"valid\":true}",
+        "to": 4
+      },
+      {
+        "from": 1,
+        "label": "deliver {\"session\":0,\"direction\":0,\"epoch\":1,\"seq\":0,\"valid\":true}",
+        "to": 3
+      },
+      {
+        "from": 1,
+        "label": "deliver {\"session\":0,\"direction\":0,\"epoch\":1,\"seq\":1,\"valid\":true}",
+        "to": 3
+      },
+      {
+        "from": 1,
+        "label": "deliver {\"session\":0,\"direction\":1,\"epoch\":0,\"seq\":0,\"valid\":true}",
+        "to": 3
+      },
+      {
+        "from": 1,
+        "label": "deliver {\"session\":0,\"direction\":1,\"epoch\":0,\"seq\":1,\"valid\":true}",
+        "to": 3
+      },
+      {
+        "from": 1,
+        "label": "deliver {\"session\":0,\"direction\":1,\"epoch\":1,\"seq\":0,\"valid\":true}",
+        "to": 3
+      },
+      {
+        "from": 1,
+        "label": "deliver {\"session\":0,\"direction\":1,\"epoch\":1,\"seq\":1,\"valid\":true}",
+        "to": 3
+      },
+      {
+        "from": 1,
+        "label": "deliver {\"session\":1,\"direction\":0,\"epoch\":0,\"seq\":0,\"valid\":true}",
+        "to": 3
+      },
+      {
+        "from": 1,
+        "label": "deliver {\"session\":1,\"direction\":0,\"epoch\":0,\"seq\":1,\"valid\":true}",
+        "to": 3
+      },
+      {
+        "from": 1,
+        "label": "deliver {\"session\":1,\"direction\":0,\"epoch\":1,\"seq\":0,\"valid\":true}",
+        "to": 3
+      },
+      {
+        "from": 1,
+        "label": "deliver {\"session\":1,\"direction\":0,\"epoch\":1,\"seq\":1,\"valid\":true}",
+        "to": 3
+      },
+      {
+        "from": 1,
+        "label": "deliver {\"session\":1,\"direction\":1,\"epoch\":0,\"seq\":0,\"valid\":true}",
+        "to": 3
+      },
+      {
+        "from": 1,
+        "label": "deliver {\"session\":1,\"direction\":1,\"epoch\":0,\"seq\":1,\"valid\":true}",
+        "to": 3
+      },
+      {
+        "from": 1,
+        "label": "deliver {\"session\":1,\"direction\":1,\"epoch\":1,\"seq\":0,\"valid\":true}",
+        "to": 3
+      },
+      {
+        "from": 1,
+        "label": "deliver {\"session\":1,\"direction\":1,\"epoch\":1,\"seq\":1,\"valid\":true}",
+        "to": 3
+      },
+      {
+        "from": 1,
+        "label": "deliver {\"session\":0,\"direction\":0,\"epoch\":0,\"seq\":0,\"valid\":false}",
+        "to": 3
+      },
+      {
+        "from": 4,
+        "label": "deliver {\"session\":0,\"direction\":0,\"epoch\":0,\"seq\":0,\"valid\":true}",
+        "to": 5
+      },
+      {
+        "from": 4,
+        "label": "deliver {\"session\":0,\"direction\":0,\"epoch\":0,\"seq\":1,\"valid\":true}",
+        "to": 5
+      },
+      {
+        "from": 4,
+        "label": "deliver {\"session\":0,\"direction\":0,\"epoch\":1,\"seq\":0,\"valid\":true}",
+        "to": 5
+      },
+      {
+        "from": 4,
+        "label": "deliver {\"session\":0,\"direction\":0,\"epoch\":1,\"seq\":1,\"valid\":true}",
+        "to": 5
+      },
+      {
+        "from": 4,
+        "label": "deliver {\"session\":0,\"direction\":1,\"epoch\":0,\"seq\":0,\"valid\":true}",
+        "to": 5
+      },
+      {
+        "from": 4,
+        "label": "deliver {\"session\":0,\"direction\":1,\"epoch\":0,\"seq\":1,\"valid\":true}",
+        "to": 5
+      },
+      {
+        "from": 4,
+        "label": "deliver {\"session\":0,\"direction\":1,\"epoch\":1,\"seq\":0,\"valid\":true}",
+        "to": 5
+      },
+      {
+        "from": 4,
+        "label": "deliver {\"session\":0,\"direction\":1,\"epoch\":1,\"seq\":1,\"valid\":true}",
+        "to": 5
+      },
+      {
+        "from": 4,
+        "label": "deliver {\"session\":1,\"direction\":0,\"epoch\":0,\"seq\":0,\"valid\":true}",
+        "to": 5
+      },
+      {
+        "from": 4,
+        "label": "deliver {\"session\":1,\"direction\":0,\"epoch\":0,\"seq\":1,\"valid\":true}",
+        "to": 5
+      },
+      {
+        "from": 4,
+        "label": "deliver {\"session\":1,\"direction\":0,\"epoch\":1,\"seq\":0,\"valid\":true}",
+        "to": 5
+      },
+      {
+        "from": 4,
+        "label": "deliver {\"session\":1,\"direction\":0,\"epoch\":1,\"seq\":1,\"valid\":true}",
+        "to": 5
+      },
+      {
+        "from": 4,
+        "label": "deliver {\"session\":1,\"direction\":1,\"epoch\":0,\"seq\":0,\"valid\":true}",
+        "to": 5
+      },
+      {
+        "from": 4,
+        "label": "deliver {\"session\":1,\"direction\":1,\"epoch\":0,\"seq\":1,\"valid\":true}",
+        "to": 5
+      },
+      {
+        "from": 4,
+        "label": "deliver {\"session\":1,\"direction\":1,\"epoch\":1,\"seq\":0,\"valid\":true}",
+        "to": 5
+      },
+      {
+        "from": 4,
+        "label": "deliver {\"session\":1,\"direction\":1,\"epoch\":1,\"seq\":1,\"valid\":true}",
+        "to": 5
+      },
+      {
+        "from": 4,
+        "label": "deliver {\"session\":0,\"direction\":0,\"epoch\":0,\"seq\":0,\"valid\":false}",
+        "to": 5
+      },
+      {
+        "from": 2,
+        "label": "idle in terminal or blocked state",
+        "to": 2
+      },
+      {
+        "from": 3,
+        "label": "idle in terminal or blocked state",
+        "to": 3
+      },
+      {
+        "from": 5,
+        "label": "idle in terminal or blocked state",
+        "to": 5
+      }
+    ],
+    "expectedSafe": true,
+    "initial": 0,
+    "name": "tls_records",
+    "safe": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "states": [
+      {
+        "accepted": [],
+        "closed": false,
+        "next": 0
+      },
+      {
+        "accepted": [
+          0
+        ],
+        "closed": false,
+        "next": 1
+      },
+      {
+        "accepted": [],
+        "closed": true,
+        "next": 0
+      },
+      {
+        "accepted": [
+          0
+        ],
+        "closed": true,
+        "next": 1
+      },
+      {
+        "accepted": [
+          0,
+          1
+        ],
+        "closed": false,
+        "next": 2
+      },
+      {
+        "accepted": [
+          0,
+          1
+        ],
+        "closed": true,
+        "next": 2
+      }
+    ]
+  },
+  {
+    "edges": [
+      {
+        "from": 0,
+        "label": "early-data replay to server 0",
+        "to": 1
+      },
+      {
+        "from": 0,
+        "label": "early-data replay to server 1",
+        "to": 2
+      },
+      {
+        "from": 1,
+        "label": "early-data replay to server 0",
+        "to": 1
+      },
+      {
+        "from": 1,
+        "label": "early-data replay to server 1",
+        "to": 3
+      },
+      {
+        "from": 2,
+        "label": "early-data replay to server 0",
+        "to": 3
+      },
+      {
+        "from": 2,
+        "label": "early-data replay to server 1",
+        "to": 2
+      },
+      {
+        "from": 3,
+        "label": "early-data replay to server 0",
+        "to": 3
+      },
+      {
+        "from": 3,
+        "label": "early-data replay to server 1",
+        "to": 3
+      }
+    ],
+    "expectedSafe": false,
+    "initial": 0,
+    "name": "local_early_data",
+    "safe": [
+      true,
+      true,
+      true,
+      false
+    ],
+    "states": [
+      {
+        "effects": 0,
+        "seen": [
+          0,
+          0
+        ]
+      },
+      {
+        "effects": 1,
+        "seen": [
+          1,
+          0
+        ]
+      },
+      {
+        "effects": 1,
+        "seen": [
+          0,
+          1
+        ]
+      },
+      {
+        "effects": 2,
+        "seen": [
+          1,
+          1
+        ]
+      }
+    ]
+  },
+  {
+    "edges": [
+      {
+        "from": 0,
+        "label": "early-data replay to server 0",
+        "to": 1
+      },
+      {
+        "from": 0,
+        "label": "early-data replay to server 1",
+        "to": 2
+      },
+      {
+        "from": 1,
+        "label": "early-data replay to server 0",
+        "to": 1
+      },
+      {
+        "from": 1,
+        "label": "early-data replay to server 1",
+        "to": 1
+      },
+      {
+        "from": 2,
+        "label": "early-data replay to server 0",
+        "to": 2
+      },
+      {
+        "from": 2,
+        "label": "early-data replay to server 1",
+        "to": 2
+      }
+    ],
+    "expectedSafe": true,
+    "initial": 0,
+    "name": "global_early_data",
+    "safe": [
+      true,
+      true,
+      true
+    ],
+    "states": [
+      {
+        "effects": 0,
+        "seen": [
+          0,
+          0
+        ]
+      },
+      {
+        "effects": 1,
+        "seen": [
+          1,
+          0
+        ]
+      },
+      {
+        "effects": 1,
+        "seen": [
+          0,
+          1
+        ]
+      }
+    ]
+  },
+  {
+    "edges": [
+      {
+        "from": 0,
+        "label": "restore authentic initial snapshot",
+        "to": 0
+      },
+      {
+        "from": 0,
+        "label": "spend with attested code",
+        "to": 1
+      },
+      {
+        "from": 1,
+        "label": "restore authentic initial snapshot",
+        "to": 2
+      },
+      {
+        "from": 2,
+        "label": "restore authentic initial snapshot",
+        "to": 2
+      },
+      {
+        "from": 2,
+        "label": "spend with attested code",
+        "to": 3
+      },
+      {
+        "from": 3,
+        "label": "idle in terminal or blocked state",
+        "to": 3
+      }
+    ],
+    "expectedSafe": false,
+    "initial": 0,
+    "name": "tee_rollback",
+    "safe": [
+      true,
+      true,
+      true,
+      false
+    ],
+    "states": [
+      {
+        "balance": 1,
+        "external": 0,
+        "receipts": 0,
+        "version": 0
+      },
+      {
+        "balance": 0,
+        "external": 0,
+        "receipts": 1,
+        "version": 1
+      },
+      {
+        "balance": 1,
+        "external": 0,
+        "receipts": 1,
+        "version": 0
+      },
+      {
+        "balance": 0,
+        "external": 0,
+        "receipts": 2,
+        "version": 1
+      }
+    ]
+  },
+  {
+    "edges": [
+      {
+        "from": 0,
+        "label": "restore authentic initial snapshot",
+        "to": 0
+      },
+      {
+        "from": 0,
+        "label": "spend with attested code",
+        "to": 1
+      },
+      {
+        "from": 1,
+        "label": "restore authentic initial snapshot",
+        "to": 2
+      },
+      {
+        "from": 2,
+        "label": "restore authentic initial snapshot",
+        "to": 2
+      }
+    ],
+    "expectedSafe": true,
+    "initial": 0,
+    "name": "tee_atomic_store",
+    "safe": [
+      true,
+      true,
+      true
+    ],
+    "states": [
+      {
+        "balance": 1,
+        "external": 0,
+        "receipts": 0,
+        "version": 0
+      },
+      {
+        "balance": 0,
+        "external": 1,
+        "receipts": 1,
+        "version": 1
+      },
+      {
+        "balance": 1,
+        "external": 1,
+        "receipts": 1,
+        "version": 0
+      }
+    ]
+  }
+]
