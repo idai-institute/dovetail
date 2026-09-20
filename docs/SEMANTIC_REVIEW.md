@@ -41,8 +41,15 @@ and is not a current compilation target. Regression proofs are included in full 
 and have their own dependency-closure axiom audit.
 
 This remains a partial formalization of the broad original design: there is no universal
-synthesizer, physical primitive realization, general continuous infinite game backend,
-or automatic proof that all modeled environments/utility assumptions hold in deployment.
+synthesizer, physical primitive realization, or automatic proof that all modeled
+environments/utility assumptions hold in deployment.
+The protocol-pipeline follow-up additionally connects typed service programs, channel
+execution, composition, service refinement and costs; arbitrary-memory auction privacy
+and actual-run incentives; continuous infinite kernels and regular conditioning; finite
+belief-based sequential contracts; failure coupling and adaptive pure DP; and the CAS
+example's operation histories. See [PROTOCOL_PIPELINE.md](PROTOCOL_PIPELINE.md) for exact
+statements and scope. Automatic protocol/proof generation is intentionally agent work.
+
 The original coverage and module tables below describe the baseline; the repair table
 above supersedes their missing-feature entries where explicitly stated. See
 [READINESS.md](READINESS.md) for the current assessment.

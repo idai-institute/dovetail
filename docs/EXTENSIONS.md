@@ -107,11 +107,12 @@ time-marginal equality and `infiniteRun_marginal` directly for the original `Are
 `perpetual_failure_zero` turns geometric bounds on finite marginals into a measure-zero
 perpetual-failure event. Leader election uses this theorem.
 
-**Boundary:** the newly supplied continuous plant backend proves finite-horizon semantics;
-the existing infinite-run bridge remains for countable discrete histories. General
-continuous Bayesian conditioning, regular conditional laws and an integrated continuous
-infinite-run/game backend are further work. Utilities still require integrability; an
-undefined/divergent expectation must not silently become a useful payoff.
+**Current extension:** `ContinuousBridge` constructs infinite laws on general measurable
+states and proves exact agreement with finite kernel execution. `ContinuousBayesian`
+derives regular conditional utilities from actual infinite executions, proves conditional
+integrability almost everywhere, and defines corresponding IC/IR contracts. These are
+mathematical kernels; applications supply measurable local controller implementations.
+See [the pipeline guide](PROTOCOL_PIPELINE.md) for current interfaces and limits.
 
 ## 4. Resource/security parameters and computational adversaries
 
@@ -243,8 +244,10 @@ calling a controller on every hidden global tick can leak timing through memory.
 `Coupling.lean` iterates a coupling of initial states and transitions. Both marginals
 and relation preservation are explicit obligations. Its coalition theorem applies to
 `runCoalition`. `path_law_of_prefixes` establishes infinite observation-law equality from
-all finite prefixes, not merely matching one-time marginals. Approximate cumulative
-failure bounds and general adaptive differential-privacy composition remain separate work.
+all finite prefixes, not merely matching one-time marginals. `ApproximatePrivacy` supplies
+failure coupling, dependent-event union bounds and conditional failure bounds. `AdaptivePrivacy` supplies adaptive pure-DP composition and
+transfer from statistical implementation error; optimal general approximate-DP composition
+is not claimed.
 
 `Bayesian.lean` replaces arbitrary interim utility tables with posterior expectations of
 the game's payoff. `BayesianGame.Context` requires conditional summability and conditions
@@ -262,3 +265,15 @@ conditional drift is a remaining application obligation. `Enforcement.lean` prov
 `G / p ≤ D` suffices when every deviation's gross gain is at most `G` and expected
 collectible penalty is at least `p * D`, with `p > 0`. Its Bellman-to-equilibrium bridge
 requires a policy representation and payoff bound for every game deviation.
+
+
+## Protocol pipeline follow-up
+
+The [pipeline guide](PROTOCOL_PIPELINE.md) documents typed service programs, runtime channel
+permissions, open linking, disjoint-port composition, exact service refinement, call
+metering, execution-derived program/controller games, and checked verification bundles.
+The sealed-auction bundle proves active pre-release privacy and actual-run incentives
+against arbitrary-memory attacks, and includes a collusion counterexample. The CAS
+example now has an operation-history linearizability proof for its two pre-invoked calls.
+`Sequential` supplies finite public-time information-set assessments, actual Bayes
+posteriors and fully mixed consistency; perfect-recall embedding is an application obligation.

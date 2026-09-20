@@ -68,3 +68,26 @@ import Dovetail.Examples.Auction
 import Dovetail.Examples.HTTPSCorrespondence
 import Dovetail.Examples.AuctionConservation
 import Dovetail.Examples.AuctionControllers
+
+import Dovetail.AdaptivePrivacy
+import Dovetail.ApproximatePrivacy
+import Dovetail.BoundedUtility
+import Dovetail.Continuous
+import Dovetail.ContinuousBayesian
+import Dovetail.ContinuousBridge
+import Dovetail.ControllerGame
+import Dovetail.CouplingBind
+import Dovetail.Examples.AuctionIncentives
+import Dovetail.Examples.AuctionPrivacy
+import Dovetail.Examples.AuctionProtocol
+import Dovetail.Examples.CASLinearizability
+import Dovetail.Examples.SealedAuction
+import Dovetail.IndependentLaws
+import Dovetail.Protocol.Cost
+import Dovetail.Protocol.Game
+import Dovetail.Protocol.Language
+import Dovetail.Protocol.Network
+import Dovetail.Protocol.Refinement
+import Dovetail.Protocol.Verification
+import Dovetail.Sequential
+import Dovetail.StrategyUpdate

@@ -1,9 +1,20 @@
-# Dovetail: a Lean foundation
+# Dovetail: protocol modeling and verification
 
 A semantic formalization of observation-based probabilistic protocol games, a property
 library, reusable proof rules, and twenty protocol/mechanism stress tests. This revision
 includes the framework extensions and repairs from a semantic review against
 [the original formalization](docs/ORIGINAL_FORMALIZATION.md).
+
+Define the substrate, protocol, information available to each participant, utilities,
+and requirements in Lean; provide proofs; then check the resulting bundle:
+
+```sh
+python3 scripts/dovetail.py check protocols/sealed-auction.json
+```
+
+The [protocol pipeline guide](docs/PROTOCOL_PIPELINE.md) walks through the complete
+sealed-auction example and the authoring API. The agent supplies the protocol and proofs.
+Dovetail supplies their semantics, proof rules, and certificate checking.
 
 The principal distinction is between **a definition of a property**, **a theorem for
 proving that property**, and **a proof that a particular protocol satisfies it**.
@@ -17,9 +28,15 @@ installed, run these commands from this directory:
 
 ```sh
 lake exe cache get
+lake build Duper
 lake build
 lake env lean Audit.lean
 ```
+
+[Duper](https://github.com/leanprover-community/duper) is pinned at
+`0f56e6f6463c4d8d406de52cc69b29036e4bed7b`, alongside its compatible lean-auto dependency.
+It supplies proof-producing automation; mathlib supplies probability, measure theory,
+analysis, algebra, finite structures and its tactics. See [setup](docs/DEVELOPMENT.md).
 
 The archive contains source and the dependency lockfile. Lean, mathlib source and
 compiled dependencies are downloaded by Lake and are not bundled.
@@ -111,12 +128,19 @@ termination therefore remain distinct. The leader-election example proves exact 
 failure probabilities and almost-sure termination in the constructed infinite measure.
 `KernelArena.lean` additionally provides a normalized measure-valued finite-horizon backend
 and a continuous unit-interval prior, with a proved PMF-bind embedding.
+`ContinuousBridge` proves that the general infinite law has exactly the finite kernel
+marginals. `ContinuousBayesian` constructs own-type conditional utilities from actual
+infinite executions, with almost-everywhere integrability and an averaging theorem.
 
 `ChannelSystem` defines heterogeneous FIFO queues, send/receive operations and an
 authorized-action interface. `MachineState` factors local state, queues, shared objects,
-clock and resources. This is a semantic library: it does not yet provide a deeply
-embedded language for arbitrary distributed protocols, a parser, or a verified compiler
-from such programs to arenas. `Resources.lean` and `Interactive.lean` do provide an
+clock and resources. `Protocol/Network` executes raw channel actions with runtime
+permissions and compiles them to an arena. `Protocol/Language` supplies typed service interaction programs,
+stateful interpretation, linking, and disjoint-port composition with proved law agreement.
+`Protocol/Refinement`, `Protocol/Game`, and `Protocol/Cost` connect service simulation,
+actual program payoffs, every interface deviation, and call metering. Lean is the authoring
+language; there is no external DSL parser or production-code extractor.
+`Resources.lean` and `Interactive.lean` do provide an
 executable finite-code bit-tape language for resource-bounded adversaries, including
 protected state across oracle calls. `OneShot` embeds simultaneous mechanisms in arenas;
 `ExplicitMachine` embeds the finite transition examples.
@@ -150,11 +174,11 @@ Unless a proof is named, the entry below is a **specification definition**.
 | Individual rationality | `IndividuallyRational`, `InterimIR`; `nash_ir` requires a valid outside-option deviation |
 | Coalition resistance | All-strict, Pareto, per-member and transferable definitions; independent profiles and general coalition models distinguished |
 | Rational plus Byzantine | `KTResilient`, indexed by explicit Byzantine behaviors |
-| Subgame perfection | `SubgamePerfect` using actual continuation games and strategy restrictions |
+| Subgame perfection and sequential equilibrium | `SubgamePerfect`; `FiniteExtensive.Assessment.SequentialEquilibrium` with actual continuations, public decision time and trembling Bayes beliefs |
 | Welfare and implementation | `Welfare`, `Efficient`, `WeakImplementation`, `FullImplementation` |
 | Budget constraints | `BudgetBalanced`, `NoDeficit` |
 | Confidentiality | `PerfectPrivacy`, `StatisticalPrivacy`, `Arena.FiniteConfidentiality`; observation-preserving coupling theorem |
-| Differential privacy | `DifferentialPrivacy`, with explicit adjacency and privacy parameters |
+| Differential privacy | `DifferentialPrivacy`; adaptive pure-DP composition and transfer with explicit statistical implementation error |
 | Computational privacy | `ComputationalIndistinguishable`, `Negligible`; executable resource-bounded machine classes and stateful distinguishing experiments are supplied |
 | Deniability | `Deniability`, `DeniableAs`: possible alternative executions, not a probabilistic/coercion-security theorem |
 
@@ -236,7 +260,9 @@ The checked theorem statements cover:
 
 The SPE theorem covers the four meaningful decision subgames, including off-path
 subgames. Earlier players have dummy continuation actions. This is a perfect-information
-example; a general belief-based sequential-equilibrium development is not included.
+example; `Sequential.lean` separately supplies belief-based sequential rationality and trembling
+consistency over actual finite continuation laws for games with observable decision time.
+Perfect-recall embeddings remain explicit application obligations.
 The SPE proof is for reduced pure strategies. The randomized coalition payoff bound
 does not by itself constitute a randomized SPE uniqueness theorem.
 
@@ -249,8 +275,8 @@ and compromised escrow would change the game and require new proofs.
 ## What is still an implementation obligation
 
 This project supplies a checked semantic foundation, not an automated synthesis engine.
-It does not contain a solver, an extraction pipeline, a verified abstraction algorithm,
-or general decidability claims. The observer projections, outside options, priors,
+Duper provides proof-producing automation. The project does not contain an extraction
+pipeline, a verified abstraction algorithm, or general decidability claims. The observer projections, outside options, priors,
 subgame restrictions, legal-history specifications and adversary classes supplied by a
 user remain part of the specification to review.
 
@@ -258,9 +284,11 @@ Cryptographic primitives, parsers, authenticated storage, clocks and escrow are 
 derived from plain typed channels. Their physical/software realization needs separate
 refinement and security proofs. The suite includes ideal primitive interfaces,
 resource-bounded adversaries, a Sybil game, contextual emulation proof rules and
-geometric almost-sure termination. General drift theorems, continuous Bayesian
-conditioning, belief-based sequential equilibrium, unbounded identity-creation games
-and full TLS/consensus/hardware realization remain further work. The precise boundaries
+geometric almost-sure termination. Integrated expected-drift rules, continuous Bayesian
+conditioning, finite belief-based sequential-equilibrium contracts, failure coupling and adaptive pure-DP composition are
+now supplied. Unbounded identity-creation models, general perfect-recall compilation,
+optimal approximate-DP composition and full TLS/consensus/hardware realization remain
+outside the implemented scope. The precise boundaries
 and theorem names are listed in the two linked guides.
 
 The infinite path construction uses the standard mathlib theorem

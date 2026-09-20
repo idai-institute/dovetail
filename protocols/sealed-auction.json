@@ -1,0 +1,14 @@
+{
+  "schema": "dovetail-verification-v1",
+  "module": "Dovetail.Examples.SealedAuction",
+  "bundle": "Dovetail.Examples.Auction.bundle",
+  "certificate": "Dovetail.Examples.Auction.certificate",
+  "assumptions": [
+    "One auction, four authenticated bidder identities, one item, values and bids in {0,1,2,3}; every bidder starts with 3 units.",
+    "An ideal sealed service binds the first valid report; neither another request ID nor abort can withdraw it. Service compromise, identity creation, side channels, and cryptographic implementation are outside this model.",
+    "Two admission rounds followed by atomic, collectible second-price settlement. The service is enabled in all three rounds; these are logical rounds, not a wall-clock deadline.",
+    "Before settlement a bidder sees only the round, its own admission, and its own previous action. At settlement the winner and price are public. Coalitions pool their members' inputs and views and can keep arbitrary private memory.",
+    "Utility is quasi-linear item value minus payment, with no execution costs, external benefits, or side payments. Unilateral incentive compatibility is proved; collusion resistance is disproved by a checked counterexample.",
+    "The declared context uses a uniform finite prior and zero outside option. The certified incentive and participation bounds are ex post and therefore do not rely on that particular prior."
+  ]
+}

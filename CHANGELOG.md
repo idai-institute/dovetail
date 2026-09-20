@@ -1,5 +1,15 @@
 # Unreleased
 
+- Added the agent-authored verification pipeline and sealed-auction certificate, with
+  active coalition privacy, actual-execution incentives, settlement and failure boundaries.
+- Added typed service programs, runtime channel semantics, linking, composition, exact
+  service refinement, execution-derived games and service-call cost instrumentation.
+- Added continuous infinite/finite execution agreement, regular conditional execution
+  utilities, finite public-time sequential assessments, failure coupling and adaptive pure DP.
+- Added operation-history linearizability for the two-call CAS model.
+- Installed pinned Duper/lean-auto with a proof-reconstruction audit; extended validation
+  with pipeline and CLI rejection regressions and documented the authoring workflow.
+
 - Repaired event ordering, cross-time agreement, abort/effect atomicity, evidence-based
   accountability, and nonempty operational environment classes.
 - Derived Bayesian IC and interim IR from prior-conditioned actual payoff, with

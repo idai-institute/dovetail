@@ -9,6 +9,8 @@
   standard libraries: no pip, npm, virtual environment, or JavaScript package install
   is needed. Python 3.13.5 and Node.js 22.22.1 were used for the September 2026 check;
   minimum supported versions have not been established.
+- A C/C++ compiler and `make` for proof-automation dependencies when prebuilt artifacts
+  are unavailable (for example, `build-essential` on Ubuntu).
 - `curl` and archive utilities for downloading the toolchain and dependency cache.
 
 Allow several GB of persistent free space for Lean, mathlib, and compiled artifacts.
@@ -20,6 +22,7 @@ With elan installed and its `bin` directory on `PATH`, run from the repository r
 elan toolchain install leanprover/lean4:v4.19.0
 lean --version
 lake exe cache get
+lake build Duper
 python3 scripts/validate.py
 ```
 
@@ -47,6 +50,8 @@ or catalog, and does not check that generated sources match their inputs.
 | `stress/suite.js`, `stress/results.json` | Supplementary exploration and recorded results |
 | `stress/graphs.json` | Input graphs for the 13 finite certificate files |
 | `scripts/validate.py` | Combined validation entry point |
+| `scripts/dovetail.py`, `protocols/` | Agent-authored verification manifests and certificate checker |
+| `Dovetail/Protocol/` | Typed programs, network execution, composition, refinement, costs and verification bundles |
 
 For a focused edit, run `lake env lean Dovetail/Path/Module.lean` after building its
 imports. Before committing proof changes, run the full validator. Keep public modules
@@ -143,3 +148,26 @@ run on the hosting service before its remote-platform result can be claimed. Oth
 platforms and older Python/Node versions have no support claim. Before release, inspect
 the coverage/readiness documents, refresh the source manifest, and retain validation
 logs. Choosing a license remains the repository owner's decision.
+
+## Installed Lean libraries
+
+The lockfile adds Duper and its compatible lean-auto dependency without changing the
+previous mathlib or supporting-library revisions. Duper is pinned to
+`0f56e6f6463c4d8d406de52cc69b29036e4bed7b` (Lean 4.19); lean-auto is pinned to
+`90d3e99954316c2add83341f528a2ab8d19d0a74`. The ARM64 installation builds them from source.
+Run `lake build Duper`, then `lake env lean tests/Automation.lean` for the checked smoke test.
+
+Import `Duper` and use `by duper [*]` to include the local hypotheses, or provide a small
+explicit list of lemmas. The proof is reconstructed in Lean and audited like other proofs.
+Plain `by duper` only uses the target in this version. The core library does not import
+Duper automatically; authors opt in where automation helps. Full validation builds it
+and audits a generated proof. No external SMT solver is required for the supplied workflow.
+The existing mathlib dependency includes `omega`, `linarith`, `nlinarith`, `aesop`,
+`simp`, finite enumeration, probability kernels and disintegration libraries.
+
+`python3 scripts/dovetail.py check protocols/sealed-auction.json --json` writes its report
+to standard output. Verification builds the selected module and creates a temporary Lean
+audit file which is deleted afterward. CLI regression tests briefly create a deliberately
+invalid fixture module, confirm rejection, then remove the source. Lake artifacts stay in
+ignored `.lake`. Model assumptions in the report are descriptive metadata; review the
+exact Lean requirement statements and [pipeline guide](PROTOCOL_PIPELINE.md).

@@ -2,12 +2,16 @@ import Lake
 open Lake DSL
 
 package dovetail where
-  version := v!"0.2.0"
+  version := v!"0.3.0"
   leanOptions := #[⟨`autoImplicit, false⟩]
 
 require mathlib from git
   "https://github.com/leanprover-community/mathlib4.git" @
   "c44e0c8ee63ca166450922a373c7409c5d26b00b"
+
+require Duper from git
+  "https://github.com/leanprover-community/duper.git" @
+  "0f56e6f6463c4d8d406de52cc69b29036e4bed7b"
 
 @[default_target]
 lean_lib Dovetail

@@ -4,57 +4,79 @@ Assessed on 2026-09-20 against [the original design](ORIGINAL_FORMALIZATION.md).
 
 ## Verdict
 
-Ready for continued research and review as a checked semantic/proof library. The concrete
-semantic defects identified in the baseline review have been repaired, with regression
-proofs. This is still a **partial implementation of the broader design**, not a complete
-protocol synthesizer or a deployable system. See the repair table in
-[SEMANTIC_REVIEW.md](SEMANTIC_REVIEW.md) and the exact assumptions in the technical guides.
+Ready to use as an **agent-assisted protocol modeling and proof workflow**. A protocol,
+its substrate and adversaries, execution-derived utilities, a list of requirements, and
+proofs can now be assembled into a checked bundle and verified with one command. The
+sealed-auction example exercises that path. Protocol and proof generation remain the
+agent's responsibility, as requested.
 
-## Verification
+This is an experimental verification library. It is not a deployed auction service or
+a proof that a particular network, payment system, or cryptographic implementation
+realizes the modeled substrate. The [pipeline guide](PROTOCOL_PIPELINE.md) gives the
+exact interfaces and theorem boundaries.
 
-The full local validator checks all 70 library modules, all 104 named catalog references,
-20 exploratory cases, 13 generated certificates, library axiom dependencies and semantic
-regression proofs. It also checks umbrella coverage and catalog regeneration. Current
-counts and evidence are recorded in [VALIDATION.md](../VALIDATION.md). No `sorry`, native
-decision axiom or additional logical axiom is accepted. Existing nonfatal linter warnings
-are recorded in the build log.
+## What the auction establishes
 
-Lean 4.19.0 and the pinned mathlib dependencies are installed on the local ARM64 machine.
-The GitHub Actions workflow supplies reproducible validation on Ubuntu x86_64, but a
-remote workflow run has not been observed. Local success is the evidence presently held.
+The certificate combines pre-release privacy against adaptive coalitions with arbitrary
+memory; conservation against arbitrary Byzantine actions; settlement in three enabled
+rounds; binding admission and finality; actual-execution unilateral incentives; ex-post
+individual rationality; interpreter agreement; and a service-call bound. It also certifies
+a profitable collusion witness. Winner and price disclosure after close is intentional.
 
-## Semantic repairs
+The model has four bidders and values/bids 0..3. Its report-stage incentive proof is
+exhaustive. Those bounds, authenticated fixed identities, sealed binding admission,
+collectible atomic settlement, and the enabled service schedule are substantive premises.
+Larger auctions, real currency ranges, fees, collusion defenses, dynamic identities,
+crashes, cryptographic commitments, or an external settlement layer need their own
+models and proofs. Neither the type checker nor the CLI infers them from a manifest.
 
-- History positions now faithfully order invocation/response events and sequential clients.
-- Agreement is cross-time; atomicity links effects and resolution; accountability requires
-  eventual available evidence; operational environment classes cannot be empty.
-- Bayesian utility is derived from the declared prior and actual execution/game payoff.
-- Controllers and coalitions can retain arbitrary private memory. Active privacy and
-  stateful Byzantine correctness quantify over those attacks. Oracle work memory is private.
-- Local step couplings connect to actual coalition runs; complete prefix equality determines
-  the infinite observation law. Single-time observation equality is not enough by itself.
-- The ideal auction includes admission, real abstention, close and final settlement.
-  Its conservation and unilateral incentive results include the declared two-opportunity
-  controller execution. HTTPS now has a chronological prior-server-event theorem.
-- Expected-time, enforcement and Bellman rules expose their substantive premises.
+## Framework coverage
 
-## Remaining scope and release decisions
+- Typed service programs have stateful probabilistic execution, linking and disjoint-port
+  composition. Raw channel operations are checked at runtime and compiled to an arena.
+- Exact service refinement transports all-interface-program observable laws and actual
+  program-game payoffs/equilibria. Private-memory information-state behaviors and controller
+  games have a strategy/deviation/Nash correspondence.
+- General measurable infinite execution agrees with finite kernel iteration. Continuous
+  conditional utilities use regular conditional laws, actual infinite-run payoffs, and
+  explicit integrability; guarantees at private types are almost everywhere.
+- Finite public-time sequential assessments use actual continuation distributions and
+  Bayes posteriors from fully mixed trembles. The two-call CAS example now has an actual
+  operation-history linearizability proof, including pending calls.
+- Failure couplings, dependent-event union bounds, conditional failure bounds, adaptive
+  pure-DP composition and transfer with statistical implementation error are checked.
+- The previous semantic repairs, expected-time drift, detection/deposit and Bellman rules
+  remain available. Their model-specific premises still require proofs.
 
-1. **Physical realization:** real cryptography, TLS parsing, hardware, authenticated storage,
-   clocks and escrow still require implementations and refinement/security proofs.
-2. **Unfinished design extensions:** the general channel-machine compiler and port composition,
-   CAS operation-history linearization proof, continuous infinite games and conditioning,
-   belief-based sequential equilibrium, and automatic synthesis are not supplied. These are
-   explicit scope gaps, not established theorems disguised as implementation results.
-3. **Application obligations:** protocols must prove admissible scheduling, information-flow,
-   drift, payoff integrability, and deviation representation. The specialized auction uses
-   a fixed service schedule; its controller theorem is not a general concurrent auction
-   or arbitrary-scheduler theorem. Coupling with failure and adaptive DP need separate rules.
-4. **License:** no reuse license has been selected. This is an owner decision before publication.
-5. **Maintenance:** the API is experimental. CI configuration exists but still needs its first
-   hosted run. Exhaustive kernel proofs can require several minutes and substantial memory;
-   no portable minimum resource requirement has been established.
+## Verification and installation
 
-Passing the kernel audit establishes conclusions from the written premises. The regression
-suite additionally checks that specific previously admitted bad behaviors are now rejected;
-it is not a proof that every future application faithfully models its deployment.
+The full validator builds every library module, audits dependencies of all safe Dovetail
+declarations, checks the named catalog, regenerates the finite certificates, compares
+exploration results, and runs semantic/pipeline regressions. It also builds Duper, audits
+its reconstructed proof, verifies the auction manifest and tests real CLI rejection of
+wrong certificate types, additional axioms and unfinished proofs. See
+[VALIDATION.md](../VALIDATION.md) for the resulting counts and local evidence.
+
+Lean 4.19.0, pinned mathlib, Duper and lean-auto are installed on the local ARM64 machine.
+The original mathlib and supporting-library revisions were preserved. GitHub Actions is
+configured for Ubuntu x86_64; no hosted workflow result has been observed.
+
+## Remaining boundaries
+
+1. **Deployment realization:** cryptography, parsers, authenticated storage, clocks,
+   network behavior, and collectible escrow require implementation/refinement proofs.
+2. **Authoring obligations:** review observations and activation, priors, outside options,
+   scheduler classes, integrability, costs, and every admitted deviation. A true theorem
+   about an underspecified model can still be an inadequate deployment guarantee.
+3. **Broader research scope:** no general perfect-recall tree compiler/converse, optimal
+   approximate-DP composition theorem, unbounded identity-creation model, automatic
+   abstraction algorithm, or universal synthesis/decidability claim is supplied. The
+   implemented controller correspondence and finite public-time assessments have their
+   stated scope. These limitations do not prevent writing and proving a new protocol.
+4. **Release maintenance:** API stability is not promised; the first hosted CI run and a
+   reuse-license choice remain release decisions. Kernel enumeration can take minutes;
+   portable minimum resource requirements have not been established.
+
+The useful readiness test is now concrete: add a model and its explicit requirements,
+write the proofs, and run the bundle checker. The checked auction provides a working
+example and a record of both guarantees and failures under a reviewed threat model.

@@ -57,4 +57,15 @@
 'Dovetail.Probability.path_law_of_prefixes' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Dovetail.best_response_equilibrium' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Dovetail.enforcement_deters' depends on axioms: [propext, Classical.choice, Quot.sound]
-Axiom audit passed for 2431 safe Dovetail declarations.
+'Dovetail.Examples.Auction.certificate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Examples.Auction.active_privacy_before_release' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Examples.Auction.arbitrary_memory_incentive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Protocol.Program.run_link' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Protocol.ServiceRefinement.program_equilibrium' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.MeasureSemantics.Plant.infinite_marginal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.MeasureSemantics.BayesianExecution.posterior_integrable' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Dovetail.Examples.CAS.all_execution_histories' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Properties.differential_adaptive' depends on axioms: [propext, Classical.choice, Quot.sound]
+Axiom audit passed for 3081 safe Dovetail declarations.

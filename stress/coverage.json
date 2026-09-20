@@ -43,7 +43,11 @@
         "Dovetail/Examples/AuctionReports.lean",
         "Dovetail/Examples/Auction.lean",
         "Dovetail/Examples/AuctionConservation.lean",
-        "Dovetail/Examples/AuctionControllers.lean"
+        "Dovetail/Examples/AuctionControllers.lean",
+        "Dovetail/Examples/AuctionProtocol.lean",
+        "Dovetail/Examples/AuctionPrivacy.lean",
+        "Dovetail/Examples/AuctionIncentives.lean",
+        "Dovetail/Examples/SealedAuction.lean"
       ],
       "positive_proofs": [
         "Dovetail.Examples.Vickrey.dominant_truthful",
@@ -58,10 +62,21 @@
         "Dovetail.Examples.Auction.arena_settlement",
         "Dovetail.Examples.Auction.admission_replay",
         "Dovetail.Examples.Auction.settlement_final",
-        "Dovetail.Examples.Auction.actual_second_view"
+        "Dovetail.Examples.Auction.actual_second_view",
+        "Dovetail.Examples.Auction.active_privacy_before_release",
+        "Dovetail.Examples.Auction.robust_nash",
+        "Dovetail.Examples.Auction.arbitrary_memory_incentive",
+        "Dovetail.Examples.Auction.adversarial_settlement",
+        "Dovetail.Examples.Auction.byzantine_conservation",
+        "Dovetail.Examples.Auction.interpreter_agreement",
+        "Dovetail.Examples.Auction.three_service_calls",
+        "Dovetail.Examples.Auction.certificate"
       ],
       "counterexamples_or_boundaries": [
-        "Dovetail.Examples.Vickrey.coalition_gain"
+        "Dovetail.Examples.Vickrey.coalition_gain",
+        "Dovetail.Examples.Auction.collusion_profitable",
+        "Dovetail.Examples.Auction.collusion_execution_profitable",
+        "Dovetail.Examples.Auction.release_reveals"
       ],
       "exploration": {
         "id": 2,
@@ -229,14 +244,17 @@
     {
       "id": 7,
       "name": "Concurrent fetch-and-increment",
-      "model_and_assumptions": "Two increments, initial memory zero, atomic CAS versus separate read/write; state/return invariant, not a completed history-linearizability proof.",
+      "model_and_assumptions": "Two increments, initial memory zero, atomic CAS versus separate read/write; state/return invariant and operation-history linearizability including pending calls; two calls are invoked before scheduling.",
       "sources": [
         "Dovetail/Examples/CAS.lean",
-        "Dovetail/Examples/LostUpdate.lean"
+        "Dovetail/Examples/LostUpdate.lean",
+        "Dovetail/Examples/CASLinearizability.lean"
       ],
       "positive_proofs": [
         "Dovetail.Examples.CAS.all_executions",
-        "Dovetail.Examples.CAS.all_arena_strategies"
+        "Dovetail.Examples.CAS.all_arena_strategies",
+        "Dovetail.Examples.CAS.certificate_linearizable",
+        "Dovetail.Examples.CAS.all_execution_histories"
       ],
       "counterexamples_or_boundaries": [
         "Dovetail.Examples.LostUpdate.counterexample_valid"
@@ -850,7 +868,12 @@
         "Dovetail/InfiniteBridge.lean",
         "Dovetail/Controllers.lean",
         "Dovetail/Coupling.lean",
-        "Dovetail/ExpectedTime.lean"
+        "Dovetail/ExpectedTime.lean",
+        "Dovetail/Continuous.lean",
+        "Dovetail/ContinuousBridge.lean",
+        "Dovetail/ContinuousBayesian.lean",
+        "Dovetail/ApproximatePrivacy.lean",
+        "Dovetail/AdaptivePrivacy.lean"
       ]
     },
     {
@@ -870,7 +893,23 @@
         "Dovetail/Utility.lean",
         "Dovetail/Bayesian.lean",
         "Dovetail/OperationalContext.lean",
-        "Dovetail/Enforcement.lean"
+        "Dovetail/Enforcement.lean",
+        "Dovetail/ControllerGame.lean",
+        "Dovetail/Sequential.lean"
+      ]
+    },
+    {
+      "number": 6,
+      "name": "Agent-authored protocol verification pipeline",
+      "sources": [
+        "Dovetail/Protocol/Language.lean",
+        "Dovetail/Protocol/Network.lean",
+        "Dovetail/Protocol/Refinement.lean",
+        "Dovetail/Protocol/Game.lean",
+        "Dovetail/Protocol/Cost.lean",
+        "Dovetail/Protocol/Verification.lean",
+        "scripts/dovetail.py",
+        "protocols/sealed-auction.json"
       ]
     }
   ],
@@ -878,7 +917,8 @@
     "Real TLS/SGX/SEV/HotStuff realization",
     "A universal protocol solver or synthesis engine",
     "A verified natural-language/JSON frontend",
-    "General continuous infinite-game semantics",
+    "A general perfect-recall game compiler and converse",
+    "Optimal approximate-DP composition",
     "General equilibrium-existence decidability"
   ]
 }

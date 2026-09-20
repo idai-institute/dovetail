@@ -23,6 +23,9 @@ Dovetail.Examples.AtomicRPC.all_executions {ρ : Dovetail.Trace Dovetail.Example
     Dovetail.Temporal.Execution (fun x => x = Dovetail.Examples.AtomicRPC.machine.initial)
       Dovetail.Examples.AtomicRPC.machine.Step ρ) :
   Dovetail.Temporal.Always (fun s => Dovetail.Examples.FiniteSystems.rpcSafe s = true) ρ
+Dovetail.Examples.Auction.active_privacy_before_release (C : Set Dovetail.Examples.Auction.Player) :
+  Dovetail.Examples.Auction.verificationModel.ConfidentialUntil 3 C (fun x x => True) (fun x => true) fun x =>
+    Dovetail.Examples.Auction.Action.silence
 Dovetail.Examples.Auction.actual_second_view (plans : Dovetail.Examples.Auction.Player → Dovetail.Examples.Auction.Plan)
   (i : Dovetail.Examples.Auction.Player) (a : Dovetail.Examples.Auction.Action) :
   Dovetail.Examples.Auction.view
@@ -33,14 +36,51 @@ Dovetail.Examples.Auction.actual_second_view (plans : Dovetail.Examples.Auction.
 Dovetail.Examples.Auction.admission_replay (id : Dovetail.Examples.Auction.RequestId)
   (bid : Dovetail.Examples.Auction.Bid) (a : Dovetail.Examples.Auction.Action) :
   Dovetail.Examples.Auction.admit (some (id, bid)) a = some (id, bid)
+Dovetail.Examples.Auction.adversarial_settlement : Dovetail.Examples.Auction.AdversarialSettlement
+Dovetail.Examples.Auction.arbitrary_memory_incentive (values : Dovetail.Examples.Auction.arena.Types)
+  (i : Dovetail.Examples.Auction.Player) (Memory : Type)
+  (attack : Dovetail.Examples.Auction.arena.CoalitionPolicy {i} Memory) :
+  Dovetail.Examples.Auction.arena.coalitionPayoff values Dovetail.Examples.Auction.honest
+      Dovetail.Examples.Auction.service attack (fun x => true) (fun x => Dovetail.Examples.Auction.Action.silence) 3
+      (fun h => Dovetail.Examples.Auction.utility values h i) ⋯ ≤
+    Dovetail.Examples.Auction.truthfulUtility values i
 Dovetail.Examples.Auction.arena_settlement (values : Dovetail.Examples.Auction.Player → Dovetail.Examples.Auction.Bid)
   (plans : Dovetail.Examples.Auction.Player → Dovetail.Examples.Auction.Plan) :
   PMF.map Dovetail.History.current
       (Dovetail.Examples.Auction.arena.run values (Dovetail.Examples.Auction.planProfile plans)
         Dovetail.Examples.Auction.service 3) =
     PMF.pure (Dovetail.Examples.Auction.runPlans plans 3)
+Dovetail.Examples.Auction.byzantine_conservation :
+  Dovetail.Examples.Auction.context.StatefulByzantineCorrect Dovetail.Examples.Auction.honest 4 (fun x => true)
+    (fun x => Dovetail.Examples.Auction.Action.silence) fun x ρ =>
+    ∀ (t : ℕ), Dovetail.Examples.Auction.ledgerTotal (Dovetail.History.current (ρ t)) = 12
+Dovetail.Examples.Auction.certificate : Dovetail.Verification.Certificate Dovetail.Examples.Auction.bundle
+Dovetail.Examples.Auction.collusion_execution_profitable :
+  (Dovetail.Examples.Auction.game Dovetail.Examples.Auction.collusionValues).payoff
+        Dovetail.Examples.Auction.collusionPlans 0 +
+      (Dovetail.Examples.Auction.game Dovetail.Examples.Auction.collusionValues).payoff
+        Dovetail.Examples.Auction.collusionPlans 1 >
+    (Dovetail.Examples.Auction.game Dovetail.Examples.Auction.collusionValues).payoff
+        (Dovetail.Examples.Auction.recommendations Dovetail.Examples.Auction.collusionValues) 0 +
+      (Dovetail.Examples.Auction.game Dovetail.Examples.Auction.collusionValues).payoff
+        (Dovetail.Examples.Auction.recommendations Dovetail.Examples.Auction.collusionValues) 1
+Dovetail.Examples.Auction.collusion_profitable :
+  Dovetail.Examples.Auction.reportUtility (Dovetail.Examples.Auction.collusionValues 0)
+        Dovetail.Examples.Auction.collusionReports 0 +
+      Dovetail.Examples.Auction.reportUtility (Dovetail.Examples.Auction.collusionValues 1)
+        Dovetail.Examples.Auction.collusionReports 1 >
+    Dovetail.Examples.Auction.reportUtility (Dovetail.Examples.Auction.collusionValues 0)
+        (fun j => some (Dovetail.Examples.Auction.collusionValues j)) 0 +
+      Dovetail.Examples.Auction.reportUtility (Dovetail.Examples.Auction.collusionValues 1)
+        (fun j => some (Dovetail.Examples.Auction.collusionValues j)) 1
 Dovetail.Examples.Auction.conservation (s : Dovetail.Examples.Auction.State) :
   Dovetail.Examples.Auction.ledgerTotal s = 12
+Dovetail.Examples.Auction.interpreter_agreement
+  (plans : Dovetail.Examples.Auction.Player → Dovetail.Examples.Auction.Plan) :
+  PMF.map Prod.fst
+      (Dovetail.Protocol.Program.run Dovetail.Examples.Auction.roundService
+        (Dovetail.Examples.Auction.executionProgram plans)) =
+    PMF.pure (Dovetail.Examples.Auction.runPlans plans 3)
 Dovetail.Examples.Auction.operational_dominance
   (values : Dovetail.Examples.Auction.Player → Dovetail.Examples.Auction.Bid)
   (plans : Dovetail.Examples.Auction.Player → Dovetail.Examples.Auction.Plan) (i : Dovetail.Examples.Auction.Player)
@@ -58,9 +98,22 @@ Dovetail.Examples.Auction.private_memory_bound {Memory : Type}
       ↑(Dovetail.Examples.Auction.terminalUtility (values i)
           (Dovetail.Examples.Auction.executePair (Dovetail.Examples.Auction.recommendations values) i a) i)) ≤
     ↑((Dovetail.Examples.Auction.game values).payoff (Dovetail.Examples.Auction.recommendations values) i)
+Dovetail.Examples.Auction.release_reveals :
+  Dovetail.Examples.Auction.view
+      (Dovetail.Examples.Auction.runPlans (Dovetail.Examples.Auction.recommendations fun x => 0) 3) 3 ≠
+    Dovetail.Examples.Auction.view
+      (Dovetail.Examples.Auction.runPlans (Dovetail.Examples.Auction.recommendations fun j => if j = 1 then 3 else 0) 3)
+      3
+Dovetail.Examples.Auction.robust_nash : Dovetail.Examples.Auction.verificationModel.Incentive 0
 Dovetail.Examples.Auction.settlement_final (s : Dovetail.Examples.Auction.State) (h : 3 ≤ s.clock) (service : Bool)
   (a : Dovetail.Examples.Auction.Player → Dovetail.Examples.Auction.Action) :
   Dovetail.Examples.Auction.transition s service a = s
+Dovetail.Examples.Auction.three_service_calls
+  (plans : Dovetail.Examples.Auction.Player → Dovetail.Examples.Auction.Plan) :
+  PMF.map (fun out => out.1.2)
+      (Dovetail.Protocol.Program.run (Dovetail.Examples.Auction.roundService.metered fun x x_1 x => 1)
+        (Dovetail.Examples.Auction.executionProgram plans)) =
+    PMF.pure 3
 Dovetail.Examples.Beacon.abort_bias (xor : Bool) : Dovetail.Examples.Beacon.output xor xor = false
 Dovetail.Examples.Beacon.honest_unbiased :
   (Dovetail.Sampling.law Dovetail.Examples.Beacon.xorCoins) false =
@@ -106,11 +159,22 @@ Dovetail.Examples.CAS.all_arena_strategies (θ : Dovetail.Examples.CAS.machine.a
   (h : Dovetail.Examples.CAS.machine.arena.Hist) :
   h ∈ (Dovetail.Examples.CAS.machine.arena.run θ σ η time).support →
     Dovetail.Examples.FiniteSystems.counterSafe (Dovetail.History.current h) = true
+Dovetail.Examples.CAS.all_execution_histories {ρ : Dovetail.Trace Dovetail.Examples.FiniteSystems.CounterState}
+  (run :
+    Dovetail.Temporal.Execution (fun x => x = Dovetail.Examples.CAS.machine.initial) Dovetail.Examples.CAS.machine.Step
+      ρ)
+  (t : ℕ) :
+  Dovetail.Properties.Linearizable (Dovetail.Examples.CAS.observed (ρ t)).time Dovetail.Examples.CAS.legalIncrement
+    (Dovetail.Examples.CAS.observed (ρ t)).operations
 Dovetail.Examples.CAS.all_executions {ρ : Dovetail.Trace Dovetail.Examples.FiniteSystems.CounterState}
   (hρ :
     Dovetail.Temporal.Execution (fun x => x = Dovetail.Examples.CAS.machine.initial) Dovetail.Examples.CAS.machine.Step
       ρ) :
   Dovetail.Temporal.Always (fun s => Dovetail.Examples.FiniteSystems.counterSafe s = true) ρ
+Dovetail.Examples.CAS.certificate_linearizable (s : Dovetail.Examples.FiniteSystems.CounterState)
+  (reachable : s ∈ Dovetail.Examples.CAS.certificateStates) :
+  Dovetail.Properties.Linearizable (Dovetail.Examples.CAS.observed s).time Dovetail.Examples.CAS.legalIncrement
+    (Dovetail.Examples.CAS.observed s).operations
 Dovetail.Examples.Congestion.improvement_decreases (r : Dovetail.Examples.Congestion.Routes) (i : Fin 4) (d : Bool) :
   Dovetail.Examples.Congestion.cost (Function.update r i d) i < Dovetail.Examples.Congestion.cost r i →
     Dovetail.Examples.Congestion.potential (Function.update r i d) < Dovetail.Examples.Congestion.potential r
