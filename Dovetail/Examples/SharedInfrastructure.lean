@@ -21,6 +21,8 @@ def extra : List (Requirement setup.model) := [
     (R.mechanism bound).ExpectedReportCoalitionResistance⟩,
   ⟨"coalitions/actual-arbitrary-memory-expected-payoffs", ∀ n (R : Rule n) bound,
     (R.setup bound).ExpectedCoalitionResistance⟩,
+  ⟨"coalitions/served-members-with-side-transfers", ∀ n (R : Rule n) bound,
+    R.ServedCoalitionResistance bound⟩,
   ⟨"resources/cross-monotone-prices", ∀ n m (D : Resources n m) S T, S ⊆ T →
     ∀ i ∈ S, D.share T i ≤ D.share S i⟩,
   ⟨"funding/exact-resource-cost-recovery", ∀ n m (D : Resources n m) S,
@@ -72,12 +74,13 @@ theorem certificate : Certificate bundle := by
   intro r member
   simp only [extra, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at member
   rcases member with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact fun _ => Rule.choose_affordable
   · exact fun _ => Rule.greatest
   · exact fun _ => Rule.group_strategyproof
   · exact fun _ => Rule.expected_report_coalitions
   · exact fun _ => Rule.arbitrary_memory_coalitions
+  · exact fun _ => Rule.served_coalition_resistance
   · exact fun _ _ => Resources.share_cross
   · exact fun _ _ => Resources.payment_balance
   · exact fun _ _ => Resources.secession_resistance

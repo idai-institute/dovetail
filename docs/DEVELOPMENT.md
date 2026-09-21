@@ -249,7 +249,7 @@ boundaries using the verified rational-arithmetic definitions. The reusable modu
 correlated report-law proofs to actual private-memory coalition executions; deterministic
 group strategyproofness alone is not an adequate premise for that bridge.
 
-`tests/CostSharingRegressions.lean` checks eight semantic cases with recursive axiom
+`tests/CostSharingRegressions.lean` checks nine semantic cases with recursive axiom
 inspection, including a 101-participant/37-resource symbolic instantiation, infinite
 sample spaces, empty populations, zero-cost opt-out and indifferent participants.
 `tests/test_cost_sharing.py` checks six compiled scenarios, one policy acceptance and

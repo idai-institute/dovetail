@@ -10,8 +10,10 @@ Dovetail now proves **strong group strategyproofness in expected utility at ever
 true valuation profile**, including arbitrary correlated, private-memory coalition
 controllers. This forbids a deviation that weakly benefits every coalition member and
 strictly benefits one. It applies to every coalition size, including the whole population.
-Utilities exclude side payments. A separate theorem protects served coalitions against
-profitable independent provision of their resources, even with internal transfers.
+For arbitrary coalitions, utilities exclude side payments. For coalitions composed
+entirely of participants who would be served truthfully, a stronger theorem permits
+balanced internal side payments and still rules out aggregate gains. Another theorem
+protects served coalitions against profitable independent provision of their resources.
 
 The mechanism uses the established Moulin cost-sharing construction. This work adds
 its executable algorithm, general proofs, operational bridge, and checked boundaries
@@ -79,15 +81,24 @@ contradicting its no-loss condition. Outsiders are affordable by authenticated a
 Thus the union is affordable at the true values and lies inside the truthful served
 set. Cross-monotonicity then bounds every member's attack utility by its truthful utility.
 
+There is also a stronger guarantee for **coalitions contained in the truthful served
+set**. Even if some members willingly suffer losses, such a coalition cannot enlarge
+the served set: the union of the truthful and attacked sets would itself be affordable.
+It can therefore only increase shares or remove service. No participant gains before
+transfers, so balanced transfers within the coalition cannot create an aggregate gain.
+`served_coalition_resistance` proves this for actual randomized private-memory attacks,
+allowing any vector of expected internal transfers summing to zero. The restriction is
+substantive: the bribery counterexample recruits a participant who was not served truthfully.
+
 The theorem concerns expectations over an attack **after true values are fixed**. It
 does not grant a guarantee for commitments to exchange losses across different future
-type realizations, nor for monetary compensation between colluders. Both distinctions
+type realizations, nor, for unrestricted coalitions, monetary compensation between colluders. Both distinctions
 have checked counterexamples below.
 
 ## Proved properties
 
-The [28-requirement certificate](../Dovetail/Examples/SharedInfrastructure.lean) combines
-seven shared sealed-protocol requirements with twenty-one application requirements.
+The [29-requirement certificate](../Dovetail/Examples/SharedInfrastructure.lean) combines
+seven shared sealed-protocol requirements with twenty-two application requirements.
 
 | Property | Proof scope |
 |---|---|
@@ -95,6 +106,7 @@ seven shared sealed-protocol requirements with twenty-one application requiremen
 | Greatest affordable group | `greatest`: every affordable set is contained in the computed group |
 | Deterministic coalition resistance | `group_strategyproof`: arbitrary rational values, coalitions and coordinated reports |
 | Correlated expected-payoff resistance | `expected_group_strategyproof`: arbitrary probability spaces and integrable utilities, at each fixed true profile |
+| Transferable reporting resistance for truthful beneficiaries | `served_memory_no_gain`, `served_coalition_resistance`: no aggregate gain under arbitrary attacks and balanced internal transfers when all coalition members would be served truthfully |
 | Actual controller executions | `arbitrary_memory_coalitions`: arbitrary coalition sizes, memory types and randomized policies in the sealed arena |
 | Unilateral dominance | `strategyproof`, `dominant`: arbitrary other reports, not only truthful opponents |
 | Participation | `individually_rational`, `participation`; opted-out participants are excluded even if service is free |
@@ -130,7 +142,8 @@ result to actual `Process` execution; the native demo evaluates the same definit
 For any served subcoalition `T`, its current total payment is at most the cost of
 activating its resources independently. Since the received bundles are the same,
 internal transfers cannot make independent provision a strict aggregate improvement.
-This secession result does not prohibit reporting attacks financed with bribes.
+The transferable reporting result also covers coalitions contained in the truthful served
+set. Neither theorem prohibits bribing otherwise unserved participants to report falsely.
 
 ## Checked failure boundaries
 
@@ -139,8 +152,8 @@ This secession result does not prohibit reporting attacks financed with bribes.
   are served and utilities become `[4,0,-2]`. A transfer of 3 from participant 0 to 2
   gives both conspirators utility 1. The no-transfer theorem correctly rejects the
   original attack because participant 2 loses.
-- **Insurance across unknown types:** two equally likely profiles are `[8,2,-1]` and
-  `[2,8,-1]`. Participants 0 and 1 each get expected truthful utility 1. Committing in
+- **Insurance across unknown types:** two equally likely profiles are `[8,2,0]` and
+  `[2,8,0]`. Participants 0 and 1 each get expected truthful utility 1. Committing in
   advance to both report 8 gives each expected utility 2, although one suffers a loss
   in each realized profile. This is distinct from attack randomness at a fixed profile.
 - **Welfare:** values `[5,2,0]` yield no service, although serving the first two would

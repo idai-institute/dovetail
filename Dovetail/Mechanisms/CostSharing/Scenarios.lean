@@ -82,9 +82,9 @@ theorem premature_settlement_breaks_incentives : onePass subscriptionValues = {0
     subscription.rule.utility subscriptionValues
       (onePass (Function.update subscriptionValues 1 (-1))) 1 = 0 := by decide +kernel
 
-def insuranceA : Values 3 := ![8, 2, -1]
-def insuranceB : Values 3 := ![2, 8, -1]
-def insuranceReports : Values 3 := ![8, 8, -1]
+def insuranceA : Values 3 := ![8, 2, 0]
+def insuranceB : Values 3 := ![2, 8, 0]
+def insuranceReports : Values 3 := ![8, 8, 0]
 def insuranceHonest (i : Fin 3) : ℚ :=
   (subscription.rule.utility insuranceA (subscription.rule.choose insuranceA) i +
     subscription.rule.utility insuranceB (subscription.rule.choose insuranceB) i) / 2

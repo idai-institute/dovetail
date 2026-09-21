@@ -111,6 +111,24 @@ theorem subset_utility (v : Values n) (T : Participants n) (inside : T ⊆ R.cho
     exact sub_le_sub_left (R.cross T (R.choose v) inside i member) _
   · simpa [utility, member] using R.individually_rational v i
 
+/-- A coalition contained in the truthful served set cannot enlarge that set,
+even if its members accept losses. Outsiders still require affordable service. -/
+theorem served_coalition_subset (v : Values n) (C : Set (Fin n)) (T : Participants n)
+    (members : ∀ i ∈ C, i ∈ R.choose v)
+    (outsiders : ∀ i ∈ T, i ∉ C → R.share T i ≤ v i) : T ⊆ R.choose v := by
+  let U := R.choose v ∪ T
+  have left : R.choose v ⊆ U := Finset.subset_union_left
+  have right : T ⊆ U := Finset.subset_union_right
+  have affordable : R.Affordable v U := by
+    intro i member
+    rcases Finset.mem_union.mp member with honest | deviating
+    · exact (R.cross (R.choose v) U left i honest).trans (R.choose_affordable v i honest)
+    · by_cases colluder : i ∈ C
+      · have honest := members i colluder
+        exact (R.cross (R.choose v) U left i honest).trans (R.choose_affordable v i honest)
+      · exact (R.cross T U right i deviating).trans (outsiders i deviating colluder)
+  exact right.trans (R.greatest v U affordable)
+
 /-- Strong group strategyproofness: weak gains for every coalition member
 force equality for every member. Outsiders may report arbitrary values, fixed
 between the two profiles; only coalition members' baseline reports are true. -/

@@ -76,6 +76,7 @@ import Dovetail
 #print axioms Dovetail.Mechanisms.CostSharing.Rule.expected_group_strategyproof
 #print axioms Dovetail.Mechanisms.CostSharing.Rule.arbitrary_memory_coalitions
 #print axioms Dovetail.Mechanisms.CostSharing.Resources.secession_resistance
+#print axioms Dovetail.Mechanisms.CostSharing.Rule.served_coalition_resistance
 
 /- Audit all safe kernel declarations defined in Dovetail modules, including
    unreferenced private helpers and declarations outside the public namespace.

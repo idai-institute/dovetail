@@ -91,6 +91,44 @@ all coalition sizes, all private profiles, all controller memory types. -/
 theorem arbitrary_memory_coalitions (bound : ℕ) : (R.setup bound).ExpectedCoalitionResistance :=
   (R.setup bound).expected_coalition_of_reports (R.expected_report_coalitions bound)
 
+/-- Every member was already eligible under truthful play. No one can gain,
+even when accomplices are willing to lose; the bound holds for actual attacks. -/
+theorem served_memory_no_gain (v : Fin n → Bid bound) (C : Set (Fin n))
+    (members : ∀ i ∈ C, i ∈ R.choose (valueProfile v)) (Memory : Type)
+    (attack : (R.mechanism bound).arena.CoalitionPolicy C Memory) (i : Fin n) :
+    (R.setup bound).attackPayoff v C attack i ≤ (R.utility (valueProfile v) (R.choose (valueProfile v)) i : ℝ) := by
+  unfold Sealed.Setup.attackPayoff Arena.coalitionPayoff
+  apply Probability.expectation_upper
+  intro w possible
+  obtain ⟨closed, admitted⟩ := (R.mechanism bound).coalition_settled v attack w possible
+  have inside : R.choose (reported (History.current w.1).reports) ⊆ R.choose (valueProfile v) := by
+    apply R.served_coalition_subset (valueProfile v) C _ members
+    intro j member outside
+    have affordable := R.choose_affordable (reported (History.current w.1).reports) j member
+    have honest : (History.current w.1).reports j = some (v j) := admitted j outside
+    simpa [reported, honest, valueProfile] using affordable
+  change ((R.mechanism bound).terminalUtility v (History.current w.1) i : ℝ) ≤ _
+  simp only [Sealed.terminalUtility, Sealed.outcome, closed, ↓reduceIte, Option.elim_some]
+  exact Rat.cast_le.mpr (R.subset_utility (valueProfile v) _ inside i)
+
+/-- Transferable coalition resistance for coalitions of truthful beneficiaries.
+Transfers may themselves be expected transfers from a randomized agreement;
+their sum must be zero within the coalition. -/
+def ServedCoalitionResistance (bound : ℕ) : Prop :=
+  ∀ (v : Fin n → Bid bound) (C : Participants n),
+    (∀ i ∈ C, i ∈ R.choose (valueProfile v)) → ∀ (Memory : Type)
+    (attack : (R.mechanism bound).arena.CoalitionPolicy (↑C : Set (Fin n)) Memory)
+    (transfer : Fin n → ℝ), (∑ i ∈ C, transfer i) = 0 →
+    (∑ i ∈ C, ((R.setup bound).attackPayoff v (↑C : Set (Fin n)) attack i + transfer i)) ≤
+      ∑ i ∈ C, (R.utility (valueProfile v) (R.choose (valueProfile v)) i : ℝ)
+
+theorem served_coalition_resistance (bound : ℕ) : R.ServedCoalitionResistance bound := by
+  intro v C members Memory attack transfer balanced
+  rw [Finset.sum_add_distrib, balanced, add_zero]
+  apply Finset.sum_le_sum
+  intro i _
+  exact R.served_memory_no_gain v (↑C : Set (Fin n)) members Memory attack i
+
 theorem abstention_excluded (r : Submitted n bound) (i : Fin n) (absent : r i = none) :
     i ∉ R.choose (reported r) := by
   intro member

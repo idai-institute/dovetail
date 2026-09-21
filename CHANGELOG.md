@@ -6,10 +6,11 @@
   termination proofs, and symbolic strong group strategyproofness.
 - Proved a separate expected-payoff theorem for arbitrary correlated lotteries and a
   reusable bridge to actual private-memory coalition executions at fixed true values.
+- Proved transferable reporting resistance for coalitions of truthful beneficiaries.
 - Proved overlapping-resource exact funding, escrow bounds, opt-out, participation,
   monotone admission and resistance to independent coalition provision.
 - Added checked bribery, ex-ante insurance, welfare, withdrawal and truncated-algorithm
-  boundaries; a 28-requirement v3 manifest, typed policies, compiled demo and regressions.
+  boundaries; a 29-requirement v3 manifest, typed policies, compiled demo and regressions.
 
 ## 2026-09-21 — local broadcast execution, resource mechanisms and private query services
 

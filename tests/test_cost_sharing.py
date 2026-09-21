@@ -61,7 +61,7 @@ class CostSharingTests(unittest.TestCase):
         result = self.policy()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         report = json.loads(result.stdout)
-        self.assertEqual(report['requirement_count'], 28)
+        self.assertEqual(report['requirement_count'], 29)
 
     def test_each_semantic_premise_is_independently_required(self):
         for premise in ['admission/fixed-authenticated-outsiders', 'execution/verified-cost-sharing',

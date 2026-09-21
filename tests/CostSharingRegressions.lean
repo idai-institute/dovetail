@@ -10,6 +10,9 @@ open Mechanisms.CostSharing.Scenarios
 theorem arbitrary_population_and_memory (D : Resources 101 37) :
     (D.rule.setup 100000).ExpectedCoalitionResistance := D.rule.arbitrary_memory_coalitions _
 
+theorem beneficiaries_resist_internal_bribes (D : Resources 101 37) :
+    D.rule.ServedCoalitionResistance 100000 := D.rule.served_coalition_resistance _
+
 def freeService : Resources 7 0 where
   needs := fun _ _ => false
   cost := fun r => Fin.elim0 r

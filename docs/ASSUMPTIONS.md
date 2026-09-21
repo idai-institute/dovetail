@@ -199,3 +199,9 @@ axiom nor substituted for a conformance contract. The no-transfer and fixed-type
 are material: checked bribery and ex-ante insurance witnesses demonstrate failures when
 those economic conditions change. Separate secession resistance permits internal transfers
 because its conclusion concerns aggregate utility from independent provision.
+
+The closed certificate also proves a stronger transferable reporting result for coalitions
+contained in the truthful served set: every member's expected utility is bounded even if
+accomplices accept losses, so balanced internal transfers cannot create aggregate gain.
+This condition is a checked membership predicate about the algorithm's truthful output,
+not an assumption of resistance. It excludes the unserved accomplice in the bribery witness.

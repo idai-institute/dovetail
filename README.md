@@ -46,7 +46,8 @@ and typed assumption policies. Run `lake exe frontier-demo`.
 The [shared infrastructure protocol](docs/SHARED_INFRASTRUCTURE.md) funds overlapping
 resource bundles with exact cost recovery. Its coalition theorem rules out weak gains
 for every member and a strict gain for one, even under correlated randomized controllers,
-at each fixed true value profile. A separate theorem protects against profitable
+at each fixed true value profile. Coalitions of truthful beneficiaries also resist gains
+financed by balanced internal transfers. A separate theorem protects against profitable
 independent provision. Side payments and ex-ante insurance have checked failure cases.
 Run `lake exe cost-sharing-demo`.
 
