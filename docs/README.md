@@ -1,0 +1,72 @@
+# Dovetail documentation
+
+Dovetail is a Lean library for specifying protocols, their information flow and
+adversaries, and proving properties of their actual mathematical executions.
+An author or agent supplies the protocol and proofs. The checker verifies the
+listed propositions and audits their logical dependencies.
+
+## Start here
+
+1. [Getting started](GETTING_STARTED.md): build the library and check a small,
+   fully worked service and client.
+2. [Formalization](FORMALIZATION.md): states, observations, randomness, private
+   memory, executions, utilities and the verification boundary.
+3. [DSL reference](DSL_REFERENCE.md): typed service programs, local processes,
+   concurrency, asynchronous scheduling and their proved connections.
+4. [Property reference](PROPERTY_REFERENCE.md): mathematical definitions and the
+   quantifiers that distinguish different guarantees.
+5. [Protocol authoring](PROTOCOL_PIPELINE.md): assemble a model, requirements,
+   certificate and manifest; [assumption packages](ASSUMPTIONS.md) make conditional
+   claims and policy choices explicit.
+
+The [PDF introduction](../presentations/dovetail-introduction.pdf) follows this
+path, then develops four substantial examples. Its [source and build instructions](../presentations/README.md)
+and [speaker notes](../presentations/NOTES.md) are included.
+
+## Choose an example
+
+| Goal | Guide | Main distinction |
+| --- | --- | --- |
+| Private bidding, durable settlement | [Sealed auction](AUCTION_PIPELINE.md) | Truthful unilateral reporting versus collusion; permitted disclosure |
+| Byzantine asynchronous dissemination | [Reliable broadcast](RELIABLE_BROADCAST.md) | Safety under arbitrary schedules versus liveness under fairness |
+| Allocate complementary resource bundles | [Combinatorial allocation](COMBINATORIAL_AUCTION.md) | Exact optimization and DSIC versus coalition failure |
+| Answer adaptive queries privately | [Private selection](PRIVATE_SELECTION.md) | Full-transcript differential privacy with an enforced budget |
+| Fund shared resources despite collusion | [Shared infrastructure](SHARED_INFRASTRUCTURE.md) | Fixed-value coalition resistance; stronger guarantees for beneficiaries |
+| Compare smaller economic and consensus models | [Thirteen use cases](USE_CASES.md) | Different incentive concepts and explicit failure witnesses |
+| Explore primitives and semantic edge cases | [Twenty stress tests](STRESS_TESTS.md) | Positive proofs and counterexamples in bounded and symbolic models |
+
+The generated [protocol catalog](PROTOCOL_CATALOG.md) lists **every manifest and
+every certified requirement name**, including boundary results. The generated
+[module index](MODULE_INDEX.md) links every production Lean module. These are
+navigation aids; theorem statements remain the authoritative mathematical claims.
+
+## Read, extend, or audit
+
+- **Protocol designer:** start with the formalization, a domain example and the
+  authoring guide. State the observer and adversary before selecting properties.
+- **Lean contributor:** use [development](DEVELOPMENT.md), the DSL reference and
+  module index. [Extensions](EXTENSIONS.md) and [theory extensions](THEORY_EXTENSIONS.md)
+  explain additional reusable foundations.
+- **Reviewer:** compare [the original design](ORIGINAL_FORMALIZATION.md),
+  [semantic review](SEMANTIC_REVIEW.md), [deep audit](DEEP_AUDIT_2026-09-20.md),
+  [readiness assessment](READINESS.md) and [validation evidence](../VALIDATION.md).
+  The [exploration log](EXPLORATION_LOG.md) records choices and failed candidates.
+
+## Repository map
+
+| Location | Purpose |
+| --- | --- |
+| `Dovetail.lean`, `Dovetail/` | Audited umbrella and production theory, DSL, mechanisms and examples |
+| `protocols/` | JSON manifests selecting Lean bundles, certificates and assumption audits |
+| `scripts/dovetail.py` | Manifest checker; it does not generate a protocol or proof |
+| `tests/`, `Audit.lean`, `Catalog.lean` | Semantic regressions, dependency audit and checked reference catalog |
+| `stress/` | Exploration tools, finite certificates and coverage metadata |
+| `*Demo.lean` | Executable reference demonstrations, separate from physical deployment |
+| `scripts/validate.py` | Full proof, regression, demo and manifest validation |
+| `protocol-output.json`, `VALIDATION.md`, `review/` | Recorded verification reports and audit evidence |
+| `docs/`, `presentations/` | Learning material, checked tutorial, reference guides and PDF source |
+| `lean-toolchain`, `lakefile.lean`, `lake-manifest.json` | Pinned compiler, build targets and dependencies |
+
+The [readiness assessment](READINESS.md) distinguishes theoretical verification
+from deployment. The existence of a property definition does not mean every
+example proves it; a certificate proves its exact, explicitly listed propositions.

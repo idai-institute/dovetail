@@ -1,5 +1,16 @@
 # Unreleased
 
+## 2026-09-21 — documentation and technical presentation
+
+- Added a documentation hub, executable Lean tutorial, formalization guide,
+  DSL reference and mathematical property reference.
+- Added generated indexes covering all production modules and every certified
+  requirement, with checks against the recorded Lean input fingerprint.
+- Added a 25–30 minute PDF introduction, editable Typst source, speaker notes and
+  a pinned reproducible build with pagination and text-bound checks.
+- Kept the original design and production proof snapshot unchanged; checked the
+  new teaching example separately against the actual service interpreter.
+
 ## 2026-09-21 — coalition-resistant shared infrastructure
 
 - Added executable cross-monotone cost sharing, greatest-affordable-set and population-size

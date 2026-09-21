@@ -1,5 +1,14 @@
 # Dovetail: protocol modeling and verification
 
+**Start here:** [documentation hub](docs/README.md) ·
+[checked tutorial](docs/GETTING_STARTED.md) ·
+[formalization](docs/FORMALIZATION.md) · [DSL reference](docs/DSL_REFERENCE.md) ·
+[property definitions](docs/PROPERTY_REFERENCE.md) ·
+[PDF introduction](presentations/dovetail-introduction.pdf).
+
+For complete navigation, see the [production module index](docs/MODULE_INDEX.md)
+and [all certified protocol requirements](docs/PROTOCOL_CATALOG.md).
+
 A semantic formalization of observation-based probabilistic protocol games, a property
 library, reusable proof rules, twenty protocol/mechanism stress tests, thirteen
 additional end-to-end cross-domain examples, a concurrent protocol language, symbolic
