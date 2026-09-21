@@ -152,15 +152,60 @@ theorem spendInputs_conservation (verify : ScriptChecker) (tx : Transaction) (he
       · contradiction
 
 def outputValue (tx : Transaction) : ℕ := (tx.outputs.map Output.value).sum
+/-- Bitcoin Core's syntactic UTXO pruning rule. This is not a decision procedure
+for all scripts that can never be satisfied. -/
+def unspendable (o : Output) : Bool :=
+  o.script.head? == some 0x6a || decide (10000 < o.script.length)
+
+/-- Burned output value is not a transaction fee and cannot be claimed by miners. -/
+def burnedValue (outputs : List Output) : ℕ :=
+  (outputs.map fun o => if unspendable o then o.value else 0).sum
+
+def transactionBurns (txs : List Transaction) : ℕ :=
+  (txs.map fun tx => burnedValue tx.outputs).sum
+
+/-- Advance the wire output index even when an output is pruned. -/
+def createOutputsFrom (id : Digest) (height : ℕ) (coinbase : Bool) : ℕ → List Output → UTXO
+  | _, [] => []
+  | index, o :: rest =>
+      let tail := createOutputsFrom id height coinbase (index + 1) rest
+      if unspendable o then tail else ((id, UInt32.ofNat index), ⟨o, height, coinbase⟩) :: tail
+
 def createOutputs (id : Digest) (height : ℕ) (coinbase : Bool) (outputs : List Output) : UTXO :=
-  outputs.zipIdx.map fun (o, i) => ((id, UInt32.ofNat i), ⟨o, height, coinbase⟩)
+  createOutputsFrom id height coinbase 0 outputs
+
+theorem createOutputsFrom_balance (id : Digest) (height : ℕ) (coinbase : Bool)
+    (outputs : List Output) (index : ℕ) :
+    balance (createOutputsFrom id height coinbase index outputs) + burnedValue outputs =
+      (outputs.map Output.value).sum := by
+  induction outputs generalizing index with
+  | nil => simp [createOutputsFrom, balance, burnedValue]
+  | cons o os ih =>
+      have ht := ih (index + 1)
+      cases h : unspendable o <;>
+        simp [createOutputsFrom, burnedValue, balance, h] at * <;> omega
 
 theorem createOutputs_balance (id : Digest) (height : ℕ) (coinbase : Bool) (outputs : List Output) :
-    balance (createOutputs id height coinbase outputs) = (outputs.map Output.value).sum := by
-  simp only [balance, createOutputs, List.map_map, Function.comp_def]
-  congr 1
-  change List.map (Output.value ∘ Prod.fst) outputs.zipIdx = _
-  rw [← List.map_map (g := Output.value) (f := Prod.fst), List.zipIdx_map_fst]
+    balance (createOutputs id height coinbase outputs) + burnedValue outputs =
+      (outputs.map Output.value).sum := createOutputsFrom_balance id height coinbase outputs 0
+
+theorem createOutputsFrom_spendable (id : Digest) (height : ℕ) (coinbase : Bool)
+    (outputs : List Output) (index : ℕ) (x : OutPoint × Coin)
+    (hx : x ∈ createOutputsFrom id height coinbase index outputs) : unspendable x.2.output = false := by
+  induction outputs generalizing index with
+  | nil => simp [createOutputsFrom] at hx
+  | cons o os ih =>
+      cases h : unspendable o with
+      | true => simp [createOutputsFrom, h] at hx; exact ih _ hx
+      | false =>
+          simp only [createOutputsFrom, h, Bool.false_eq_true, ↓reduceIte, List.mem_cons] at hx
+          rcases hx with rfl | hx
+          · exact h
+          · exact ih _ hx
+
+theorem createOutputs_spendable (id : Digest) (height : ℕ) (coinbase : Bool)
+    (outputs : List Output) (x : OutPoint × Coin) (hx : x ∈ createOutputs id height coinbase outputs) :
+    unspendable x.2.output = false := createOutputsFrom_spendable id height coinbase outputs 0 x hx
 
 def freshId (id : Digest) (u : UTXO) : Bool := u.all fun x => decide (x.1.1 ≠ id)
 
@@ -186,7 +231,7 @@ def applyTransaction (identify : Transaction → Digest) (verify : ScriptChecker
 theorem transaction_conservation (identify : Transaction → Digest) (verify : ScriptChecker)
     (height medianTime : ℕ) (tx : Transaction) (u final : UTXO) (fee : ℕ)
     (h : applyTransaction identify verify height medianTime tx u = some (final, fee)) :
-    balance final + fee = balance u ∧ unique final := by
+    balance final + fee + burnedValue tx.outputs = balance u ∧ unique final := by
   unfold applyTransaction at h
   split at h
   · contradiction
@@ -219,10 +264,10 @@ theorem transactions_conservation (identify : Transaction → Digest) (verify : 
     (height medianTime : ℕ) (txs : List Transaction) (u final : UTXO) (fees : ℕ)
     (hu : unique u)
     (h : applyTransactions identify verify height medianTime txs u = some (final, fees)) :
-    balance final + fees = balance u ∧ unique final := by
+    balance final + fees + transactionBurns txs = balance u ∧ unique final := by
   induction txs generalizing u final fees with
   | nil => simp only [applyTransactions, Option.some.injEq, Prod.mk.injEq] at h
-           rcases h with ⟨rfl,rfl⟩; exact ⟨by omega, hu⟩
+           rcases h with ⟨rfl,rfl⟩; exact ⟨by simp [transactionBurns], hu⟩
   | cons tx txs ih =>
     simp only [applyTransactions] at h
     cases e : applyTransaction identify verify height medianTime tx u with
@@ -238,7 +283,7 @@ theorem transactions_conservation (identify : Transaction → Digest) (verify : 
           rcases h with ⟨rfl,rfl⟩
           have hc := transaction_conservation identify verify height medianTime tx u out.1 out.2 e
           have ht := ih out.1 tail.1 tail.2 hc.2 f
-          exact ⟨by omega, ht.2⟩
+          exact ⟨by simp only [transactionBurns, List.map_cons, List.sum_cons] at *; omega, ht.2⟩
         · contradiction
 
 end Dovetail.Consensus.Bitcoin

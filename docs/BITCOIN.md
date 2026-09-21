@@ -91,7 +91,7 @@ SHA256 is not a proved consequence of implementing it.
 | Contextual legacy/P2SH/witness sigop counting | The limit is checked against a supplied counter; its correctness is unproved |
 | Wire parser, canonicality and malformed encodings | Normalized Lean values are the input; negative wire amounts must be rejected by an adapter |
 | All historical activation/deployment rules and BIP30 exceptions | Not a complete validator for the historical mainnet chain; the fresh-ID rule deliberately has no historical exception |
-| Core's pruning of provably unspendable outputs | This ledger retains such outputs. Its balance counts them in the upper bound; it is not exactly Core's spendable UTXO view |
+| Core's syntactic pruning of unspendable outputs | Implemented: leading OP_RETURN or script length above 10,000 bytes. Original output indexes are preserved; burned value is tracked separately from fees in the conservation proofs |
 | Core's candidate index and cumulative-work representation | Local ties retain the incumbent; work uses unbounded naturals rather than 256-bit accumulation |
 | Download/orphan handling, incremental undo storage, moving clocks, persistence and P2P | Complete branches are replayed from genesis with a fixed admission-time bound |
 | Adversarial hash queries, delays, honest mining and private competing trees in one experiment | No common-prefix, chain-growth or chain-quality theorem for the node/network model |
@@ -174,3 +174,20 @@ python3 scripts/dovetail.py check protocols/bitcoin-consensus.json \
 Focused builds, kernel vectors and adversarial regressions pass. The final full
 repository audit is recorded in [VALIDATION.md](../VALIDATION.md). The detailed
 Bitcoin rule comparison and proof review are in [the Bitcoin audit](BITCOIN_AUDIT.md).
+
+### Burn accounting
+
+`createOutputs` excludes outputs with a leading `OP_RETURN` or scripts longer
+than 10,000 bytes, following Core's
+[`IsUnspendable`](https://github.com/bitcoin/bitcoin/blob/d0f6d9953a15d7c7111d46dcb76ab2bb18e5dee3/src/script/script.h#L571)
+and [`AddCoin`](https://github.com/bitcoin/bitcoin/blob/d0f6d9953a15d7c7111d46dcb76ab2bb18e5dee3/src/coins.cpp#L72).
+An excluded output still occupies its original transaction output index.
+For an accepted transaction the exact theorem is now
+
+`balance(after) + fee + burnedValue(outputs) = balance(before)`.
+
+For a block's transaction sequence, the same equality uses total fees and total
+burned value. Coinbase insertion has its own burn accounting equality. A miner
+cannot collect a burn as a fee: fees still subtract **all** output values from
+input values. The global supply proofs continue to hold for the pruned ledger.
+The pruning rule is syntactic; a retained coin need not have a satisfiable script.

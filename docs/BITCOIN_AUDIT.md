@@ -51,10 +51,9 @@ UTXO amount and coinbase checks. Authorization is not a certified requirement.
 
 The model is not extensionally equivalent to Bitcoin Core. Outstanding differences
 include full Script and signature/sighash rules, accurate contextual sigop counting,
-wire parsing, historical BIP30 exceptions and complete activation history. It keeps
-provably unspendable outputs in its accounting ledger, unlike Core's UTXO pruning.
-Thus the global balance bound includes those outputs; it is not an exact measurement
-of spendable bitcoin. Natural cumulative work also omits Core's 256-bit wraparound
+wire parsing, historical BIP30 exceptions and complete activation history. Core's syntactic unspendable-output pruning is now implemented, with exact
+burn accounting and preserved output indexes. This still does not decide whether
+every retained script is satisfiable. Natural cumulative work also omits Core's 256-bit wraparound
 semantics. Retarget encoding has checked fixtures and arithmetic bounds, not a
 machine-checked C++ equivalence theorem over every possible input.
 
@@ -95,7 +94,7 @@ or partial implementation is used.
 ## Next proof-development steps
 
 1. Implement and relate the parser, script/signature/sighash machine, sigop
-   accounting and UTXO pruning to a complete pinned consensus specification.
+   accounting to a complete pinned consensus specification.
 2. Add a hash-query/mining model with resource-bounded adaptive coalition
    strategies, private block trees, explicit message delays and honest miners.
 3. Prove the node's refinement into that model, then common prefix, growth and

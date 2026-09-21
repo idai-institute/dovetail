@@ -103,10 +103,10 @@ def executeTransactions (p : Primitives) (s : ChainState) (blockTime : ℕ) :
 theorem execution_conservation (p : Primitives) (s : ChainState) (blockTime : ℕ) (txs : List Transaction)
     (u final : UTXO) (fees : ℕ) (hu : unique u)
     (h : executeTransactions p s blockTime txs u = some (final, fees)) :
-    balance final + fees = balance u ∧ unique final := by
+    balance final + fees + transactionBurns txs = balance u ∧ unique final := by
   induction txs generalizing u final fees with
   | nil => simp only [executeTransactions, Option.some.injEq, Prod.mk.injEq] at h
-           rcases h with ⟨rfl,rfl⟩; exact ⟨by omega, hu⟩
+           rcases h with ⟨rfl,rfl⟩; exact ⟨by simp [transactionBurns], hu⟩
   | cons tx txs ih =>
     simp only [executeTransactions] at h
     split at h
@@ -125,7 +125,7 @@ theorem execution_conservation (p : Primitives) (s : ChainState) (blockTime : �
             rcases h with ⟨rfl,rfl⟩
             have hc := transaction_conservation _ _ _ _ tx u out.1 out.2 e
             have ht := ih out.1 tail.1 tail.2 hc.2 f
-            exact ⟨by omega, ht.2⟩
+            exact ⟨by simp only [transactionBurns, List.map_cons, List.sum_cons] at *; omega, ht.2⟩
           · contradiction
 
 /-- Core inserts the coinbase first. It cannot be spent in the same block,
@@ -136,7 +136,7 @@ def seedCoinbase (p : Primitives) (s : ChainState) (b : Block) : Option UTXO :=
 
 theorem seedCoinbase_accounting (p : Primitives) (s : ChainState) (b : Block) (base : UTXO)
     (h : seedCoinbase p s b = some base) :
-    balance base = balance s.utxo + outputValue b.coinbase ∧ unique base := by
+    balance base + burnedValue b.coinbase.outputs = balance s.utxo + outputValue b.coinbase ∧ unique base := by
   unfold seedCoinbase at h
   dsimp only at h
   split at h

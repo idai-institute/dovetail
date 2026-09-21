@@ -67,6 +67,24 @@ theorem regression_37 : Encoding.witnessCommitment 481824
     {Scenarios.blockA with coinbase.inputs :=
       [⟨(Scenarios.digest 0, 0xffffffff), [1,0], 0xffffffff, [[0]]⟩]} = false := by decide
 
+/-- Burning seven satoshis still leaves a fee of three, not ten. -/
+theorem regression_38 : applyTransaction identify accept 101 0
+    {payment with outputs := [⟨7, [0x6a]⟩]} wallet = some ([], 3) := by decide
+
+/-- Pruning must preserve the original index of the second output. -/
+theorem regression_39 : (createOutputs id2 101 false [⟨3, [0x6a]⟩, ⟨4, []⟩]).map Prod.fst =
+    [(id2, 1)] := by decide
+
+theorem regression_40 : unspendable ⟨1, 0 :: List.replicate 9999 0⟩ = false ∧
+    unspendable ⟨1, 0 :: List.replicate 10000 0⟩ = true := by
+  simp only [unspendable, List.head?_cons, List.length_cons, List.length_replicate]
+  decide
+
+/-- An OP_RETURN byte inside a data push is not a leading OP_RETURN. -/
+theorem regression_41 : unspendable ⟨1, [1, 0x6a]⟩ = false := by decide
+
+theorem regression_42 : takeCoin (id2, 0) (createOutputs id2 101 false [⟨7, [0x6a]⟩]) = none := by decide
+
 #print axioms transaction_conservation
 #print axioms replay_monetary
 #print axioms every_program_monetary

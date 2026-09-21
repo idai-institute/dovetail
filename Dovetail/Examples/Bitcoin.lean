@@ -26,10 +26,10 @@ def requirements : List (Requirement model) := [
     key ∉ rest.map Prod.fst⟩,
   ⟨"utxo/transaction-conservation", ∀ identify verify height time tx u final fee,
     applyTransaction identify verify height time tx u = some (final, fee) →
-    balance final + fee = balance u ∧ unique final⟩,
+    balance final + fee + burnedValue tx.outputs = balance u ∧ unique final⟩,
   ⟨"utxo/block-transaction-conservation", ∀ p s time txs u final fees, unique u →
     executeTransactions p s time txs u = some (final, fees) →
-    balance final + fees = balance u ∧ unique final⟩,
+    balance final + fees + transactionBurns txs = balance u ∧ unique final⟩,
   ⟨"chain/global-supply-cap-excludes-genesis", ∀ p now blocks s, replay p now blocks = some s →
     balance s.utxo + initialSubsidy ≤ scheduledSupply⟩,
   ⟨"chain/accepted-block-has-valid-header", ∀ p now s next b, connect p now s b = some next →
