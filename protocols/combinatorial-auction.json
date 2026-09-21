@@ -1,0 +1,15 @@
+{
+  "schema": "dovetail-verification-v3",
+  "module": "Dovetail.Examples.CombinatorialAuctionAssumptions",
+  "bundle": "Dovetail.Examples.CombinatorialAuction.bundle",
+  "certificate": "Dovetail.Examples.CombinatorialAuction.certificate",
+  "assurance": "Dovetail.Examples.CombinatorialAuction.assurance",
+  "assumption_audit": "Dovetail.Examples.CombinatorialAuction.assumptionAudit",
+  "assumptions": [
+    "Indivisible resources with public feasibility constraints and arbitrary complementary bundle valuations. The generic incentive theorem covers unbounded rational valuation tables. The executable sealed protocol accepts tables bounded by a public escrow amount.",
+    "The complete allocation menu and tie ordering are fixed independently of reports. Exact exhaustive maximization is proved, as are its enumeration completeness and Clarke-pivot payments. The reference solver is exponential, not a practical large-instance optimizer.",
+    "Quasilinear value-minus-payment utility, fixed identities, no externalities or fees, authenticated binding private admission and atomic funded settlement. All unilateral report tables and abstention are covered; arbitrary randomized private-memory unilateral attacks are covered in the two-enabled-round sealed service against truthful outsiders.",
+    "No coalition-proofness is asserted: a checked coalition attack strictly improves two winners. A separate checked greedy-allocation mutation breaks unilateral truthfulness. A fixed restricted menu retains DSIC but may lose global efficiency.",
+    "The certificate contains closed conditional/model proofs. The typed deployed-report claim separately audits implementation conformance and utility semantics; it does not certify physical delivery or a cryptographic service."
+  ]
+}

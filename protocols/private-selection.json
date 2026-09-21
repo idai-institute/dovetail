@@ -1,0 +1,15 @@
+{
+  "schema": "dovetail-verification-v3",
+  "module": "Dovetail.Examples.PrivateSelectionAssumptions",
+  "bundle": "Dovetail.Examples.PrivateSelection.bundle",
+  "certificate": "Dovetail.Examples.PrivateSelection.certificate",
+  "assurance": "Dovetail.Examples.PrivateSelection.assurance",
+  "assumption_audit": "Dovetail.Examples.PrivateSelection.assumptionAudit",
+  "assumptions": [
+    "Central private empirical selection for an arbitrary finite public candidate family and public fixed database size. Replacement adjacency protects one complete record. Boolean score sensitivity is proved for every query family.",
+    "Exact rational-base exponential sampling: integer weights are numerator^score * denominator^(N-score). A uniform private ticket realizes the real exponential law exactly. No floating-point probability or cryptographic randomness implementation is assumed proved.",
+    "Every terminating adaptive randomized DSL client is covered. A persistent service budget bounds accepted calls and enforces data-independent refusals after exhaustion. Privacy protects the entire public query/reply/refusal log plus client output, with epsilon = budget * 2 * log(numerator/denominator), delta = 0.",
+    "The database, random coins, ticket total, allocation size and timing are private. Revealing the data-dependent ticket total is proved to destroy every finite pure-DP guarantee in a concrete neighboring pair. The reference sampler materializes exponentially many tickets and is not a constant-time or efficient production implementation.",
+    "Accuracy is an empirical-score tail guarantee relative to any candidate. No population generalization, local-DP, cryptographic custody, unbounded-horizon client theorem, cross-session budget reset safety or adversarial private-database writes are asserted. The typed deployment argument separately audits sampling and the complete observed service law."
+  ]
+}

@@ -67,8 +67,15 @@ import Dovetail
 #print axioms Dovetail.Examples.CAS.all_execution_histories
 #print axioms Dovetail.Properties.differential_adaptive
 
-/- Audit all safe kernel declarations under Dovetail, including helper theorems
-   and definitions. Lean also generates unsafe compiler implementation stubs; these
+#print axioms Dovetail.Examples.ReliableBroadcastIntegration.certificate
+#print axioms Dovetail.Examples.CombinatorialAuction.certificate
+#print axioms Dovetail.Examples.PrivateSelection.certificate
+#print axioms Dovetail.Protocol.PrivateService.run_privacy
+#print axioms Dovetail.Privacy.PrivateSelection.rational_exact
+
+/- Audit all safe kernel declarations defined in Dovetail modules, including
+   unreferenced private helpers and declarations outside the public namespace.
+   Lean also generates unsafe compiler implementation stubs; these
    are not logical declarations available to proofs. Every dependency of every
    audited declaration is checked, including private helpers and imported results. -/
 open Lean in
@@ -77,7 +84,10 @@ run_cmd do
   let mut checked := 0
   let mut state : Lean.CollectAxioms.State := {}
   for (name, info) in env.constants.toList do
-    if name.getRoot == `Dovetail && !info.isUnsafe then
+    let fromLibrary := match env.getModuleIdxFor? name with
+      | none => false
+      | some index => (env.header.moduleNames[index.toNat]!).getRoot == `Dovetail
+    if (fromLibrary || name.getRoot == `Dovetail) && !info.isUnsafe then
       let (_, nextState) := ((Lean.CollectAxioms.collect name).run env).run state
       state := nextState
       for ax in state.axioms do

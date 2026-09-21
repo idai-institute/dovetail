@@ -1,0 +1,2 @@
+Module-origin audit passed for 6295 safe declarations (733 additional roots).
+Declarations outside the previous dependency closure: 232.

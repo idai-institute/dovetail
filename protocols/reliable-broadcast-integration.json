@@ -1,0 +1,16 @@
+{
+  "schema": "dovetail-verification-v3",
+  "module": "Dovetail.Examples.ReliableBroadcastIntegration",
+  "bundle": "Dovetail.Examples.ReliableBroadcastIntegration.bundle",
+  "certificate": "Dovetail.Examples.ReliableBroadcastIntegration.certificate",
+  "assurance": "Dovetail.Examples.ReliableBroadcastIntegration.assurance",
+  "assumption_audit": "Dovetail.Examples.ReliableBroadcastIntegration.assumptionAudit",
+  "assumptions": [
+    "Local honest handlers are actual Process programs reading only their own inbox and persistent slots. A selected-actor interpreter executes them and is proved to refine every original broadcast transition and finite command trace.",
+    "Session composition uses one interleaved processor and authenticated shared transport. With unique session IDs, union-of-send-log authentication and header routing refine the session product. Agreement survives arbitrary interleavings; liveness requires fairness of continuously enabled tagged tasks.",
+    "A computable dovetail schedule handles every Encodable payload type, including unbounded natural numbers and finite byte strings. This proves fair-execution non-vacuity without finite payload bounds, but provides no latency or resource bound.",
+    "Crashes suspend local computation; durable inboxes and send/decision slots survive and may receive buffered network deliveries. Safety survives arbitrary crashes. Totality after restart requires eventual task availability plus fairness. State loss, rollback, mobile/adaptive corruption within an instance, committee handover within an instance and state garbage collection remain outside these refinements.",
+    "Generic raw-trace contracts separate empty initialization, authenticated network conformance, actual local Process execution with persistent commits, and the fault threshold. They are predicates for arbitrary committee sizes and payload types; the CLI provides a four-node Boolean representative. No premise assumes agreement or eventual acceptance.",
+    "The actor scheduler is a separate selected-activation interpreter; it does not silently change the older pre-environment Activation semantics or claim an extraction to the Concurrent.Code task/channel runtime. Honest slots model durable multicast obligations, not bounded physical queues or cryptographic channels."
+  ]
+}

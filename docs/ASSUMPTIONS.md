@@ -109,12 +109,13 @@ The same distinction holds between the reference auction and its platform contra
 
 The review covered the current manifests, corresponding model definitions and shared
 execution bridges. It found no need for a new logical axiom. The principal semantic
-boundaries are recorded below; **only the two v3 manifests have package policy coverage**.
+boundaries are recorded below; **the six v3 manifests have package policy coverage**.
 
 | Models | Material assumptions and boundaries |
 |---|---|
 | Durable auction (v3) | Four operational bidders with bounded balances; sealed authenticated service and release boundary; funded transfers; progress windows and cost assumptions. Five typed platform predicates are checked conditionally. The general second-price theorem has a separate scope. |
 | Protected register (v3) | Explicit interference and observation functions; independent integrity, rollback, observation and responsiveness predicates. The reference platform witnesses joint consistency. |
+| Reliable broadcast (v3) | Raw trace conformance to authenticated persistent local transitions; static fault threshold; independently selectable honest-link and honest-processing fairness. Agreement does not require fairness or an honest source; totality requires fairness but not source honesty; unconditional validity additionally requires an honest valid source. Joint consistency has an explicit cyclic-scheduler witness. |
 | Procurement, public project, sponsored search | Finite valuation/report spaces, quasilinear utilities, trusted allocation/delivery, funded settlement and appropriate reserve/sponsor balances. General Groves results are separately available; they do not automatically generalize these operational fixtures. |
 | Facility location, housing | Binding enrollment, finite alternatives/preferences and specified defaults/priorities. Negative distance utility is not voluntary participation with a zero outside option. |
 | Bilateral trade | Fixed price and escrowed item, finite buyer/seller types; trade efficiency is relative to the stated rule, not unrestricted efficient truthful budget-balanced trade. |
@@ -134,3 +135,40 @@ They are covered by the library's logical-axiom audit, not automatically by the 
 package policy. To make a structural choice switchable, parameterize the model, state
 its precise predicate and prove the result from that predicate; copying its prose into
 a package is insufficient.
+
+The [reliable-broadcast guide](RELIABLE_BROADCAST.md) demonstrates a model-conformance
+premise on raw traces. Unlike a subject carrying a proof of execution by construction,
+its subject may violate the transition rules; the conditional guarantee must explicitly
+receive evidence of conformance. Banning this premise rejects the guarantee. This does
+not verify a physical network or make arbitrary structural edits automatically sound.
+
+## Additional checked packages (2026-09-21)
+
+The three additional v3 manifests bring package-aware coverage to six manifests; the
+fourteen older manifests retain their explicit legacy status.
+
+| Manifest | Packages | Conditional claim |
+|---|---|---|
+| `reliable-broadcast-integration.json` | `authenticated-session-network`, `durable-honest-processes` | `broadcast/generic-local-program-agreement` |
+| `combinatorial-auction.json` | `verified-sealed-resource-service`, `quasilinear-bundle-values` | `allocation/deployed-report-DSIC` |
+| `private-selection.json` | `exact-hidden-randomness`, `persistent-private-query-service` | `privacy/deployed-adaptive-transcript` |
+
+The broadcast contract definitions are generic over committee size and payload type;
+the CLI still reports a concrete representative. Initialization, authenticated transport,
+local program execution/persistence, and the fault threshold are independent predicates.
+
+The allocation subject supplies raw actual settlement and utility functions. Optimizer
+correctness and DSIC are proved in the library; deployment equivalence to that settlement
+and the actual quasilinear utility interpretation are separately audited obligations.
+
+The privacy subject supplies raw response kernels and an observed transcript law.
+Response-kernel equality and the full persistent-service observation law are independently
+bannable. Score sensitivity, normalization, sampler equivalence and adaptive composition
+are proved; none is an external assumption. The full observation premise excludes ticket
+counts, timing and other extra channels: a concrete theorem proves that ticket-total
+leakage destroys every finite pure-DP bound. Fresh randomness is represented by repeated
+PMF sampling in the actual service law, not just by a claim about one response marginal.
+
+All three assurances provide joint consistency witnesses and closed certificates. Empty
+certificate dependency lists describe closed proofs of model/conditional statements;
+they do not discharge the separately listed deployment obligations.

@@ -1,7 +1,125 @@
 [
   {
+    "manifest": "protocols/combinatorial-auction.json",
+    "source_sha256": "9ff2c85a5bc4f77b121190f59e553e8f364b88651b202cf3c40cba6103ef6406",
+    "lean_toolchain": "leanprover/lean4:v4.19.0",
+    "status": "verified",
+    "module": "Dovetail.Examples.CombinatorialAuctionAssumptions",
+    "bundle": "Dovetail.Examples.CombinatorialAuction.bundle",
+    "certificate": "Dovetail.Examples.CombinatorialAuction.certificate",
+    "requirements": [
+      "admission/binding",
+      "settlement/finality",
+      "semantics/independent-participant-programs",
+      "semantics/service-interpreter",
+      "settlement/arbitrary-memory-coalitions",
+      "payoffs/actual-honest-execution",
+      "privacy/adaptive-coalitions-before-settlement",
+      "solver/complete-resource-enumeration",
+      "solver/exact-optimum-in-public-range",
+      "theory/unbounded-bundle-DSIC",
+      "theory/global-feasible-welfare-optimality",
+      "allocation/public-constraints",
+      "allocation/no-double-allocation",
+      "incentives/report-DSIC",
+      "incentives/arbitrary-memory-unilateral-attacks",
+      "participation/ex-post-IR",
+      "payments/no-deficit",
+      "payments/escrow-conservation",
+      "payments/escrow-solvency",
+      "trace/complementary-jobs-optimal-split",
+      "boundary/colluding-winners-profit",
+      "mutation/greedy-optimizer-breaks-DSIC",
+      "boundary/restricted-menu-loses-welfare"
+    ],
+    "requirement_count": 23,
+    "model_assumptions": [
+      "Indivisible resources with public feasibility constraints and arbitrary complementary bundle valuations. The generic incentive theorem covers unbounded rational valuation tables. The executable sealed protocol accepts tables bounded by a public escrow amount.",
+      "The complete allocation menu and tie ordering are fixed independently of reports. Exact exhaustive maximization is proved, as are its enumeration completeness and Clarke-pivot payments. The reference solver is exponential, not a practical large-instance optimizer.",
+      "Quasilinear value-minus-payment utility, fixed identities, no externalities or fees, authenticated binding private admission and atomic funded settlement. All unilateral report tables and abstention are covered; arbitrary randomized private-memory unilateral attacks are covered in the two-enabled-round sealed service against truthful outsiders.",
+      "No coalition-proofness is asserted: a checked coalition attack strictly improves two winners. A separate checked greedy-allocation mutation breaks unilateral truthfulness. A fixed restricted menu retains DSIC but may lose global efficiency.",
+      "The certificate contains closed conditional/model proofs. The typed deployed-report claim separately audits implementation conformance and utility semantics; it does not certify physical delivery or a cryptographic service."
+    ],
+    "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+    "evidence": "'Dovetail.Examples.CombinatorialAuction.certificate' depends on axioms: [propext, Classical.choice, Quot.sound]\n[\"admission/binding\", \"settlement/finality\", \"semantics/independent-participant-programs\",\n  \"semantics/service-interpreter\", \"settlement/arbitrary-memory-coalitions\", \"payoffs/actual-honest-execution\",\n  \"privacy/adaptive-coalitions-before-settlement\", \"solver/complete-resource-enumeration\",\n  \"solver/exact-optimum-in-public-range\", \"theory/unbounded-bundle-DSIC\", \"theory/global-feasible-welfare-optimality\",\n  \"allocation/public-constraints\", \"allocation/no-double-allocation\", \"incentives/report-DSIC\",\n  \"incentives/arbitrary-memory-unilateral-attacks\", \"participation/ex-post-IR\", \"payments/no-deficit\",\n  \"payments/escrow-conservation\", \"payments/escrow-solvency\", \"trace/complementary-jobs-optimal-split\",\n  \"boundary/colluding-winners-profit\", \"mutation/greedy-optimizer-breaks-DSIC\",\n  \"boundary/restricted-menu-loses-welfare\"]\n\n\nDovetail certificate dependency audit passed.\n",
+    "build": "\u26a0 [2349/2381] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':\n  [MeasurableSingletonClass Y]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [MeasurableSingletonClass Y] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [2350/2381] Replayed Dovetail.InfiniteBridge\nwarning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':\n  [Countable H]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [Countable H] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [2375/2381] Replayed Dovetail.Mechanisms.Combinatorial.Protocol\nwarning: ././././Dovetail/Mechanisms/Combinatorial/Protocol.lean:94:2: try 'simp' instead of 'simpa'\nnote: this linter can be disabled with `set_option linter.unnecessarySimpa false`\nBuild completed successfully.\n",
+    "assurance": {
+      "external_contracts": [
+        {
+          "name": "implementation/verified-allocation-and-payment",
+          "description": "Actual admitted reports settle to the exact public-menu allocation and Clarke-pivot payments, with binding authenticated admission and atomic escrow settlement.",
+          "status": "external-obligation"
+        },
+        {
+          "name": "economics/quasilinear-no-externalities",
+          "description": "Actual utility is the value of the received bundle minus payment; identities are fixed, no fees, outside externalities or coalition side transfers enter the unilateral claim.",
+          "status": "external-obligation"
+        }
+      ],
+      "established_contracts": [
+        {
+          "name": "mathematics/symbolic-truthfulness",
+          "description": "The optimizer and the unilateral incentive theorem are proved, not assumed.",
+          "status": "proved"
+        }
+      ],
+      "conditional_arguments": [
+        {
+          "name": "allocation/deployed-report-DSIC",
+          "description": "For every bounded valuation profile and every other report profile, truthful bundle reporting weakly dominates every unilateral report or abstention.",
+          "dependencies": [
+            "implementation/verified-allocation-and-payment",
+            "economics/quasilinear-no-externalities"
+          ]
+        }
+      ],
+      "certificate_dependencies": []
+    },
+    "assumption_packages": [
+      {
+        "name": "verified-sealed-resource-service",
+        "description": "Binding private admission and exact atomic settlement with the verified solver.",
+        "members": [
+          "implementation/verified-allocation-and-payment"
+        ]
+      },
+      {
+        "name": "quasilinear-bundle-values",
+        "description": "Value-minus-payment utilities without fees or externalities.",
+        "members": [
+          "economics/quasilinear-no-externalities"
+        ]
+      }
+    ],
+    "assumption_policy": {
+      "status": "accepted",
+      "allowed": [
+        "economics/quasilinear-no-externalities",
+        "implementation/verified-allocation-and-payment"
+      ],
+      "banned": [],
+      "selected_claims": [
+        "allocation/deployed-report-DSIC"
+      ],
+      "required": [
+        "economics/quasilinear-no-externalities",
+        "implementation/verified-allocation-and-payment"
+      ],
+      "dependencies": {
+        "model-certificate": [],
+        "claim:allocation/deployed-report-DSIC": [
+          "implementation/verified-allocation-and-payment",
+          "economics/quasilinear-no-externalities"
+        ]
+      },
+      "scope": "Declared conditional premises only; permission does not establish truth, minimal dependencies, or completeness of the model."
+    },
+    "banned_logical_axioms": [],
+    "deployment_status": "external-obligations-remain"
+  },
+  {
     "manifest": "protocols/concurrent-mailbox.json",
-    "source_sha256": "73efb937ba4ed630f9e0bacdb16adf9c0197468dee83a39dab66f9193e191717",
+    "source_sha256": "9ff2c85a5bc4f77b121190f59e553e8f364b88651b202cf3c40cba6103ef6406",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.ConcurrentMailbox",
@@ -36,8 +154,449 @@
     "deployment_status": "not-assessed"
   },
   {
+    "manifest": "protocols/private-selection.json",
+    "source_sha256": "9ff2c85a5bc4f77b121190f59e553e8f364b88651b202cf3c40cba6103ef6406",
+    "lean_toolchain": "leanprover/lean4:v4.19.0",
+    "status": "verified",
+    "module": "Dovetail.Examples.PrivateSelectionAssumptions",
+    "bundle": "Dovetail.Examples.PrivateSelection.bundle",
+    "certificate": "Dovetail.Examples.PrivateSelection.certificate",
+    "requirements": [
+      "privacy/symbolic-exponential-event-bound",
+      "sensitivity/whole-record-replacement",
+      "sampling/exact-rational-exponential-law",
+      "privacy/all-adaptive-randomized-DSL-clients",
+      "budget/arbitrary-callers-cannot-overspend",
+      "accuracy/empirical-score-tail",
+      "semantics/server-sampling-DSL",
+      "semantics/actual-arena-public-law",
+      "privacy/concrete-full-query-transcript",
+      "accuracy/classifier-four-fifths",
+      "boundary/ticket-total-leak-breaks-DP"
+    ],
+    "requirement_count": 11,
+    "model_assumptions": [
+      "Central private empirical selection for an arbitrary finite public candidate family and public fixed database size. Replacement adjacency protects one complete record. Boolean score sensitivity is proved for every query family.",
+      "Exact rational-base exponential sampling: integer weights are numerator^score * denominator^(N-score). A uniform private ticket realizes the real exponential law exactly. No floating-point probability or cryptographic randomness implementation is assumed proved.",
+      "Every terminating adaptive randomized DSL client is covered. A persistent service budget bounds accepted calls and enforces data-independent refusals after exhaustion. Privacy protects the entire public query/reply/refusal log plus client output, with epsilon = budget * 2 * log(numerator/denominator), delta = 0.",
+      "The database, random coins, ticket total, allocation size and timing are private. Revealing the data-dependent ticket total is proved to destroy every finite pure-DP guarantee in a concrete neighboring pair. The reference sampler materializes exponentially many tickets and is not a constant-time or efficient production implementation.",
+      "Accuracy is an empirical-score tail guarantee relative to any candidate. No population generalization, local-DP, cryptographic custody, unbounded-horizon client theorem, cross-session budget reset safety or adversarial private-database writes are asserted. The typed deployment argument separately audits sampling and the complete observed service law."
+    ],
+    "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+    "evidence": "'Dovetail.Examples.PrivateSelection.certificate' depends on axioms: [propext, Classical.choice, Quot.sound]\n[\"privacy/symbolic-exponential-event-bound\", \"sensitivity/whole-record-replacement\",\n  \"sampling/exact-rational-exponential-law\", \"privacy/all-adaptive-randomized-DSL-clients\",\n  \"budget/arbitrary-callers-cannot-overspend\", \"accuracy/empirical-score-tail\", \"semantics/server-sampling-DSL\",\n  \"semantics/actual-arena-public-law\", \"privacy/concrete-full-query-transcript\", \"accuracy/classifier-four-fifths\",\n  \"boundary/ticket-total-leak-breaks-DP\"]\n\n\nDovetail certificate dependency audit passed.\n",
+    "build": "\u26a0 [2348/2384] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':\n  [MeasurableSingletonClass Y]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [MeasurableSingletonClass Y] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [2349/2384] Replayed Dovetail.InfiniteBridge\nwarning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':\n  [Countable H]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [Countable H] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [2360/2384] Replayed Dovetail.Sampling\nwarning: ././././Dovetail/Sampling.lean:34:0: automatically included section variable(s) unused in theorem 'Dovetail.Sampling.event_bound':\n  [DecidableEq Output]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [DecidableEq Output] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\nBuild completed successfully.\n",
+    "assurance": {
+      "external_contracts": [
+        {
+          "name": "sampling/exact-private-randomness",
+          "description": "Every response uses the proved exact rational-weight distribution and fresh private randomness. Integer ticket counts, workspace, random coins and timing are not released.",
+          "status": "external-obligation"
+        },
+        {
+          "name": "execution/budgeted-complete-public-view",
+          "description": "The observer sees exactly the persistent two-token service's full query/reply/refusal log and client output; queries receive no other access to the database and no reset replenishes this budget.",
+          "status": "external-obligation"
+        }
+      ],
+      "established_contracts": [
+        {
+          "name": "mathematics/query-sensitivity",
+          "description": "Replacing one complete record changes every candidate's score by at most one; this is proved for all Boolean query families.",
+          "status": "proved"
+        }
+      ],
+      "conditional_arguments": [
+        {
+          "name": "privacy/deployed-adaptive-transcript",
+          "description": "The actual entire observed transcript satisfies pure differential privacy for replacement of one complete record.",
+          "dependencies": [
+            "sampling/exact-private-randomness",
+            "execution/budgeted-complete-public-view"
+          ]
+        }
+      ],
+      "certificate_dependencies": []
+    },
+    "assumption_packages": [
+      {
+        "name": "exact-hidden-randomness",
+        "description": "Private exact sampling with no sampler side-channel output.",
+        "members": [
+          "sampling/exact-private-randomness"
+        ]
+      },
+      {
+        "name": "persistent-private-query-service",
+        "description": "Complete mediation through a persistent, nonresetting budgeted API.",
+        "members": [
+          "execution/budgeted-complete-public-view"
+        ]
+      }
+    ],
+    "assumption_policy": {
+      "status": "accepted",
+      "allowed": [
+        "execution/budgeted-complete-public-view",
+        "sampling/exact-private-randomness"
+      ],
+      "banned": [],
+      "selected_claims": [
+        "privacy/deployed-adaptive-transcript"
+      ],
+      "required": [
+        "execution/budgeted-complete-public-view",
+        "sampling/exact-private-randomness"
+      ],
+      "dependencies": {
+        "model-certificate": [],
+        "claim:privacy/deployed-adaptive-transcript": [
+          "sampling/exact-private-randomness",
+          "execution/budgeted-complete-public-view"
+        ]
+      },
+      "scope": "Declared conditional premises only; permission does not establish truth, minimal dependencies, or completeness of the model."
+    },
+    "banned_logical_axioms": [],
+    "deployment_status": "external-obligations-remain"
+  },
+  {
+    "manifest": "protocols/reliable-broadcast-integration.json",
+    "source_sha256": "9ff2c85a5bc4f77b121190f59e553e8f364b88651b202cf3c40cba6103ef6406",
+    "lean_toolchain": "leanprover/lean4:v4.19.0",
+    "status": "verified",
+    "module": "Dovetail.Examples.ReliableBroadcastIntegration",
+    "bundle": "Dovetail.Examples.ReliableBroadcastIntegration.bundle",
+    "certificate": "Dovetail.Examples.ReliableBroadcastIntegration.certificate",
+    "requirements": [
+      "programs/local-Process-interpreter-refinement",
+      "programs/arbitrary-schedule-execution-refinement",
+      "sessions/arbitrary-interleaving-agreement",
+      "sessions/fair-interleaving-totality",
+      "network/shared-transport-refinement",
+      "scheduler/unbounded-encodable-payload-fairness",
+      "recovery/arbitrary-crashes-preserve-agreement",
+      "recovery/eventual-restart-restores-totality",
+      "contracts/generic-separated-conformance"
+    ],
+    "requirement_count": 9,
+    "model_assumptions": [
+      "Local honest handlers are actual Process programs reading only their own inbox and persistent slots. A selected-actor interpreter executes them and is proved to refine every original broadcast transition and finite command trace.",
+      "Session composition uses one interleaved processor and authenticated shared transport. With unique session IDs, union-of-send-log authentication and header routing refine the session product. Agreement survives arbitrary interleavings; liveness requires fairness of continuously enabled tagged tasks.",
+      "A computable dovetail schedule handles every Encodable payload type, including unbounded natural numbers and finite byte strings. This proves fair-execution non-vacuity without finite payload bounds, but provides no latency or resource bound.",
+      "Crashes suspend local computation; durable inboxes and send/decision slots survive and may receive buffered network deliveries. Safety survives arbitrary crashes. Totality after restart requires eventual task availability plus fairness. State loss, rollback, mobile/adaptive corruption within an instance, committee handover within an instance and state garbage collection remain outside these refinements.",
+      "Generic raw-trace contracts separate empty initialization, authenticated network conformance, actual local Process execution with persistent commits, and the fault threshold. They are predicates for arbitrary committee sizes and payload types; the CLI provides a four-node Boolean representative. No premise assumes agreement or eventual acceptance.",
+      "The actor scheduler is a separate selected-activation interpreter; it does not silently change the older pre-environment Activation semantics or claim an extraction to the Concurrent.Code task/channel runtime. Honest slots model durable multicast obligations, not bounded physical queues or cryptographic channels."
+    ],
+    "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+    "evidence": "'Dovetail.Examples.ReliableBroadcastIntegration.certificate' depends on axioms: [propext, Classical.choice, Quot.sound]\n[\"programs/local-Process-interpreter-refinement\", \"programs/arbitrary-schedule-execution-refinement\",\n  \"sessions/arbitrary-interleaving-agreement\", \"sessions/fair-interleaving-totality\",\n  \"network/shared-transport-refinement\", \"scheduler/unbounded-encodable-payload-fairness\",\n  \"recovery/arbitrary-crashes-preserve-agreement\", \"recovery/eventual-restart-restores-totality\",\n  \"contracts/generic-separated-conformance\"]\n\n\nDovetail certificate dependency audit passed.\n",
+    "build": "\u26a0 [2355/2393] Replayed Dovetail.Consensus.ReliableBroadcast.Guarantees\nwarning: ././././Dovetail/Consensus/ReliableBroadcast/Guarantees.lean:57:0: automatically included section variable(s) unused in theorem 'Dovetail.Consensus.ReliableBroadcast.quadratic_transmission_bound':\n  [DecidableEq Value]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [DecidableEq Value] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [2368/2393] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':\n  [MeasurableSingletonClass Y]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [MeasurableSingletonClass Y] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [2369/2393] Replayed Dovetail.InfiniteBridge\nwarning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':\n  [Countable H]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [Countable H] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\nBuild completed successfully.\n",
+    "assurance": {
+      "external_contracts": [
+        {
+          "name": "initialization/empty-durable-state",
+          "description": "The session starts with empty inboxes and durable slots.",
+          "status": "external-obligation"
+        },
+        {
+          "name": "network/authenticated-session-transitions",
+          "description": "Network events obey authenticated, session-tagged delivery and fault-identity injection rules, preserving unrelated durable state.",
+          "status": "external-obligation"
+        },
+        {
+          "name": "processors/local-program-persistent-commit",
+          "description": "Local events execute the proved participant Process and persist its own slots without rollback or extra writes.",
+          "status": "external-obligation"
+        },
+        {
+          "name": "membership/byzantine-bound",
+          "description": "At most f faulty identities for this instance, with n > 3f and a common fixed configuration.",
+          "status": "external-obligation"
+        }
+      ],
+      "established_contracts": [
+        {
+          "name": "mathematics/program-and-composition-certificate",
+          "description": "The registered bundle proves generic program, transport, interleaving, scheduling and recovery refinements.",
+          "status": "proved"
+        }
+      ],
+      "conditional_arguments": [
+        {
+          "name": "broadcast/generic-local-program-agreement",
+          "description": "Cross-time agreement for arbitrary committee sizes and payload types, with separate network and processor contracts.",
+          "dependencies": [
+            "initialization/empty-durable-state",
+            "network/authenticated-session-transitions",
+            "processors/local-program-persistent-commit",
+            "membership/byzantine-bound"
+          ]
+        }
+      ],
+      "certificate_dependencies": []
+    },
+    "assumption_packages": [
+      {
+        "name": "authenticated-session-network",
+        "description": "Initially empty session state and authenticated session-scoped transport.",
+        "members": [
+          "initialization/empty-durable-state",
+          "network/authenticated-session-transitions"
+        ]
+      },
+      {
+        "name": "durable-honest-processes",
+        "description": "Executed local programs persist their own state, within the Byzantine threshold.",
+        "members": [
+          "processors/local-program-persistent-commit",
+          "membership/byzantine-bound"
+        ]
+      }
+    ],
+    "assumption_policy": {
+      "status": "accepted",
+      "allowed": [
+        "initialization/empty-durable-state",
+        "membership/byzantine-bound",
+        "network/authenticated-session-transitions",
+        "processors/local-program-persistent-commit"
+      ],
+      "banned": [],
+      "selected_claims": [
+        "broadcast/generic-local-program-agreement"
+      ],
+      "required": [
+        "initialization/empty-durable-state",
+        "membership/byzantine-bound",
+        "network/authenticated-session-transitions",
+        "processors/local-program-persistent-commit"
+      ],
+      "dependencies": {
+        "model-certificate": [],
+        "claim:broadcast/generic-local-program-agreement": [
+          "initialization/empty-durable-state",
+          "network/authenticated-session-transitions",
+          "processors/local-program-persistent-commit",
+          "membership/byzantine-bound"
+        ]
+      },
+      "scope": "Declared conditional premises only; permission does not establish truth, minimal dependencies, or completeness of the model."
+    },
+    "banned_logical_axioms": [],
+    "deployment_status": "external-obligations-remain"
+  },
+  {
+    "manifest": "protocols/reliable-broadcast.json",
+    "source_sha256": "9ff2c85a5bc4f77b121190f59e553e8f364b88651b202cf3c40cba6103ef6406",
+    "lean_toolchain": "leanprover/lean4:v4.19.0",
+    "status": "verified",
+    "module": "Dovetail.Examples.ReliableBroadcastAssumptions",
+    "bundle": "Dovetail.Examples.ReliableBroadcast.bundle",
+    "certificate": "Dovetail.Examples.ReliableBroadcast.certificate",
+    "requirements": [
+      "theory/arbitrary-membership-and-payload-full-contract",
+      "safety/actual-arena-agreement",
+      "safety/cross-time-agreement-without-fairness",
+      "liveness/faulty-source-totality",
+      "liveness/honest-valid-source",
+      "integrity/honest-source-value",
+      "integrity/no-fabricated-broadcast",
+      "validation/public-predicate",
+      "finality/accepted-value-persists",
+      "authentication/stale-session-rejected",
+      "authentication/honest-identity-cannot-be-forged",
+      "deduplication/replayed-packet-is-idempotent",
+      "evidence/no-false-local-equivocation-blame",
+      "cost/quadratic-honest-transmissions",
+      "semantics/DSL-interpreter",
+      "nonvacuity/explicit-fair-scheduler",
+      "boundary/fair-malicious-source-can-stay-silent",
+      "boundary/fairness-gives-no-finite-deadline",
+      "trace/honest-source-with-silent-fault",
+      "trace/first-delivery-despite-conflicting-echo",
+      "trace/recover-using-only-honest-relays",
+      "trace/duplicate-flood-rejected",
+      "boundary/too-many-faults-can-fork",
+      "mutation/removing-ready-relay-breaks-recovery"
+    ],
+    "requirement_count": 24,
+    "model_assumptions": [
+      "The symbolic protocol is validated Bracha reliable broadcast for arbitrary n and decidable payload types, with at most f static Byzantine identities and n > 3f. The representative arena has four participants and a faulty designated sender. This is reliable dissemination, not consensus or total ordering.",
+      "The executable transition model uses a common configuration, globally unique session identifier, ideal authenticated asynchronous links, honest local code, and persistent ECHO, READY and output slots. Byzantine identities may equivocate, replay and withhold arbitrary messages. The full-history scheduler may reorder and delay all actions. Local quorum checks inspect only the recipient's own inbox and count distinct identities.",
+      "Safety needs no fairness. Honest-source validity and faulty-source totality require eventual honest-to-honest delivery and fair honest local processing, separately registered as typed premises. Neither fairness premise assumes a decision or a quorum. The source-honesty premise is unnecessary for totality.",
+      "The certificate is a closed proof of model and conditional theorems. Its empty external dependency list does not certify a physical deployment. Select broadcast/agreement, broadcast/totality or broadcast/honest-source-validity to audit the exact premise policy for a raw observed execution, including conformance to the authenticated persistent transition rules.",
+      "The validation predicate is deterministic, common and state-independent. Session replay rejection concerns different session identifiers; membership changes, session garbage collection, adaptive corruption, cryptographic channel implementations, resource exhaustion and cross-session composition are outside this model. Payloads are public. Honest transmission counts exclude Byzantine traffic and network retries.",
+      "Fair schedules exist. A malicious silent source may cause fair nontermination, and fair delivery gives no uniform finite deadline. Concrete Lean-checked traces demonstrate recovery after equivocation, duplicate-flood rejection, a fork beyond the fault bound, and failure after removing READY amplification."
+    ],
+    "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+    "evidence": "'Dovetail.Examples.ReliableBroadcast.certificate' depends on axioms: [propext, Classical.choice, Quot.sound]\n[\"theory/arbitrary-membership-and-payload-full-contract\", \"safety/actual-arena-agreement\",\n  \"safety/cross-time-agreement-without-fairness\", \"liveness/faulty-source-totality\", \"liveness/honest-valid-source\",\n  \"integrity/honest-source-value\", \"integrity/no-fabricated-broadcast\", \"validation/public-predicate\",\n  \"finality/accepted-value-persists\", \"authentication/stale-session-rejected\",\n  \"authentication/honest-identity-cannot-be-forged\", \"deduplication/replayed-packet-is-idempotent\",\n  \"evidence/no-false-local-equivocation-blame\", \"cost/quadratic-honest-transmissions\", \"semantics/DSL-interpreter\",\n  \"nonvacuity/explicit-fair-scheduler\", \"boundary/fair-malicious-source-can-stay-silent\",\n  \"boundary/fairness-gives-no-finite-deadline\", \"trace/honest-source-with-silent-fault\",\n  \"trace/first-delivery-despite-conflicting-echo\", \"trace/recover-using-only-honest-relays\",\n  \"trace/duplicate-flood-rejected\", \"boundary/too-many-faults-can-fork\",\n  \"mutation/removing-ready-relay-breaks-recovery\"]\n\n\nDovetail certificate dependency audit passed.\n",
+    "build": "\u26a0 [2355/2381] Replayed Dovetail.Consensus.ReliableBroadcast.Guarantees\nwarning: ././././Dovetail/Consensus/ReliableBroadcast/Guarantees.lean:57:0: automatically included section variable(s) unused in theorem 'Dovetail.Consensus.ReliableBroadcast.quadratic_transmission_bound':\n  [DecidableEq Value]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [DecidableEq Value] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [2368/2381] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':\n  [MeasurableSingletonClass Y]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [MeasurableSingletonClass Y] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [2369/2381] Replayed Dovetail.InfiniteBridge\nwarning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':\n  [Countable H]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [Countable H] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\nBuild completed successfully.\n",
+    "assurance": {
+      "external_contracts": [
+        {
+          "name": "execution/authenticated-persistent-transitions",
+          "description": "The raw execution starts empty and follows the executable guards: one common configuration and session, authenticated identities, honest code and persistent local state. This is an implementation-conformance obligation, not a claim that a physical network has been verified.",
+          "status": "external-obligation"
+        },
+        {
+          "name": "membership/byzantine-bound",
+          "description": "The static faulty set has at most f identities and n > 3f.",
+          "status": "external-obligation"
+        },
+        {
+          "name": "network/eventual-honest-delivery",
+          "description": "Each continuously pending authenticated honest-to-honest message delivery task is eventually scheduled. Faulty senders have no delivery obligation.",
+          "status": "external-obligation"
+        },
+        {
+          "name": "participants/fair-local-processing",
+          "description": "Each continuously enabled honest local task is eventually scheduled. No clock or upper delay bound is assumed.",
+          "status": "external-obligation"
+        },
+        {
+          "name": "sender/honest",
+          "description": "The designated source is outside the static faulty set.",
+          "status": "external-obligation"
+        },
+        {
+          "name": "input/public-validity",
+          "description": "The source input passes the common, deterministic, state-independent validation predicate.",
+          "status": "external-obligation"
+        }
+      ],
+      "established_contracts": [
+        {
+          "name": "mathematics/reliable-broadcast-contract",
+          "description": "The full symbolic contract is proved in Lean for every resilient configuration.",
+          "status": "proved"
+        }
+      ],
+      "conditional_arguments": [
+        {
+          "name": "broadcast/agreement",
+          "description": "Honest acceptances at any two times agree; no network or processor fairness is required.",
+          "dependencies": [
+            "execution/authenticated-persistent-transitions",
+            "membership/byzantine-bound"
+          ]
+        },
+        {
+          "name": "broadcast/totality",
+          "description": "One acceptance eventually propagates to every honest recipient, including with a faulty source.",
+          "dependencies": [
+            "execution/authenticated-persistent-transitions",
+            "membership/byzantine-bound",
+            "network/eventual-honest-delivery",
+            "participants/fair-local-processing"
+          ]
+        },
+        {
+          "name": "broadcast/honest-source-validity",
+          "description": "A valid input from an honest source eventually reaches every honest recipient.",
+          "dependencies": [
+            "execution/authenticated-persistent-transitions",
+            "membership/byzantine-bound",
+            "network/eventual-honest-delivery",
+            "participants/fair-local-processing",
+            "sender/honest",
+            "input/public-validity"
+          ]
+        }
+      ],
+      "certificate_dependencies": []
+    },
+    "assumption_packages": [
+      {
+        "name": "authenticated-resilient-machine",
+        "description": "Execution follows the authenticated persistent transition rules with n > 3f and at most f faults.",
+        "members": [
+          "execution/authenticated-persistent-transitions",
+          "membership/byzantine-bound"
+        ]
+      },
+      {
+        "name": "reliable-honest-channels",
+        "description": "Eventual delivery of honest multicasts, without deadlines or help from faulty parties.",
+        "members": [
+          "network/eventual-honest-delivery"
+        ]
+      },
+      {
+        "name": "responsive-honest-participants",
+        "description": "Weak fairness for honest local computation and processing.",
+        "members": [
+          "participants/fair-local-processing"
+        ]
+      },
+      {
+        "name": "honest-valid-source",
+        "description": "Needed for unconditional eventual delivery; unnecessary for agreement or conditional totality.",
+        "members": [
+          "sender/honest",
+          "input/public-validity"
+        ]
+      },
+      {
+        "name": "asynchronous-progress",
+        "description": "Reliable honest channels and fair honest processing.",
+        "members": [
+          "network/eventual-honest-delivery",
+          "participants/fair-local-processing"
+        ]
+      }
+    ],
+    "assumption_policy": {
+      "status": "accepted",
+      "allowed": [
+        "execution/authenticated-persistent-transitions",
+        "input/public-validity",
+        "membership/byzantine-bound",
+        "network/eventual-honest-delivery",
+        "participants/fair-local-processing",
+        "sender/honest"
+      ],
+      "banned": [],
+      "selected_claims": [
+        "broadcast/agreement",
+        "broadcast/totality",
+        "broadcast/honest-source-validity"
+      ],
+      "required": [
+        "execution/authenticated-persistent-transitions",
+        "input/public-validity",
+        "membership/byzantine-bound",
+        "network/eventual-honest-delivery",
+        "participants/fair-local-processing",
+        "sender/honest"
+      ],
+      "dependencies": {
+        "model-certificate": [],
+        "claim:broadcast/agreement": [
+          "execution/authenticated-persistent-transitions",
+          "membership/byzantine-bound"
+        ],
+        "claim:broadcast/totality": [
+          "execution/authenticated-persistent-transitions",
+          "membership/byzantine-bound",
+          "network/eventual-honest-delivery",
+          "participants/fair-local-processing"
+        ],
+        "claim:broadcast/honest-source-validity": [
+          "execution/authenticated-persistent-transitions",
+          "membership/byzantine-bound",
+          "network/eventual-honest-delivery",
+          "participants/fair-local-processing",
+          "sender/honest",
+          "input/public-validity"
+        ]
+      },
+      "scope": "Declared conditional premises only; permission does not establish truth, minimal dependencies, or completeness of the model."
+    },
+    "banned_logical_axioms": [],
+    "deployment_status": "external-obligations-remain"
+  },
+  {
     "manifest": "protocols/sealed-auction.json",
-    "source_sha256": "73efb937ba4ed630f9e0bacdb16adf9c0197468dee83a39dab66f9193e191717",
+    "source_sha256": "9ff2c85a5bc4f77b121190f59e553e8f364b88651b202cf3c40cba6103ef6406",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.AuctionAssumptions",
@@ -267,7 +826,7 @@
   },
   {
     "manifest": "protocols/theoretical-assumptions.json",
-    "source_sha256": "73efb937ba4ed630f9e0bacdb16adf9c0197468dee83a39dab66f9193e191717",
+    "source_sha256": "9ff2c85a5bc4f77b121190f59e553e8f364b88651b202cf3c40cba6103ef6406",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.TheoreticalAssumptions",
@@ -404,7 +963,7 @@
   },
   {
     "manifest": "protocols/use-cases/bandwidth-market.json",
-    "source_sha256": "73efb937ba4ed630f9e0bacdb16adf9c0197468dee83a39dab66f9193e191717",
+    "source_sha256": "9ff2c85a5bc4f77b121190f59e553e8f364b88651b202cf3c40cba6103ef6406",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.UseCases.BandwidthMarket",
@@ -448,7 +1007,7 @@
   },
   {
     "manifest": "protocols/use-cases/bilateral-trade.json",
-    "source_sha256": "73efb937ba4ed630f9e0bacdb16adf9c0197468dee83a39dab66f9193e191717",
+    "source_sha256": "9ff2c85a5bc4f77b121190f59e553e8f364b88651b202cf3c40cba6103ef6406",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.UseCases.BilateralTrade",
@@ -491,7 +1050,7 @@
   },
   {
     "manifest": "protocols/use-cases/committee-handover.json",
-    "source_sha256": "73efb937ba4ed630f9e0bacdb16adf9c0197468dee83a39dab66f9193e191717",
+    "source_sha256": "9ff2c85a5bc4f77b121190f59e553e8f364b88651b202cf3c40cba6103ef6406",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.UseCases.CommitteeHandover",
@@ -530,7 +1089,7 @@
   },
   {
     "manifest": "protocols/use-cases/congestion-routing.json",
-    "source_sha256": "73efb937ba4ed630f9e0bacdb16adf9c0197468dee83a39dab66f9193e191717",
+    "source_sha256": "9ff2c85a5bc4f77b121190f59e553e8f364b88651b202cf3c40cba6103ef6406",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.UseCases.RoutingDynamics",
@@ -574,7 +1133,7 @@
   },
   {
     "manifest": "protocols/use-cases/facility-location.json",
-    "source_sha256": "73efb937ba4ed630f9e0bacdb16adf9c0197468dee83a39dab66f9193e191717",
+    "source_sha256": "9ff2c85a5bc4f77b121190f59e553e8f364b88651b202cf3c40cba6103ef6406",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.UseCases.FacilityLocation",
@@ -615,7 +1174,7 @@
   },
   {
     "manifest": "protocols/use-cases/housing.json",
-    "source_sha256": "73efb937ba4ed630f9e0bacdb16adf9c0197468dee83a39dab66f9193e191717",
+    "source_sha256": "9ff2c85a5bc4f77b121190f59e553e8f364b88651b202cf3c40cba6103ef6406",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.UseCases.Housing",
@@ -656,7 +1215,7 @@
   },
   {
     "manifest": "protocols/use-cases/peer-prediction.json",
-    "source_sha256": "73efb937ba4ed630f9e0bacdb16adf9c0197468dee83a39dab66f9193e191717",
+    "source_sha256": "9ff2c85a5bc4f77b121190f59e553e8f364b88651b202cf3c40cba6103ef6406",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.UseCases.PeerPrediction",
@@ -699,7 +1258,7 @@
   },
   {
     "manifest": "protocols/use-cases/plurality.json",
-    "source_sha256": "73efb937ba4ed630f9e0bacdb16adf9c0197468dee83a39dab66f9193e191717",
+    "source_sha256": "9ff2c85a5bc4f77b121190f59e553e8f364b88651b202cf3c40cba6103ef6406",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.UseCases.Plurality",
@@ -741,7 +1300,7 @@
   },
   {
     "manifest": "protocols/use-cases/procurement.json",
-    "source_sha256": "73efb937ba4ed630f9e0bacdb16adf9c0197468dee83a39dab66f9193e191717",
+    "source_sha256": "9ff2c85a5bc4f77b121190f59e553e8f364b88651b202cf3c40cba6103ef6406",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.UseCases.Procurement",
@@ -783,7 +1342,7 @@
   },
   {
     "manifest": "protocols/use-cases/public-project.json",
-    "source_sha256": "73efb937ba4ed630f9e0bacdb16adf9c0197468dee83a39dab66f9193e191717",
+    "source_sha256": "9ff2c85a5bc4f77b121190f59e553e8f364b88651b202cf3c40cba6103ef6406",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.UseCases.PublicProject",
@@ -825,7 +1384,7 @@
   },
   {
     "manifest": "protocols/use-cases/quorum-commit.json",
-    "source_sha256": "73efb937ba4ed630f9e0bacdb16adf9c0197468dee83a39dab66f9193e191717",
+    "source_sha256": "9ff2c85a5bc4f77b121190f59e553e8f364b88651b202cf3c40cba6103ef6406",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.UseCases.QuorumCommit",
@@ -865,7 +1424,7 @@
   },
   {
     "manifest": "protocols/use-cases/randomized-response.json",
-    "source_sha256": "73efb937ba4ed630f9e0bacdb16adf9c0197468dee83a39dab66f9193e191717",
+    "source_sha256": "9ff2c85a5bc4f77b121190f59e553e8f364b88651b202cf3c40cba6103ef6406",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.UseCases.RandomizedResponse",
@@ -900,7 +1459,7 @@
   },
   {
     "manifest": "protocols/use-cases/sponsored-search.json",
-    "source_sha256": "73efb937ba4ed630f9e0bacdb16adf9c0197468dee83a39dab66f9193e191717",
+    "source_sha256": "9ff2c85a5bc4f77b121190f59e553e8f364b88651b202cf3c40cba6103ef6406",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.UseCases.SponsoredSearch",

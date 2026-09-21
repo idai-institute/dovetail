@@ -1,6 +1,6 @@
 # Validation record
 
-Validated locally on 2026-09-20 on Linux ARM64 using official Lean 4.19.0
+Validated locally on 2026-09-21 on Linux ARM64 using official Lean 4.19.0
 (commit `6caaee842e94`), Lake 5.0.0, Python 3.13.5 and Node.js 22.22.1.
 The repository pins mathlib at `c44e0c8ee63ca166450922a373c7409c5d26b00b`, Duper at
 `0f56e6f6463c4d8d406de52cc69b29036e4bed7b`, and lean-auto at
@@ -12,20 +12,25 @@ is `58e86c6`.
 
 | Check | Result |
 |---|---|
-| `lake build` | Passed; all 149 library modules are in the umbrella |
-| `lake env lean Audit.lean` | Passed; 5,562 safe library declarations |
+| `lake build` | Passed; all 189 library modules are in the umbrella |
+| `lake env lean Audit.lean` | Passed; 7,625 safe library declarations, including private declarations by defining module |
 | `lake env lean Catalog.lean` | Passed; 138 named proof/boundary references |
 | `lake env lean tests/SemanticRegressions.lean` | Passed; 17 theorems, 55 safe regression declarations audited |
 | `lake build Duper` and `tests/Automation.lean` | Passed; installed pinned Duper/lean-auto and audited a reconstructed proof |
 | `tests/PipelineRegressions.lean` | Passed; disabled-service, malformed-action and off-path sequential-rationality regressions, with dependency audit |
 | `scripts/dovetail.py check protocols/sealed-auction.json` | Passed; all 33 named requirements, typed assurance record and dependency closures checked |
-| All discovered protocol manifests | Passed; 16 manifests, 206 named requirement checks (33 auction, 163 cross-domain, 8 concurrent, 2 protected-register), recorded in `protocol-output.json` |
+| All discovered protocol manifests | Passed; 20 manifests, 273 named requirement checks (33 auction, 163 cross-domain, 8 concurrent, 2 protected-register, 24 reliable-broadcast, 9 broadcast integration, 23 combinatorial allocation, 11 private selection), recorded in `protocol-output.json` |
 | `tests/test_pipeline_cli.py` | Passed; 30 checks, including v1/v2 compatibility, allow/ban policies, strict legacy rejection, dependency-key collision protection, and forged/unfinished/wrong-typed certificates, assurance and package records |
 | `tests/AuctionRegressions.lean` | Passed; 12 theorem regressions, 28 safe declarations audited, including crashes, cache recovery, activation and platform-contract failures |
 | `lake build auction-demo` and `tests/test_auction_demo.py` | Passed; 8 compiled executable checks covering settlement, ties, budget limits and invalid input |
 | `lake build use-cases-demo` and `tests/test_use_cases_demo.py` | Passed; 13 compiled cross-domain protocol traces, including strategic manipulation and consensus forks |
 | `tests/UseCaseRegressions.lean` | Passed; 8 semantic regression theorems, 9 safe declarations audited; Nash/dominance, prior support, mandatory participation, checkpoint validity and actual DSL execution |
 | `tests/TheoryRegressions.lean` | Passed; 12 theorems, 33 safe declarations audited; independent assumptions, capability delegation/join rejection, negative-valuation participation and nonzero-delta adaptive privacy |
+| `tests/ReliableBroadcastRegressions.lean` | Passed; local-inbox enforcement, invalid-payload rejection, actual DSL recovery, and a seven-party natural-payload instantiation; axiom audit passed |
+| `lake build reliable-broadcast-demo` and `tests/test_reliable_broadcast.py` | Passed; 11 executable/policy checks, including equivocation recovery, duplicate flooding, a threshold fork, a relay-removal mutation and separate banned assumptions |
+| `tests/FrontierRegressions.lean` | Passed; 8 semantic theorems and recursive dependency audit, covering local execution, session routing, countable payloads, durable recovery, generic bundle incentives and arbitrary adaptive clients |
+| `lake build frontier-demo` and `tests/test_frontier.py` | Passed; 4 compiled-output checks, 3 policy acceptances and 6 independent premise rejections |
+| `lake env lean -t0 -j2 Audit.lean` | Passed; kernel recheck with imported-proof trust disabled; output in `review/frontier-kernel-output.txt` |
 | Catalog regeneration | Matches the committed Lean and JSON catalog |
 | `node stress/suite.js` | All 20 exploratory cases and composition checks match |
 | `python3 stress/generate_certificates.py` | All 13 finite-certificate sources match |
@@ -50,16 +55,17 @@ bound. A positive-fee example proves that a losing bidder prefers abstention. Th
 structured assurance report distinguishes five external platform obligations from
 established contracts and checked conditional arguments.
 
-The thirteen new cross-domain examples include ten economic/game mechanisms, two
+The thirteen earlier cross-domain examples include ten economic/game mechanisms, two
 consensus protocols and randomized survey privacy. Their certificates distinguish
 dominance, Nash behavior and prior-supported incentives, connect private-memory attacks
 to actual execution utilities, and check concrete failure boundaries. Both consensus
 cases connect persistent decisions to the original cross-time agreement definition.
-The 206 requirement checks include common requirements instantiated in multiple models;
-they are not 206 distinct abstract property definitions. See [the use-case guide](docs/USE_CASES.md).
+The 273 requirement checks include common requirements instantiated in multiple models;
+they are not 273 distinct abstract property definitions. See [the use-case guide](docs/USE_CASES.md).
 
-Typed assumption policies are checked for the auction and theoretical protected register.
-The other fourteen manifests report `not-audited` package coverage; their logical proof
+Typed assumption policies are checked for six manifests: the auction, theoretical protected
+register, reliable broadcast, broadcast integration, combinatorial allocation and private
+selection. The other fourteen manifests report `not-audited` package coverage; their logical proof
 dependencies are still audited. New library theorems include all-schedule concurrent
 freshness, generalized Clarke truthfulness and quorum cross-time agreement, additive
 adaptive approximate-DP composition and finite transcript budgets, and potential-based
@@ -102,3 +108,42 @@ A proof concerns the Lean model and its explicit premises. Passing the audit doe
 establish that a physical TEE, a deployed blockchain, or a TLS library realizes an ideal
 primitive. The remaining realization and generalization obligations are recorded in
 `docs/STRESS_TESTS.md` and `docs/EXTENSIONS.md`.
+
+## Earlier asynchronous reliable-broadcast snapshot
+
+The 2026-09-20 validation run after the initial broadcast development is retained in
+`review/reliable-broadcast-validation-output.txt`. It checks 163 production modules,
+17 manifests and 230 named requirements. The new protocol has 14 production modules,
+a 24-requirement v3 bundle, an executable attack/recovery demo and 11 compiled/policy
+regressions. Its symbolic contract covers arbitrary membership and decidable payloads;
+its fixed Boolean traces are supplementary witnesses. See
+[the design and proof guide](docs/RELIABLE_BROADCAST.md).
+
+That development strengthened the routine axiom audit to select declarations by defining module as well as public
+namespace, closing the unused-private-declaration coverage gap found in the earlier
+deep audit. All 6,866 safe library declarations in that snapshot passed, and the same audit passed
+under `lake env lean -t0 -j2 Audit.lean`. The separate historical deep-audit workpapers
+remain records of their earlier source snapshot.
+
+## Local execution, combinatorial allocation and private selection
+
+The current complete run is retained in `review/frontier-validation-output.txt`; its
+source snapshot has 189 production modules, 20 manifests and 273 named requirements.
+The 26 added production modules prove local broadcast interpreter refinement, shared
+transport and session composition, countable fair scheduling and durable recovery;
+verified complementary-resource allocation and incentives; and exact private selection
+with an enforced budget for arbitrary adaptive randomized DSL clients.
+
+The certificates contain 9 broadcast-integration, 23 resource-allocation and 11
+private-selection requirements. These include negative witnesses: coalition manipulation,
+a greedy optimizer breaking truthfulness, a restricted allocation menu losing welfare,
+and ticket-count disclosure violating every finite pure-DP bound. The compiled reference
+demo exercises allocation/payment functions and exact ticket tables. It does not test
+a physical network, disk persistence or an operating-system random generator.
+
+The recursive audit and independent `-t0` kernel recheck pass for all 7,625 safe library
+declarations. The new domain assumptions are typed predicates with explicit reference
+witnesses and independently bannable packages; no domain correctness claim is introduced
+as a logical axiom. Read the precise scopes in [broadcast](docs/RELIABLE_BROADCAST.md),
+[resource allocation](docs/COMBINATORIAL_AUCTION.md), and
+[private selection](docs/PRIVATE_SELECTION.md).

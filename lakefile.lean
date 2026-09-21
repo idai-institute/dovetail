@@ -21,3 +21,9 @@ lean_exe «auction-demo» where
 
 lean_exe «use-cases-demo» where
   root := `UseCasesDemo
+
+lean_exe «reliable-broadcast-demo» where
+  root := `ReliableBroadcastDemo
+
+lean_exe «frontier-demo» where
+  root := `FrontierDemo

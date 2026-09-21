@@ -47,8 +47,10 @@ or catalog, and does not check that generated sources match their inputs.
 | `Dovetail/Examples/` | Worked proofs, finite certificates, and counterexamples |
 | `Dovetail/Examples/UseCases/`, `protocols/use-cases/` | Thirteen operational cross-domain examples and manifests |
 | `Dovetail/Mechanisms/`, `Dovetail/Consensus/` | Shared mechanism execution/incentive/privacy bridges and quorum interpreters |
-| `UseCasesDemo.lean` | Executable reference traces and attack witnesses |
-| `Audit.lean` | Dependency-closure axiom audit of safe Dovetail declarations |
+| `UseCasesDemo.lean` | Executable cross-domain reference traces and attack witnesses |
+| `Dovetail/Protocol/Async/`, `Dovetail/Consensus/ReliableBroadcast/` | Asynchronous execution/fairness foundations and symbolic Byzantine broadcast |
+| `ReliableBroadcastDemo.lean` | Executable equivocation recovery, duplicate-flood and fault-bound witnesses |
+| `Audit.lean` | Module-origin and dependency-closure axiom audit, including private declarations |
 | `Catalog.lean`, `stress/coverage.json` | Generated navigation and checked theorem references |
 | `stress/suite.js`, `stress/results.json` | Supplementary exploration and recorded results |
 | `stress/graphs.json` | Input graphs for the 13 finite certificate files |
@@ -221,3 +223,20 @@ properties, response versus integrity, actual delegation/join behavior, the sign
 for Groves participation, and nonzero-delta adaptive privacy. Its safe declarations have
 an independent recursive axiom audit. Read [ASSUMPTIONS.md](ASSUMPTIONS.md) and
 [THEORY_EXTENSIONS.md](THEORY_EXTENSIONS.md) before extending these APIs.
+
+## Combinatorial allocation and private selection
+
+`lake exe frontier-demo` evaluates the verified allocation/payment functions and exact
+sampler ticket counts. It prints a truthful allocation, a profitable coalition, a greedy
+solver counterexample, and neighboring-database sampling tables. It is a deterministic
+reference demonstration, not an OS-randomness test or a physical auction server.
+
+The new manifests are `combinatorial-auction.json`, `private-selection.json`, and
+`reliable-broadcast-integration.json`. `tests/FrontierRegressions.lean` checks generic
+instantiations and execution boundaries, with a recursive axiom audit. `tests/test_frontier.py`
+checks compiled outputs and acceptance/rejection of independently bannable contracts.
+They are included in `scripts/validate.py` along with all existing tests.
+
+No additional dependency was needed: the installed pinned mathlib supplies the finite
+sums, normalized PMFs, exponentials/logarithms and list/finset lemmas used in the new
+symbolic proofs. Existing Lean, mathlib, Duper and lean-auto revisions remain unchanged.

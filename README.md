@@ -2,7 +2,9 @@
 
 A semantic formalization of observation-based probabilistic protocol games, a property
 library, reusable proof rules, twenty protocol/mechanism stress tests, thirteen
-additional end-to-end cross-domain examples, and a concurrent protocol language. This revision
+additional end-to-end cross-domain examples, a concurrent protocol language, symbolic
+asynchronous Byzantine reliable broadcast, verified combinatorial allocation, and
+budgeted private empirical selection. This revision
 includes the framework extensions and repairs from a semantic review against
 [the original formalization](docs/ORIGINAL_FORMALIZATION.md).
 
@@ -26,11 +28,28 @@ facility location, bilateral trade, housing, sponsored search, congestion routin
 bandwidth markets, voting, peer prediction, quorum finality, committee handover and
 randomized-response surveys. Each has a checked manifest, operational semantics and
 explicit failure boundaries. Run `lake exe use-cases-demo` for their reference traces.
+The [reliable broadcast guide](docs/RELIABLE_BROADCAST.md) develops an asynchronous
+Byzantine dissemination protocol for arbitrary committee sizes and payload types.
+Its 24-requirement bundle proves cross-time agreement, honest-source validity,
+faulty-source totality, integrity and a quadratic honest-message bound, with explicit
+fairness packages and checked failure cases. Run `lake exe reliable-broadcast-demo`.
+The [broadcast integration](docs/RELIABLE_BROADCAST.md#local-programs-shared-sessions-and-crashrestart-integration)
+adds local participant programs, shared transport/session composition, crash/restart,
+and fair scheduling for unbounded encodable payloads.
+
+Two further developments push the framework: [combinatorial resource allocation](docs/COMBINATORIAL_AUCTION.md)
+connects a proved executable optimizer to bundle truthfulness, welfare, escrow and actual
+private-memory deviations; [private empirical selection](docs/PRIVATE_SELECTION.md)
+connects exact rational-weight sampling to accuracy and full-transcript privacy for every
+adaptive randomized DSL client, with an enforced budget. Both include checked failures
+and typed assumption policies. Run `lake exe frontier-demo`.
 The validator discovers all manifests under `protocols/` automatically.
 
 [Assumption packages](docs/ASSUMPTIONS.md) group typed premises into reusable sets and
-let the checker allow or ban them per conditional claim. The auction and protected-register
-manifests use this checked v3 interface; legacy models report their policy coverage explicitly.
+let the checker allow or ban them per conditional claim. Six manifests use this checked
+v3 interface: the auction, reliable broadcast, broadcast integration, combinatorial
+allocation, private selection and protected register. Legacy models report their policy
+coverage explicitly.
 The [theory extensions](docs/THEORY_EXTENSIONS.md) add dynamic fork/join and channel allocation,
 general finite-outcome Clarke mechanisms, parameterized quorum agreement, adaptive
 approximate privacy composition, and a proved convergence example.
@@ -61,7 +80,7 @@ The archive contains source and the dependency lockfile. Lean, mathlib source an
 compiled dependencies are downloaded by Lake and are not bundled.
 
 The validation workflow builds the library, checks semantic regressions, and audits every
-safe library declaration and regression proof. No unfinished proofs, `sorryAx`, native decision axioms, or
+safe library declaration (including unreferenced private declarations) and regression proof. No unfinished proofs, `sorryAx`, native decision axioms, or
 additional logical axioms occur in their dependencies. The allowed standard Lean
 axioms are `propext`, `Classical.choice`, and `Quot.sound`. See `VALIDATION.md`.
 

@@ -1,5 +1,34 @@
 # Unreleased
 
+## 2026-09-21 — local broadcast execution, resource mechanisms and private query services
+
+- Proved broadcast local `Process` interpretation, session interleaving/fairness transfer,
+  shared authenticated transport routing, countable-task fair scheduling and durable
+  crash/restart; separated generic network and processor conformance contracts.
+- Added a verified executable finite optimizer and complete resource-assignment generator,
+  symbolic complementary-bundle VCG incentives, public feasibility/welfare, bounded
+  operational escrow and private-memory attack bridges; checked coalition and greedy
+  optimizer failures.
+- Added normalized exponential selection, exact integer/rational-weight sampling,
+  whole-record query sensitivity and accuracy; proved full-transcript DP and enforced
+  accounting for arbitrary adaptive randomized DSL clients. Checked a sampler side-channel
+  counterexample.
+- Added three v3 certificates, a compiled reference demo, regression/policy tests and
+  authoring/readiness documentation. All new domain premises remain explicit predicates.
+
+## Earlier unreleased work
+
+- Added validated asynchronous Byzantine reliable broadcast for arbitrary membership
+  sizes and payloads: cross-time agreement, honest-source validity, faulty-source
+  totality, provenance, external validity, finality and honest communication bounds.
+- Added labeled asynchronous executions, weak-fairness progress/collection rules,
+  constructive cyclic schedules and an exact full-history probabilistic-arena adapter.
+- Added a 24-requirement v3 broadcast manifest, raw-trace conformance and separate
+  network/processing assumption packages, executable attack/mutation traces, a third
+  demo, and infinite fair-silence/unbounded-delay counterexamples.
+- Strengthened the routine axiom audit to select all library declarations by module,
+  covering unreferenced private helpers found outside the earlier namespace audit.
+
 - Added typed assumption packages, composition, v3 manifests and per-claim allow/ban policy;
   retained strict recursive logical-axiom rejection and documented model-policy coverage.
 - Added separate hardware integrity, rollback, observation and responsiveness contracts,

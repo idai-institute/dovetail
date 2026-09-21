@@ -17,6 +17,7 @@ def total (public : Outcome → ℚ) (reports : Reports n Outcome) (outcome : Ou
 def other (public : Outcome → ℚ) (reports : Reports n Outcome) (i : Fin n) (outcome : Outcome) : ℚ :=
   public outcome + ∑ j ∈ Finset.univ.erase i, reports j outcome
 
+omit [Fintype Outcome] [Nonempty Outcome] in
 theorem split_total (public : Outcome → ℚ) (reports : Reports n Outcome) (i : Fin n) (outcome : Outcome) :
     total public reports outcome = reports i outcome + other public reports i outcome := by
   have h := Finset.sum_erase_add Finset.univ (fun j => reports j outcome) (Finset.mem_univ i)
@@ -36,6 +37,7 @@ def charge (public : Outcome → ℚ) (reports : Reports n Outcome) (i : Fin n) 
 def payoff (public : Outcome → ℚ) (values reports : Reports n Outcome) (i : Fin n) : ℚ :=
   values i (allocate public reports) - charge public reports i
 
+omit [Fintype Outcome] [Nonempty Outcome] in
 theorem other_update (public : Outcome → ℚ) (reports : Reports n Outcome) (i : Fin n) (report : Outcome → ℚ) :
     other public (Function.update reports i report) i = other public reports i := by
   funext outcome

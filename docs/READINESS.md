@@ -1,14 +1,15 @@
 # Repository readiness assessment
 
-Assessed on 2026-09-20 against [the original design](ORIGINAL_FORMALIZATION.md).
+Assessed on 2026-09-21 against [the original design](ORIGINAL_FORMALIZATION.md).
 
 ## Verdict
 
 Ready to use as an **agent-assisted protocol modeling and proof workflow**. A protocol,
 its substrate and adversaries, execution-derived utilities, a list of requirements, and
 proofs can now be assembled into a checked bundle and verified with one command. The
-durable auction, thirteen cross-domain examples, concurrent mailbox and protected-register
-assumption example exercise that path. Protocol and
+durable auction, thirteen cross-domain examples, concurrent mailbox, protected-register
+assumption example, asynchronous reliable broadcast, combinatorial allocation and
+budgeted private empirical selection exercise that path. Protocol and
 proof generation remain the agent's responsibility, as requested.
 
 This is an experimental verification library. It is not a deployed auction service or
@@ -56,6 +57,49 @@ is repaired with a joint checkpoint. Small finite models remain the main economi
 their exact operational domains remain explicit. Separate symbolic Groves/Clarke and
 parameterized quorum modules now provide broader mechanism and agreement results.
 
+## Asynchronous Byzantine broadcast
+
+The [reliable-broadcast development](RELIABLE_BROADCAST.md) proves a complete
+validated Bracha broadcast contract for arbitrary committee sizes and decidable
+payload types. Cross-time agreement, integrity, external validity and finality hold
+without fairness. Honest-source validity and faulty-source totality follow from
+separate honest-link and local-processing fairness assumptions. Local inboxes,
+deduplication and READY amplification are explicit executable operations.
+
+The extension adds labeled asynchronous executions, fair scheduling/finite-collection
+rules and a full-history arena adapter, with exact schedule laws and actual-path
+projection. A 24-requirement v3 manifest, raw-trace conformance assumptions, compiled
+adversarial traces and infinite counterexamples exercise the full pipeline. This is
+reliable dissemination under static faults, not total-order consensus or a physical
+network implementation. The earlier stateless `Protocol.Network` adapter is unchanged;
+new full-history scheduling support is in `Protocol.Async`.
+
+## New protocol and foundation evidence
+
+Reliable broadcast now has local `Process` handlers with exact interpreter refinement,
+session projection and fairness transfer, shared union-of-send-log authentication with
+session-ID routing, durable crash/restart, and an executable fair scheduler for encodable
+unbounded payloads. Generic contracts separate network and processor conformance.
+The original full-history arena remains a scheduling model, not an incentive game.
+
+[Combinatorial allocation](COMBINATORIAL_AUCTION.md) proves executable enumeration and
+optimization, public feasibility, full-menu welfare optimality, symbolic bundle DSIC,
+IR, no deficit, escrow conservation and operational private-memory incentives. Its
+counterexamples distinguish unilateral truthfulness from coalition-proofness and show
+why changing the optimizer can break the mechanism. The reference solver is exponential.
+
+[Private selection](PRIVATE_SELECTION.md) proves sensitivity, exact rational-weight
+sampling, event-based DP and empirical accuracy. A new generic privacy service theorem
+covers every terminating adaptive randomized DSL client, including the entire public
+query/reply/refusal log and client result. Budget consumption is enforced and proved.
+A checked ticket-total side-channel demonstrates the limits of output-law privacy.
+The reference ticket sampler is exponential and has no constant-time guarantee.
+
+These extend the theoretical verification workflow. Remaining research work includes
+adaptive corruption and committee handover within a broadcast instance, optimized
+allocation/sampling implementations with refinement proofs, and private-service budgets
+that persist safely across restarts or indefinitely many external sessions.
+
 ## Framework coverage
 
 - Typed assumption packages support allow/ban policies over conditional theorem premises,
@@ -87,7 +131,7 @@ parameterized quorum modules now provide broader mechanism and agreement results
 ## Verification and installation
 
 The full validator builds every library module, audits dependencies of all safe Dovetail
-declarations, checks the named catalog, runs both compiled demos, regenerates finite
+declarations by defining module (including unused private helpers), checks the named catalog, runs all four compiled demos, regenerates finite
 certificates, compares exploration results, and runs semantic/pipeline regressions. It also builds Duper, audits
 its reconstructed proof, discovers and verifies every protocol manifest, and tests CLI
 rejection of wrong certificate types, additional axioms and unfinished proofs. See
@@ -100,7 +144,7 @@ configured for Ubuntu x86_64; no hosted workflow result has been observed.
 ## Remaining boundaries
 
 1. **Model fidelity and policy coverage:** observations, activation, priors, outside options,
-   costs, integrability and deviations still need semantic review. Only the two v3 manifests
+   costs, integrability and deviations still need semantic review. The six v3 manifests
    have package policy coverage; strict mode rejects legacy metadata. Policies govern
    declared conditional premises, not every choice built into a model.
 2. **Scope of new theorems:** concurrent tasks retain fixed economic principals and initial
