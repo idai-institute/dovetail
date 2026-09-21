@@ -99,7 +99,7 @@ SHA256 is not a proved consequence of implementing it.
 | --- | --- |
 | Complete Bitcoin Script, legacy/SegWit/Taproot sighashes, ECDSA and Schnorr | No end-to-end ownership/authorization proof or complete spend validator |
 | Contextual legacy/P2SH/witness sigop counting | Implemented: instruction decoding, accurate and legacy counts, P2SH and witness-v0 costs, and evolving UTXO context. The checked limit uses this concrete counter. Taproot execution budgets remain part of the unfinished interpreter |
-| Complete parser/encoder equivalence to Core | Wire decoding and checked canonical re-encoding are implemented; generic header roundtrip is proved, full transaction/block completeness is not |
+| Complete parser/encoder equivalence to Core | Wire decoding and checked canonical re-encoding are implemented; header, transaction and block completeness is proved for representable candidates; full Core correspondence is not |
 | All historical activation/deployment rules and BIP30 exceptions | Not a complete validator for the historical mainnet chain; the fresh-ID rule deliberately has no historical exception |
 | Core's syntactic pruning of unspendable outputs | Implemented: leading OP_RETURN or script length above 10,000 bytes. Original output indexes are preserved; burned value is tracked separately from fees in the conservation proofs |
 | Core's candidate index and cumulative-work representation | Local ties retain the incumbent; work uses unbounded naturals rather than 256-bit accumulation |
@@ -137,7 +137,7 @@ UTXO with Bob's. The long concrete trace is runtime-tested, while the generic
 supply/validation proofs apply to every such execution. This trace uses synthetic
 hashes and permissive scripts; the genesis calculation uses actual SHA256d.
 
-The [43-requirement bundle](../Dovetail/Examples/Bitcoin.lean) and
+The [50-requirement bundle](../Dovetail/Examples/Bitcoin.lean) and
 [typed audit](../Dovetail/Examples/BitcoinAssumptions.lean) expose two independently
 bannable packages:
 
@@ -217,8 +217,8 @@ the entire original byte string. `decodeTransaction_bytes` and `decodeBlock_byte
 prove that accepted objects preserve those bytes. These soundness proofs use an
 **executed equality check**. Separately, `littleValue_littleEndian` proves the
 bounded integer inverse and `header_append` proves parsing completeness for every
-header and every suffix without relying on the equality guard. General
-transaction/block parsing completeness and full Core equivalence remain open.
+header and every suffix without relying on the equality guard. General transaction/block parsing completeness is now proved for representable candidates in
+[WireRoundtrip](../Dovetail/Consensus/Bitcoin/WireRoundtrip.lean). Full Core equivalence remains open.
 
 `Wire.api` accepts `.submit : List Bytes`, a chronological branch of serialized
 blocks, and `.tip`. `Wire.service` decodes the branch and invokes the existing
@@ -268,3 +268,21 @@ Core counting fixtures, native and wrapped witness programs, historical flag
 boundaries and same-block dependent spends. Placeholder hashes and signatures
 in counting fixtures do not establish authorization. The new flags currently
 control counting; threading them through a complete Script checker is still open.
+
+
+### General wire completeness and submission refinement
+
+`TransactionRepresentable` requires nonempty inputs, vector/script/witness sizes
+at most the decoder's 32 MiB vector limit, and output amounts within `maxMoney`.
+`BlockRepresentable` requires a bounded transaction count and representable
+transactions. Neither predicate mentions parser success. The prefix theorems
+`transaction_append` and `block_append` consume every such object's serialization
+and preserve an arbitrary suffix, covering both legacy and witness transactions.
+For serialized objects at most four million bytes, `decodeTransaction_roundtrip`
+and `decodeBlock_roundtrip` establish acceptance by the exact decoders. Encoding
+is injective on this representable domain, independently of hash collisions.
+
+`submit_encoded` proves that serialized representable branches produce exactly
+the same node state and admission result as their structured submissions. These
+results close parser completeness for the stated candidate domain. They do not
+prove C++ implementation equivalence, Script validity, or cryptographic hardness.

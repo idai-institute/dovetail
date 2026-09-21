@@ -10,7 +10,7 @@ It is not an independent external security assessment.
 
 ## Proof statements and assumptions
 
-The bundle contains 43 named requirements. Its certificate and established
+The bundle contains 50 named requirements. Its certificate and established
 supply fact use zero external-premise dependencies. The deployment audit has
 two separately bannable predicates on raw execution laws. Neither predicate
 asserts the desired supply inequality or catch-up probability bound.
@@ -40,7 +40,7 @@ UTXO amount and coinbase checks. Authorization is not a certified requirement.
 | Coinbase order | Coinbase outputs enter the UTXO before ordinary transactions, as in Core. A same-block spend fails maturity. Reward overpayment is checked after actual fees have been derived; underclaiming is allowed. |
 | Locks | Absolute locks use strict comparison unless every sequence is final; BIP113 switches from block time to parent MTP at the mainnet CSV height. Relative locks use coin height or the preceding block's MTP, mask/type/disable bits and 512-second granularity. Boundary equality is tested. |
 | Headers | Parent hash, required target, PoW, greater-than-MTP, admission-time future limit, mainnet minimum version heights and signed-Core-height range. The fixed future-time bound is a node admission parameter, not an eternal chain property. |
-| Serialization | Explicit endianness and field widths, witness-excluding txid and witness serialization with marker/flag, CompactSize and 80-byte headers. Wire parsing rejects nonminimal counts, invalid witness records, out-of-range amounts and trailing data. Accepted bytes are checked against canonical serialization; a generic header roundtrip is proved. Full transaction/block completeness remains open. |
+| Serialization | Explicit endianness and field widths, witness-excluding txid and witness serialization with marker/flag, CompactSize and 80-byte headers. Wire parsing rejects nonminimal counts, invalid witness records, out-of-range amounts and trailing data. Accepted bytes are checked against canonical serialization; a generic header roundtrip is proved. General transaction/block completeness is now proved for the explicit representable domain. |
 | Merkle/witness | Odd-leaf duplication is distinguished from preexisting equal pairs. Witness commitments use a zero coinbase witness leaf, 32-byte reserved value and the last matching output. Commitment-free unexpected witness data is rejected. General algorithm/refinement proofs remain incomplete. |
 | Fork choice | Entire branches replay from the anchor before work comparison. Invalid candidates cannot replace a tip. Most-work selection and delivery-order agreement on the maximum work are proved; tie agreement on a branch is not claimed. |
 | Reorganization | Replaying a competing branch never starts from the orphaned tip's UTXO. The long demo spends a mature output on two different branches, rejects both spends together, and shows that the stronger branch removes the earlier payment. |
@@ -51,7 +51,7 @@ UTXO amount and coinbase checks. Authorization is not a certified requirement.
 
 The model is not extensionally equivalent to Bitcoin Core. Outstanding differences
 include full Script and signature/sighash rules, Taproot execution budgets,
-full parser/encoder equivalence, historical BIP30 exceptions and complete activation
+full C++ parser/encoder correspondence, historical BIP30 exceptions and complete activation
 history. Core's syntactic unspendable-output pruning is now implemented, with exact
 burn accounting and preserved output indexes. This still does not decide whether
 every retained script is satisfiable. Natural cumulative work also omits Core's
@@ -99,7 +99,7 @@ or partial implementation is used.
 
 ## Next proof-development steps
 
-1. Prove full parser/encoder correspondence and implement the Script/signature/
+1. Prove correspondence with the pinned C++ parser/encoder and implement the Script/signature/
    sighash machine against the pinned specification. Contextual legacy/P2SH/witness-v0
    sigop accounting is now concrete and connected to accepted UTXO execution.
 2. Add a hash-query/mining model with resource-bounded adaptive coalition
@@ -143,3 +143,17 @@ regression declarations pass, along with the complete repository validation and
 independent kernel audit (8,881 safe production declarations). Taproot execution
 budgets and Script authorization remain open. See [the explanation of remaining
 obligations](BITCOIN_OPEN_OBLIGATIONS.md).
+
+
+### Parser completeness review
+
+`WireRoundtrip` proves general transaction and block prefix parsing, exact-decoder
+roundtrips under the byte cap, and encoding injectivity. Its representability
+premises are explicit input-count, vector-size and amount conditions, with no
+parser-success premise. Legacy/witness handling is proved by cases on actual
+witness presence; witness reconstruction restores all original input fields.
+`submit_encoded` connects the serialized and structured node entry points.
+The five additional regression theorems show representability of legacy and
+witness fixtures, arbitrary-header mixed-block parsing, and exclusion of empty
+inputs and overflowing amounts. This is a Lean encoder/parser correspondence
+proof; equivalence with Bitcoin Core remains a separate obligation.

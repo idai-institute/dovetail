@@ -220,3 +220,4 @@ import Dovetail.InfiniteEvents
 import Dovetail.Consensus.Bitcoin.InfiniteRace
 import Dovetail.Consensus.Bitcoin.ScriptSyntax
 import Dovetail.Consensus.Bitcoin.Sigops
+import Dovetail.Consensus.Bitcoin.WireRoundtrip

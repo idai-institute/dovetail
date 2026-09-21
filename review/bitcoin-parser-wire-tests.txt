@@ -1,0 +1,1 @@
+Bitcoin wire tests passed: 120 Core transaction fixtures, 10 Core blocks, witness/txid checks and 14 malformed cases.

@@ -37,3 +37,18 @@ budgets, and it does not discharge C++ correspondence.
 Implementation commit: `594181b`. Evidence: `review/bitcoin-sigops-validation.txt`
 and `review/bitcoin-sigops-kernel.txt`. The [open-obligations guide](BITCOIN_OPEN_OBLIGATIONS.md)
 explains the remaining scope. The full objective is still active.
+
+
+## General parser-completeness increment
+
+`WireRoundtrip` proves transaction and block prefix parsing for representable
+candidates, exact-decoder roundtrips under the byte cap, encoding injectivity,
+and identical serialized/structured submission behavior. The bounds contain no
+parser-success premise. The Bitcoin bundle now checks 50 requirements. The
+independent Core byte/hash fixtures remain relevant correspondence tests; this
+does not establish full C++ equivalence. Focused build, 54 Bitcoin regression theorems (69 audited declarations), independent
+Core byte fixtures, node/race policy tests and the imported-proof kernel recheck
+all pass. The kernel audit covers 8,979 safe production declarations. Evidence
+is recorded in `review/bitcoin-parser-{kernel,regressions,integration,wire-tests}.txt`.
+The previous complete all-protocol workflow record remains the sigop checkpoint;
+the full workflow will be refreshed after the remaining implementation work.

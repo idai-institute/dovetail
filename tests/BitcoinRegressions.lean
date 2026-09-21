@@ -3,6 +3,7 @@ import Dovetail.Consensus.Bitcoin.InfiniteRace
 import Dovetail.Consensus.Bitcoin.HashVectors
 import Dovetail.Consensus.Bitcoin.Scenarios
 import Dovetail.Consensus.Bitcoin.Wire
+import Dovetail.Consensus.Bitcoin.WireRoundtrip
 
 /-! Expected target values are independent fixtures from Bitcoin Core v30.0
 src/test/pow_tests.cpp. Monetary and attack cases exercise actual validators. -/
@@ -114,6 +115,38 @@ theorem regression_49 (z : ℕ) :
 #print axioms Dovetail.Probability.infinite_ever_bound
 #print axioms MiningRace.ever_catchup_bound
 #print axioms MiningRace.ever_catchup_lower_bound
+
+theorem regression_50 : Wire.TransactionRepresentable payment := by
+  constructor <;> norm_num [payment, Wire.InputRepresentable, Wire.OutputRepresentable, maxMoney]
+
+theorem regression_51 : Wire.TransactionRepresentable witnessPayment := by
+  constructor <;> norm_num [witnessPayment, payment, Wire.InputRepresentable, Wire.OutputRepresentable, maxMoney]
+
+/-- Mixed legacy/witness serialization is covered by the generic parser theorem. -/
+theorem regression_52 (header : Header) (rest : Bytes) :
+    Wire.block (Encoding.blockBytes true ⟨header, payment, [witnessPayment]⟩ ++ rest) =
+      some (⟨header, payment, [witnessPayment]⟩, rest) := by
+  apply Wire.block_append
+  constructor
+  · norm_num
+  · intro tx ht
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ht
+    rcases ht with rfl | rfl
+    · exact regression_50
+    · exact regression_51
+
+theorem regression_53 : ¬Wire.TransactionRepresentable {payment with inputs := []} := by
+  intro h; exact h.nonempty rfl
+
+theorem regression_54 : ¬Wire.OutputRepresentable ⟨2 ^ 64, []⟩ := by
+  norm_num [Wire.OutputRepresentable, maxMoney]
+
+#print axioms Wire.transaction_append
+#print axioms Wire.block_append
+#print axioms Wire.decodeTransaction_roundtrip
+#print axioms Wire.decodeBlock_roundtrip
+#print axioms Wire.transaction_encoding_injective
+#print axioms Wire.block_encoding_injective
 
 #print axioms transaction_conservation
 #print axioms replay_monetary

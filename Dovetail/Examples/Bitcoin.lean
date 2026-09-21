@@ -2,6 +2,7 @@ import Dovetail.Consensus.Bitcoin.Scenarios
 import Dovetail.Consensus.Bitcoin.HashVectors
 import Dovetail.Consensus.Bitcoin.InfiniteRace
 import Dovetail.Consensus.Bitcoin.Wire
+import Dovetail.Consensus.Bitcoin.WireRoundtrip
 import Dovetail.Protocol.CertificateBuilders
 
 noncomputable section
@@ -29,6 +30,24 @@ def requirements : List (Requirement model) := [
     Encoding.serializeTransaction true tx = raw⟩,
   ⟨"wire/decoded-block-byte-integrity", ∀ raw b, Wire.decodeBlock raw = some b →
     Encoding.blockBytes true b = raw⟩,
+  ⟨"wire/representable-transaction-prefix-completeness", ∀ tx rest, Wire.TransactionRepresentable tx →
+    Wire.transaction (Encoding.serializeTransaction true tx ++ rest) = some (tx, rest)⟩,
+  ⟨"wire/representable-block-prefix-completeness", ∀ b rest, Wire.BlockRepresentable b →
+    Wire.block (Encoding.blockBytes true b ++ rest) = some (b, rest)⟩,
+  ⟨"wire/representable-transaction-roundtrip", ∀ tx, Wire.TransactionRepresentable tx →
+    (Encoding.serializeTransaction true tx).length ≤ 4000000 →
+    Wire.decodeTransaction (Encoding.serializeTransaction true tx) = some tx⟩,
+  ⟨"wire/representable-block-roundtrip", ∀ b, Wire.BlockRepresentable b →
+    (Encoding.blockBytes true b).length ≤ 4000000 →
+    Wire.decodeBlock (Encoding.blockBytes true b) = some b⟩,
+  ⟨"wire/representable-transaction-encoding-injective", ∀ a b, Wire.TransactionRepresentable a →
+    Wire.TransactionRepresentable b → Encoding.serializeTransaction true a = Encoding.serializeTransaction true b → a = b⟩,
+  ⟨"wire/representable-block-encoding-injective", ∀ a b, Wire.BlockRepresentable a →
+    Wire.BlockRepresentable b → Encoding.blockBytes true a = Encoding.blockBytes true b → a = b⟩,
+  ⟨"wire/encoded-submission-refines-structured-submission", ∀ p now blocks n,
+    (∀ b ∈ blocks, Wire.BlockRepresentable b) →
+    (∀ b ∈ blocks, (Encoding.blockBytes true b).length ≤ 4000000) →
+    Wire.submit p now (blocks.map (Encoding.blockBytes true)) n = submit p now blocks n⟩,
   ⟨"wire/every-adaptive-client-supply-cap", ∀ p now (X : Type) (program : Protocol.Program Wire.api X),
     ∀ out ∈ (program.run (Wire.service p now)).support,
     balance out.1.state.utxo + initialSubsidy ≤ scheduledSupply⟩,
@@ -121,6 +140,13 @@ theorem certificate : Certificate bundle := by
   apply certify_cons Wire.header_append
   apply certify_cons Wire.decodeTransaction_bytes
   apply certify_cons Wire.decodeBlock_bytes
+  apply certify_cons Wire.transaction_append
+  apply certify_cons Wire.block_append
+  apply certify_cons Wire.decodeTransaction_roundtrip
+  apply certify_cons Wire.decodeBlock_roundtrip
+  apply certify_cons Wire.transaction_encoding_injective
+  apply certify_cons Wire.block_encoding_injective
+  apply certify_cons Wire.submit_encoded
   apply certify_cons (fun p now _ => Wire.every_program_supply_cap p now)
   apply certify_cons createOutputs_balance
   apply certify_cons createOutputs_spendable

@@ -1,6 +1,6 @@
 # What remains incomplete in the Bitcoin development
 
-This describes the model after the contextual sigop-counting increment. The
+This describes the model after the contextual sigop-counting and parser-completeness increments. The
 [audit](BITCOIN_AUDIT.md) records the implemented rules and evidence. An open
 obligation is not a theorem accepted using an unfinished proof: the audited
 certificate only claims the properties that have actually been proved.
@@ -35,11 +35,17 @@ For a successfully decoded transaction or block, we prove that serialization
 recovers the exact input bytes. The decoder actually checks that equality. We
 also have a general header roundtrip theorem independent of this guard.
 
-Soundness of that kind leaves a completeness question: does every supported,
-well-formed transaction or block decode successfully? A decoder that rejects too
-many valid inputs can satisfy byte-integrity soundness. Full transaction/block
-roundtrip proofs need precise representability and size conditions; malformed
-objects in the unrestricted Lean types need not be accepted.
+General transaction/block parsing completeness is now proved for representable
+candidates: inputs are nonempty, vector and payload lengths fit the decoder's
+limits, and output amounts fit the monetary range. Prefix parsing preserves any
+suffix; exact decoding roundtrips under the four-million-byte cap. Encoding is
+injective on that domain. A further theorem proves identical node state and
+admission results for serialized and structured submissions.
+
+Those results connect the Lean encoder and parser. Agreement with every relevant
+Bitcoin Core serialization/deserialization behavior is still a separate
+correspondence task; unrestricted Lean objects outside the stated bounds need
+not be accepted.
 
 Likewise, independent SHA256 and retarget fixtures test concrete computations.
 They do not establish agreement with FIPS or Core for every input. General
