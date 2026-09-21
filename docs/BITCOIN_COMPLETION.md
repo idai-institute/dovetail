@@ -129,7 +129,19 @@ The full Lucas/Pratt chains for secp256k1's field and scalar moduli then passed
 standalone kernel reconstruction and recursive audit under the same 2 GiB cap.
 
 The result is integrated as `Secp256k1.p_prime` and `Secp256k1.n_prime`, proving primality of the actual executable constants.
-The production bundle build passes with 59 requirements. A final full-library
-validation and independent kernel recheck are in progress. This finishes the
+The full validation and independent imported-proof kernel recheck pass for
+227 production modules, 361 requirements (59 Bitcoin), and 9,798 safe declarations.
+Evidence is in `review/bitcoin-primes-validation.txt` and
+`review/bitcoin-primes-kernel.txt`. The generated indexes and source manifest
+identify this final checked checkpoint. This finishes the
 primality attempt already underway; it does not start curve/group, network or
 incentive work after the cutoff.
+
+
+The full Bitcoin objective remains incomplete. Outstanding work includes curve
+cardinality/generator order and executable group correspondence, signature-security
+arguments, all-input external algorithm correspondence, historical BIP30 behavior,
+a connected adaptive mining/network experiment, incentives and operational node
+refinement. No new component was started after 17:30 UTC. All in-flight work and
+validation have finished within the final window; the remaining goal is subject
+to the user's 18:00 UTC pause instruction.

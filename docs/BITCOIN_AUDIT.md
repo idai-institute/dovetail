@@ -93,8 +93,8 @@ their matching package and reject the independently banned premise.
 
 The full validation and imported-proof kernel recheck are recorded in
 [the validation record](../VALIDATION.md),
-[full workflow output](../review/bitcoin-concrete-validation.txt), and
-[kernel recheck output](../review/bitcoin-concrete-kernel.txt).
+[full workflow output](../review/bitcoin-primes-validation.txt), and
+[kernel recheck output](../review/bitcoin-primes-kernel.txt).
 The source manifest and generated protocol/module catalogs identify the audited
 inputs. Logical dependencies are limited to `propext`, `Classical.choice` and
 `Quot.sound`; no added axiom, `sorry`, native-decision axiom, or handwritten unsafe
@@ -217,3 +217,10 @@ disabled, inside the unchanged 2 GiB limit; see
 This discharges primality, not curve cardinality, generator order, group-operation
 correspondence or signature unforgeability. The earlier unbounded attempts remain
 archived as failed reconstruction methods, rather than unresolved arithmetic claims.
+
+
+The final complete workflow and independent kernel recheck both pass: 227 production
+modules, 361 requirement checks (59 Bitcoin), and 9,798 safe declarations. The
+[validation record](../VALIDATION.md) links the full outputs and preserved earlier
+checkpoints. The successful primality reconstruction finishes the attempt started
+before the user's 17:30 cutoff; the broader objective remains incomplete.
