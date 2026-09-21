@@ -17,11 +17,23 @@ certificate reports:
 df632c8ee135326a6bd667cd5600c7b5a0ad7db5ac47ebe02ab9c8774e978073
 ```
 
-The new [quota tutorial](../docs/examples/Quota.lean) was elaborated separately.
-Its exact-client-result and universal-quota-bound proofs have only the standard
-dependencies `propext`, `Classical.choice` and `Quot.sound`; no unfinished proof
-or extra logical axiom appears in their printed dependencies. Exhausted-quota
-rejection is proved by reflexivity in the same file.
+Both teaching examples are outside the production umbrella and have separate
+Lean checks. The original [quota tutorial](../docs/examples/Quota.lean) remains
+unchanged. The revised deck uses [RetryPayment.lean](../docs/examples/RetryPayment.lean),
+whose complete source was elaborated successfully after the definitions and
+proofs were written. Its printed dependency results are:
+
+| Theorem | Logical dependencies |
+| --- | --- |
+| `retry_balances` | `propext`, `Classical.choice`, `Quot.sound` |
+| `every_client_conserves` | `propext`, `Classical.choice`, `Quot.sound` |
+| `run_conserves` | `propext`, `Classical.choice`, `Quot.sound` |
+| `transfer_idempotent` | `propext`, `Quot.sound` |
+| `delayed_replay_ignored` | `propext`, `Classical.choice`, `Quot.sound` |
+
+These dependency closures cover the operation-preservation and recorded-key
+preservation lemmas used by the displayed/top-level results. No unfinished proof
+or additional logical axiom supplies conservation or duplicate suppression.
 
 ## Checks performed
 
@@ -29,6 +41,7 @@ rejection is proved by reflexivity in the same file.
 | --- | --- |
 | `python3 scripts/documentation.py --check` | Both generated indexes current; all report fingerprints and manifest identities match |
 | `lake env lean docs/examples/Quota.lean` | Pass; both printed dependency lists contain only allowed standard axioms |
+| `lake env lean docs/examples/RetryPayment.lean` | Pass; all five printed dependency lists contain only allowed standard axioms |
 | `python3 scripts/build_presentation.py --check` | Rebuilt PDF matches the tracked artifact byte for byte |
 | PDF layout checks | 29 nonempty pages, each 960 × 540 points; extracted text within safe page bounds |
 | PDF fonts | All four used font faces embedded, with Unicode mappings |
@@ -38,16 +51,22 @@ rejection is proved by reflexivity in the same file.
 
 Rendered all slides from the actual PDF, inspected the contact sheets, and
 reviewed full-size code and equation slides for readability, clipping and
-mathematical notation. The final review checked subscripts, primes, denominator
-grouping, source references and assumptions, including valid input for broadcast
-liveness, nonnegative values for allocation IR, the DP observer, and fixed-type
-versus ex-ante coalition claims.
+mathematical notation. The revised review checked subscripts, primes, set notation,
+fractions, probability notation and code readability. The full conservation proof
+and its helper lemmas are imported directly from the checked Lean file, without
+omitted cases. The mathematical transition, conservation predicate, run corollary
+and replay statements were compared with their Lean definitions. Scope notes
+distinguish atomic ledger semantics from authentication, crash recovery and network
+progress. The existing protocol survey retains the valid-input condition for
+broadcast liveness, nonnegative values for allocation IR, the DP observer, and
+fixed-type versus ex-ante coalition distinctions.
 
 ## Reproduce
 
 ```sh
 python3 scripts/documentation.py --check
 lake env lean docs/examples/Quota.lean
+lake env lean docs/examples/RetryPayment.lean
 python3 scripts/build_presentation.py --check --render /tmp/dovetail-slides
 sha256sum -c source-manifest.sha256
 ```
