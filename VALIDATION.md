@@ -42,7 +42,7 @@ See [the workflow output](review/fragment-funding-validation.txt).
 | `tests/BitcoinScriptRegressions.lean` | Passed; 28 decoder/counting/context/primitive theorems and all 42 safe regression declarations audited |
 | `lake build bitcoin-demo` and `tests/test_bitcoin.py` | Passed; independent SHA256/genesis vectors, mature conflicting spends and reorganization, two policy acceptances and two banned-premise rejections |
 | `lake build bitcoin-wire-demo` and `tests/test_bitcoin_wire.py` | Passed; 120 Core transaction fixtures, 10 testnet block fixtures, independent hash/txid/witness checks and 14 malformed inputs |
-| Earlier `lake env lean -t0 -j1 Audit.lean` checkpoint | Passed for the earlier 9,798-declaration source snapshot with imported-proof trust disabled; see `review/bitcoin-primes-kernel.txt` |
+| `lake env lean -t0 -j1 Audit.lean` | Passed; all 10,070 safe declarations with imported-proof trust disabled; see `review/fragment-funding-kernel.txt` |
 | `tests/test_bitcoin_script_primitives.py` | Passed; 25 independent hash-library vectors and 454 signed-magnitude number cases |
 | `tests/BitcoinExecutionRegressions.lean` | Passed; 10 named execution/pruning/budget/SINGLE regressions and recursive axiom audit |
 | `tests/test_bitcoin_signatures.py` | Passed; 500 Core legacy sighashes, 19 BIP340 vectors, 48 OpenSSL ECDSA checks, 2 BIP143 examples and 7 BIP341 sighashes |
@@ -380,7 +380,7 @@ work stops with a verified checkpoint, not completion of the full Bitcoin goal.
 
 ## Fragment-funding research checkpoint
 
-The full bounded workflow passes for **237 production modules, 23 manifests,
+The implementation checkpoint `a6904b3` passes the full bounded workflow for **237 production modules, 23 manifests,
 385 requirement checks and 10,070 safe library declarations**. Evidence is in
 [the full workflow](review/fragment-funding-validation.txt). The new eight modules
 provide executable full-or-half resource pricing, physical owner utilities across
@@ -398,3 +398,9 @@ workload composition has not been established. The theorem restricts aliases to
 fragments of fixed workloads and excludes transfers, resale and physical realization.
 See [the research and proof guide](docs/research/FRAGMENT_FUNDING.md). No dependency
 revision or additional logical axiom was introduced.
+
+The additional kernel recheck with imported-proof trust disabled also passes for
+all **10,070 safe production declarations**; see
+[its output](review/fragment-funding-kernel.txt). Both complete checks ran under
+the 2 GiB process-tree cap with swap disabled. The documentation indexes and
+source checksums were refreshed after validation; no proof source changed afterward.
