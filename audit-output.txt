@@ -86,4 +86,9 @@
 'Dovetail.Mechanisms.CostSharing.Rule.served_coalition_resistance' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
-Axiom audit passed for 7850 safe Dovetail declarations.
+'Dovetail.Examples.Bitcoin.certificate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Examples.Bitcoin.assumptionAudit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Consensus.Bitcoin.Network.all_nodes_supply_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Consensus.Bitcoin.MiningRace.catchup_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Consensus.Bitcoin.Encoding.genesis_hash' depends on axioms: [propext, Quot.sound]
+Axiom audit passed for 8558 safe Dovetail declarations.

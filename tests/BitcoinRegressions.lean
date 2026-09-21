@@ -1,5 +1,7 @@
 import Dovetail.Consensus.Bitcoin.ForkChoice
 import Dovetail.Consensus.Bitcoin.MiningRace
+import Dovetail.Consensus.Bitcoin.HashVectors
+import Dovetail.Consensus.Bitcoin.Scenarios
 
 /-! Expected target values are independent fixtures from Bitcoin Core v30.0
 src/test/pow_tests.cpp. Monetary and attack cases exercise actual validators. -/
@@ -9,18 +11,18 @@ set_option maxHeartbeats 0
 namespace Dovetail.Tests.Bitcoin
 open Consensus.Bitcoin
 
-example : retarget 0x1d00ffff (1262152739 - 1261130161) = 0x1d00d86a := by decide
-example : retarget 0x1d00ffff (1233061996 - 1231006505) = 0x1d00ffff := by decide
-example : retarget 0x1c05a3f4 (1279297671 - 1279008237) = 0x1c0168fd := by decide
-example : retarget 0x1c387f6f (1269211443 - 1263163443) = 0x1d00e1fd := by decide
-example : blockWork (decodeCompact 0x1d00ffff).value = 4295032833 := by decide
-example : validTarget powLimit 0x1d80ffff = false := by decide
-example : validTarget powLimit 0x23000001 = false := by decide
-example : validTarget powLimit 0 = false := by decide
-example : (decodeCompact 0x01800001).negative = false := by decide
-example : checkPoW powLimit 0x1d00ffff
+theorem regression_01 : retarget 0x1d00ffff (1262152739 - 1261130161) = 0x1d00d86a := by decide
+theorem regression_02 : retarget 0x1d00ffff (1233061996 - 1231006505) = 0x1d00ffff := by decide
+theorem regression_03 : retarget 0x1c05a3f4 (1279297671 - 1279008237) = 0x1c0168fd := by decide
+theorem regression_04 : retarget 0x1c387f6f (1269211443 - 1263163443) = 0x1d00e1fd := by decide
+theorem regression_05 : blockWork (decodeCompact 0x1d00ffff).value = 4295032833 := by decide
+theorem regression_06 : validTarget powLimit 0x1d80ffff = false := by decide
+theorem regression_07 : validTarget powLimit 0x23000001 = false := by decide
+theorem regression_08 : validTarget powLimit 0 = false := by decide
+theorem regression_09 : (decodeCompact 0x01800001).negative = false := by decide
+theorem regression_10 : checkPoW powLimit 0x1d00ffff
     ⟨0x000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f, by decide⟩ = true := by decide
-example : subsidy 209999 = 5000000000 ∧ subsidy 210000 = 2500000000 ∧
+theorem regression_11 : subsidy 209999 = 5000000000 ∧ subsidy 210000 = 2500000000 ∧
     subsidy 6930000 = 0 ∧ subsidy 13440000 = 0 := by decide
 
 def id1 : Digest := ⟨1, by decide⟩
@@ -31,21 +33,62 @@ def payment : Transaction := ⟨2, [⟨(id1, 0), [], 0xffffffff, []⟩], [⟨7, 
 def identify (_ : Transaction) : Digest := id2
 def accept : ScriptChecker := fun _ _ _ => true
 
-example : applyTransaction identify accept 100 0 payment wallet = none := by decide
-example : (applyTransaction identify accept 101 0 payment wallet).map Prod.snd = some 3 := by decide
-example : applyTransaction identify (fun _ _ _ => false) 101 0 payment wallet = none := by decide
-example : applyTransaction identify accept 101 0 { payment with inputs := payment.inputs ++ payment.inputs }
+theorem regression_12 : applyTransaction identify accept 100 0 payment wallet = none := by decide
+theorem regression_13 : (applyTransaction identify accept 101 0 payment wallet).map Prod.snd = some 3 := by decide
+theorem regression_14 : applyTransaction identify (fun _ _ _ => false) 101 0 payment wallet = none := by decide
+theorem regression_15 : applyTransaction identify accept 101 0 { payment with inputs := payment.inputs ++ payment.inputs }
     wallet = none := by decide
-example : applyTransaction identify accept 101 0 { payment with outputs := [⟨11, []⟩] } wallet = none := by decide
-example : applyTransactions identify accept 101 0 [payment, payment] wallet = none := by decide
+theorem regression_16 : applyTransaction identify accept 101 0 { payment with outputs := [⟨11, []⟩] } wallet = none := by decide
+theorem regression_17 : applyTransactions identify accept 101 0 [payment, payment] wallet = none := by decide
 
-example : isFinal {payment with lockTime := 101, inputs := [⟨(id1, 0), [], 0, []⟩]} 101 0 = false := by decide
-example : isFinal {payment with lockTime := 101, inputs := [⟨(id1, 0), [], 0, []⟩]} 102 0 = true := by decide
-example : isFinal {payment with lockTime := 101} 101 0 = true := by decide
+theorem regression_18 : isFinal {payment with lockTime := 101, inputs := [⟨(id1, 0), [], 0, []⟩]} 101 0 = false := by decide
+theorem regression_19 : isFinal {payment with lockTime := 101, inputs := [⟨(id1, 0), [], 0, []⟩]} 102 0 = true := by decide
+theorem regression_20 : isFinal {payment with lockTime := 101} 101 0 = true := by decide
+
+theorem regression_21 : relativeLock 105 0 0 5 coin = true := by decide
+theorem regression_22 : relativeLock 5 0 0 5 coin = false := by decide
+theorem regression_23 : relativeLock 6 0 0 5 coin = true := by decide
+theorem regression_24 : relativeLock 0 1511 1000 0x00400001 coin = false := by decide
+theorem regression_25 : relativeLock 0 1512 1000 0x00400001 coin = true := by decide
+theorem regression_26 : relativeLock 0 0 99999 0x80000001 coin = true := by decide
+theorem regression_27 : checkCoinbaseHeight 227931 [3,0x5b,0x7a,3,0] = true := by decide
+theorem regression_28 : checkCoinbaseHeight 227931 [3,0x5c,0x7a,3,0] = false := by decide
+theorem regression_29 : heightScript 128 = [2,128,0] := by decide
+theorem regression_30 : medianTime [genesis] = genesis.time.toNat := by decide
+theorem regression_31 : medianTime [{genesis with time := 30}, {genesis with time := 10}] = 30 := by decide
+theorem regression_32 : medianTime [{genesis with time := 30}, {genesis with time := 10},
+    {genesis with time := 20}] = 20 := by decide
+theorem regression_33 : Encoding.compactSize 252 = [252] ∧ Encoding.compactSize 253 = [253,253,0] ∧
+    Encoding.compactSize 65536 = [254,0,0,1,0] := by decide
+theorem regression_34 : Encoding.duplicatePair [id1, id1] = true := by decide
+theorem regression_35 : Encoding.duplicatePair [id1] = false := by decide
+theorem regression_36 : (Encoding.merkleChecked 1 [id1]).1 = id1 := by rfl
+theorem regression_37 : Encoding.witnessCommitment 481824
+    {Scenarios.blockA with coinbase.inputs :=
+      [⟨(Scenarios.digest 0, 0xffffffff), [1,0], 0xffffffff, [[0]]⟩]} = false := by decide
 
 #print axioms transaction_conservation
 #print axioms replay_monetary
 #print axioms every_program_monetary
 #print axioms MiningRace.catchup_bound
 #print axioms MiningRace.finite_margin_risk
+#print axioms replay_supply_cap
+#print axioms Network.all_nodes_supply_cap
+#print axioms Encoding.genesis_hash
+#print axioms Scenarios.valid_reorganization
 end Dovetail.Tests.Bitcoin
+
+open Lean in
+run_cmd do
+  let env ← Lean.getEnv
+  let mut checked := 0
+  let mut state : Lean.CollectAxioms.State := {}
+  for (name, info) in env.constants.toList do
+    if (`Dovetail.Tests.Bitcoin).isPrefixOf name && !info.isUnsafe then
+      let (_, nextState) := ((Lean.CollectAxioms.collect name).run env).run state
+      state := nextState
+      for ax in state.axioms do
+        unless #[`propext, `Classical.choice, `Quot.sound].contains ax do
+          throwError "Unexpected Bitcoin regression axiom {ax} in {name}"
+      checked := checked + 1
+  logInfo m!"Bitcoin regression audit passed for {checked} declarations."

@@ -1,0 +1,112 @@
+import Dovetail.Consensus.Bitcoin.Scenarios
+import Dovetail.Consensus.Bitcoin.HashVectors
+import Dovetail.Consensus.Bitcoin.MiningRace
+import Dovetail.Protocol.CertificateBuilders
+
+noncomputable section
+namespace Dovetail.Examples.Bitcoin
+open Consensus.Bitcoin Verification
+open scoped ENNReal
+
+def model := Network.model 2 Scenarios.primitives Scenarios.now
+
+def requirements : List (Requirement model) := [
+  ⟨"issuance/eventually-zero", ∀ h, 33 * halvingInterval ≤ h → subsidy h = 0⟩,
+  ⟨"issuance/exact-rounded-schedule", scheduledSupply = 2099999997690000⟩,
+  ⟨"issuance/every-height-prefix", ∀ h, subsidyPrefix h ≤ scheduledSupply⟩,
+  ⟨"pow/positive-work", ∀ target, target < hashSpace → 0 < blockWork target⟩,
+  ⟨"pow/harder-target-no-less-work", ∀ a b, a ≤ b → blockWork b ≤ blockWork a⟩,
+  ⟨"pow/clamped-retarget-time", ∀ elapsed, targetTimespan / 4 ≤ clampTimespan elapsed ∧
+    clampTimespan elapsed ≤ targetTimespan * 4⟩,
+  ⟨"encoding/header-size", ∀ h, (Encoding.serializeHeader h).length = 80⟩,
+  ⟨"encoding/actual-genesis-hash", (Encoding.headerHash genesis).val =
+    0x000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f⟩,
+  ⟨"pow/actual-genesis-validation", checkPoW powLimit genesis.bits (Encoding.headerHash genesis) = true⟩,
+  ⟨"utxo/removed-output-unavailable", ∀ key u c rest, unique u → takeCoin key u = some (c, rest) →
+    key ∉ rest.map Prod.fst⟩,
+  ⟨"utxo/transaction-conservation", ∀ identify verify height time tx u final fee,
+    applyTransaction identify verify height time tx u = some (final, fee) →
+    balance final + fee = balance u ∧ unique final⟩,
+  ⟨"utxo/block-transaction-conservation", ∀ p s time txs u final fees, unique u →
+    executeTransactions p s time txs u = some (final, fees) →
+    balance final + fees = balance u ∧ unique final⟩,
+  ⟨"chain/global-supply-cap-excludes-genesis", ∀ p now blocks s, replay p now blocks = some s →
+    balance s.utxo + initialSubsidy ≤ scheduledSupply⟩,
+  ⟨"chain/accepted-block-has-valid-header", ∀ p now s next b, connect p now s b = some next →
+    headerValid p now s b.header = true⟩,
+  ⟨"fork-choice/selected-work-monotone", ∀ p now candidate n,
+    n.state.work ≤ (submit p now candidate n).1.state.work⟩,
+  ⟨"fork-choice/maximum-valid-received-work", ∀ p now cs n c, c ∈ cs → ∀ s,
+    replay p now c = some s → s.work ≤ (receiveAll p now cs n).state.work⟩,
+  ⟨"fork-choice/delivery-order-work-agreement", ∀ p now cs ds n, cs.Perm ds →
+    (receiveAll p now cs n).state.work = (receiveAll p now ds n).state.work⟩,
+  ⟨"fork-choice/invalid-branches-cannot-replace", ∀ p now candidate n,
+    replay p now candidate = none → submit p now candidate n = (n, .invalid)⟩,
+  ⟨"dsl/every-adaptive-client-validates", ∀ p now (X : Type) (program : Protocol.Program api X) n,
+    Validated p now n → ∀ out ∈ (program.eval (service p now) n).support, Validated p now out.1⟩,
+  ⟨"network/every-scheduler-supply-cap", ∀ nodes p now θ σ η t,
+    ∀ h ∈ ((Network.arena nodes p now).run θ σ η t).support, ∀ i,
+    balance (History.current h i).state.utxo + initialSubsidy ≤ scheduledSupply⟩,
+  ⟨"race/pmf-recurrence", ∀ q (hq : q ≤ 1) t z,
+    MiningRace.probability q hq (t + 1) (z + 1) =
+      q.toReal * MiningRace.probability q hq t z +
+      (1 - q.toReal) * MiningRace.probability q hq t (z + 2)⟩,
+  ⟨"race/minority-catchup-bound", ∀ q (hq : q ≤ 1), q.toReal < 1 / 2 → ∀ t z,
+    MiningRace.probability q hq t z ≤ (q.toReal / (1 - q.toReal)) ^ z⟩,
+  ⟨"race/finite-margin-positive-risk", ∀ q (hq : q ≤ 1), 0 < q.toReal → ∀ z,
+    0 < MiningRace.probability q hq z z⟩,
+  ⟨"scenario/nonempty-accepted-forks", (replay Scenarios.primitives Scenarios.now [Scenarios.blockA]).isSome = true ∧
+    (replay Scenarios.primitives Scenarios.now [Scenarios.blockB, Scenarios.blockC]).isSome = true⟩,
+  ⟨"boundary/valid-reorganization-removes-output", Scenarios.reorganized.chain = [Scenarios.blockB, Scenarios.blockC] ∧
+    (Scenarios.digest 1, 0) ∉ Scenarios.reorganized.state.utxo.map Prod.fst ∧
+    (Scenarios.digest 1, 0) ∈ Scenarios.nodeA.state.utxo.map Prod.fst⟩,
+  ⟨"boundary/partition-disagreement", (Scenarios.partitioned 0).chain ≠ (Scenarios.partitioned 1).chain ∧
+    Validated Scenarios.primitives Scenarios.now (Scenarios.partitioned 0) ∧
+    Validated Scenarios.primitives Scenarios.now (Scenarios.partitioned 1)⟩,
+  ⟨"boundary/height-is-not-work", 3 * blockWork (2 ^ 224 - 1) < 2 * blockWork (2 ^ 223 - 1)⟩,
+  ⟨"validation/excess-coinbase-rejected", replay Scenarios.primitives Scenarios.now [Scenarios.overpaid] = none⟩,
+  ⟨"validation/same-block-coinbase-rejected", replay Scenarios.primitives Scenarios.now
+    [{Scenarios.blockA with transactions := [Scenarios.spendFirst 200]}] = none⟩,
+  ⟨"validation/wrong-difficulty-rejected", replay Scenarios.primitives Scenarios.now
+    [{Scenarios.blockA with header.bits := 0x1c00ffff}] = none⟩]
+
+def bundle : Bundle 2 where
+  model := model
+  requirements := requirements
+  nonempty := by intro h; cases h
+  unique_names := by decide
+
+theorem certificate : Certificate bundle := by
+  apply certify_cons subsidy_eventually_zero
+  apply certify_cons scheduledSupply_exact
+  apply certify_cons subsidyPrefix_bounded
+  apply certify_cons blockWork_positive
+  apply certify_cons (fun _ _ => blockWork_antitone)
+  apply certify_cons clamp_bounds
+  apply certify_cons Encoding.header_bytes_80
+  apply certify_cons Encoding.genesis_hash
+  apply certify_cons Encoding.genesis_proof_of_work
+  apply certify_cons takeCoin_absent
+  apply certify_cons transaction_conservation
+  apply certify_cons execution_conservation
+  apply certify_cons replay_supply_cap
+  apply certify_cons connect_header
+  apply certify_cons submit_work_monotone
+  apply certify_cons maximum_valid_work
+  apply certify_cons delivery_order_work_agreement
+  apply certify_cons invalid_cannot_replace
+  apply certify_cons (fun p now _ => every_program_validated p now)
+  apply certify_cons Network.all_nodes_supply_cap
+  apply certify_cons MiningRace.recurrence
+  apply certify_cons MiningRace.catchup_bound
+  apply certify_cons MiningRace.finite_margin_risk
+  apply certify_cons Scenarios.nonvacuous_branches
+  apply certify_cons Scenarios.valid_reorganization
+  apply certify_cons Scenarios.partition_disagreement
+  apply certify_cons Scenarios.height_is_not_work
+  apply certify_cons Scenarios.overpaid_rejected
+  apply certify_cons Scenarios.same_block_coinbase_rejected
+  apply certify_cons Scenarios.wrong_difficulty_rejected
+  exact certify_nil
+
+end Dovetail.Examples.Bitcoin

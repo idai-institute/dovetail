@@ -78,6 +78,12 @@ import Dovetail
 #print axioms Dovetail.Mechanisms.CostSharing.Resources.secession_resistance
 #print axioms Dovetail.Mechanisms.CostSharing.Rule.served_coalition_resistance
 
+#print axioms Dovetail.Examples.Bitcoin.certificate
+#print axioms Dovetail.Examples.Bitcoin.assumptionAudit
+#print axioms Dovetail.Consensus.Bitcoin.Network.all_nodes_supply_cap
+#print axioms Dovetail.Consensus.Bitcoin.MiningRace.catchup_bound
+#print axioms Dovetail.Consensus.Bitcoin.Encoding.genesis_hash
+
 /- Audit all safe kernel declarations defined in Dovetail modules, including
    unreferenced private helpers and declarations outside the public namespace.
    Lean also generates unsafe compiler implementation stubs; these

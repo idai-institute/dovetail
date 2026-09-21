@@ -13,7 +13,8 @@ A semantic formalization of observation-based probabilistic protocol games, a pr
 library, reusable proof rules, twenty protocol/mechanism stress tests, thirteen
 additional end-to-end cross-domain examples, a concurrent protocol language, symbolic
 asynchronous Byzantine reliable broadcast, verified combinatorial allocation, and
-budgeted private empirical selection, and coalition-resistant shared infrastructure. This revision
+budgeted private empirical selection, and coalition-resistant shared infrastructure, plus a partial Bitcoin consensus
+formalization. This revision
 includes the framework extensions and repairs from a semantic review against
 [the original formalization](docs/ORIGINAL_FORMALIZATION.md).
 
@@ -60,12 +61,19 @@ financed by balanced internal transfers. A separate theorem protects against pro
 independent provision. Side payments and ex-ante insurance have checked failure cases.
 Run `lake exe cost-sharing-demo`.
 
+The [Bitcoin guide](docs/BITCOIN.md) describes executable UTXO validation, subsidies,
+retargeting, cumulative-work fork choice and reorganization, with a global supply
+proof for arbitrary delivery schedules. Concrete SHA256d reproduces the genesis hash
+in Lean's kernel. A separate IID mining-race theorem bounds minority catch-up; full
+Bitcoin Script and probabilistic network consensus remain incomplete. Run
+`lake exe bitcoin-demo` for hashing and conflicting-spend/reorganization traces.
+
 The validator discovers all manifests under `protocols/` automatically.
 
 [Assumption packages](docs/ASSUMPTIONS.md) group typed premises into reusable sets and
-let the checker allow or ban them per conditional claim. Seven manifests use this checked
+let the checker allow or ban them per conditional claim. Eight manifests use this checked
 v3 interface: the auction, reliable broadcast, broadcast integration, combinatorial
-allocation, private selection, shared infrastructure and protected register. Legacy models report their policy
+allocation, private selection, shared infrastructure, Bitcoin and protected register. Legacy models report their policy
 coverage explicitly.
 The [theory extensions](docs/THEORY_EXTENSIONS.md) add dynamic fork/join and channel allocation,
 general finite-outcome Clarke mechanisms, parameterized quorum agreement, adaptive

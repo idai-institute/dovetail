@@ -1,0 +1,109 @@
+# Bitcoin implementation and proof review
+
+Reviewed on 2026-09-21 against Bitcoin Core v30.0 commit
+`d0f6d9953a15d7c7111d46dcb76ab2bb18e5dee3`. The [guide](BITCOIN.md)
+links the exact reference files and describes the supported commands.
+
+This review distinguishes correctness **inside the Lean model**, tested
+correspondence of concrete algorithms, and unfinished correspondence to Bitcoin.
+It is not an independent external security assessment.
+
+## Proof statements and assumptions
+
+The bundle contains 30 named requirements. Its certificate and established
+supply fact use zero external-premise dependencies. The deployment audit has
+two separately bannable predicates on raw execution laws. Neither predicate
+asserts the desired supply inequality or catch-up probability bound.
+
+The node predicate requires full final-state law agreement with the evaluator
+for every adaptive client, including rejection and replay. The mining predicate
+requires agreement with a separate IID absorbing walk. A reference subject
+proves joint satisfiability. This excludes contradictory premise packages but
+does not establish either premise for a deployed application.
+
+The closed proofs do not depend on SHA collision resistance, honest majority,
+fair network delivery or correct signatures for **amount safety**. Arbitrarily
+permissive scripts can authorize theft in the model, but they cannot bypass the
+UTXO amount and coinbase checks. Authorization is not a certified requirement.
+
+## Semantic checks
+
+| Area | Review result |
+| --- | --- |
+| Subsidy | Integer satoshis, 210,000-block halvings, 64-shift guard, zero from halving 33. Prefix sums are proved bounded for every height, not merely a computed list of sample rewards. |
+| Global cap | The chain's allowance is proved equal to its subsidy prefix minus the genesis subsidy. Replay derives the UTXO bound from transaction conservation and coinbase inequalities. The allowance is not a freely assumed invariant. |
+| Compact target | Sign and overflow use the post-shift mantissa, including small-exponent negative zero. Overflow values are retained as naturals and rejected, rather than treated as valid wrapped targets. Four independent Core retarget vectors pass. |
+| Retarget | Mainnet interval 2016; last minus first timestamp spans 2015 gaps. Signed elapsed time is clamped to one-quarter/four-times two weeks, then integer division, powLimit and compact rounding apply. No testnet/signet/regtest mode is claimed. |
+| Proof of work | The hash is computed by the selected header function, not a submitted `valid` flag. Required `nBits` is checked separately from claimed PoW. Actual genesis SHA256d and PoW are kernel-checked. |
+| Inputs | 32-bit output indexes, null-input rejection, removal before output creation, available coins, 100-block coinbase maturity, script callback, aggregate money range and nonnegative fees. Duplicate input, replay and overspend regressions reject. |
+| Script context | The callback receives height, parent MTP, the entire transaction's pre-spend UTXO, transaction, input index and actual coin. This permits future all-input Taproot sighash semantics; providing only one coin would have been insufficient. |
+| Coinbase order | Coinbase outputs enter the UTXO before ordinary transactions, as in Core. A same-block spend fails maturity. Reward overpayment is checked after actual fees have been derived; underclaiming is allowed. |
+| Locks | Absolute locks use strict comparison unless every sequence is final; BIP113 switches from block time to parent MTP at the mainnet CSV height. Relative locks use coin height or the preceding block's MTP, mask/type/disable bits and 512-second granularity. Boundary equality is tested. |
+| Headers | Parent hash, required target, PoW, greater-than-MTP, admission-time future limit, mainnet minimum version heights and signed-Core-height range. The fixed future-time bound is a node admission parameter, not an eternal chain property. |
+| Serialization | Explicit endianness and field widths, witness-excluding txid and witness serialization with marker/flag, CompactSize and 80-byte headers. No wire parser or full canonicality theorem is supplied. |
+| Merkle/witness | Odd-leaf duplication is distinguished from preexisting equal pairs. Witness commitments use a zero coinbase witness leaf, 32-byte reserved value and the last matching output. Commitment-free unexpected witness data is rejected. General algorithm/refinement proofs remain incomplete. |
+| Fork choice | Entire branches replay from the anchor before work comparison. Invalid candidates cannot replace a tip. Most-work selection and delivery-order agreement on the maximum work are proved; tie agreement on a branch is not claimed. |
+| Reorganization | Replaying a competing branch never starts from the orphaned tip's UTXO. The long demo spends a mature output on two different branches, rejects both spends together, and shows that the stronger branch removes the earlier payment. |
+| Network | Any finite population of validating full nodes; arbitrary candidate delivery, suppression, reordering and duplication. The environment does not bypass the node verifier. Arbitrary memory corruption of those nodes is outside this model. |
+| Probability | Every finite-horizon recurrence is derived from a normalized PMF of independently sampled winners. The bound follows from a harmonic function; a separate positive lower bound prevents a false deterministic-finality interpretation. |
+
+## Explicit incompleteness
+
+The model is not extensionally equivalent to Bitcoin Core. Outstanding differences
+include full Script and signature/sighash rules, accurate contextual sigop counting,
+wire parsing, historical BIP30 exceptions and complete activation history. It keeps
+provably unspendable outputs in its accounting ledger, unlike Core's UTXO pruning.
+Thus the global balance bound includes those outputs; it is not an exact measurement
+of spendable bitcoin. Natural cumulative work also omits Core's 256-bit wraparound
+semantics. Retarget encoding has checked fixtures and arithmetic bounds, not a
+machine-checked C++ equivalence theorem over every possible input.
+
+The SHA256 implementation has genuine kernel-computed vectors and independent
+runtime tests. That establishes those computations, not an all-message proof of
+FIPS correspondence or cryptographic hardness. The encoder is for normalized
+objects; it does not turn arbitrary bytes into validated transactions.
+
+Most significantly, the mining walk is not yet connected to the node/network
+model. It assumes a known **actual** deficit, IID discoveries, fixed difficulty,
+a single common honest branch and an aggregate attacker share below one-half.
+It counts ties as success. The theorem is uniform over finite horizons; no
+infinite-path hitting-event theorem is asserted. Observing six confirmations does
+not by itself establish deficit six: the attacker may have accumulated hidden work.
+
+No common-prefix, chain-growth, chain-quality, strategic mining optimality,
+coalition-proof equilibrium or unconditional censorship-resistance theorem has
+been proved. An indefinite partition can produce valid disagreeing tips; a valid
+reorganization can reverse a payment. These are demonstrated boundaries rather
+than absent proofs of true unconditional statements.
+
+## Validation evidence
+
+Focused build, 37 named Lean regression theorems (46 safe declarations), SHA256
+padding vectors against Python hashlib, the actual genesis header, and the
+100-block maturity/conflicting-spend demo pass. Both deployment policies accept
+their matching package and reject the independently banned premise.
+
+The full validation and imported-proof kernel recheck are recorded in
+[the validation record](../VALIDATION.md),
+[full workflow output](../review/bitcoin-full-validation.txt), and
+[kernel recheck output](../review/bitcoin-kernel-output.txt).
+The source manifest and generated protocol/module catalogs identify the audited
+inputs. Logical dependencies are limited to `propext`, `Classical.choice` and
+`Quot.sound`; no added axiom, `sorry`, native-decision axiom, or handwritten unsafe
+or partial implementation is used.
+
+## Next proof-development steps
+
+1. Implement and relate the parser, script/signature/sighash machine, sigop
+   accounting and UTXO pruning to a complete pinned consensus specification.
+2. Add a hash-query/mining model with resource-bounded adaptive coalition
+   strategies, private block trees, explicit message delays and honest miners.
+3. Prove the node's refinement into that model, then common prefix, growth and
+   quality under explicit network and hash-power assumptions. Derive merchant
+   settlement risk from its actual observation process.
+4. Refine full replay into incremental chain storage/undo and persistent node
+   execution; add economic payoffs only when their strategic model is explicit.
+
+These require additional definitions and substantial proofs, rather than stronger
+logical axioms. Dovetail's existing probabilistic, controller and temporal
+foundations can host them; the connections have not been built in this extension.

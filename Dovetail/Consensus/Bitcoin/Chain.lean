@@ -2,8 +2,8 @@ import Dovetail.Consensus.Bitcoin.Locks
 import Dovetail.Consensus.Bitcoin.Supply
 
 /-! Mainnet-shaped contextual validation and full replay for reorganizations.
-The interface boundary is explicit: hashing, scripts, witness commitments and
-serialization-dependent resource counts still need a concrete realization. -/
+The interface boundary is explicit. Encoding realizes hashing, serialization,
+weight and witness commitments; scripts and sigop accounting remain parameters. -/
 namespace Dovetail.Consensus.Bitcoin
 
 structure Header where
@@ -26,10 +26,10 @@ functions changes the modeled protocol. Full Core equivalence is not proved. -/
 structure Primitives where
   headerHash : Header → Digest
   transactionId : Transaction → Digest
-  merkleRoot : List Transaction → Digest
-  scripts : ℕ → ℕ → ScriptChecker
+  merkleRoot : List Transaction → Digest × Bool
+  scripts : ℕ → ℕ → UTXO → ScriptChecker
   blockWeight : Block → ℕ
-  sigopCost : UTXO → Block → ℕ
+  sigopCost : ℕ → UTXO → Block → ℕ
   witnessCommitment : ℕ → Block → Bool
 
 def genesis : Header :=
@@ -48,7 +48,7 @@ structure ChainState where
 def initialState : ChainState := ⟨[genesis], [], blockWork (decodeCompact genesis.bits).value, 0⟩
 def tip (s : ChainState) : Header := s.headers.headD genesis
 def medianTime (headers : List Header) : ℕ :=
-  let times := ((headers.take 11).map (fun h => h.time.toNat)).mergeSort (· ≤ ·)
+  let times := ((headers.take 11).map (fun h => h.time.toNat)).insertionSort (· ≤ ·)
   times[times.length / 2]?.getD 0
 
 def versionValid (height : ℕ) (version : Int32) : Bool :=
@@ -80,8 +80,9 @@ def coinMedianTime (s : ChainState) (height : ℕ) : ℕ :=
   medianTime (s.headers.drop (s.headers.length - 1 - (height - 1)))
 
 def bodyValid (p : Primitives) (s : ChainState) (b : Block) : Bool :=
-  b.header.merkleRoot == p.merkleRoot (b.coinbase :: b.transactions) &&
-  decide (p.blockWeight b ≤ 4000000 ∧ p.sigopCost s.utxo b ≤ 80000) &&
+  b.header.merkleRoot == (p.merkleRoot (b.coinbase :: b.transactions)).1 &&
+  !(p.merkleRoot (b.coinbase :: b.transactions)).2 &&
+  decide (p.blockWeight b ≤ 4000000 ∧ p.sigopCost s.headers.length s.utxo b ≤ 80000) &&
   p.witnessCommitment s.headers.length b && coinbaseValid s.headers.length (lockTimeCutoff s b.header.time.toNat) b.coinbase &&
   freshId (p.transactionId b.coinbase) s.utxo &&
   b.transactions.all (fun tx => freshId (p.transactionId tx) s.utxo)
@@ -95,7 +96,7 @@ def executeTransactions (p : Primitives) (s : ChainState) (blockTime : ℕ) :
       if !sequenceValid s.headers.length (medianTime s.headers) (coinMedianTime s) tx u then none
       else
         let (next, fee) ← applyTransaction p.transactionId
-          (p.scripts s.headers.length (medianTime s.headers)) s.headers.length (lockTimeCutoff s blockTime) tx u
+          (p.scripts s.headers.length (medianTime s.headers) u) s.headers.length (lockTimeCutoff s blockTime) tx u
         let (final, fees) ← executeTransactions p s blockTime txs next
         if fee + fees ≤ maxMoney then some (final, fee + fees) else none
 
@@ -110,7 +111,7 @@ theorem execution_conservation (p : Primitives) (s : ChainState) (blockTime : �
     simp only [executeTransactions] at h
     split at h
     · contradiction
-    · cases e : applyTransaction p.transactionId (p.scripts s.headers.length (medianTime s.headers))
+    · cases e : applyTransaction p.transactionId (p.scripts s.headers.length (medianTime s.headers) u)
           s.headers.length (lockTimeCutoff s blockTime) tx u with
       | none => simp [e] at h
       | some out =>
@@ -127,14 +128,33 @@ theorem execution_conservation (p : Primitives) (s : ChainState) (blockTime : �
             exact ⟨by omega, ht.2⟩
           · contradiction
 
+/-- Core inserts the coinbase first. It cannot be spent in the same block,
+because its actual coin metadata is subject to the 100-block maturity rule. -/
+def seedCoinbase (p : Primitives) (s : ChainState) (b : Block) : Option UTXO :=
+  let base := createOutputs (p.transactionId b.coinbase) s.headers.length true b.coinbase.outputs ++ s.utxo
+  if unique base ∧ outputValue b.coinbase ≤ maxMoney then some base else none
+
+theorem seedCoinbase_accounting (p : Primitives) (s : ChainState) (b : Block) (base : UTXO)
+    (h : seedCoinbase p s b = some base) :
+    balance base = balance s.utxo + outputValue b.coinbase ∧ unique base := by
+  unfold seedCoinbase at h
+  dsimp only at h
+  split at h
+  · rename_i valid
+    cases h
+    refine ⟨?_, valid.1⟩
+    have ho := createOutputs_balance (p.transactionId b.coinbase) s.headers.length true b.coinbase.outputs
+    simp only [balance, List.map_append, List.sum_append] at *
+    unfold outputValue
+    omega
+  · contradiction
+
 def connect (p : Primitives) (now : ℕ) (s : ChainState) (b : Block) : Option ChainState := do
   if !(headerValid p now s b.header && bodyValid p s b) then none
   else
-    let (rest, fees) ← executeTransactions p s b.header.time.toNat b.transactions s.utxo
-    let outputs := createOutputs (p.transactionId b.coinbase) s.headers.length true b.coinbase.outputs
-    let final := outputs ++ rest
-    if outputValue b.coinbase ≤ subsidy s.headers.length + fees ∧
-        outputValue b.coinbase ≤ maxMoney ∧ unique final then
+    let base ← seedCoinbase p s b
+    let (final, fees) ← executeTransactions p s b.header.time.toNat b.transactions base
+    if outputValue b.coinbase ≤ subsidy s.headers.length + fees then
       some ⟨b.header :: s.headers, final,
         s.work + blockWork (decodeCompact b.header.bits).value,
         s.allowance + subsidy s.headers.length⟩
@@ -149,23 +169,24 @@ theorem connect_monetary (p : Primitives) (now : ℕ) (s next : ChainState) (b :
   unfold connect at h
   split at h
   · contradiction
-  · cases e : executeTransactions p s b.header.time.toNat b.transactions s.utxo with
+  · cases e : seedCoinbase p s b with
     | none => simp [e] at h
-    | some out =>
+    | some base =>
       simp only [e, bind, Option.bind] at h
-      split at h
-      · rename_i valid
-        cases h
-        have hc := execution_conservation p s b.header.time.toNat b.transactions s.utxo out.1 out.2 hs.1 e
-        have ho := createOutputs_balance (p.transactionId b.coinbase) s.headers.length true b.coinbase.outputs
-        refine ⟨valid.2.2, ?_⟩
-        change balance (_ ++ _) ≤ _
-        simp only [balance, List.map_append, List.sum_append] at *
-        unfold outputValue at *
-        have hm := hs.2
-        unfold balance at hm
-        omega
-      · contradiction
+      cases f : executeTransactions p s b.header.time.toNat b.transactions base with
+      | none => simp [f] at h
+      | some out =>
+        simp only [f, bind, Option.bind] at h
+        split at h
+        · rename_i valid
+          cases h
+          have hb := seedCoinbase_accounting p s b base e
+          have hc := execution_conservation p s b.header.time.toNat b.transactions base out.1 out.2 hb.2 f
+          refine ⟨hc.2, ?_⟩
+          have hm := hs.2
+          change balance out.1 ≤ s.allowance + subsidy s.headers.length
+          omega
+        · contradiction
 
 theorem connect_header (p : Primitives) (now : ℕ) (s next : ChainState) (b : Block)
     (h : connect p now s b = some next) : headerValid p now s b.header = true := by
@@ -211,15 +232,19 @@ theorem connect_scheduled (p : Primitives) (now : ℕ) (s next : ChainState) (b 
   unfold connect at h
   split at h
   · contradiction
-  · cases e : executeTransactions p s b.header.time.toNat b.transactions s.utxo with
+  · cases e : seedCoinbase p s b with
     | none => simp [e] at h
-    | some out =>
+    | some base =>
       simp only [e, bind, Option.bind] at h
-      split at h
-      · cases h
-        simp only [Scheduled, List.length_cons, subsidyPrefix, Finset.sum_range_succ] at *
-        omega
-      · contradiction
+      cases f : executeTransactions p s b.header.time.toNat b.transactions base with
+      | none => simp [f] at h
+      | some out =>
+        simp only [f, bind, Option.bind] at h
+        split at h
+        · cases h
+          simp only [Scheduled, List.length_cons, subsidyPrefix, Finset.sum_range_succ] at *
+          omega
+        · contradiction
 
 theorem replayFrom_scheduled (p : Primitives) (now : ℕ) (blocks : List Block)
     (s final : ChainState) (hs : Scheduled s) (h : replayFrom p now s blocks = some final) : Scheduled final := by

@@ -1,4 +1,6 @@
-import Mathlib.Tactic
+import Mathlib.Data.Nat.Basic
+import Mathlib.Tactic.NormNum
+import Lean.Elab.Tactic.Omega
 
 /-! Executable integer rules, referenced to Bitcoin Core v30.0. Natural amounts
 represent already-decoded nonnegative satoshis; this is not a wire parser. -/

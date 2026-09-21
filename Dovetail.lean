@@ -209,3 +209,9 @@ import Dovetail.Consensus.Bitcoin.MiningRace
 import Dovetail.Consensus.Bitcoin.UTXO
 import Dovetail.Consensus.Bitcoin.Locks
 import Dovetail.Consensus.Bitcoin.Supply
+import Dovetail.Consensus.Bitcoin.Encoding
+import Dovetail.Consensus.Bitcoin.HashVectors
+import Dovetail.Consensus.Bitcoin.Network
+import Dovetail.Consensus.Bitcoin.Scenarios
+import Dovetail.Examples.Bitcoin
+import Dovetail.Examples.BitcoinAssumptions

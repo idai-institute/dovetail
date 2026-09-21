@@ -1,4 +1,6 @@
 import Dovetail.Consensus.Bitcoin.Arithmetic
+import Mathlib.Data.List.Basic
+import Mathlib.Algebra.BigOperators.Group.List.Basic
 
 /-! Ordered UTXO execution. Scripts and transaction identifiers are raw external
 functions, NOT correctness axioms. Safety of amounts holds even if scripts accept
@@ -8,7 +10,7 @@ namespace Dovetail.Consensus.Bitcoin
 
 abbrev Digest := Fin hashSpace
 abbrev Bytes := List UInt8
-abbrev OutPoint := Digest × ℕ
+abbrev OutPoint := Digest × UInt32
 
 structure Output where
   value : ℕ
@@ -151,7 +153,7 @@ theorem spendInputs_conservation (verify : ScriptChecker) (tx : Transaction) (he
 
 def outputValue (tx : Transaction) : ℕ := (tx.outputs.map Output.value).sum
 def createOutputs (id : Digest) (height : ℕ) (coinbase : Bool) (outputs : List Output) : UTXO :=
-  outputs.zipIdx.map fun (o, i) => ((id, i), ⟨o, height, coinbase⟩)
+  outputs.zipIdx.map fun (o, i) => ((id, UInt32.ofNat i), ⟨o, height, coinbase⟩)
 
 theorem createOutputs_balance (id : Digest) (height : ℕ) (coinbase : Bool) (outputs : List Output) :
     balance (createOutputs id height coinbase outputs) = (outputs.map Output.value).sum := by
@@ -170,7 +172,9 @@ def isFinal (tx : Transaction) (height medianTime : ℕ) : Bool :=
 
 def applyTransaction (identify : Transaction → Digest) (verify : ScriptChecker)
     (height medianTime : ℕ) (tx : Transaction) (u : UTXO) : Option (UTXO × ℕ) := do
-  if tx.inputs.isEmpty || tx.outputs.isEmpty || !isFinal tx height medianTime ||
+  if tx.inputs.isEmpty || tx.outputs.isEmpty ||
+      tx.inputs.any (fun i => decide (i.previous.1.val = 0 ∧ i.previous.2 = 0xffffffff)) ||
+      !isFinal tx height medianTime ||
       !freshId (identify tx) u then none
   else
     let (rest, amount) ← spendInputs verify tx height tx.inputs 0 u

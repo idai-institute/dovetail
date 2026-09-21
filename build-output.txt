@@ -1,41 +1,41 @@
-⚠ [2357/2567] Replayed Dovetail.Resources
+⚠ [2356/2425] Replayed Dovetail.Resources
 warning: ././././Dovetail/Resources.lean:94:23: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
 note: this linter can be disabled with `set_option linter.unnecessarySeqFocus false`
-⚠ [2368/2567] Replayed Dovetail.Sampling
-warning: ././././Dovetail/Sampling.lean:34:0: automatically included section variable(s) unused in theorem 'Dovetail.Sampling.event_bound':
-  [DecidableEq Output]
-consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
-  omit [DecidableEq Output] in theorem ...
-note: this linter can be disabled with `set_option linter.unusedSectionVars false`
-⚠ [2373/2567] Replayed Dovetail.Principals
+⚠ [2369/2425] Replayed Dovetail.Principals
 warning: ././././Dovetail/Principals.lean:32:0: automatically included section variable(s) unused in theorem 'Dovetail.Ownership.same_owner_control':
   [DecidableEq Principal]
 consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
   omit [DecidableEq Principal] in theorem ...
 note: this linter can be disabled with `set_option linter.unusedSectionVars false`
-⚠ [2389/2567] Replayed Dovetail.KernelArena
+⚠ [2385/2425] Replayed Dovetail.KernelArena
 warning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':
   [MeasurableSingletonClass Y]
 consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
   omit [MeasurableSingletonClass Y] in theorem ...
 note: this linter can be disabled with `set_option linter.unusedSectionVars false`
-⚠ [2390/2567] Replayed Dovetail.InfiniteBridge
+⚠ [2386/2425] Replayed Dovetail.InfiniteBridge
 warning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':
   [Countable H]
 consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
   omit [Countable H] in theorem ...
 note: this linter can be disabled with `set_option linter.unusedSectionVars false`
-⚠ [2502/2567] Replayed Dovetail.Examples.UseCases.RandomizedResponse
+⚠ [2417/2580] Replayed Dovetail.Sampling
+warning: ././././Dovetail/Sampling.lean:34:0: automatically included section variable(s) unused in theorem 'Dovetail.Sampling.event_bound':
+  [DecidableEq Output]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [DecidableEq Output] in theorem ...
+note: this linter can be disabled with `set_option linter.unusedSectionVars false`
+⚠ [2502/2580] Replayed Dovetail.Examples.UseCases.RandomizedResponse
 warning: ././././Dovetail/Examples/UseCases/RandomizedResponse.lean:64:2: try 'simp at bound' instead of 'simpa using bound'
 note: this linter can be disabled with `set_option linter.unnecessarySimpa false`
-⚠ [2525/2567] Replayed Dovetail.Consensus.ReliableBroadcast.Guarantees
+⚠ [2525/2580] Replayed Dovetail.Consensus.ReliableBroadcast.Guarantees
 warning: ././././Dovetail/Consensus/ReliableBroadcast/Guarantees.lean:57:0: automatically included section variable(s) unused in theorem 'Dovetail.Consensus.ReliableBroadcast.quadratic_transmission_bound':
   [DecidableEq Value]
 consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
   omit [DecidableEq Value] in theorem ...
 note: this linter can be disabled with `set_option linter.unusedSectionVars false`
-⚠ [2543/2567] Replayed Dovetail.Mechanisms.Combinatorial.Protocol
+⚠ [2543/2580] Replayed Dovetail.Mechanisms.Combinatorial.Protocol
 warning: ././././Dovetail/Mechanisms/Combinatorial/Protocol.lean:94:2: try 'simp' instead of 'simpa'
 note: this linter can be disabled with `set_option linter.unnecessarySimpa false`
-✔ [2566/2567] Built Dovetail
+✔ [2579/2580] Built Dovetail
 Build completed successfully.

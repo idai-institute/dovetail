@@ -194,3 +194,26 @@ configured for Ubuntu x86_64; no hosted workflow result has been observed.
 The useful readiness test is now concrete: add a model and its explicit requirements,
 write the proofs, and run the bundle checker. The checked auction provides a working
 example and a record of both guarantees and failures under a reviewed threat model.
+
+
+## Bitcoin consensus extension
+
+[Bitcoin](BITCOIN.md) adds a partial executable mainnet-shaped verifier and 30
+certified requirements. It proves amount conservation, the rounded subsidy schedule,
+a global supply cap, validated most-work selection, delivery-order agreement on
+maximum work, and safety of every validating node under arbitrary submissions.
+An absorbing IID mining race has a proved finite-horizon minority catch-up bound
+and positive-risk lower bound. Typed contracts keep that probabilistic experiment
+separate from the node/network model.
+
+SHA256d, normalized serialization, Merkle mutation detection, witness commitments
+and weight are concrete code; the real genesis hash and proof of work are checked
+by kernel reduction. Full Bitcoin Script/signatures/sighashes, sigop accounting,
+wire parsing and complete historical consensus fidelity are unfinished. The model
+also retains provably unspendable outputs, unlike Core's pruned UTXO view. There is
+no network common-prefix/chain-growth/chain-quality theorem, mining incentive
+result or Core implementation refinement. These are modeling and proof-development
+obligations; Dovetail's logic can express them. Unconditional permanent finality
+would be a false target for Bitcoin, as the checked reorganization/race boundaries
+illustrate. This extension is ready for theoretical verification and further
+formalization, not as a production Bitcoin node.

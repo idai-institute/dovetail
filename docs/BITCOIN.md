@@ -33,7 +33,21 @@ different authenticated-validator protocol.
   compare cumulative work, retain the incumbent on ties, and replay competing
   branches from genesis. Selected work never decreases; every valid received
   candidate's work is bounded by the final selection. Every adaptive DSL client
-  preserves validated state and monetary safety.
+  preserves validated state and monetary safety. The same valid candidate
+  multiset produces the same maximum work regardless of delivery order; equal-work
+  branches can still disagree.
+- [Network](../Dovetail/Consensus/Bitcoin/Network.lean): any finite population of
+  validating nodes, arbitrary candidate delivery, suppression, reordering and
+  duplication. Every supported execution at every horizon obeys the global supply
+  bound; no fairness or hash-majority premise is required for that theorem.
+- [Encoding](../Dovetail/Consensus/Bitcoin/Encoding.lean): SHA256d, 80-byte headers,
+  CompactSize, normalized transactions, txid/wtxid, Merkle trees with mutation
+  detection, BIP141 witness commitments and block weight. Scripts/signatures and
+  height-dependent sigop accounting remain supplied functions. A script checker
+  receives the entire transaction's input UTXO context, needed for modern sighashes.
+- [Hash vectors](../Dovetail/Consensus/Bitcoin/HashVectors.lean): kernel-computed
+  SHA256(empty), the real genesis header hash, and its successful PoW check.
+  These finite computations are not a full FIPS/Core correspondence theorem.
 
 ## Probability theorem
 
@@ -62,27 +76,71 @@ observations. The race is not yet a refinement of the executable node model.
 
 ## Realization boundary
 
-`Primitives` contains raw functions, without embedded proofs, for header and
-transaction hashing, Merkle roots, Bitcoin Script/signature evaluation,
-serialization-dependent block weight/sigop counting, and witness commitments.
-These functions define which blocks the modeled node accepts. Amount safety
-is proved for **every** such instantiation, including permissive script checks;
-authorization and equivalence to Bitcoin Core are not thereby established.
+`Primitives` contains raw functions without correctness proofs. The concrete
+`Encoding.realize` constructor fills hashing, serialization-dependent weight,
+Merkle and witness operations, leaving scripts and sigop accounting explicit.
+Amount safety holds for **every** instantiation, including permissive scripts.
+That proves no inflation in the model; it does not establish authorization.
+The concrete hashing code follows [FIPS 180-4](https://csrc.nist.gov/pubs/fips/180-4/upd1/final)
+and is tested against independent vectors. Hardness or random-oracle behavior of
+SHA256 is not a proved consequence of implementing it.
 
-Still missing: the complete byte parser/serializer and canonicality checks;
-SHA256d, ECDSA/Schnorr and script realization; all historical consensus
-exceptions (including BIP30 exceptions and soft-fork deployment details);
-network/storage code; and a probabilistic network model linking hash queries,
-delay, forks and attacker scheduling to common prefix, chain growth and chain
-quality. No permanent deterministic finality, unconditional availability,
-privacy, or coalition-proof economic equilibrium is claimed.
+| Missing or simplified part | Consequence |
+| --- | --- |
+| Complete Bitcoin Script, legacy/SegWit/Taproot sighashes, ECDSA and Schnorr | No end-to-end ownership/authorization proof or complete spend validator |
+| Contextual legacy/P2SH/witness sigop counting | The limit is checked against a supplied counter; its correctness is unproved |
+| Wire parser, canonicality and malformed encodings | Normalized Lean values are the input; negative wire amounts must be rejected by an adapter |
+| All historical activation/deployment rules and BIP30 exceptions | Not a complete validator for the historical mainnet chain; the fresh-ID rule deliberately has no historical exception |
+| Core's pruning of provably unspendable outputs | This ledger retains such outputs. Its balance counts them in the upper bound; it is not exactly Core's spendable UTXO view |
+| Core's candidate index and cumulative-work representation | Local ties retain the incumbent; work uses unbounded naturals rather than 256-bit accumulation |
+| Download/orphan handling, incremental undo storage, moving clocks, persistence and P2P | Complete branches are replayed from genesis with a fixed admission-time bound |
+| Adversarial hash queries, delays, honest mining and private competing trees in one experiment | No common-prefix, chain-growth or chain-quality theorem for the node/network model |
+| Mining economics and adaptive strategy analysis | No selfish-mining threshold, coalition-proof equilibrium, or censorship-resistance claim |
 
-The current local tie policy is explicit; it does not reproduce every Bitcoin
-Core candidate-ordering and invalidation detail. The service captures a fixed
-admission-time clock bound and accepts complete candidate branches; block
-download, orphan queues, incremental undo storage and moving clocks are not
-implemented. Natural monetary amounts model decoded nonnegative values; an
-adapter must reject negative and out-of-range wire integers.
+The fixed-genesis replay is an executable reference implementation, not an
+efficient Bitcoin full node. The library does not depend on a Bitcoin daemon or
+submit anything to a live network. Existing Lean/mathlib dependencies suffice;
+no new logical axioms or native-decision trust were introduced.
+
+Dovetail's underlying logic can express the missing components. Completing them
+requires concrete interpreters and cryptographic interfaces, a precise adversarial
+mining/network experiment, and refinement/security proofs connecting the layers.
+The IID race is currently a **separate experiment**, not a proved abstraction of
+that network. Unconditional permanent finality and agreement under an indefinite
+partition would be false targets, rather than missing Lean tactics.
+
+## End-to-end example and assumptions
+
+[Scenarios](../Dovetail/Consensus/Bitcoin/Scenarios.lean) supplies an explicitly
+synthetic hash backend for cheap adversarial executions. Small branches, tie
+retention, excessive coinbase rejection, same-block maturity rejection, invalid
+difficulty and partition disagreement are kernel-checked. `reorgProgram` is a
+DSL client that submits one branch, submits a stronger competitor, then queries
+the selected tip and UTXO. The all-client theorem applies to this program and
+every other adaptive program over the same interface.
+
+The compiled demo additionally constructs 100 accepted blocks so that its first
+coinbase is mature. Alice's branch spends that output; Bob's conflicting branch
+spends it differently and adds another block. Both branches validate separately;
+a block attempting both spends is rejected. The stronger branch replaces Alice's
+UTXO with Bob's. The long concrete trace is runtime-tested, while the generic
+supply/validation proofs apply to every such execution. This trace uses synthetic
+hashes and permissive scripts; the genesis calculation uses actual SHA256d.
+
+The [30-requirement bundle](../Dovetail/Examples/Bitcoin.lean) and
+[typed audit](../Dovetail/Examples/BitcoinAssumptions.lean) expose two independently
+bannable packages:
+
+- `node-evaluator-realization`: external execution agrees with the formal
+  evaluator's complete final-state laws for every client.
+- `isolated-minority-mining-model`: external race outcomes agree with the IID
+  fixed-difficulty walk from a specified actual deficit. The inequality `q < 1/2`
+  remains explicit in the conditional theorem.
+
+These are predicates on raw execution laws, not Lean axioms. Neither states the
+desired supply bound or probability inequality. A reference subject proves the
+premises jointly satisfiable. External conformance remains a deployment obligation;
+the closed model certificate has **zero external-premise dependencies**.
 
 ## Reference and validation
 
@@ -97,14 +155,22 @@ reviewed manually, not proved by a C++ refinement theorem.
 
 [Bitcoin regressions](../tests/BitcoinRegressions.lean) include Core's four
 published retarget fixtures, genesis target/work checks, invalid target cases,
-maturity boundaries, duplicate inputs, replay, overpayment, failed scripts and
-strict absolute lock boundaries. Run:
+maturity boundaries, duplicate inputs, replay, overpayment, failed scripts,
+absolute/relative lock boundaries, BIP34 encoding, MTP, CompactSize and witness
+rejection. The native test checks SHA padding boundaries against Python hashlib
+and the maturity-respecting conflicting-spend trace. Run:
 
 ```sh
 lake build Dovetail.Consensus.Bitcoin.ForkChoice Dovetail.Consensus.Bitcoin.MiningRace
 lake env lean tests/BitcoinRegressions.lean
+lake build bitcoin-demo
+python3 tests/test_bitcoin.py
+python3 scripts/dovetail.py check protocols/bitcoin-consensus.json
+python3 scripts/dovetail.py check protocols/bitcoin-consensus.json \
+  --strict-assumptions --claim deployment/conditional-catchup-bound \
+  --allow-package isolated-minority-mining-model
 ```
 
-Integration, additional adversarial scenarios and the full repository audit
-are being completed. Focused build and regression results are recorded in the
-implementation commits; this paragraph will be replaced by the final audit.
+Focused builds, kernel vectors and adversarial regressions pass. The final full
+repository audit is recorded in [VALIDATION.md](../VALIDATION.md). The detailed
+Bitcoin rule comparison and proof review are in [the Bitcoin audit](BITCOIN_AUDIT.md).

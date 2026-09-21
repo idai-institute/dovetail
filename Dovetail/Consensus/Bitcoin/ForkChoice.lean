@@ -79,6 +79,38 @@ theorem maximum_valid_work (p : Primitives) (now : ℕ) (cs : List (List Block))
     · exact (submit_dominates_candidate p now c n s hs).trans (receiveAll_monotone p now cs _)
     · exact ih _ hc
 
+theorem receiveAll_upper_bound (p : Primitives) (now : ℕ) (cs : List (List Block)) (n : Node)
+    (bound : ℕ) (hn : n.state.work ≤ bound)
+    (hc : ∀ c ∈ cs, ∀ s, replay p now c = some s → s.work ≤ bound) :
+    (receiveAll p now cs n).state.work ≤ bound := by
+  induction cs generalizing n with
+  | nil => exact hn
+  | cons c cs ih =>
+    apply ih
+    · unfold submit
+      split
+      · exact hn
+      · rename_i s h
+        split
+        · exact hc c (by simp) s h
+        · exact hn
+    · intro c' h s e
+      exact hc c' (List.mem_cons_of_mem _ h) s e
+
+/-- Two nodes starting from the same incumbent and receiving the same candidate
+multiset attain the same maximum valid WORK, regardless of delivery order.
+Their selected branches may still differ when the maximum is tied. -/
+theorem delivery_order_work_agreement (p : Primitives) (now : ℕ) (cs ds : List (List Block))
+    (n : Node) (same : cs.Perm ds) :
+    (receiveAll p now cs n).state.work = (receiveAll p now ds n).state.work := by
+  apply Nat.le_antisymm
+  · apply receiveAll_upper_bound p now cs n _ (receiveAll_monotone p now ds n)
+    intro c hc s hs
+    exact maximum_valid_work p now ds n c (same.mem_iff.mp hc) s hs
+  · apply receiveAll_upper_bound p now ds n _ (receiveAll_monotone p now cs n)
+    intro c hc s hs
+    exact maximum_valid_work p now cs n c (same.mem_iff.mpr hc) s hs
+
 inductive Request where
   | submit (candidate : List Block)
   | tip
@@ -129,5 +161,14 @@ theorem every_program_monetary (p : Primitives) (now : ℕ) {X : Type}
   have hv := every_program_validated p now program initialNode (by rfl) out
     (by simpa [Protocol.Program.run, service] using h)
   exact replay_monetary p now out.1.chain out.1.state hv
+
+theorem every_program_supply_cap (p : Primitives) (now : ℕ) {X : Type}
+    (program : Protocol.Program api X) :
+    ∀ out ∈ (program.run (service p now)).support,
+      balance out.1.state.utxo + initialSubsidy ≤ scheduledSupply := by
+  intro out h
+  have hv := every_program_validated p now program initialNode (by rfl) out
+    (by simpa [Protocol.Program.run, service] using h)
+  exact replay_supply_cap p now out.1.chain out.1.state hv
 
 end Dovetail.Consensus.Bitcoin

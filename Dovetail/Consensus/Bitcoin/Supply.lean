@@ -1,4 +1,6 @@
 import Dovetail.Consensus.Bitcoin.Arithmetic
+import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 namespace Dovetail.Consensus.Bitcoin
 open scoped BigOperators

@@ -1,5 +1,7 @@
 import Mathlib.Probability.ProbabilityMassFunction.Constructions
-import Mathlib.Tactic
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
 
 /-! An isolated, fixed-difficulty mining race. A draw is an IID block winner;
 true means the adversarial coalition. Deficit zero is absorbing and counts a
