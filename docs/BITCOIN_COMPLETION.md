@@ -52,3 +52,25 @@ all pass. The kernel audit covers 8,979 safe production declarations. Evidence
 is recorded in `review/bitcoin-parser-{kernel,regressions,integration,wire-tests}.txt`.
 The previous complete all-protocol workflow record remains the sigop checkpoint;
 the full workflow will be refreshed after the remaining implementation work.
+
+
+## Script primitives and build isolation
+
+Executable signed-magnitude numbers, numeric limits, truth conversion and
+SHA-1/RIPEMD-160/HASH160 are implemented. Symbolic proofs cover numeric-reader
+acceptance, unsigned magnitude roundtrips, signed-magnitude bounds, four-byte
+operand bounds, arbitrary-length negative zero, and hash output widths.
+The focused build and 25 independent hash vectors / 454 number cases pass.
+The complete validation workflow is being refreshed for this checkpoint.
+
+This is a component increment: the full Script interpreter, signature messages,
+curve verifiers and end-to-end authorization are still missing. The secp256k1
+primality reconstruction attempts did not complete and remain explicitly
+unverified under `experiments/bitcoin-secp/`, outside production imports.
+
+After reported terminal crashes, user-session logs confirmed OOM kills during
+unbounded builds (9.3 GiB peaks). The resource runner now places each build tree
+in a separate 2 GiB scope with no swap and two cores' CPU quota; Lean uses one
+worker. Its memory-limit failure was tested in a small scope, with the outer
+terminal surviving. See `review/build-resource-limits.txt` and `AGENTS.md`.
+The full Bitcoin objective remains incomplete.

@@ -281,9 +281,11 @@ a JSON fixture driver; `python3 tests/test_bitcoin_wire.py` sends it the pinned 
 fixtures and independently constructed malformed encodings. Fixture provenance
 and the upstream MIT license are in `tests/fixtures/bitcoin/`.
 
-`tests/BitcoinRegressions.lean` checks 49 named boundary cases and recursively
-audits all 59 safe regression declarations. The bundle checks 40 properties.
-Both Bitcoin demos and both Python suites are part of `scripts/validate.py`.
+`tests/BitcoinRegressions.lean` checks 54 named boundary cases and recursively
+audits all 69 safe regression declarations. The bundle checks 50 properties.
+Both Bitcoin demos, the wire/node suites, and `tests/test_bitcoin_script_primitives.py`
+are part of `scripts/validate.py`. The latter checks Script hash and number
+operations; it does not claim complete Script validation.
 The new `InfiniteEvents.lean` foundation relates finite-prefix PMFs to infinite
 path events. Existing Lean/mathlib dependencies suffice; no toolchain revision,
 new logical axiom or Bitcoin daemon is required.

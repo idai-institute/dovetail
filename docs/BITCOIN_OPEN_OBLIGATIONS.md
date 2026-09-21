@@ -1,6 +1,6 @@
 # What remains incomplete in the Bitcoin development
 
-This describes the model after the contextual sigop-counting and parser-completeness increments. The
+This describes the model after the contextual sigop-counting, parser-completeness, and Script-primitive increments. The
 [audit](BITCOIN_AUDIT.md) records the implemented rules and evidence. An open
 obligation is not a theorem accepted using an unfinished proof: the audited
 certificate only claims the properties that have actually been proved.
@@ -28,6 +28,13 @@ implemented. Counting follows actual accepted UTXO transitions, and accepted
 blocks satisfy the concrete limit. This does not execute scripts or implement
 Taproot's separate execution budget. The computed historical flags currently
 control counting; they must also reach the completed Script interpreter.
+
+Signed-magnitude numbers, truth conversion and SHA-1/RIPEMD-160/HASH160 are now
+available as executable components, with numeric bounds and hash-width proofs.
+They do not close this authorization gap. Full signed-number roundtrips and
+all-input hash-standard correspondence remain open. The secp256k1 prime
+certificate attempts remain unverified experiments outside the audited library;
+no curve or signature verifier is obtained from them.
 
 ## Algorithm and serialization correspondence
 

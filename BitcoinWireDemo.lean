@@ -1,4 +1,6 @@
 import Dovetail.Consensus.Bitcoin.Wire
+import Dovetail.Consensus.Bitcoin.ScriptHash
+import Dovetail.Consensus.Bitcoin.ScriptNumbers
 import Lean.Data.Json.Basic
 
 open Dovetail.Consensus.Bitcoin
@@ -25,7 +27,21 @@ def inspect (request : Lean.Json) : Lean.Json := Id.run do
   let kind := (request.getObjValAs? String "kind").toOption.getD ""
   let raw := (request.getObjValAs? String "hex").toOption.bind fun s => unhex s.toList
   let result := raw.bind fun raw =>
-    if kind == "transaction" then (Wire.decodeTransaction raw).map fun tx => Lean.Json.mkObj [
+    if kind == "script-hash" then some (Lean.Json.mkObj [
+      ("sha1", Lean.toJson (hexBytes (ScriptHash.sha1 raw))),
+      ("ripemd160", Lean.toJson (hexBytes (ScriptHash.ripemd160 raw))),
+      ("hash160", Lean.toJson (hexBytes (ScriptHash.hash160 raw))),
+      ("sha256", Lean.toJson (hexBytes (Encoding.sha256 raw)))])
+    else if kind == "script-number" then some (Lean.Json.mkObj [
+      ("value", Lean.toJson (Script.decodeNumber raw)),
+      ("truth", Lean.toJson (Script.truth raw)),
+      ("minimal", Lean.toJson (Script.minimallyEncoded raw)),
+      ("encoded", Lean.toJson (hexBytes (Script.encodeNumber
+        ((request.getObjValAs? Int "value").toOption.getD 0)))),
+      ("number4", Lean.toJson (Script.number 4 false raw)),
+      ("minimal4", Lean.toJson (Script.number 4 true raw)),
+      ("number5", Lean.toJson (Script.number 5 false raw))])
+    else if kind == "transaction" then (Wire.decodeTransaction raw).map fun tx => Lean.Json.mkObj [
       ("txid", Lean.toJson (hexBytes (Encoding.digestBytes (Encoding.transactionId tx)).reverse)),
       ("witness", Lean.toJson (Encoding.hasWitness tx)),
       ("inputs", Lean.toJson tx.inputs.length), ("outputs", Lean.toJson tx.outputs.length),

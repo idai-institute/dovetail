@@ -286,3 +286,36 @@ is injective on this representable domain, independently of hash collisions.
 the same node state and admission result as their structured submissions. These
 results close parser completeness for the stated candidate domain. They do not
 prove C++ implementation equivalence, Script validity, or cryptographic hardness.
+
+
+### Script numbers and hash operations
+
+[`ScriptNumbers`](../Dovetail/Consensus/Bitcoin/ScriptNumbers.lean) implements
+signed-magnitude byte encoding/decoding, truth conversion, minimal-encoding
+checks, and a numeric reader parameterized by the permitted byte length and
+minimality flag. Arithmetic operands normally allow four bytes; timelock checks
+can read five. Negative zero is false even when the byte string exceeds either
+numeric limit. Arithmetic results may occupy more bytes than a subsequent
+numeric opcode accepts. Lean integers are unbounded here; this is not a proof
+of C++ `int64_t` behavior for arbitrary inputs outside consensus operand bounds.
+
+The proofs cover unsigned magnitude roundtrips, exact numeric-reader acceptance,
+length enforcement, signed-magnitude bounds (including the four-byte operand
+range), and negative zero at arbitrary lengths. Boundary regressions check sign
+extension, minimality, timelock-sized numbers and deferred overflow. General
+signed-encoding roundtrips and full instruction execution remain further work.
+
+[`ScriptHash`](../Dovetail/Consensus/Bitcoin/ScriptHash.lean) supplies executable
+SHA-1, RIPEMD-160 and HASH160, the last defined as RIPEMD-160 of SHA-256. It proves
+that each returns 20 bytes. The fixture driver accepts `script-hash` and
+`script-number` requests; `tests/test_bitcoin_script_primitives.py` compares the
+hashes with Python's independent hash library across padding boundaries and
+checks signed-magnitude cases with Python integer conversions. These runtime
+comparisons are finite evidence, not all-input algorithm equivalence proofs.
+No hash-hardness claim or signature authorization follows from these operations.
+They have not yet been connected to a complete Script interpreter.
+
+The secp256k1 primality attempts in `experiments/bitcoin-secp/` are explicitly
+unverified, excluded from the library and its proof counts. Unbounded builds of
+those experiments coincided with terminal OOM failures. Use the
+[resource-limited runner](DEVELOPMENT.md#build-resource-limits) for proof work.

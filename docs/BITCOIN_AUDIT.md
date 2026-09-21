@@ -157,3 +157,22 @@ The five additional regression theorems show representability of legacy and
 witness fixtures, arbitrary-header mixed-block parsing, and exclusion of empty
 inputs and overflowing amounts. This is a Lean encoder/parser correspondence
 proof; equivalence with Bitcoin Core remains a separate obligation.
+
+
+## Script-primitive increment and resource failures
+
+`ScriptNumbers` adds signed-magnitude conversions, minimality checks, numeric
+input limits and truth conversion. Its symbolic proofs establish the unsigned
+magnitude inverse, exact reader acceptance, magnitude bounds, the four-byte
+operand range, and arbitrary-length negative-zero behavior. `ScriptHash` adds
+SHA-1, RIPEMD-160 and HASH160 with output-width proofs. Independent runtime
+fixtures cover hash padding boundaries and signed-number representations.
+These components do not constitute a complete Script machine or authorization
+proof. Full signed-number inverse and external algorithm correspondence remain
+open, alongside the previously documented Script/signature obligations.
+
+Unverified secp256k1 primality reconstruction is preserved in
+`experiments/bitcoin-secp/`, outside production imports and audit counts.
+Terminal scopes recorded OOM kills during unbounded attempts; all subsequent
+local proof work uses an enforced 2 GiB process-tree budget with no swap.
+The wrapper's isolation check is recorded in `review/build-resource-limits.txt`.

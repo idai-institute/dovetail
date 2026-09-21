@@ -1,4 +1,6 @@
 import Dovetail.Consensus.Bitcoin.Scenarios
+import Dovetail.Consensus.Bitcoin.ScriptNumbers
+import Dovetail.Consensus.Bitcoin.ScriptHash
 import Lean.Util.CollectAxioms
 
 /-! Script decoding and resource accounting regressions. The Core counting
@@ -57,6 +59,24 @@ def consumer : Transaction := {spending [] [[0x52, 0xae]] with
   outputs := [⟨80, []⟩], lockTime := 3}
 def identify (tx : Transaction) : Digest := Scenarios.digest tx.lockTime.toNat
 def parentView : UTXO := [((Scenarios.digest 1, 0), coin [])]
+
+theorem signed_magnitude_boundaries :
+    decodeNumber [0x81] = -1 ∧ decodeNumber [0xff] = -127 ∧
+    decodeNumber [0x80, 0x80] = -128 ∧ decodeNumber [0x80, 0] = 128 := by decide
+theorem sign_extension_minimality :
+    minimallyEncoded [0x80, 0] = true ∧ minimallyEncoded [0, 0] = false ∧
+    minimallyEncoded [0x80, 0x80] = true ∧ minimallyEncoded [0, 0x80] = false := by decide
+theorem five_byte_timelock_number :
+    number 5 true [0xff, 0xff, 0xff, 0xff, 0] = some 4294967295 ∧
+    number 4 true [0xff, 0xff, 0xff, 0xff, 0] = none := by decide
+theorem truth_ignores_numeric_limit :
+    truth [1, 0, 0, 0, 0, 0] = true ∧ number 4 false [1, 0, 0, 0, 0, 0] = none := by decide
+theorem long_negative_zero : truth (List.replicate 520 0 ++ [0x80]) = false :=
+  negative_zero_false 520
+theorem hash_widths (bytes : Bytes) :
+    (ScriptHash.sha1 bytes).length = 20 ∧ (ScriptHash.ripemd160 bytes).length = 20 ∧
+    (ScriptHash.hash160 bytes).length = 20 :=
+  ⟨ScriptHash.sha1_length bytes, ScriptHash.ripemd160_length bytes, ScriptHash.hash160_length bytes⟩
 theorem same_block_context_changes_cost : transactionCost flags consumer parentView = 0 ∧
     transactionsCost identify flags 101 [producer, consumer] parentView = 2 := by decide
 theorem dependent_spends_actually_execute :
