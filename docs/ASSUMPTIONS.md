@@ -109,7 +109,7 @@ The same distinction holds between the reference auction and its platform contra
 
 The review covered the current manifests, corresponding model definitions and shared
 execution bridges. It found no need for a new logical axiom. The principal semantic
-boundaries are recorded below; **the six v3 manifests have package policy coverage**.
+boundaries are recorded below; **the seven v3 manifests have package policy coverage**.
 
 | Models | Material assumptions and boundaries |
 |---|---|
@@ -144,8 +144,9 @@ not verify a physical network or make arbitrary structural edits automatically s
 
 ## Additional checked packages (2026-09-21)
 
-The three additional v3 manifests bring package-aware coverage to six manifests; the
-fourteen older manifests retain their explicit legacy status.
+Those three additional v3 manifests brought package-aware coverage to six manifests.
+The shared-infrastructure development below brings the current total to seven; fourteen
+older manifests retain their explicit legacy status.
 
 | Manifest | Packages | Conditional claim |
 |---|---|---|
@@ -172,3 +173,29 @@ PMF sampling in the actual service law, not just by a claim about one response m
 All three assurances provide joint consistency witnesses and closed certificates. Empty
 certificate dependency lists describe closed proofs of model/conditional statements;
 they do not discharge the separately listed deployment obligations.
+
+## Coalition-resistant shared infrastructure
+
+The [shared-infrastructure guide](SHARED_INFRASTRUCTURE.md) describes the seventh v3
+manifest. Its deployment subject contains raw correlated observation laws and actual
+utility functions, with no incentive evidence built into their types. Three independent
+premises support `coalitions/deployed-expected-Pareto-resistance`:
+
+| Premise | What it constrains |
+|---|---|
+| `admission/fixed-authenticated-outsiders` | Fixed identities and resource needs; outsiders' reports cannot be changed by the coalition |
+| `execution/verified-cost-sharing` | Supported served sets equal complete verified elimination on the admitted reports |
+| `economics/excludable-value-without-side-transfers` | Actual utility is full service value minus prescribed charges, with no side transfers or externalities |
+
+The `authenticated-shared-infrastructure` package collects the first two; the
+`excludable-service-no-side-transfers` package contains the third. Tests ban each atom
+independently. A reference subject witnesses their joint consistency. None assumes
+coalition resistance itself: the conditional theorem derives it from these predicates
+and the proved algorithm, including correlated randomization at fixed true values.
+
+Resource-share cross-monotonicity and exact budget balance are proved from public
+nonnegative activation costs. Strong coalition resistance is neither introduced as an
+axiom nor substituted for a conformance contract. The no-transfer and fixed-type scope
+are material: checked bribery and ex-ante insurance witnesses demonstrate failures when
+those economic conditions change. Separate secession resistance permits internal transfers
+because its conclusion concerns aggregate utility from independent provision.

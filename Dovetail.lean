@@ -200,3 +200,5 @@ import Dovetail.Mechanisms.CostSharing.Resources
 import Dovetail.Mechanisms.CoalitionResistance
 import Dovetail.Mechanisms.CostSharing.Protocol
 import Dovetail.Mechanisms.CostSharing.Scenarios
+import Dovetail.Examples.SharedInfrastructure
+import Dovetail.Examples.SharedInfrastructureAssumptions

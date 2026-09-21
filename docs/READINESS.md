@@ -100,6 +100,27 @@ adaptive corruption and committee handover within a broadcast instance, optimize
 allocation/sampling implementations with refinement proofs, and private-service budgets
 that persist safely across restarts or indefinitely many external sessions.
 
+## Coalition-resistant shared infrastructure
+
+[Shared infrastructure funding](SHARED_INFRASTRUCTURE.md) adds executable cross-monotone
+cost sharing for arbitrary finite populations and overlapping resource bundles. The
+elimination algorithm computes the greatest affordable group within a population-size
+pass bound. Resource prices have proved cross-monotonicity and exact cost recovery.
+
+The positive incentive result is strong Pareto coalition resistance in expected utility:
+at every fixed true profile, arbitrary coordinated randomized private-memory controllers
+cannot weakly benefit every member and strictly benefit one. It has a separate correlated
+lottery proof and a bridge to actual sealed-service execution. A served coalition also
+cannot gain aggregate utility by independently provisioning its resources, even allowing
+internal transfers. The certificate checks 28 requirements and three independently
+bannable deployment premises.
+
+This addresses coalition resistance for a substantive cost-sharing problem. It does not
+turn the earlier auctions into coalition-resistant mechanisms. Explicit counterexamples
+cover bribery, ex-ante type insurance, welfare loss, malicious withdrawal and premature
+settlement. Public resource needs and costs, fixed authenticated identities, excludable
+service and the stated payoff model remain part of the protocol specification.
+
 ## Framework coverage
 
 - Typed assumption packages support allow/ban policies over conditional theorem premises,
@@ -131,7 +152,7 @@ that persist safely across restarts or indefinitely many external sessions.
 ## Verification and installation
 
 The full validator builds every library module, audits dependencies of all safe Dovetail
-declarations by defining module (including unused private helpers), checks the named catalog, runs all four compiled demos, regenerates finite
+declarations by defining module (including unused private helpers), checks the named catalog, runs all five compiled demos, regenerates finite
 certificates, compares exploration results, and runs semantic/pipeline regressions. It also builds Duper, audits
 its reconstructed proof, discovers and verifies every protocol manifest, and tests CLI
 rejection of wrong certificate types, additional axioms and unfinished proofs. See
@@ -144,7 +165,7 @@ configured for Ubuntu x86_64; no hosted workflow result has been observed.
 ## Remaining boundaries
 
 1. **Model fidelity and policy coverage:** observations, activation, priors, outside options,
-   costs, integrability and deviations still need semantic review. The six v3 manifests
+   costs, integrability and deviations still need semantic review. The seven v3 manifests
    have package policy coverage; strict mode rejects legacy metadata. Policies govern
    declared conditional premises, not every choice built into a model.
 2. **Scope of new theorems:** concurrent tasks retain fixed economic principals and initial

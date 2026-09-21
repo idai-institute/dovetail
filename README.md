@@ -4,7 +4,7 @@ A semantic formalization of observation-based probabilistic protocol games, a pr
 library, reusable proof rules, twenty protocol/mechanism stress tests, thirteen
 additional end-to-end cross-domain examples, a concurrent protocol language, symbolic
 asynchronous Byzantine reliable broadcast, verified combinatorial allocation, and
-budgeted private empirical selection. This revision
+budgeted private empirical selection, and coalition-resistant shared infrastructure. This revision
 includes the framework extensions and repairs from a semantic review against
 [the original formalization](docs/ORIGINAL_FORMALIZATION.md).
 
@@ -43,12 +43,19 @@ private-memory deviations; [private empirical selection](docs/PRIVATE_SELECTION.
 connects exact rational-weight sampling to accuracy and full-transcript privacy for every
 adaptive randomized DSL client, with an enforced budget. Both include checked failures
 and typed assumption policies. Run `lake exe frontier-demo`.
+The [shared infrastructure protocol](docs/SHARED_INFRASTRUCTURE.md) funds overlapping
+resource bundles with exact cost recovery. Its coalition theorem rules out weak gains
+for every member and a strict gain for one, even under correlated randomized controllers,
+at each fixed true value profile. A separate theorem protects against profitable
+independent provision. Side payments and ex-ante insurance have checked failure cases.
+Run `lake exe cost-sharing-demo`.
+
 The validator discovers all manifests under `protocols/` automatically.
 
 [Assumption packages](docs/ASSUMPTIONS.md) group typed premises into reusable sets and
-let the checker allow or ban them per conditional claim. Six manifests use this checked
+let the checker allow or ban them per conditional claim. Seven manifests use this checked
 v3 interface: the auction, reliable broadcast, broadcast integration, combinatorial
-allocation, private selection and protected register. Legacy models report their policy
+allocation, private selection, shared infrastructure and protected register. Legacy models report their policy
 coverage explicitly.
 The [theory extensions](docs/THEORY_EXTENSIONS.md) add dynamic fork/join and channel allocation,
 general finite-outcome Clarke mechanisms, parameterized quorum agreement, adaptive

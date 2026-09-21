@@ -72,6 +72,10 @@ import Dovetail
 #print axioms Dovetail.Examples.PrivateSelection.certificate
 #print axioms Dovetail.Protocol.PrivateService.run_privacy
 #print axioms Dovetail.Privacy.PrivateSelection.rational_exact
+#print axioms Dovetail.Examples.SharedInfrastructure.certificate
+#print axioms Dovetail.Mechanisms.CostSharing.Rule.expected_group_strategyproof
+#print axioms Dovetail.Mechanisms.CostSharing.Rule.arbitrary_memory_coalitions
+#print axioms Dovetail.Mechanisms.CostSharing.Resources.secession_resistance
 
 /- Audit all safe kernel declarations defined in Dovetail modules, including
    unreferenced private helpers and declarations outside the public namespace.

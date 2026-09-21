@@ -27,3 +27,6 @@ lean_exe «reliable-broadcast-demo» where
 
 lean_exe «frontier-demo» where
   root := `FrontierDemo
+
+lean_exe «cost-sharing-demo» where
+  root := `CostSharingDemo

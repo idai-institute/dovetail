@@ -240,3 +240,19 @@ They are included in `scripts/validate.py` along with all existing tests.
 No additional dependency was needed: the installed pinned mathlib supplies the finite
 sums, normalized PMFs, exponentials/logarithms and list/finset lemmas used in the new
 symbolic proofs. Existing Lean, mathlib, Duper and lean-auto revisions remain unchanged.
+
+## Coalition-resistant cost sharing
+
+`lake exe cost-sharing-demo` computes shared-resource payments and five semantic
+boundaries using the verified rational-arithmetic definitions. The reusable modules are
+`Mechanisms/CostSharing/` and `Mechanisms/CoalitionResistance.lean`. The latter transports
+correlated report-law proofs to actual private-memory coalition executions; deterministic
+group strategyproofness alone is not an adequate premise for that bridge.
+
+`tests/CostSharingRegressions.lean` checks eight semantic cases with recursive axiom
+inspection, including a 101-participant/37-resource symbolic instantiation, infinite
+sample spaces, empty populations, zero-cost opt-out and indifferent participants.
+`tests/test_cost_sharing.py` checks six compiled scenarios, one policy acceptance and
+three independent premise rejections. The full validator includes both suites, the fifth
+compiled demo and the automatically discovered `shared-infrastructure.json` manifest.
+No new dependency or toolchain change is needed.
