@@ -244,3 +244,7 @@ import Dovetail.Consensus.Bitcoin.SecpPrimes
 import Dovetail.Protocol.AuditBackend
 import Dovetail.Query
 import Dovetail.Mechanisms.MultiUnit.Model
+import Dovetail.Mechanisms.MultiUnit.RangeBarrier
+import Dovetail.Mechanisms.MultiUnit.Bundled
+import Dovetail.Mechanisms.MultiUnit.AsymptoticBarrier
+import Dovetail.Mechanisms.MultiUnit.Normalization

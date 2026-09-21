@@ -1,5 +1,17 @@
 # Unreleased
 
+## 2026-09-21 — multi-unit auction research foundations and restricted results
+
+- Formalized the published unrestricted better-than-half DSIC existence question
+  with real monotone valuations, feasible allocations, payments and uniform value-query budgets.
+- Added adaptive query programs, exact trace accounting and an indistinguishability proof.
+- Proved the known fixed-range obstruction through a direct linear query lower
+  bound and its uniform polynomial-budget impossibility consequence.
+- Proved a two-query, two-bidder truthful baseline, its sharp half-welfare bound,
+  and a profitable deviation against maximum-value normalization of a truthful rule.
+- Added audited regressions and a research-status document. The unrestricted
+  problem remains unsolved; no certificate or axiom claims otherwise.
+
 ## 2026-09-21 — descriptive presentation and complete worked proof
 
 - Replaced the introductory slide narrative with explicit notation and a

@@ -23,6 +23,12 @@ For an introduction, start with the [documentation hub](README.md),
 The [property reference](PROPERTY_REFERENCE.md) states the mathematical definitions;
 the [protocol catalog](PROTOCOL_CATALOG.md) lists every certified requirement.
 
+The [multi-unit auction research development](research/MULTI_UNIT_AUCTIONS.md)
+adds counted adaptive real-value queries and a specification of the published
+better-than-half DSIC question. That question remains unresolved. The proved
+lower bound is restricted to fixed-range optimization; the two-bidder baseline
+attains only one-half. These results are not a certified solution of the open problem.
+
 ## What the auction establishes
 
 The expanded certificate checks 33 requirements. Independent bidder programs compile to

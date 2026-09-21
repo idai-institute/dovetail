@@ -78,8 +78,8 @@ def BetterThanHalfExists : Prop :=
     ∀ n m, DSIC (induced (program n m)) ∧
       Approximates (fun v => (induced (program n m) v).allocation) α
 
-/-- A necessary incentive constraint, with payments eliminated. It is not
-sufficient for DSIC in this multidimensional domain. -/
+/-- A necessary incentive constraint, with payments eliminated. This lemma
+alone does not verify the mechanism's payment rule. -/
 theorem DSIC.weak_monotonicity {n m : ℕ} {M : Mechanism n m} (h : DSIC M)
     (reports : Profile n m) (i : Fin n) (v w : Valuation m) :
     v.value ((M (Function.update reports i w)).allocation.quantity i) +

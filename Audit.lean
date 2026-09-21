@@ -83,6 +83,16 @@ import Dovetail
 #print axioms Dovetail.Examples.FragmentFunding.certificate
 #print axioms Dovetail.Examples.FragmentFunding.assumptionAudit
 
+#print axioms Dovetail.Query.Program.indistinguishable
+#print axioms Dovetail.Mechanisms.MultiUnit.better_half_forces_split
+#print axioms Dovetail.Mechanisms.MultiUnit.maximalInRange_query_bound
+#print axioms Dovetail.Mechanisms.MultiUnit.no_polynomial_maximalInRange
+#print axioms Dovetail.Mechanisms.MultiUnit.bundled_dsic
+#print axioms Dovetail.Mechanisms.MultiUnit.bundled_half
+#print axioms Dovetail.Mechanisms.MultiUnit.bundled_not_better_half
+#print axioms Dovetail.Mechanisms.MultiUnit.fixedThreshold_dsic
+#print axioms Dovetail.Mechanisms.MultiUnit.normalization_not_dsic
+
 #print axioms Dovetail.Examples.Bitcoin.certificate
 #print axioms Dovetail.Examples.Bitcoin.assumptionAudit
 #print axioms Dovetail.Consensus.Bitcoin.Network.all_nodes_supply_cap

@@ -12,12 +12,12 @@ is `58e86c6`.
 
 The current full workflow ran through `scripts/resource_limited_run.py`: a separate
 2 GiB process-tree scope, no swap, two cores' CPU quota and one Lean worker.
-See [the workflow output](review/fragment-funding-validation.txt).
+See [the workflow output](review/multi-unit-validation.txt).
 
 | Check | Result |
 |---|---|
-| `lake build` | Passed; all 237 library modules are in the umbrella |
-| `lake env lean Audit.lean` | Passed; 10,070 safe library declarations, including private declarations by defining module |
+| `lake build` | Passed; all 243 library modules are in the umbrella |
+| `lake env lean Audit.lean` | Passed; 10,276 safe library declarations, including private declarations by defining module |
 | `lake env lean Catalog.lean` | Passed; 138 named proof/boundary references |
 | `lake env lean tests/SemanticRegressions.lean` | Passed; 17 theorems, 55 safe regression declarations audited |
 | `lake build Duper` and `tests/Automation.lean` | Passed; installed pinned Duper/lean-auto and audited a reconstructed proof |
@@ -37,12 +37,13 @@ See [the workflow output](review/fragment-funding-validation.txt).
 | `tests/CostSharingRegressions.lean` | Passed; 9 semantic theorems, 14 safe declarations audited, including arbitrary population/memory, correlated lotteries, internal transfers, free-service opt-out and indifferent participation |
 | `lake build cost-sharing-demo` and `tests/test_cost_sharing.py` | Passed; 6 compiled scenarios, 1 policy acceptance and 3 independent premise rejections |
 | `tests/FragmentFundingRegressions.lean` | Passed; 5 semantic theorems, all 11 safe declarations audited; arbitrary aliases, empty workloads, opt-out, nonvacuous packages and incomplete delivery |
+| `tests/MultiUnitRegressions.lean` | Passed; 4 regression theorems, all 6 safe declarations audited; arbitrary adaptive fixed-range programs, nonconcave valuations, the strict half boundary and normalization failure |
 | `lake build fragment-funding-demo` and `tests/test_fragment_funding.py` | Passed; 5 test methods, independent rational outcomes, 2,000 seeded attacks, 19,000 paired lotteries, 1 policy acceptance and 4 premise rejections |
 | `tests/BitcoinRegressions.lean` | Passed; 54 named regression theorems and all 69 safe regression declarations audited |
 | `tests/BitcoinScriptRegressions.lean` | Passed; 28 decoder/counting/context/primitive theorems and all 42 safe regression declarations audited |
 | `lake build bitcoin-demo` and `tests/test_bitcoin.py` | Passed; independent SHA256/genesis vectors, mature conflicting spends and reorganization, two policy acceptances and two banned-premise rejections |
 | `lake build bitcoin-wire-demo` and `tests/test_bitcoin_wire.py` | Passed; 120 Core transaction fixtures, 10 testnet block fixtures, independent hash/txid/witness checks and 14 malformed inputs |
-| `lake env lean -t0 -j1 Audit.lean` | Passed; all 10,070 safe declarations with imported-proof trust disabled; see `review/fragment-funding-kernel.txt` |
+| `lake env lean -t0 -j1 Audit.lean` | Passed; all 10,276 safe declarations with imported-proof trust disabled; see `review/multi-unit-kernel.txt` |
 | `tests/test_bitcoin_script_primitives.py` | Passed; 25 independent hash-library vectors and 454 signed-magnitude number cases |
 | `tests/BitcoinExecutionRegressions.lean` | Passed; 10 named execution/pruning/budget/SINGLE regressions and recursive axiom audit |
 | `tests/test_bitcoin_signatures.py` | Passed; 500 Core legacy sighashes, 19 BIP340 vectors, 48 OpenSSL ECDSA checks, 2 BIP143 examples and 7 BIP341 sighashes |
@@ -404,3 +405,34 @@ all **10,070 safe production declarations**; see
 [its output](review/fragment-funding-kernel.txt). Both complete checks ran under
 the 2 GiB process-tree cap with swap disabled. The documentation indexes and
 source checksums were refreshed after validation; no proof source changed afterward.
+
+## Multi-unit auction research checkpoint
+
+**The unrestricted better-than-half deterministic DSIC problem remains unsolved.**
+`BetterThanHalfExists` is a proposition definition, not an axiom or a theorem.
+The new development establishes the known fixed-range obstruction using a direct
+adaptive value-query proof, its uniform polynomial-budget impossibility consequence,
+a truthful two-bidder half-welfare baseline, and a normalization counterexample.
+The fixed-range premise is explicit; no theorem derives it from arbitrary DSIC.
+See [the research guide](docs/research/MULTI_UNIT_AUCTIONS.md) for the exact target,
+source literature, proofs, unsuccessful approaches and remaining mathematical gap.
+
+The complete workflow passed with **243 production modules, 23 manifests,
+385 requirement checks and 10,276 safe library declarations**. The new research
+development has no manifest asserting a solution to the open question.
+All new modules are explicitly imported by the audited umbrella. The four new
+regression theorems and their six safe declarations also passed the dependency audit.
+
+Evidence:
+
+- [Full workflow](review/multi-unit-validation.txt), from
+  `python3 scripts/resource_limited_run.py -- python3 -u scripts/validate.py`.
+- [Kernel recheck](review/multi-unit-kernel.txt), from
+  `python3 scripts/resource_limited_run.py -- lake env lean -t0 -j1 Audit.lean`.
+- Generated documentation indexes were refreshed and passed
+  `python3 scripts/documentation.py --check` against the current proof-input fingerprint.
+
+Both proof checks used the 2 GiB process-tree cap, disabled swap and one Lean worker.
+No extra logical axiom or unfinished production proof was introduced. The only allowed
+axioms remain `propext`, `Classical.choice` and `Quot.sound`. No Lean dependency revision
+changed. Source checksums were refreshed after the final documentation update.

@@ -34,6 +34,7 @@ and [speaker notes](../presentations/NOTES.md) are included.
 | Answer adaptive queries privately | [Private selection](PRIVATE_SELECTION.md) | Full-transcript differential privacy with an enforced budget |
 | Fund shared resources despite collusion | [Shared infrastructure](SHARED_INFRASTRUCTURE.md) | Fixed-value coalition resistance; stronger guarantees for beneficiaries |
 | Fund complete workloads despite alias fragmentation | [Fragment funding](research/FRAGMENT_FUNDING.md) | Random alias populations; subset-only demands and no transfers; novelty unestablished |
+| Study truthful multi-unit auctions with value-query limits | [Open multi-unit problem](research/MULTI_UNIT_AUCTIONS.md) | Unresolved target; proved fixed-range lower bound and tight two-bidder baseline |
 | Validate proof-of-work branches and UTXOs | [Bitcoin consensus](BITCOIN.md) | Supply and valid fork choice versus conditional mining risk; incomplete Core realization |
 | Compare smaller economic and consensus models | [Thirteen use cases](USE_CASES.md) | Different incentive concepts and explicit failure witnesses |
 | Explore primitives and semantic edge cases | [Twenty stress tests](STRESS_TESTS.md) | Positive proofs and counterexamples in bounded and symbolic models |

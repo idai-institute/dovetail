@@ -95,6 +95,15 @@
  Quot.sound]
 'Dovetail.Examples.FragmentFunding.certificate' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Dovetail.Examples.FragmentFunding.assumptionAudit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Query.Program.indistinguishable' depends on axioms: [propext]
+'Dovetail.Mechanisms.MultiUnit.better_half_forces_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Mechanisms.MultiUnit.maximalInRange_query_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Mechanisms.MultiUnit.no_polynomial_maximalInRange' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Mechanisms.MultiUnit.bundled_dsic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Mechanisms.MultiUnit.bundled_half' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Mechanisms.MultiUnit.bundled_not_better_half' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Mechanisms.MultiUnit.fixedThreshold_dsic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Mechanisms.MultiUnit.normalization_not_dsic' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Dovetail.Examples.Bitcoin.certificate' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Dovetail.Examples.Bitcoin.assumptionAudit' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Dovetail.Consensus.Bitcoin.Network.all_nodes_supply_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -103,4 +112,4 @@
 'Dovetail.Probability.infinite_ever_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Dovetail.Consensus.Bitcoin.Wire.every_program_supply_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Dovetail.Consensus.Bitcoin.Encoding.genesis_hash' depends on axioms: [propext, Quot.sound]
-Axiom audit passed for 10070 safe Dovetail declarations.
+Axiom audit passed for 10276 safe Dovetail declarations.
