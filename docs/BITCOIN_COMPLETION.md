@@ -117,3 +117,19 @@ recheck pass for 225 production modules, 359 requirements and 9,520 safe declara
 see `review/bitcoin-concrete-validation.txt` and `review/bitcoin-concrete-kernel.txt`.
 The full execution suite now has ten named regression theorems. Broader cryptographic correspondence,
 historical/network/incentive/operational obligations remain open.
+
+
+## Bounded primality reconstruction started before the final cutoff
+
+The final in-flight attempt began at 17:27 UTC, before the 17:30 no-new-work cutoff.
+`ModularCertificate` replaces expensive ordinary-power normalization with a
+proved tail-recursive modular evaluator and explicit fuel bound. Its tactic
+fails instead of falling back to unbounded ordinary-power calculation.
+The full Lucas/Pratt chains for secp256k1's field and scalar moduli then passed
+standalone kernel reconstruction and recursive audit under the same 2 GiB cap.
+
+The result is integrated as `Secp256k1.p_prime` and `Secp256k1.n_prime`, proving primality of the actual executable constants.
+The production bundle build passes with 59 requirements. A final full-library
+validation and independent kernel recheck are in progress. This finishes the
+primality attempt already underway; it does not start curve/group, network or
+incentive work after the cutoff.

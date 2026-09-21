@@ -1,4 +1,16 @@
-# Unverified secp256k1 certificate experiments
+# Archived secp256k1 reconstruction attempts
+
+The original `PrimeP.lean` and `PrimeN.lean` files below remain unverified as written.
+Their broad ordinary-power fallback caused expensive reconstruction. The actual
+moduli now have kernel-checked primality proofs in
+[`SecpPrimes`](../../Dovetail/Consensus/Bitcoin/SecpPrimes.lean), using the bounded
+[`ModularCertificate`](../../Dovetail/Consensus/Bitcoin/ModularCertificate.lean)
+evaluator. Use those production modules; the archived paths are not imported or
+counted as verified declarations. The successful replacement also used the
+unchanged 2 GiB process-tree cap and imported-proof kernel rechecking.
+
+## Original failure record
+
 
 These adapted Lucas/Pratt certificate sources have **not completed compilation
 or kernel auditing** under the pinned Lean 4.19 toolchain. They are excluded from

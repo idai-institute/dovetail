@@ -1,0 +1,8 @@
+Build limits: 2048 MiB total, no swap, 200% CPU; LEAN_NUM_THREADS=1
+'Dovetail.Consensus.Bitcoin.Secp.PrimeP.pr_115792089237316195423570985008687907853269984665640564039457584007908834671663' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Dovetail.Consensus.Bitcoin.Secp.PrimeN.pr_115792089237316195423570985008687907852837564279074904382605163141518161494337' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+Bounded primality certificate audit passed for 273 safe declarations.

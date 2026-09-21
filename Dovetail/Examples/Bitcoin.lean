@@ -5,6 +5,7 @@ import Dovetail.Consensus.Bitcoin.Wire
 import Dovetail.Consensus.Bitcoin.WireRoundtrip
 import Dovetail.Consensus.Bitcoin.Concrete
 import Dovetail.Consensus.Bitcoin.SecpArithmetic
+import Dovetail.Consensus.Bitcoin.SecpPrimes
 import Dovetail.Protocol.CertificateBuilders
 
 noncomputable section
@@ -15,6 +16,8 @@ open scoped ENNReal
 def model := Network.model 2 Scenarios.primitives Scenarios.now
 
 def requirements : List (Requirement model) := [
+  ⟨"signature/field-modulus-prime", Nat.Prime Secp256k1.p⟩,
+  ⟨"signature/scalar-modulus-prime", Nat.Prime Secp256k1.n⟩,
   ⟨"script/tapscript-recognized-key-verification-and-budget", ∀ (c : Script.Context) script state next sig key valid,
     sig.isEmpty = false → key.length = 32 →
     Script.checkSig {c with version := .tapscript} script state sig key = some (valid, next) →
@@ -150,6 +153,8 @@ def bundle : Bundle 2 where
   unique_names := by decide
 
 theorem certificate : Certificate bundle := by
+  apply certify_cons Secp256k1.p_prime
+  apply certify_cons Secp256k1.n_prime
   apply certify_cons Script.tapscript_signature_checked
   apply certify_cons Script.runFuel_iff
   apply certify_cons (fun _ _ _ _ _ => Script.Evaluation.stack_bound)

@@ -22,9 +22,12 @@ are proved. None of these establishes unforgeability or universal Core equivalen
 
 What remains is substantial: prove that executable affine arithmetic implements
 the intended elliptic-curve group and that verifiers and sighashes agree with their
-specifications for every input. The secp256k1 primality experiments remain unverified
-and excluded from production. The concrete verifier uses arithmetic definitions
-and explicit curve/range checks; it does not depend on a primality axiom.
+specifications for every input. Both secp256k1 moduli now have closed primality proofs in `SecpPrimes`.
+`ModularCertificate` supplies a proved, bounded modular-power evaluator for their
+Lucas/Pratt certificates. The original expensive reconstruction attempts remain
+archived outside production. Curve cardinality, the generator's order and the
+correspondence between executable operations and the mathematical group remain
+open. The concrete verifier does not depend on a primality axiom.
 
 Then state authorization for particular output policies and connect successful
 spending to the relevant signature predicates. An adversary's inability to produce

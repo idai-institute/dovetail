@@ -234,5 +234,7 @@ Local proof work now runs through `scripts/resource_limited_run.py` after
 terminal-scope OOM failures during unbounded certificate experiments. The
 separate scope limits the whole build tree to 2 GiB with no swap; its failure
 isolation has been tested. This is a host reliability measure, not a reduction
-in Lean's proof checking. The unverified secp256k1 experiments remain outside
-production imports and proof counts.
+in Lean's proof checking. The original unverified certificate attempts remain archived outside
+production. A bounded replacement now reconstructs kernel-checked primality proofs
+for both secp256k1 moduli. Group correspondence and cryptographic security remain
+open; primality alone does not settle them.

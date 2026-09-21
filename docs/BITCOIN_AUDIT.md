@@ -10,7 +10,7 @@ It is not an independent external security assessment.
 
 ## Proof statements and assumptions
 
-The bundle contains 57 named requirements. Its certificate and established
+The bundle contains 59 named requirements. Its certificate and established
 supply fact use zero external-premise dependencies. The deployment audit has
 two separately bannable predicates on raw execution laws. Neither predicate
 asserts the desired supply inequality or catch-up probability bound.
@@ -202,3 +202,18 @@ Independent Core and cryptographic fixture comparisons cover finite cases, not
 all-input equivalence or unforgeability. The earlier descriptions of an unimplemented
 interpreter describe previous checkpoints. Current unresolved work is listed in
 [the open-obligations guide](BITCOIN_OPEN_OBLIGATIONS.md).
+
+
+## Bounded primality-certificate reconstruction
+
+The original expensive reconstruction path is superseded by `ModularCertificate`
+and `SecpPrimes`. The helper proves its modular-power evaluator correct for every
+modulus and accumulator under the explicit exponent/fuel bound. Kernel evaluation
+then checks the complete Lucas/Pratt chains for the actual `p` and `n` constants.
+The standalone reconstruction and recursive audit pass with imported-proof trust
+disabled, inside the unchanged 2 GiB limit; see
+[`bitcoin-bounded-primes-kernel.txt`](../review/bitcoin-bounded-primes-kernel.txt).
+
+This discharges primality, not curve cardinality, generator order, group-operation
+correspondence or signature unforgeability. The earlier unbounded attempts remain
+archived as failed reconstruction methods, rather than unresolved arithmetic claims.

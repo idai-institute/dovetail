@@ -371,3 +371,26 @@ These are semantic theorems and finite independent tests of executable definitio
 The curve/group correspondence, cryptographic authorization experiment, full
 hash/sighash/Script specification correspondence and historical exceptions remain
 separate obligations. See [the remaining work](BITCOIN_OPEN_OBLIGATIONS.md).
+
+
+### Primality certificates
+
+[`ModularCertificate`](../Dovetail/Consensus/Bitcoin/ModularCertificate.lean)
+implements a tail-recursive modular-power evaluator. For `e < 2^fuel`, its
+correctness theorem proves
+
+\[
+\operatorname{powerFuel}(fuel,m,acc,a,e) = (acc\,a^e)\bmod m.
+\]
+
+The certificate tactic evaluates this bounded computation in Lean's kernel;
+it has no fallback that constructs enormous ordinary powers.
+[`SecpPrimes`](../Dovetail/Consensus/Bitcoin/SecpPrimes.lean) reconstructs
+Lucas/Pratt certificates for the actual `Secp256k1.p` and `Secp256k1.n` constants.
+These close primality of both moduli. Their certificate data is attributed to the
+Apache-2.0 source recorded in the module and third-party notice; no native-decision
+proof or primality axiom is imported. The bundle now includes 59 requirements.
+
+Primality of `n` alone is not a proof that the curve or generator has order `n`.
+Curve cardinality, group-operation correspondence and cryptographic unforgeability
+remain distinct obligations.
