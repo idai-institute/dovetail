@@ -12,14 +12,14 @@ is `58e86c6`.
 
 | Check | Result |
 |---|---|
-| `lake build` | Passed; all 210 library modules are in the umbrella |
-| `lake env lean Audit.lean` | Passed; 8,558 safe library declarations, including private declarations by defining module |
+| `lake build` | Passed; all 213 library modules are in the umbrella |
+| `lake env lean Audit.lean` | Passed; 8,700 safe library declarations, including private declarations by defining module |
 | `lake env lean Catalog.lean` | Passed; 138 named proof/boundary references |
 | `lake env lean tests/SemanticRegressions.lean` | Passed; 17 theorems, 55 safe regression declarations audited |
 | `lake build Duper` and `tests/Automation.lean` | Passed; installed pinned Duper/lean-auto and audited a reconstructed proof |
 | `tests/PipelineRegressions.lean` | Passed; disabled-service, malformed-action and off-path sequential-rationality regressions, with dependency audit |
 | `scripts/dovetail.py check protocols/sealed-auction.json` | Passed; all 33 named requirements, typed assurance record and dependency closures checked |
-| All discovered protocol manifests | Passed; 22 manifests, 332 named requirement checks (33 auction, 163 cross-domain, 8 concurrent, 2 protected-register, 24 reliable-broadcast, 9 broadcast integration, 23 combinatorial allocation, 11 private selection, 29 shared infrastructure, 30 Bitcoin), recorded in `protocol-output.json` |
+| All discovered protocol manifests | Passed; 22 manifests, 342 named requirement checks (33 auction, 163 cross-domain, 8 concurrent, 2 protected-register, 24 reliable-broadcast, 9 broadcast integration, 23 combinatorial allocation, 11 private selection, 29 shared infrastructure, 40 Bitcoin), recorded in `protocol-output.json` |
 | `tests/test_pipeline_cli.py` | Passed; 30 checks, including v1/v2 compatibility, allow/ban policies, strict legacy rejection, dependency-key collision protection, and forged/unfinished/wrong-typed certificates, assurance and package records |
 | `tests/AuctionRegressions.lean` | Passed; 12 theorem regressions, 28 safe declarations audited, including crashes, cache recovery, activation and platform-contract failures |
 | `lake build auction-demo` and `tests/test_auction_demo.py` | Passed; 8 compiled executable checks covering settlement, ties, budget limits and invalid input |
@@ -32,9 +32,10 @@ is `58e86c6`.
 | `lake build frontier-demo` and `tests/test_frontier.py` | Passed; 4 compiled-output checks, 3 policy acceptances and 6 independent premise rejections |
 | `tests/CostSharingRegressions.lean` | Passed; 9 semantic theorems, 14 safe declarations audited, including arbitrary population/memory, correlated lotteries, internal transfers, free-service opt-out and indifferent participation |
 | `lake build cost-sharing-demo` and `tests/test_cost_sharing.py` | Passed; 6 compiled scenarios, 1 policy acceptance and 3 independent premise rejections |
-| `tests/BitcoinRegressions.lean` | Passed; 37 named regression theorems and all 46 safe regression declarations audited |
+| `tests/BitcoinRegressions.lean` | Passed; 49 named regression theorems and all 59 safe regression declarations audited |
 | `lake build bitcoin-demo` and `tests/test_bitcoin.py` | Passed; independent SHA256/genesis vectors, mature conflicting spends and reorganization, two policy acceptances and two banned-premise rejections |
-| `lake env lean -t0 -j2 Audit.lean` | Passed; all 8,558 safe declarations, imported-proof trust disabled; output in `review/bitcoin-kernel-output.txt` |
+| `lake build bitcoin-wire-demo` and `tests/test_bitcoin_wire.py` | Passed; 120 Core transaction fixtures, 10 testnet block fixtures, independent hash/txid/witness checks and 14 malformed inputs |
+| `lake env lean -t0 -j2 Audit.lean` | Passed; all 8,700 safe declarations, imported-proof trust disabled; output in `review/bitcoin-continuation-kernel.txt` |
 | Catalog regeneration | Matches the committed Lean and JSON catalog |
 | `node stress/suite.js` | All 20 exploratory cases and composition checks match |
 | `python3 stress/generate_certificates.py` | All 13 finite-certificate sources match |
@@ -64,12 +65,12 @@ consensus protocols and randomized survey privacy. Their certificates distinguis
 dominance, Nash behavior and prior-supported incentives, connect private-memory attacks
 to actual execution utilities, and check concrete failure boundaries. Both consensus
 cases connect persistent decisions to the original cross-time agreement definition.
-The 302 requirement checks include common requirements instantiated in multiple models;
-they are not 302 distinct abstract property definitions. See [the use-case guide](docs/USE_CASES.md).
+The 342 requirement checks include common requirements instantiated in multiple models;
+they are not 342 distinct abstract property definitions. See [the use-case guide](docs/USE_CASES.md).
 
-Typed assumption policies are checked for seven manifests: the auction, theoretical protected
+Typed assumption policies are checked for eight manifests: the auction, theoretical protected
 register, reliable broadcast, broadcast integration, combinatorial allocation, private
-selection and shared infrastructure. The other fourteen manifests report `not-audited` package coverage; their logical proof
+selection, shared infrastructure and Bitcoin. The other fourteen manifests report `not-audited` package coverage; their logical proof
 dependencies are still audited. New library theorems include all-schedule concurrent
 freshness, generalized Clarke truthfulness and quorum cross-time agreement, additive
 adaptive approximate-DP composition and finite transcript budgets, and potential-based
@@ -218,3 +219,39 @@ no additional logical axiom, unfinished proof or native-decision axiom is introd
 The final documentation indexes were regenerated from the current verified reports
 and checked against their Lean input fingerprint. The final documentation commit
 changes no Lean implementation or proof.
+
+## Bitcoin continuation: bytes, burns and infinite events
+
+The implementation checkpoint `1021db9` follows separate commits `082e862`
+(burn accounting) and `502372c` (wire decoding). Complete validation covers
+**213 production modules, 22 manifests and 342 requirements**, including the
+40-requirement Bitcoin bundle. Both the recursive audit and independent kernel
+recheck pass for **8,700 safe production declarations**. Evidence is retained in
+[the full workflow](review/bitcoin-continuation-validation.txt) and
+[the kernel recheck](review/bitcoin-continuation-kernel.txt).
+
+The UTXO now prunes leading-OP_RETURN and oversized-script outputs, preserves
+original output indexes and proves exact accounting with burned value separate
+from fees. The existing global supply theorem applies to this pruned ledger.
+
+The wire parser handles headers, transactions and blocks with canonical sizes,
+amount bounds, witness rules, resource bounds, complete consumption and checked
+re-encoding. A bounded little-endian inverse and generic header parsing roundtrip
+are proved independently of the re-encoding guard. All adaptive clients of the
+byte-level DSL preserve the global supply cap. Independent tests pass 120 Core
+transaction fixtures, 10 testnet blocks, txid/witness cases and 14 malformed inputs.
+These checks concern bytes and hashes, not Script authorization or mainnet acceptance
+of the testnet fixtures. All 49 named Lean regressions and their 59 safe declarations
+pass the recursive logical dependency audit.
+
+The new `InfiniteEvents` foundation proves finite-prefix PMF agreement with the
+actual infinite path measure and a generic bound for eventual absorbing events.
+`InfiniteRace` uses it to bound the ever-catchup event by `(q/(1-q))^z`, with lower
+bound `q^z`, under the isolated IID race law. Its endpoint and finite hitting laws
+are proved equal to the original PMF. No external endpoint-only contract is used
+to infer a full infinite-path claim. Full Script/sighash/signature validation,
+contextual sigop counting, historical fidelity, general parser completeness and
+mining/network refinement remain explicit gaps.
+
+The generated catalogs and checksum manifest are refreshed from this complete
+validation. No Lean dependency or toolchain revision changed.

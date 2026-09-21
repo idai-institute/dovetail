@@ -90,5 +90,8 @@
 'Dovetail.Examples.Bitcoin.assumptionAudit' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Dovetail.Consensus.Bitcoin.Network.all_nodes_supply_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Dovetail.Consensus.Bitcoin.MiningRace.catchup_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Consensus.Bitcoin.MiningRace.ever_catchup_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Probability.infinite_ever_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Consensus.Bitcoin.Wire.every_program_supply_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Dovetail.Consensus.Bitcoin.Encoding.genesis_hash' depends on axioms: [propext, Quot.sound]
-Axiom audit passed for 8558 safe Dovetail declarations.
+Axiom audit passed for 8700 safe Dovetail declarations.

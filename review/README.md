@@ -15,3 +15,13 @@ lake env lean tests/SemanticRegressions.lean
 
 Full validation runs those regression theorems and their dependency-closure axiom audit.
 See `docs/SEMANTIC_REVIEW.md` for the historical findings and current repair status.
+
+## Bitcoin continuation
+
+The implementation checkpoint is `1021db9`, following separate commits for UTXO
+burn accounting and wire decoding. `bitcoin-continuation-validation.txt` records
+the complete workflow, and `bitcoin-continuation-kernel.txt` records the imported-
+proof kernel recheck with `-t0 -j2`. The older `bitcoin-full-validation.txt` and
+`bitcoin-kernel-output.txt` remain evidence for the preceding checkpoint.
+See [the Bitcoin audit](../docs/BITCOIN_AUDIT.md) and [validation record](../VALIDATION.md)
+for the scope, exact statements and remaining gaps.

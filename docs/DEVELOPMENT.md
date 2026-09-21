@@ -271,3 +271,19 @@ sample spaces, empty populations, zero-cost opt-out and indifferent participants
 three independent premise rejections. The full validator includes both suites, the fifth
 compiled demo and the automatically discovered `shared-infrastructure.json` manifest.
 No new dependency or toolchain change is needed.
+
+## Bitcoin validation and wire fixtures
+
+The [Bitcoin guide](BITCOIN.md) describes the partial consensus verifier, byte-level
+DSL and probability proofs. `lake exe bitcoin-demo` runs hashing, maturity and
+conflicting-spend/reorganization scenarios. `lake build bitcoin-wire-demo` builds
+a JSON fixture driver; `python3 tests/test_bitcoin_wire.py` sends it the pinned Core
+fixtures and independently constructed malformed encodings. Fixture provenance
+and the upstream MIT license are in `tests/fixtures/bitcoin/`.
+
+`tests/BitcoinRegressions.lean` checks 49 named boundary cases and recursively
+audits all 59 safe regression declarations. The bundle checks 40 properties.
+Both Bitcoin demos and both Python suites are part of `scripts/validate.py`.
+The new `InfiniteEvents.lean` foundation relates finite-prefix PMFs to infinite
+path events. Existing Lean/mathlib dependencies suffice; no toolchain revision,
+new logical axiom or Bitcoin daemon is required.

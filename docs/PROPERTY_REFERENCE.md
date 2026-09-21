@@ -35,6 +35,29 @@ all types, all participant profiles, allowed environments, all horizons and ever
 history in the resulting run's support. `safety_of_invariant` connects the usual
 initialization/preservation proof to that execution-level statement.
 
+## Probability of eventual events
+
+[`InfiniteEvents`](../Dovetail/InfiniteEvents.lean) connects countable-state PMF
+transitions to the actual infinite path measure. Let $\mu_t$ be the finite
+endpoint law and $\mu_\infty$ the constructed path law. Suppose $P$ is absorbing:
+
+$$P(x)\Rightarrow\forall y\in\operatorname{support}(K(x)),\ P(y).$$
+
+Then `infinite_hitWithin` proves
+
+$$\mu_\infty\{\rho\mid\exists i\le t,\ P(\rho(i))\}
+=\mu_t\{x\mid P(x)\}.$$
+
+If this endpoint probability is at most $b$ for every $t$,
+`infinite_ever_bound` proves
+$\mu_\infty\{\rho\mid\exists t,\ P(\rho(t))\}\le b$.
+The proof establishes finite-prefix agreement and absorption from transition
+support before using continuity of measure. Without absorption, uniformly small
+endpoint probabilities alone do not imply a small probability of ever visiting
+an event. The [Bitcoin race](BITCOIN.md) supplies a concrete absorbing transition
+and a harmonic-function bound; its external finite-law package is not treated as
+proof of the full infinite path law.
+
 ## Agreement, finality and Byzantine behavior
 
 `Agreement H decision` is **cross-time** agreement:

@@ -51,23 +51,28 @@ UTXO amount and coinbase checks. Authorization is not a certified requirement.
 
 The model is not extensionally equivalent to Bitcoin Core. Outstanding differences
 include full Script and signature/sighash rules, accurate contextual sigop counting,
-full parser/encoder equivalence, historical BIP30 exceptions and complete activation history. Core's syntactic unspendable-output pruning is now implemented, with exact
+full parser/encoder equivalence, historical BIP30 exceptions and complete activation
+history. Core's syntactic unspendable-output pruning is now implemented, with exact
 burn accounting and preserved output indexes. This still does not decide whether
-every retained script is satisfiable. Natural cumulative work also omits Core's 256-bit wraparound
+every retained script is satisfiable. Natural cumulative work also omits Core's
+256-bit wraparound
 semantics. Retarget encoding has checked fixtures and arithmetic bounds, not a
 machine-checked C++ equivalence theorem over every possible input.
 
 The SHA256 implementation has genuine kernel-computed vectors and independent
 runtime tests. That establishes those computations, not an all-message proof of
-FIPS correspondence or cryptographic hardness. The wire service now decodes arbitrary byte candidates before the replay verifier;
+FIPS correspondence or cryptographic hardness. The wire service now decodes
+arbitrary byte candidates before the replay verifier;
 its ownership checks still depend on the supplied Script implementation.
 
 Most significantly, the mining walk is not yet connected to the node/network
 model. It assumes a known **actual** deficit, IID discoveries, fixed difficulty,
 a single common honest branch and an aggregate attacker share below one-half.
-It counts ties as success. The finite-horizon theorem now extends to the actual infinite hitting event.
+It counts ties as success. The finite-horizon theorem now extends to the actual
+infinite hitting event.
 The extension proves prefix-law agreement and absorption on supported prefixes,
-then uses continuity from below; no eventual-probability bound is assumed. Observing six confirmations does
+then uses continuity from below; no eventual-probability bound is assumed.
+Observing six confirmations does
 not by itself establish deficit six: the attacker may have accumulated hidden work.
 
 No common-prefix, chain-growth, chain-quality, strategic mining optimality,
@@ -85,8 +90,8 @@ their matching package and reject the independently banned premise.
 
 The full validation and imported-proof kernel recheck are recorded in
 [the validation record](../VALIDATION.md),
-[full workflow output](../review/bitcoin-full-validation.txt), and
-[kernel recheck output](../review/bitcoin-kernel-output.txt).
+[full workflow output](../review/bitcoin-continuation-validation.txt), and
+[kernel recheck output](../review/bitcoin-continuation-kernel.txt).
 The source manifest and generated protocol/module catalogs identify the audited
 inputs. Logical dependencies are limited to `propext`, `Classical.choice` and
 `Quot.sound`; no added axiom, `sorry`, native-decision axiom, or handwritten unsafe
@@ -94,8 +99,8 @@ or partial implementation is used.
 
 ## Next proof-development steps
 
-1. Implement and relate the parser, script/signature/sighash machine, sigop
-   accounting to a complete pinned consensus specification.
+1. Prove full parser/encoder correspondence and implement the Script/signature/
+   sighash machine and contextual sigop accounting against the pinned specification.
 2. Add a hash-query/mining model with resource-bounded adaptive coalition
    strategies, private block trees, explicit message delays and honest miners.
 3. Prove the node's refinement into that model, then common prefix, growth and

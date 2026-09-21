@@ -74,7 +74,10 @@ automatically a positive-probability singleton infinite trace.
 
 [`Temporal`](../Dovetail/Temporal.lean) supplies temporal operators and termination
 rules. [`InfiniteBridge`](../Dovetail/InfiniteBridge.lean) and related bridge modules
-connect finite dynamics to infinite paths; [`KernelArena`](../Dovetail/KernelArena.lean)
+connect finite dynamics to infinite paths.
+[`InfiniteEvents`](../Dovetail/InfiniteEvents.lean) additionally proves full finite-prefix
+PMF agreement and transfers uniform bounds on absorbing events to infinite
+eventualities; [`KernelArena`](../Dovetail/KernelArena.lean)
 supports measure-valued dynamics. These are distinct APIs, not a claim that every
 finite DSL theorem already generalizes to arbitrary measurable systems.
 
