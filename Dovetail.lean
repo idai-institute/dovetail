@@ -202,3 +202,10 @@ import Dovetail.Mechanisms.CostSharing.Protocol
 import Dovetail.Mechanisms.CostSharing.Scenarios
 import Dovetail.Examples.SharedInfrastructure
 import Dovetail.Examples.SharedInfrastructureAssumptions
+import Dovetail.Consensus.Bitcoin.Arithmetic
+import Dovetail.Consensus.Bitcoin.Chain
+import Dovetail.Consensus.Bitcoin.ForkChoice
+import Dovetail.Consensus.Bitcoin.MiningRace
+import Dovetail.Consensus.Bitcoin.UTXO
+import Dovetail.Consensus.Bitcoin.Locks
+import Dovetail.Consensus.Bitcoin.Supply

@@ -1,0 +1,246 @@
+import Dovetail.Consensus.Bitcoin.Locks
+import Dovetail.Consensus.Bitcoin.Supply
+
+/-! Mainnet-shaped contextual validation and full replay for reorganizations.
+The interface boundary is explicit: hashing, scripts, witness commitments and
+serialization-dependent resource counts still need a concrete realization. -/
+namespace Dovetail.Consensus.Bitcoin
+
+structure Header where
+  version : Int32
+  parent : Digest
+  merkleRoot : Digest
+  time : UInt32
+  bits : UInt32
+  nonce : UInt32
+  deriving Repr, DecidableEq
+
+structure Block where
+  header : Header
+  coinbase : Transaction
+  transactions : List Transaction
+  deriving Repr, DecidableEq
+
+/-- No proofs in this interface and no assumed hash injectivity. Changing these
+functions changes the modeled protocol. Full Core equivalence is not proved. -/
+structure Primitives where
+  headerHash : Header → Digest
+  transactionId : Transaction → Digest
+  merkleRoot : List Transaction → Digest
+  scripts : ℕ → ℕ → ScriptChecker
+  blockWeight : Block → ℕ
+  sigopCost : UTXO → Block → ℕ
+  witnessCommitment : ℕ → Block → Bool
+
+def genesis : Header :=
+  ⟨1, ⟨0, by decide⟩,
+   ⟨0x4a5e1e4baab89f3a32518a88c31bc87f618f76673e2cc77ab2127b7afdeda33b, by decide⟩,
+   1231006505, 0x1d00ffff, 2083236893⟩
+
+structure ChainState where
+  /-- Newest first, including the anchor. The anchor's coinbase is unspendable. -/
+  headers : List Header
+  utxo : UTXO
+  work : ℕ
+  allowance : ℕ
+  deriving Repr, DecidableEq
+
+def initialState : ChainState := ⟨[genesis], [], blockWork (decodeCompact genesis.bits).value, 0⟩
+def tip (s : ChainState) : Header := s.headers.headD genesis
+def medianTime (headers : List Header) : ℕ :=
+  let times := ((headers.take 11).map (fun h => h.time.toNat)).mergeSort (· ≤ ·)
+  times[times.length / 2]?.getD 0
+
+def versionValid (height : ℕ) (version : Int32) : Bool :=
+  decide ((227931 ≤ height → 2 ≤ version.toInt) ∧
+    (363725 ≤ height → 3 ≤ version.toInt) ∧ (388381 ≤ height → 4 ≤ version.toInt))
+
+def headerValid (p : Primitives) (now : ℕ) (s : ChainState) (h : Header) : Bool :=
+  h.parent == p.headerHash (tip s) &&
+  h.bits == nextBits s.headers.length (tip s).bits (tip s).time.toNat
+    ((s.headers[2015]?).getD genesis).time.toNat &&
+  checkPoW powLimit h.bits (p.headerHash h) &&
+  decide (medianTime s.headers < h.time.toNat ∧ h.time.toNat ≤ now + 7200 ∧ s.headers.length < 2 ^ 31) &&
+  versionValid s.headers.length h.version
+
+def coinbaseValid (height time : ℕ) (tx : Transaction) : Bool :=
+  match tx.inputs with
+  | [i] => decide (i.previous.1.val = 0 ∧ i.previous.2 = 0xffffffff ∧
+      2 ≤ i.scriptSig.length ∧ i.scriptSig.length ≤ 100) &&
+      !tx.outputs.isEmpty && isFinal tx height time &&
+      (decide (height < 227931) || checkCoinbaseHeight height i.scriptSig)
+  | _ => false
+
+/-- Resource counts and commitment checks are computed by explicit parameters;
+they are not claimed to have a verified Bitcoin byte-level implementation. -/
+def lockTimeCutoff (s : ChainState) (blockTime : ℕ) : ℕ :=
+  if s.headers.length < 419328 then blockTime else medianTime s.headers
+
+def coinMedianTime (s : ChainState) (height : ℕ) : ℕ :=
+  medianTime (s.headers.drop (s.headers.length - 1 - (height - 1)))
+
+def bodyValid (p : Primitives) (s : ChainState) (b : Block) : Bool :=
+  b.header.merkleRoot == p.merkleRoot (b.coinbase :: b.transactions) &&
+  decide (p.blockWeight b ≤ 4000000 ∧ p.sigopCost s.utxo b ≤ 80000) &&
+  p.witnessCommitment s.headers.length b && coinbaseValid s.headers.length (lockTimeCutoff s b.header.time.toNat) b.coinbase &&
+  freshId (p.transactionId b.coinbase) s.utxo &&
+  b.transactions.all (fun tx => freshId (p.transactionId tx) s.utxo)
+
+/-- Sequence locks need the coin heights at each transaction's actual turn;
+same-block dependencies therefore use the evolving UTXO, not the parent UTXO. -/
+def executeTransactions (p : Primitives) (s : ChainState) (blockTime : ℕ) :
+    List Transaction → UTXO → Option (UTXO × ℕ)
+  | [], u => some (u, 0)
+  | tx :: txs, u => do
+      if !sequenceValid s.headers.length (medianTime s.headers) (coinMedianTime s) tx u then none
+      else
+        let (next, fee) ← applyTransaction p.transactionId
+          (p.scripts s.headers.length (medianTime s.headers)) s.headers.length (lockTimeCutoff s blockTime) tx u
+        let (final, fees) ← executeTransactions p s blockTime txs next
+        if fee + fees ≤ maxMoney then some (final, fee + fees) else none
+
+theorem execution_conservation (p : Primitives) (s : ChainState) (blockTime : ℕ) (txs : List Transaction)
+    (u final : UTXO) (fees : ℕ) (hu : unique u)
+    (h : executeTransactions p s blockTime txs u = some (final, fees)) :
+    balance final + fees = balance u ∧ unique final := by
+  induction txs generalizing u final fees with
+  | nil => simp only [executeTransactions, Option.some.injEq, Prod.mk.injEq] at h
+           rcases h with ⟨rfl,rfl⟩; exact ⟨by omega, hu⟩
+  | cons tx txs ih =>
+    simp only [executeTransactions] at h
+    split at h
+    · contradiction
+    · cases e : applyTransaction p.transactionId (p.scripts s.headers.length (medianTime s.headers))
+          s.headers.length (lockTimeCutoff s blockTime) tx u with
+      | none => simp [e] at h
+      | some out =>
+        simp only [e, bind, Option.bind] at h
+        cases f : executeTransactions p s blockTime txs out.1 with
+        | none => simp [f] at h
+        | some tail =>
+          simp only [f, bind, Option.bind] at h
+          split at h
+          · simp only [Option.some.injEq, Prod.mk.injEq] at h
+            rcases h with ⟨rfl,rfl⟩
+            have hc := transaction_conservation _ _ _ _ tx u out.1 out.2 e
+            have ht := ih out.1 tail.1 tail.2 hc.2 f
+            exact ⟨by omega, ht.2⟩
+          · contradiction
+
+def connect (p : Primitives) (now : ℕ) (s : ChainState) (b : Block) : Option ChainState := do
+  if !(headerValid p now s b.header && bodyValid p s b) then none
+  else
+    let (rest, fees) ← executeTransactions p s b.header.time.toNat b.transactions s.utxo
+    let outputs := createOutputs (p.transactionId b.coinbase) s.headers.length true b.coinbase.outputs
+    let final := outputs ++ rest
+    if outputValue b.coinbase ≤ subsidy s.headers.length + fees ∧
+        outputValue b.coinbase ≤ maxMoney ∧ unique final then
+      some ⟨b.header :: s.headers, final,
+        s.work + blockWork (decodeCompact b.header.bits).value,
+        s.allowance + subsidy s.headers.length⟩
+    else none
+
+def Monetary (s : ChainState) : Prop := unique s.utxo ∧ balance s.utxo ≤ s.allowance
+
+theorem initial_monetary : Monetary initialState := by constructor <;> decide
+
+theorem connect_monetary (p : Primitives) (now : ℕ) (s next : ChainState) (b : Block)
+    (hs : Monetary s) (h : connect p now s b = some next) : Monetary next := by
+  unfold connect at h
+  split at h
+  · contradiction
+  · cases e : executeTransactions p s b.header.time.toNat b.transactions s.utxo with
+    | none => simp [e] at h
+    | some out =>
+      simp only [e, bind, Option.bind] at h
+      split at h
+      · rename_i valid
+        cases h
+        have hc := execution_conservation p s b.header.time.toNat b.transactions s.utxo out.1 out.2 hs.1 e
+        have ho := createOutputs_balance (p.transactionId b.coinbase) s.headers.length true b.coinbase.outputs
+        refine ⟨valid.2.2, ?_⟩
+        change balance (_ ++ _) ≤ _
+        simp only [balance, List.map_append, List.sum_append] at *
+        unfold outputValue at *
+        have hm := hs.2
+        unfold balance at hm
+        omega
+      · contradiction
+
+theorem connect_header (p : Primitives) (now : ℕ) (s next : ChainState) (b : Block)
+    (h : connect p now s b = some next) : headerValid p now s b.header = true := by
+  unfold connect at h
+  split at h
+  · contradiction
+  · rename_i valid
+    have hv : headerValid p now s b.header = true ∧ bodyValid p s b = true := by simpa using valid
+    exact hv.1
+
+/-- Chronological full replay. A competing branch starts from the anchor, never
+from the old tip's UTXO, so rollback does not retain orphaned payments. -/
+def replayFrom (p : Primitives) (now : ℕ) : ChainState → List Block → Option ChainState
+  | s, [] => some s
+  | s, b :: bs => (connect p now s b).bind fun next => replayFrom p now next bs
+
+def replay (p : Primitives) (now : ℕ) (blocks : List Block) : Option ChainState :=
+  replayFrom p now initialState blocks
+
+theorem replayFrom_monetary (p : Primitives) (now : ℕ) (blocks : List Block)
+    (s final : ChainState) (hs : Monetary s) (h : replayFrom p now s blocks = some final) : Monetary final := by
+  induction blocks generalizing s with
+  | nil => cases h; exact hs
+  | cons b bs ih =>
+    simp only [replayFrom] at h
+    cases e : connect p now s b with
+    | none => simp [e] at h
+    | some next => exact ih next (connect_monetary p now s next b hs e) (by simpa [e] using h)
+
+theorem replay_monetary (p : Primitives) (now : ℕ) (blocks : List Block) (s : ChainState)
+    (h : replay p now blocks = some s) : Monetary s :=
+  replayFrom_monetary p now blocks initialState s initial_monetary h
+
+/-- The allowance field is linked to the actual chain height; it is not an
+unconstrained budget that could make monetary safety vacuous. -/
+def Scheduled (s : ChainState) : Prop :=
+  s.allowance + initialSubsidy = subsidyPrefix s.headers.length
+
+theorem initial_scheduled : Scheduled initialState := by unfold Scheduled; decide
+
+theorem connect_scheduled (p : Primitives) (now : ℕ) (s next : ChainState) (b : Block)
+    (hs : Scheduled s) (h : connect p now s b = some next) : Scheduled next := by
+  unfold connect at h
+  split at h
+  · contradiction
+  · cases e : executeTransactions p s b.header.time.toNat b.transactions s.utxo with
+    | none => simp [e] at h
+    | some out =>
+      simp only [e, bind, Option.bind] at h
+      split at h
+      · cases h
+        simp only [Scheduled, List.length_cons, subsidyPrefix, Finset.sum_range_succ] at *
+        omega
+      · contradiction
+
+theorem replayFrom_scheduled (p : Primitives) (now : ℕ) (blocks : List Block)
+    (s final : ChainState) (hs : Scheduled s) (h : replayFrom p now s blocks = some final) : Scheduled final := by
+  induction blocks generalizing s with
+  | nil => cases h; exact hs
+  | cons b bs ih =>
+    simp only [replayFrom] at h
+    cases e : connect p now s b with
+    | none => simp [e] at h
+    | some next => exact ih next (connect_scheduled p now s next b hs e) (by simpa [e] using h)
+
+/-- Global supply bound for every accepted branch, excluding the genesis reward
+from spendable UTXOs. Holds for arbitrary primitive functions, even permissive
+script checkers, and for arbitrary block counts and reorganization depths. -/
+theorem replay_supply_cap (p : Primitives) (now : ℕ) (blocks : List Block) (s : ChainState)
+    (h : replay p now blocks = some s) : balance s.utxo + initialSubsidy ≤ scheduledSupply := by
+  have hm := replay_monetary p now blocks s h
+  have hs := replayFrom_scheduled p now blocks initialState s initial_scheduled h
+  have hb := subsidyPrefix_bounded s.headers.length
+  unfold Scheduled at hs
+  have hbalance := hm.2
+  omega
+
+end Dovetail.Consensus.Bitcoin
