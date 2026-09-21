@@ -48,8 +48,8 @@ structure Assurance {n : ℕ} (bundle : Bundle n) where
 namespace Assurance
 variable {n : ℕ} {bundle : Bundle n}
 
-/-- Data-only report, reduced by Lean before the CLI parses it. No native
-execution of a noncomputable proof object or partial JSON serializer is required. -/
+/-- Data-only view of assurance metadata. The CLI reads the corresponding typed
+fields structurally; presentation-layer delaborators do not affect policy input. -/
 def summary (a : Assurance bundle) :
     List (String × String) × List (String × String) ×
       List (String × String × List String) × List String :=

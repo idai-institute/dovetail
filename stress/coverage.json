@@ -943,6 +943,7 @@
         "Dovetail/Protocol/ProcessGame.lean",
         "Dovetail/Protocol/Realization.lean",
         "Dovetail/Protocol/Assurance.lean",
+        "Dovetail/Protocol/Metadata.lean",
         "scripts/dovetail.py",
         "protocols/sealed-auction.json"
       ]

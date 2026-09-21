@@ -102,6 +102,7 @@ import Dovetail.Examples.AuctionProcesses
 import Dovetail.Examples.AuctionRealization
 import Dovetail.Examples.AuctionServer
 import Dovetail.Protocol.Assurance
+import Dovetail.Protocol.Metadata
 import Dovetail.Protocol.Process
 import Dovetail.Protocol.ProcessGame
 import Dovetail.Protocol.Realization

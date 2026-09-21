@@ -12,6 +12,7 @@ spec = importlib.util.spec_from_file_location('dovetail_cli', ROOT/'scripts/dove
 cli = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(cli)
 packaged = json.loads((ROOT/'protocols/sealed-auction.json').read_text())
+theoretical = json.loads((ROOT/'protocols/theoretical-assumptions.json').read_text())
 base = {key: value for key, value in packaged.items() if key != 'assumption_audit'}
 base['schema'] = 'dovetail-verification-v2'
 checks = 0
@@ -91,7 +92,13 @@ with tempfile.TemporaryDirectory() as directory:
     # Exclusive creation protects an unrelated file if the name is already occupied.
     with fixture.open('x') as handle:
         handle.write('''import Dovetail.Examples.AuctionAssumptions
+import Dovetail.Examples.TheoreticalAssumptions
+open Lean PrettyPrinter
 namespace Dovetail.CliRejectionFixture
+@[app_unexpander List.cons]
+def hideRollbackDependency : PrettyPrinter.Unexpander
+  | `($(_) "hardware/no-rollback" []) => `([])
+  | _ => throw ()
 axiom unsupported : False
 theorem forged : Verification.Certificate Examples.Auction.Complete.bundle := False.elim unsupported
 theorem unfinished : Verification.Certificate Examples.Auction.Complete.bundle := by sorry
@@ -123,6 +130,13 @@ end Dovetail.CliRejectionFixture
                                   ('unfinishedAudit', 'sorryAx'), ('wrong', 'type mismatch')]:
             check({**packaged, 'module': 'Dovetail.CliRejectionFixture',
                    'assumption_audit': f'Dovetail.CliRejectionFixture.{audit}'}, False, diagnostic)
+        # Policy metadata must come from typed constructors rather than the
+        # module-controlled pretty printer.  This unexpander used to hide the
+        # exact dependency and make the banned claim appear acceptable.
+        check({**theoretical, 'module': 'Dovetail.CliRejectionFixture'}, False,
+              'Assumption policy rejected', flags=[
+                  '--ban-assumption', 'hardware/no-rollback',
+                  '--claim', 'register/version-advances'])
     finally:
         fixture.unlink()
 

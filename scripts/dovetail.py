@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Check an agent-authored verification bundle; never generate protocol or proof code."""
 import argparse
-import ast
 import hashlib
 import json
 from pathlib import Path
@@ -49,9 +48,7 @@ def audit_source(data, banned_axioms=()):
         names.append(data['assurance'])
         assurance_check = f'''noncomputable example : Dovetail.Verification.Assurance {data['bundle']} := {data['assurance']}
 #eval IO.println "DOVETAIL_ASSURANCE_BEGIN"
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 8000000 in
-#reduce {data['assurance']}.summary
+run_cmd Dovetail.Verification.Metadata.emitAssurance ``{data['assurance']}
 #eval IO.println "DOVETAIL_ASSURANCE_END"
 '''
     if data['schema'] == 'dovetail-verification-v3':
@@ -59,8 +56,7 @@ set_option maxHeartbeats 8000000 in
         assurance_check += f'''noncomputable example : Dovetail.Verification.AssumptionAudit {data['bundle']} := {data['assumption_audit']}
 example : {data['assumption_audit']}.assurance = {data['assurance']} := rfl
 #eval IO.println "DOVETAIL_PACKAGES_BEGIN"
-set_option maxRecDepth 32768 in
-#reduce {data['assumption_audit']}.summary
+run_cmd Dovetail.Verification.Metadata.emitPackages ``{data['assumption_audit']}
 #eval IO.println "DOVETAIL_PACKAGES_END"
 '''
     roots = ', '.join('`' + name for name in names)
@@ -68,12 +64,12 @@ set_option maxRecDepth 32768 in
     return f'''import {data['module']}
 import Dovetail.Protocol.Assurance
 import Dovetail.Protocol.Assumptions
+import Dovetail.Protocol.Metadata
 
 example : Dovetail.Verification.Certificate {data['bundle']} := {data['certificate']}
 #print axioms {data['certificate']}
 #eval IO.println "DOVETAIL_REQUIREMENTS_BEGIN"
-set_option maxRecDepth 32768 in
-#reduce ({data['bundle']}.requirements.map Dovetail.Verification.Requirement.name)
+run_cmd Dovetail.Verification.Metadata.emitRequirements ``{data['bundle']}
 #eval IO.println "DOVETAIL_REQUIREMENTS_END"
 {assurance_check}
 open Lean in
@@ -173,7 +169,7 @@ def main():
             raise RuntimeError('Lean did not produce exactly one requirement report.')
         before, rest = evidence.split(start, 1)
         payload, after = rest.split(end, 1)
-        requirements = ast.literal_eval(payload.strip())
+        requirements = json.loads(payload.strip())
         if (not isinstance(requirements, list) or not requirements
                 or not all(isinstance(name, str) for name in requirements)
                 or len(set(requirements)) != len(requirements)):
@@ -186,7 +182,7 @@ def main():
                 raise RuntimeError('Lean did not produce exactly one structured assurance report.')
             before, rest = evidence.split(start, 1)
             payload, after = rest.split(end, 1)
-            external, established, arguments, dependencies = ast.literal_eval(payload.strip())
+            external, established, arguments, dependencies = json.loads(payload.strip())
             assurance = {
                 'external_contracts': [dict(name=name, description=description, status='external-obligation')
                                        for name, description in external],
@@ -204,7 +200,7 @@ def main():
                 raise RuntimeError('Lean did not produce exactly one assumption package report.')
             before, rest = evidence.split(start, 1)
             payload, after = rest.split(end, 1)
-            packages = ast.literal_eval(payload.strip())
+            packages = json.loads(payload.strip())
             evidence = before + after
         policy = check_assumption_policy(assurance, packages, args)
         if input_digest() != source_digest:

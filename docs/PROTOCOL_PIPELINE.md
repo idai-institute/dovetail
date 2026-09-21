@@ -126,8 +126,9 @@ Schema `dovetail-verification-v2` retains `module`, `bundle`, `certificate` and 
 predicates, established contracts with proofs and conditional arguments with checked
 premise names. It requires unique names, no established/external name overlap, and a
 witness that the external predicates can hold together. The CLI audits the assurance
-record's dependencies and reports its Lean-reduced metadata. It never promotes an
-external obligation to a proved fact based on manifest prose.
+record's dependencies and reports metadata decoded directly from normalized Lean
+constructors. It does not trust extensible pretty-printer output as policy input, and it
+never promotes an external obligation to a proved fact based on manifest prose.
 
 The auction reports five external platform obligations: authenticated ports, atomic
 durable storage, sealed server observations, collectible escrow, and bounded service
