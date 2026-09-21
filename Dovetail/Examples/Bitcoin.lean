@@ -48,6 +48,16 @@ def requirements : List (Requirement model) := [
     balance s.utxo + initialSubsidy ≤ scheduledSupply⟩,
   ⟨"chain/accepted-block-has-valid-header", ∀ p now s next b, connect p now s b = some next →
     headerValid p now s b.header = true⟩,
+  ⟨"script/instruction-count-specification", ∀ accurate script n,
+    Sigops.count accurate script = n ↔ Sigops.Scan accurate 0xff script n⟩,
+  ⟨"script/counting-follows-accepted-utxo-execution", ∀ p s time flags txs u final fees,
+    executeTransactions p s time txs u = some (final, fees) →
+    Sigops.ExecutionCost p.transactionId (p.scripts s.headers.length (medianTime s.headers))
+      s.headers.length (lockTimeCutoff s time) flags txs u final
+      (Sigops.transactionsCost p.transactionId flags s.headers.length txs u)⟩,
+  ⟨"chain/concrete-contextual-sigop-limit", ∀ p now s next b, connect p now s b = some next →
+    Sigops.blockCost p.transactionId (Script.mainnetFlags s.headers.length (p.headerHash b.header))
+      s.headers.length s.utxo b.coinbase b.transactions ≤ 80000⟩,
   ⟨"fork-choice/selected-work-monotone", ∀ p now candidate n,
     n.state.work ≤ (submit p now candidate n).1.state.work⟩,
   ⟨"fork-choice/maximum-valid-received-work", ∀ p now cs n c, c ∈ cs → ∀ s,
@@ -119,6 +129,9 @@ theorem certificate : Certificate bundle := by
   apply certify_cons execution_conservation
   apply certify_cons replay_supply_cap
   apply certify_cons connect_header
+  apply certify_cons Sigops.count_specification
+  apply certify_cons execution_sigops
+  apply certify_cons connect_sigop_limit
   apply certify_cons submit_work_monotone
   apply certify_cons maximum_valid_work
   apply certify_cons delivery_order_work_agreement

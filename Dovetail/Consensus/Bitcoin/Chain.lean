@@ -1,9 +1,11 @@
 import Dovetail.Consensus.Bitcoin.Locks
 import Dovetail.Consensus.Bitcoin.Supply
+import Dovetail.Consensus.Bitcoin.Sigops
 
 /-! Mainnet-shaped contextual validation and full replay for reorganizations.
 The interface boundary is explicit. Encoding realizes hashing, serialization,
-weight and witness commitments; scripts and sigop accounting remain parameters. -/
+weight and witness commitments; Script verification remains a parameter.
+Sigop counting is concrete and follows the evolving transaction UTXO view. -/
 namespace Dovetail.Consensus.Bitcoin
 
 structure Header where
@@ -29,7 +31,6 @@ structure Primitives where
   merkleRoot : List Transaction → Digest × Bool
   scripts : ℕ → ℕ → UTXO → ScriptChecker
   blockWeight : Block → ℕ
-  sigopCost : ℕ → UTXO → Block → ℕ
   witnessCommitment : ℕ → Block → Bool
 
 def genesis : Header :=
@@ -71,8 +72,7 @@ def coinbaseValid (height time : ℕ) (tx : Transaction) : Bool :=
       (decide (height < 227931) || checkCoinbaseHeight height i.scriptSig)
   | _ => false
 
-/-- Resource counts and commitment checks are computed by explicit parameters;
-they are not claimed to have a verified Bitcoin byte-level implementation. -/
+/-- BIP113 switches absolute transaction locks to parent median time. -/
 def lockTimeCutoff (s : ChainState) (blockTime : ℕ) : ℕ :=
   if s.headers.length < 419328 then blockTime else medianTime s.headers
 
@@ -82,7 +82,8 @@ def coinMedianTime (s : ChainState) (height : ℕ) : ℕ :=
 def bodyValid (p : Primitives) (s : ChainState) (b : Block) : Bool :=
   b.header.merkleRoot == (p.merkleRoot (b.coinbase :: b.transactions)).1 &&
   !(p.merkleRoot (b.coinbase :: b.transactions)).2 &&
-  decide (p.blockWeight b ≤ 4000000 ∧ p.sigopCost s.headers.length s.utxo b ≤ 80000) &&
+  decide (p.blockWeight b ≤ 4000000 ∧ Sigops.blockCost p.transactionId (Script.mainnetFlags s.headers.length (p.headerHash b.header))
+    s.headers.length s.utxo b.coinbase b.transactions ≤ 80000) &&
   p.witnessCommitment s.headers.length b && coinbaseValid s.headers.length (lockTimeCutoff s b.header.time.toNat) b.coinbase &&
   freshId (p.transactionId b.coinbase) s.utxo &&
   b.transactions.all (fun tx => freshId (p.transactionId tx) s.utxo)
@@ -127,6 +128,36 @@ theorem execution_conservation (p : Primitives) (s : ChainState) (blockTime : �
             have ht := ih out.1 tail.1 tail.2 hc.2 f
             exact ⟨by simp only [transactionBurns, List.map_cons, List.sum_cons] at *; omega, ht.2⟩
           · contradiction
+
+/-- The separate counting pass agrees with the actual accepted UTXO transitions,
+including same-block dependent spends and pruned outputs. -/
+theorem execution_sigops (p : Primitives) (s : ChainState) (blockTime : ℕ) (flags : Script.Flags)
+    (txs : List Transaction) (u final : UTXO) (fees : ℕ)
+    (h : executeTransactions p s blockTime txs u = some (final, fees)) :
+    Sigops.ExecutionCost p.transactionId (p.scripts s.headers.length (medianTime s.headers))
+      s.headers.length (lockTimeCutoff s blockTime) flags txs u final
+      (Sigops.transactionsCost p.transactionId flags s.headers.length txs u) := by
+  induction txs generalizing u final fees with
+  | nil => cases h; exact .nil u
+  | cons tx txs ih =>
+      simp only [executeTransactions] at h
+      split at h
+      · contradiction
+      · cases e : applyTransaction p.transactionId (p.scripts s.headers.length (medianTime s.headers) u)
+            s.headers.length (lockTimeCutoff s blockTime) tx u with
+        | none => simp [e] at h
+        | some out =>
+            simp only [e, bind, Option.bind] at h
+            cases f : executeTransactions p s blockTime txs out.1 with
+            | none => simp [f] at h
+            | some tail =>
+                simp only [f, bind, Option.bind] at h
+                split at h
+                · cases h
+                  have view := Sigops.transactionView_agrees _ _ _ _ tx u out.1 out.2 e
+                  simp only [Sigops.transactionsCost, view]
+                  exact .cons tx txs u out.1 tail.1 out.2 _ e (ih out.1 tail.1 tail.2 f)
+                · contradiction
 
 /-- Core inserts the coinbase first. It cannot be spent in the same block,
 because its actual coin metadata is subject to the 100-block maturity rule. -/
@@ -196,6 +227,24 @@ theorem connect_header (p : Primitives) (now : ℕ) (s next : ChainState) (b : B
   · rename_i valid
     have hv : headerValid p now s b.header = true ∧ bodyValid p s b = true := by simpa using valid
     exact hv.1
+
+theorem connect_body (p : Primitives) (now : ℕ) (s next : ChainState) (b : Block)
+    (h : connect p now s b = some next) : bodyValid p s b = true := by
+  unfold connect at h
+  split at h
+  · contradiction
+  · rename_i valid
+    have hv : headerValid p now s b.header = true ∧ bodyValid p s b = true := by simpa using valid
+    exact hv.2
+
+/-- Every accepted block enforces the concrete contextual sigop limit. -/
+theorem connect_sigop_limit (p : Primitives) (now : ℕ) (s next : ChainState) (b : Block)
+    (h : connect p now s b = some next) :
+    Sigops.blockCost p.transactionId (Script.mainnetFlags s.headers.length (p.headerHash b.header))
+      s.headers.length s.utxo b.coinbase b.transactions ≤ 80000 := by
+  have hb := connect_body p now s next b h
+  simp only [bodyValid, Bool.and_eq_true, decide_eq_true_eq] at hb
+  exact hb.1.1.1.1.2.2
 
 /-- Chronological full replay. A competing branch starts from the anchor, never
 from the old tip's UTXO, so rollback does not retain orphaned payments. -/

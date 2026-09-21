@@ -42,8 +42,7 @@ different authenticated-validator protocol.
   bound; no fairness or hash-majority premise is required for that theorem.
 - [Encoding](../Dovetail/Consensus/Bitcoin/Encoding.lean): SHA256d, 80-byte headers,
   CompactSize, normalized transactions, txid/wtxid, Merkle trees with mutation
-  detection, BIP141 witness commitments and block weight. Scripts/signatures and
-  height-dependent sigop accounting remain supplied functions. A script checker
+  detection, BIP141 witness commitments and block weight. Script/signature verification remains a supplied function. A script checker
   receives the entire transaction's input UTXO context, needed for modern sighashes.
 - [Hash vectors](../Dovetail/Consensus/Bitcoin/HashVectors.lean): kernel-computed
   SHA256(empty), the real genesis header hash, and its successful PoW check.
@@ -86,7 +85,7 @@ observations. The race is not yet a refinement of the executable node model.
 
 `Primitives` contains raw functions without correctness proofs. The concrete
 `Encoding.realize` constructor fills hashing, serialization-dependent weight,
-Merkle and witness operations, leaving scripts and sigop accounting explicit.
+Merkle and witness operations, leaving Script verification explicit.
 Amount safety holds for **every** instantiation, including permissive scripts.
 That proves no inflation in the model; it does not establish authorization.
 The concrete hashing code follows [FIPS 180-4](https://csrc.nist.gov/pubs/fips/180-4/upd1/final)
@@ -96,7 +95,7 @@ SHA256 is not a proved consequence of implementing it.
 | Missing or simplified part | Consequence |
 | --- | --- |
 | Complete Bitcoin Script, legacy/SegWit/Taproot sighashes, ECDSA and Schnorr | No end-to-end ownership/authorization proof or complete spend validator |
-| Contextual legacy/P2SH/witness sigop counting | The limit is checked against a supplied counter; its correctness is unproved |
+| Contextual legacy/P2SH/witness sigop counting | Implemented: instruction decoding, accurate and legacy counts, P2SH and witness-v0 costs, and evolving UTXO context. The checked limit uses this concrete counter. Taproot execution budgets remain part of the unfinished interpreter |
 | Complete parser/encoder equivalence to Core | Wire decoding and checked canonical re-encoding are implemented; generic header roundtrip is proved, full transaction/block completeness is not |
 | All historical activation/deployment rules and BIP30 exceptions | Not a complete validator for the historical mainnet chain; the fresh-ID rule deliberately has no historical exception |
 | Core's syntactic pruning of unspendable outputs | Implemented: leading OP_RETURN or script length above 10,000 bytes. Original output indexes are preserved; burned value is tracked separately from fees in the conservation proofs |
@@ -135,7 +134,7 @@ UTXO with Bob's. The long concrete trace is runtime-tested, while the generic
 supply/validation proofs apply to every such execution. This trace uses synthetic
 hashes and permissive scripts; the genesis calculation uses actual SHA256d.
 
-The [40-requirement bundle](../Dovetail/Examples/Bitcoin.lean) and
+The [43-requirement bundle](../Dovetail/Examples/Bitcoin.lean) and
 [typed audit](../Dovetail/Examples/BitcoinAssumptions.lean) expose two independently
 bannable packages:
 
@@ -221,7 +220,7 @@ transaction/block parsing completeness and full Core equivalence remain open.
 `Wire.api` accepts `.submit : List Bytes`, a chronological branch of serialized
 blocks, and `.tip`. `Wire.service` decodes the branch and invokes the existing
 replay/work verifier. `Wire.every_program_supply_cap` covers all adaptive clients
-of this byte-level service. The script and sigop parameters remain explicit.
+of this byte-level service. The Script verification parameter remains explicit.
 
 Run `lake build bitcoin-wire-demo` and `python3 tests/test_bitcoin_wire.py`.
 The independent tests use 120 pinned Core transaction fixtures and 10 Core
@@ -243,3 +242,26 @@ exports a finite-horizon bound. It has deliberately not been used to infer the
 new infinite-event guarantee for an external process: equal endpoint marginals
 alone do not fix the joint path law or imply absorption. Applying the infinite
 result externally needs a full path-law or suitable transition refinement.
+
+### Contextual signature-operation accounting
+
+`ScriptSyntax` decodes instructions and push lengths, recognizes script-hash and
+witness templates, and computes the pinned Core mainnet flags, including its two
+explicit Script-flag exception hashes. `Sigops` computes legacy, P2SH and
+witness-v0 costs; it does not count opcode-valued bytes inside pushed data.
+Malformed pushes end counting while retaining earlier charges. These rules track
+[Core's counter](https://github.com/bitcoin/bitcoin/blob/d0f6d9953a15d7c7111d46dcb76ab2bb18e5dee3/src/consensus/tx_verify.cpp#L99).
+
+`count_specification` proves equivalence to an instruction-by-instruction counting
+relation without a fuel bound. Decoder progress proves the executable fuel is
+sufficient. `execution_sigops` proves that the separate counting pass charges each
+accepted transaction against its actual pre-spend UTXO, including outputs created
+earlier in the block. `connect_sigop_limit` proves that every accepted block's
+concrete cost is at most 80,000. These are model proofs, not a machine-checked
+translation of C++.
+
+`tests/BitcoinScriptRegressions.lean` checks pushed opcode bytes, malformed pushes,
+Core counting fixtures, native and wrapped witness programs, historical flag
+boundaries and same-block dependent spends. Placeholder hashes and signatures
+in counting fixtures do not establish authorization. The new flags currently
+control counting; threading them through a complete Script checker is still open.

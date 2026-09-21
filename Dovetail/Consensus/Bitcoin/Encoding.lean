@@ -151,9 +151,9 @@ def blockBytes (withWitness : Bool) (b : Block) : Bytes :=
     (b.coinbase :: b.transactions).flatMap (serializeTransaction withWitness)
 def blockWeight (b : Block) : ℕ := (blockBytes false b).length * 3 + (blockBytes true b).length
 
-/-- Install the concrete encoders/hash computation. Signature/script semantics and
-height-dependent sigop accounting remain explicit parameters. -/
-def realize (scripts : ℕ → ℕ → UTXO → ScriptChecker) (sigops : ℕ → UTXO → Block → ℕ) : Primitives :=
-  ⟨headerHash, transactionId, merkleRoot, scripts, blockWeight, sigops, witnessCommitment⟩
+/-- Install the concrete encoders/hash computation. Signature/script semantics remain an explicit parameter; contextual sigop
+accounting is implemented in the chain verifier. -/
+def realize (scripts : ℕ → ℕ → UTXO → ScriptChecker) : Primitives :=
+  ⟨headerHash, transactionId, merkleRoot, scripts, blockWeight, witnessCommitment⟩
 
 end Dovetail.Consensus.Bitcoin.Encoding

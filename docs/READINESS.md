@@ -198,7 +198,7 @@ example and a record of both guarantees and failures under a reviewed threat mod
 
 ## Bitcoin consensus extension
 
-[Bitcoin](BITCOIN.md) adds a partial executable mainnet-shaped verifier and 40
+[Bitcoin](BITCOIN.md) adds a partial executable mainnet-shaped verifier and 43
 certified requirements. It proves amount conservation, the rounded subsidy schedule,
 a global supply cap, validated most-work selection, delivery-order agreement on
 maximum work, and safety of every validating node under arbitrary submissions.
@@ -211,7 +211,7 @@ and weight are concrete code; the real genesis hash and proof of work are checke
 by kernel reduction. Bounded wire decoding, canonical byte-integrity checks, a
 generic header roundtrip, and a byte-level DSL are implemented and fixture-tested.
 Core's syntactic UTXO pruning has exact burn-accounting proofs. Full Bitcoin
-Script/signatures/sighashes, sigop accounting, full parser completeness and
+Script/signatures/sighashes, Taproot execution budgets, full parser completeness and
 complete historical consensus fidelity remain unfinished. There is
 no network common-prefix/chain-growth/chain-quality theorem, mining incentive
 result or Core implementation refinement. These are modeling and proof-development

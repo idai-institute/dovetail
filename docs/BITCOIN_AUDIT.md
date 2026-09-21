@@ -10,7 +10,7 @@ It is not an independent external security assessment.
 
 ## Proof statements and assumptions
 
-The bundle contains 40 named requirements. Its certificate and established
+The bundle contains 43 named requirements. Its certificate and established
 supply fact use zero external-premise dependencies. The deployment audit has
 two separately bannable predicates on raw execution laws. Neither predicate
 asserts the desired supply inequality or catch-up probability bound.
@@ -50,7 +50,7 @@ UTXO amount and coinbase checks. Authorization is not a certified requirement.
 ## Explicit incompleteness
 
 The model is not extensionally equivalent to Bitcoin Core. Outstanding differences
-include full Script and signature/sighash rules, accurate contextual sigop counting,
+include full Script and signature/sighash rules, Taproot execution budgets,
 full parser/encoder equivalence, historical BIP30 exceptions and complete activation
 history. Core's syntactic unspendable-output pruning is now implemented, with exact
 burn accounting and preserved output indexes. This still does not decide whether
@@ -100,7 +100,8 @@ or partial implementation is used.
 ## Next proof-development steps
 
 1. Prove full parser/encoder correspondence and implement the Script/signature/
-   sighash machine and contextual sigop accounting against the pinned specification.
+   sighash machine against the pinned specification. Contextual legacy/P2SH/witness-v0
+   sigop accounting is now concrete and connected to accepted UTXO execution.
 2. Add a hash-query/mining model with resource-bounded adaptive coalition
    strategies, private block trees, explicit message delays and honest miners.
 3. Prove the node's refinement into that model, then common prefix, growth and

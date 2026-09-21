@@ -218,3 +218,5 @@ import Dovetail.Examples.BitcoinAssumptions
 import Dovetail.Consensus.Bitcoin.Wire
 import Dovetail.InfiniteEvents
 import Dovetail.Consensus.Bitcoin.InfiniteRace
+import Dovetail.Consensus.Bitcoin.ScriptSyntax
+import Dovetail.Consensus.Bitcoin.Sigops

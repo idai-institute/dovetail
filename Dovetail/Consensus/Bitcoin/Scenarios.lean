@@ -14,7 +14,6 @@ def primitives : Primitives where
   merkleRoot _ := (digest 0, false)
   scripts _ _ _ _ _ _ := true
   blockWeight _ := 1000
-  sigopCost _ _ _ := 0
   witnessCommitment _ _ := true
 
 def now : ℕ := 2000000000
