@@ -159,7 +159,7 @@ service and the stated payoff model remain part of the protocol specification.
 ## Verification and installation
 
 The full validator builds every library module, audits dependencies of all safe Dovetail
-declarations by defining module (including unused private helpers), checks the named catalog, runs all five compiled demos, regenerates finite
+declarations by defining module (including unused private helpers), checks the named catalog, runs all six compiled demos, regenerates finite
 certificates, compares exploration results, and runs semantic/pipeline regressions. It also builds Duper, audits
 its reconstructed proof, discovers and verifies every protocol manifest, and tests CLI
 rejection of wrong certificate types, additional axioms and unfinished proofs. See

@@ -1,7 +1,144 @@
 [
   {
+    "manifest": "protocols/bitcoin-consensus.json",
+    "source_sha256": "d81b27b7ff76332f745a275eba1c0dd3537b6efce47b1085d34d0b679a6020d5",
+    "lean_toolchain": "leanprover/lean4:v4.19.0",
+    "status": "verified",
+    "module": "Dovetail.Examples.BitcoinAssumptions",
+    "bundle": "Dovetail.Examples.Bitcoin.bundle",
+    "certificate": "Dovetail.Examples.Bitcoin.certificate",
+    "requirements": [
+      "issuance/eventually-zero",
+      "issuance/exact-rounded-schedule",
+      "issuance/every-height-prefix",
+      "pow/positive-work",
+      "pow/harder-target-no-less-work",
+      "pow/clamped-retarget-time",
+      "encoding/header-size",
+      "encoding/actual-genesis-hash",
+      "pow/actual-genesis-validation",
+      "utxo/removed-output-unavailable",
+      "utxo/transaction-conservation",
+      "utxo/block-transaction-conservation",
+      "chain/global-supply-cap-excludes-genesis",
+      "chain/accepted-block-has-valid-header",
+      "fork-choice/selected-work-monotone",
+      "fork-choice/maximum-valid-received-work",
+      "fork-choice/delivery-order-work-agreement",
+      "fork-choice/invalid-branches-cannot-replace",
+      "dsl/every-adaptive-client-validates",
+      "network/every-scheduler-supply-cap",
+      "race/pmf-recurrence",
+      "race/minority-catchup-bound",
+      "race/finite-margin-positive-risk",
+      "scenario/nonempty-accepted-forks",
+      "boundary/valid-reorganization-removes-output",
+      "boundary/partition-disagreement",
+      "boundary/height-is-not-work",
+      "validation/excess-coinbase-rejected",
+      "validation/same-block-coinbase-rejected",
+      "validation/wrong-difficulty-rejected"
+    ],
+    "requirement_count": 30,
+    "model_assumptions": [
+      "Partial Bitcoin mainnet consensus formalization referenced to Core v30.0 commit d0f6d9953a15d7c7111d46dcb76ab2bb18e5dee3. Not a verified Core implementation, complete historical validator or production network node.",
+      "The deterministic supply and valid-selection theorems quantify over arbitrary primitive functions, transaction data, branches, delivery schedules and adaptive DSL clients. No hash-majority, authorization or collision-resistance premise is needed for those amount-safety statements. Rejecting all branches is not the only model: accepted conflicting forks and reorganizations are checked.",
+      "Concrete SHA256d, header/transaction serialization, txid/wtxid, Merkle mutation detection, witness commitments and block weight are implemented. SHA256(empty) and the real genesis header hash/PoW have kernel-checked vectors; more vectors run against hashlib. This does not prove full FIPS or Core correspondence, collision resistance or a random-oracle model.",
+      "Full Bitcoin Script, ECDSA/Schnorr/sighash validation and sigop accounting remain explicit raw functions. Negative wire integers, parser canonicality, historical BIP30 exceptions and all historical soft-fork details are not fully realized. The node is a theoretical full-replay verifier, not Bitcoin Core storage, peer-to-peer, mempool or fork-index code. The accounting ledger retains provably unspendable outputs; Core's pruning and the resulting exact UTXO-view correspondence are not implemented.",
+      "Mainnet retarget intervals, integer rounding, target bounds, coinbase maturity, absolute locks and BIP68/BIP113 height/time rules are represented. The node keeps its incumbent on equal work and uses unbounded natural chainwork with a fixed admission-time clock. Full correspondence to Core's candidate ordering, 256-bit accumulated work and moving-clock behavior is not proved.",
+      "The mining theorem is for an actual absorbing PMF race with IID block winners, fixed difficulty, pooled attacker share q < 1/2, known initial deficit, and a common honest branch. Ties count as attacker success. It bounds every finite horizon by (q/(1-q))^z and proves positive finite-margin risk. It is not connected by a refinement theorem to the node/network model and is not a six-confirmation merchant risk theorem.",
+      "Network examples allow suppression, duplication, reordering and adversarial candidate construction. All honest validating nodes retain monetary safety; an explicit partition witness has valid disagreeing tips. No common-prefix, chain-growth, chain-quality, unconditional liveness, permanent finality, privacy or coalition-proof mining incentive theorem is claimed.",
+      "Typed assumption packages separately expose external evaluator conformance and isolated IID race-law conformance. Neither assumes the desired supply cap or probability inequality. A concrete reference subject establishes joint satisfiability. The closed formal-model certificate has no external-premise dependencies."
+    ],
+    "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+    "evidence": "'Dovetail.Examples.Bitcoin.certificate' depends on axioms: [propext, Classical.choice, Quot.sound]\n[\"issuance/eventually-zero\", \"issuance/exact-rounded-schedule\", \"issuance/every-height-prefix\", \"pow/positive-work\",\n  \"pow/harder-target-no-less-work\", \"pow/clamped-retarget-time\", \"encoding/header-size\", \"encoding/actual-genesis-hash\",\n  \"pow/actual-genesis-validation\", \"utxo/removed-output-unavailable\", \"utxo/transaction-conservation\",\n  \"utxo/block-transaction-conservation\", \"chain/global-supply-cap-excludes-genesis\",\n  \"chain/accepted-block-has-valid-header\", \"fork-choice/selected-work-monotone\",\n  \"fork-choice/maximum-valid-received-work\", \"fork-choice/delivery-order-work-agreement\",\n  \"fork-choice/invalid-branches-cannot-replace\", \"dsl/every-adaptive-client-validates\",\n  \"network/every-scheduler-supply-cap\", \"race/pmf-recurrence\", \"race/minority-catchup-bound\",\n  \"race/finite-margin-positive-risk\", \"scenario/nonempty-accepted-forks\",\n  \"boundary/valid-reorganization-removes-output\", \"boundary/partition-disagreement\", \"boundary/height-is-not-work\",\n  \"validation/excess-coinbase-rejected\", \"validation/same-block-coinbase-rejected\",\n  \"validation/wrong-difficulty-rejected\"]\n\n\nDovetail certificate dependency audit passed.\n",
+    "build": "\u26a0 [2359/2376] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':\n  [MeasurableSingletonClass Y]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [MeasurableSingletonClass Y] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [2360/2376] Replayed Dovetail.InfiniteBridge\nwarning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':\n  [Countable H]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [Countable H] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\nBuild completed successfully.\n",
+    "assurance": {
+      "external_contracts": [
+        {
+          "name": "execution/verified-node-evaluator",
+          "description": "Actual final node-state laws agree with the typed evaluator, including rejection and complete replay, for every adaptive client at each fixed admission clock. This says nothing about completeness of Bitcoin rules or signature realization.",
+          "status": "external-obligation"
+        },
+        {
+          "name": "mining/isolated-iid-fixed-difficulty-race",
+          "description": "Starting from a specified actual deficit, each discovery independently belongs to the pooled attacker with probability q; fixed difficulty, one common honest branch, ties count as success. The entire final-state law agrees with the absorbing walk. No mapping from observed confirmations or a delayed network is assumed proved.",
+          "status": "external-obligation"
+        }
+      ],
+      "established_contracts": [
+        {
+          "name": "theory/supply-derived-from-schedule",
+          "description": "All branches accepted by the formal verifier obey the schedule; no economic, majority or collision-resistance premise is required for this monetary theorem.",
+          "status": "proved"
+        }
+      ],
+      "conditional_arguments": [
+        {
+          "name": "deployment/utxo-supply-cap",
+          "description": "Every supported final state under every adaptive client satisfies the exact global satoshi bound, regardless of the script/hash parameter choices. No authorization theorem is claimed.",
+          "dependencies": [
+            "execution/verified-node-evaluator"
+          ]
+        },
+        {
+          "name": "deployment/conditional-catchup-bound",
+          "description": "The actual race law satisfies the finite-horizon minority bound under its explicit execution-law premise and q < 1/2; this is not Bitcoin network common prefix.",
+          "dependencies": [
+            "mining/isolated-iid-fixed-difficulty-race"
+          ]
+        }
+      ],
+      "certificate_dependencies": []
+    },
+    "assumption_packages": [
+      {
+        "name": "node-evaluator-realization",
+        "description": "Realization of the formal verifier's execution laws.",
+        "members": [
+          "execution/verified-node-evaluator"
+        ]
+      },
+      {
+        "name": "isolated-minority-mining-model",
+        "description": "IID discoveries at fixed difficulty and known initial deficit. The q < 1/2 inequality remains explicit in the theorem.",
+        "members": [
+          "mining/isolated-iid-fixed-difficulty-race"
+        ]
+      }
+    ],
+    "assumption_policy": {
+      "status": "accepted",
+      "allowed": [
+        "execution/verified-node-evaluator",
+        "mining/isolated-iid-fixed-difficulty-race"
+      ],
+      "banned": [],
+      "selected_claims": [
+        "deployment/utxo-supply-cap",
+        "deployment/conditional-catchup-bound"
+      ],
+      "required": [
+        "execution/verified-node-evaluator",
+        "mining/isolated-iid-fixed-difficulty-race"
+      ],
+      "dependencies": {
+        "model-certificate": [],
+        "claim:deployment/utxo-supply-cap": [
+          "execution/verified-node-evaluator"
+        ],
+        "claim:deployment/conditional-catchup-bound": [
+          "mining/isolated-iid-fixed-difficulty-race"
+        ]
+      },
+      "scope": "Declared conditional premises only; permission does not establish truth, minimal dependencies, or completeness of the model."
+    },
+    "banned_logical_axioms": [],
+    "deployment_status": "external-obligations-remain"
+  },
+  {
     "manifest": "protocols/combinatorial-auction.json",
-    "source_sha256": "df632c8ee135326a6bd667cd5600c7b5a0ad7db5ac47ebe02ab9c8774e978073",
+    "source_sha256": "d81b27b7ff76332f745a275eba1c0dd3537b6efce47b1085d34d0b679a6020d5",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.CombinatorialAuctionAssumptions",
@@ -119,7 +256,7 @@
   },
   {
     "manifest": "protocols/concurrent-mailbox.json",
-    "source_sha256": "df632c8ee135326a6bd667cd5600c7b5a0ad7db5ac47ebe02ab9c8774e978073",
+    "source_sha256": "d81b27b7ff76332f745a275eba1c0dd3537b6efce47b1085d34d0b679a6020d5",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.ConcurrentMailbox",
@@ -155,7 +292,7 @@
   },
   {
     "manifest": "protocols/private-selection.json",
-    "source_sha256": "df632c8ee135326a6bd667cd5600c7b5a0ad7db5ac47ebe02ab9c8774e978073",
+    "source_sha256": "d81b27b7ff76332f745a275eba1c0dd3537b6efce47b1085d34d0b679a6020d5",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.PrivateSelectionAssumptions",
@@ -261,7 +398,7 @@
   },
   {
     "manifest": "protocols/reliable-broadcast-integration.json",
-    "source_sha256": "df632c8ee135326a6bd667cd5600c7b5a0ad7db5ac47ebe02ab9c8774e978073",
+    "source_sha256": "d81b27b7ff76332f745a275eba1c0dd3537b6efce47b1085d34d0b679a6020d5",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.ReliableBroadcastIntegration",
@@ -386,7 +523,7 @@
   },
   {
     "manifest": "protocols/reliable-broadcast.json",
-    "source_sha256": "df632c8ee135326a6bd667cd5600c7b5a0ad7db5ac47ebe02ab9c8774e978073",
+    "source_sha256": "d81b27b7ff76332f745a275eba1c0dd3537b6efce47b1085d34d0b679a6020d5",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.ReliableBroadcastAssumptions",
@@ -596,7 +733,7 @@
   },
   {
     "manifest": "protocols/sealed-auction.json",
-    "source_sha256": "df632c8ee135326a6bd667cd5600c7b5a0ad7db5ac47ebe02ab9c8774e978073",
+    "source_sha256": "d81b27b7ff76332f745a275eba1c0dd3537b6efce47b1085d34d0b679a6020d5",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.AuctionAssumptions",
@@ -826,7 +963,7 @@
   },
   {
     "manifest": "protocols/shared-infrastructure.json",
-    "source_sha256": "df632c8ee135326a6bd667cd5600c7b5a0ad7db5ac47ebe02ab9c8774e978073",
+    "source_sha256": "d81b27b7ff76332f745a275eba1c0dd3537b6efce47b1085d34d0b679a6020d5",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.SharedInfrastructureAssumptions",
@@ -964,7 +1101,7 @@
   },
   {
     "manifest": "protocols/theoretical-assumptions.json",
-    "source_sha256": "df632c8ee135326a6bd667cd5600c7b5a0ad7db5ac47ebe02ab9c8774e978073",
+    "source_sha256": "d81b27b7ff76332f745a275eba1c0dd3537b6efce47b1085d34d0b679a6020d5",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.TheoreticalAssumptions",
@@ -1101,7 +1238,7 @@
   },
   {
     "manifest": "protocols/use-cases/bandwidth-market.json",
-    "source_sha256": "df632c8ee135326a6bd667cd5600c7b5a0ad7db5ac47ebe02ab9c8774e978073",
+    "source_sha256": "d81b27b7ff76332f745a275eba1c0dd3537b6efce47b1085d34d0b679a6020d5",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.UseCases.BandwidthMarket",
@@ -1145,7 +1282,7 @@
   },
   {
     "manifest": "protocols/use-cases/bilateral-trade.json",
-    "source_sha256": "df632c8ee135326a6bd667cd5600c7b5a0ad7db5ac47ebe02ab9c8774e978073",
+    "source_sha256": "d81b27b7ff76332f745a275eba1c0dd3537b6efce47b1085d34d0b679a6020d5",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.UseCases.BilateralTrade",
@@ -1188,7 +1325,7 @@
   },
   {
     "manifest": "protocols/use-cases/committee-handover.json",
-    "source_sha256": "df632c8ee135326a6bd667cd5600c7b5a0ad7db5ac47ebe02ab9c8774e978073",
+    "source_sha256": "d81b27b7ff76332f745a275eba1c0dd3537b6efce47b1085d34d0b679a6020d5",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.UseCases.CommitteeHandover",
@@ -1227,7 +1364,7 @@
   },
   {
     "manifest": "protocols/use-cases/congestion-routing.json",
-    "source_sha256": "df632c8ee135326a6bd667cd5600c7b5a0ad7db5ac47ebe02ab9c8774e978073",
+    "source_sha256": "d81b27b7ff76332f745a275eba1c0dd3537b6efce47b1085d34d0b679a6020d5",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.UseCases.RoutingDynamics",
@@ -1271,7 +1408,7 @@
   },
   {
     "manifest": "protocols/use-cases/facility-location.json",
-    "source_sha256": "df632c8ee135326a6bd667cd5600c7b5a0ad7db5ac47ebe02ab9c8774e978073",
+    "source_sha256": "d81b27b7ff76332f745a275eba1c0dd3537b6efce47b1085d34d0b679a6020d5",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.UseCases.FacilityLocation",
@@ -1312,7 +1449,7 @@
   },
   {
     "manifest": "protocols/use-cases/housing.json",
-    "source_sha256": "df632c8ee135326a6bd667cd5600c7b5a0ad7db5ac47ebe02ab9c8774e978073",
+    "source_sha256": "d81b27b7ff76332f745a275eba1c0dd3537b6efce47b1085d34d0b679a6020d5",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.UseCases.Housing",
@@ -1353,7 +1490,7 @@
   },
   {
     "manifest": "protocols/use-cases/peer-prediction.json",
-    "source_sha256": "df632c8ee135326a6bd667cd5600c7b5a0ad7db5ac47ebe02ab9c8774e978073",
+    "source_sha256": "d81b27b7ff76332f745a275eba1c0dd3537b6efce47b1085d34d0b679a6020d5",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.UseCases.PeerPrediction",
@@ -1396,7 +1533,7 @@
   },
   {
     "manifest": "protocols/use-cases/plurality.json",
-    "source_sha256": "df632c8ee135326a6bd667cd5600c7b5a0ad7db5ac47ebe02ab9c8774e978073",
+    "source_sha256": "d81b27b7ff76332f745a275eba1c0dd3537b6efce47b1085d34d0b679a6020d5",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.UseCases.Plurality",
@@ -1438,7 +1575,7 @@
   },
   {
     "manifest": "protocols/use-cases/procurement.json",
-    "source_sha256": "df632c8ee135326a6bd667cd5600c7b5a0ad7db5ac47ebe02ab9c8774e978073",
+    "source_sha256": "d81b27b7ff76332f745a275eba1c0dd3537b6efce47b1085d34d0b679a6020d5",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.UseCases.Procurement",
@@ -1480,7 +1617,7 @@
   },
   {
     "manifest": "protocols/use-cases/public-project.json",
-    "source_sha256": "df632c8ee135326a6bd667cd5600c7b5a0ad7db5ac47ebe02ab9c8774e978073",
+    "source_sha256": "d81b27b7ff76332f745a275eba1c0dd3537b6efce47b1085d34d0b679a6020d5",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.UseCases.PublicProject",
@@ -1522,7 +1659,7 @@
   },
   {
     "manifest": "protocols/use-cases/quorum-commit.json",
-    "source_sha256": "df632c8ee135326a6bd667cd5600c7b5a0ad7db5ac47ebe02ab9c8774e978073",
+    "source_sha256": "d81b27b7ff76332f745a275eba1c0dd3537b6efce47b1085d34d0b679a6020d5",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.UseCases.QuorumCommit",
@@ -1562,7 +1699,7 @@
   },
   {
     "manifest": "protocols/use-cases/randomized-response.json",
-    "source_sha256": "df632c8ee135326a6bd667cd5600c7b5a0ad7db5ac47ebe02ab9c8774e978073",
+    "source_sha256": "d81b27b7ff76332f745a275eba1c0dd3537b6efce47b1085d34d0b679a6020d5",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.UseCases.RandomizedResponse",
@@ -1597,7 +1734,7 @@
   },
   {
     "manifest": "protocols/use-cases/sponsored-search.json",
-    "source_sha256": "df632c8ee135326a6bd667cd5600c7b5a0ad7db5ac47ebe02ab9c8774e978073",
+    "source_sha256": "d81b27b7ff76332f745a275eba1c0dd3537b6efce47b1085d34d0b679a6020d5",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.UseCases.SponsoredSearch",

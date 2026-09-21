@@ -12,14 +12,14 @@ is `58e86c6`.
 
 | Check | Result |
 |---|---|
-| `lake build` | Passed; all 197 library modules are in the umbrella |
-| `lake env lean Audit.lean` | Passed; 7,850 safe library declarations, including private declarations by defining module |
+| `lake build` | Passed; all 210 library modules are in the umbrella |
+| `lake env lean Audit.lean` | Passed; 8,558 safe library declarations, including private declarations by defining module |
 | `lake env lean Catalog.lean` | Passed; 138 named proof/boundary references |
 | `lake env lean tests/SemanticRegressions.lean` | Passed; 17 theorems, 55 safe regression declarations audited |
 | `lake build Duper` and `tests/Automation.lean` | Passed; installed pinned Duper/lean-auto and audited a reconstructed proof |
 | `tests/PipelineRegressions.lean` | Passed; disabled-service, malformed-action and off-path sequential-rationality regressions, with dependency audit |
 | `scripts/dovetail.py check protocols/sealed-auction.json` | Passed; all 33 named requirements, typed assurance record and dependency closures checked |
-| All discovered protocol manifests | Passed; 21 manifests, 302 named requirement checks (33 auction, 163 cross-domain, 8 concurrent, 2 protected-register, 24 reliable-broadcast, 9 broadcast integration, 23 combinatorial allocation, 11 private selection, 29 shared infrastructure), recorded in `protocol-output.json` |
+| All discovered protocol manifests | Passed; 22 manifests, 332 named requirement checks (33 auction, 163 cross-domain, 8 concurrent, 2 protected-register, 24 reliable-broadcast, 9 broadcast integration, 23 combinatorial allocation, 11 private selection, 29 shared infrastructure, 30 Bitcoin), recorded in `protocol-output.json` |
 | `tests/test_pipeline_cli.py` | Passed; 30 checks, including v1/v2 compatibility, allow/ban policies, strict legacy rejection, dependency-key collision protection, and forged/unfinished/wrong-typed certificates, assurance and package records |
 | `tests/AuctionRegressions.lean` | Passed; 12 theorem regressions, 28 safe declarations audited, including crashes, cache recovery, activation and platform-contract failures |
 | `lake build auction-demo` and `tests/test_auction_demo.py` | Passed; 8 compiled executable checks covering settlement, ties, budget limits and invalid input |
@@ -32,7 +32,9 @@ is `58e86c6`.
 | `lake build frontier-demo` and `tests/test_frontier.py` | Passed; 4 compiled-output checks, 3 policy acceptances and 6 independent premise rejections |
 | `tests/CostSharingRegressions.lean` | Passed; 9 semantic theorems, 14 safe declarations audited, including arbitrary population/memory, correlated lotteries, internal transfers, free-service opt-out and indifferent participation |
 | `lake build cost-sharing-demo` and `tests/test_cost_sharing.py` | Passed; 6 compiled scenarios, 1 policy acceptance and 3 independent premise rejections |
-| `lake env lean -t0 -j2 Audit.lean` | Passed; kernel recheck with imported-proof trust disabled; output in `review/cost-sharing-kernel-output.txt` |
+| `tests/BitcoinRegressions.lean` | Passed; 37 named regression theorems and all 46 safe regression declarations audited |
+| `lake build bitcoin-demo` and `tests/test_bitcoin.py` | Passed; independent SHA256/genesis vectors, mature conflicting spends and reorganization, two policy acceptances and two banned-premise rejections |
+| `lake env lean -t0 -j2 Audit.lean` | Passed; all 8,558 safe declarations, imported-proof trust disabled; output in `review/bitcoin-kernel-output.txt` |
 | Catalog regeneration | Matches the committed Lean and JSON catalog |
 | `node stress/suite.js` | All 20 exploratory cases and composition checks match |
 | `python3 stress/generate_certificates.py` | All 13 finite-certificate sources match |
@@ -152,8 +154,8 @@ as a logical axiom. Read the precise scopes in [broadcast](docs/RELIABLE_BROADCA
 
 ## Coalition-resistant shared infrastructure
 
-The current complete validation is retained in `review/cost-sharing-validation-output.txt`.
-It covers 197 production modules, 21 protocol manifests and 302 named requirements.
+At the shared-infrastructure checkpoint, complete validation was retained in
+`review/cost-sharing-validation-output.txt`. It covered 197 production modules, 21 protocol manifests and 302 named requirements.
 The independent kernel recheck with imported-proof trust disabled is retained in
 `review/cost-sharing-kernel-output.txt`. Both recursive audits pass for all 7,850 safe
 library declarations; no additional logical axioms or unfinished proofs are permitted.
@@ -177,3 +179,42 @@ welfare loss, malicious withdrawal and premature elimination-loop termination. E
 funding and incentive proofs concern the theoretical public-resource and payoff model;
 no external resource service or real-money adapter is inferred from these checks.
 See [the protocol and proof guide](docs/SHARED_INFRASTRUCTURE.md).
+
+
+## Bitcoin consensus extension
+
+The complete workflow passed for the implementation at `eee3a15`, with all 210
+production modules, 22 manifests and 332 requirements. The new Bitcoin certificate
+checks 30 requirements. The output is retained in
+[review/bitcoin-full-validation.txt](review/bitcoin-full-validation.txt).
+Both the normal recursive axiom audit and the independent kernel recheck with
+imported-proof trust disabled pass for **8,558 safe declarations**; see
+[review/bitcoin-kernel-output.txt](review/bitcoin-kernel-output.txt).
+
+The thirteen added production modules implement normalized Bitcoin transaction,
+UTXO, subsidy, target/retarget, block replay, fork-choice, DSL node and adversarial
+delivery models, concrete SHA256d/serialization/Merkle/witness/weight operations,
+and a separate probabilistic mining experiment. The kernel recomputes SHA256(empty),
+the real genesis header hash and its successful proof of work. A global supply
+bound follows from transaction accounting and the exact height-indexed subsidy
+schedule; it is not an assumed invariant or an unconstrained budget.
+
+The 37 named Bitcoin regression theorems cover Core target vectors, money and
+maturity boundaries, repeated/invalid inputs, absolute and relative locks,
+BIP34 height bytes, MTP, CompactSize and unexpected witness data. All 46 safe
+regression declarations are recursively audited. The compiled test independently
+compares SHA padding and genesis serialization/hashing with Python hashlib and
+checks 100 accepted blocks followed by conflicting spends and a valid reorganization.
+The node and IID-race deployment contracts each pass with their package and fail
+when their own premise is banned.
+
+These results do not establish complete Bitcoin Core equivalence, signature/script
+validity, exact historical UTXO behavior, network common prefix, or mining economics.
+The IID race is not yet connected to the node/network model. Read the
+[Bitcoin guide](docs/BITCOIN.md) and [rule/proof audit](docs/BITCOIN_AUDIT.md) for the
+exact scope and missing components. All deployment assumptions are typed predicates;
+no additional logical axiom, unfinished proof or native-decision axiom is introduced.
+
+The final documentation indexes were regenerated from the current verified reports
+and checked against their Lean input fingerprint. The final documentation commit
+changes no Lean implementation or proof.
