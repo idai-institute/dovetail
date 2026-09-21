@@ -94,4 +94,4 @@
 'Dovetail.Probability.infinite_ever_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Dovetail.Consensus.Bitcoin.Wire.every_program_supply_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Dovetail.Consensus.Bitcoin.Encoding.genesis_hash' depends on axioms: [propext, Quot.sound]
-Axiom audit passed for 9049 safe Dovetail declarations.
+Axiom audit passed for 9520 safe Dovetail declarations.

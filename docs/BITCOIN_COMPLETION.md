@@ -100,7 +100,7 @@ Evidence: `review/bitcoin-signatures-tests.txt` and
 Block-level wiring now passes the actual candidate hash and pre-spend UTXO to
 `Concrete.primitives`. `ScriptSemantics` proves fuel-free execution equivalence,
 stack bounds and semantic unspendability of pruned outputs; `Concrete` specializes
-supply safety to every adaptive byte client of the complete realization. The
+supply safety to every adaptive byte client of the concrete realization. The
 Bitcoin bundle checks 57 requirements. A further theorem connects successful
 nonempty tapscript CHECKSIG with a recognized 32-byte key to actual Schnorr
 verification and exact 50-unit budget consumption. Nine additional kernel-checked regressions
@@ -112,6 +112,8 @@ Taproot, amount/output tampering, replay rejection and fee accounting.
 
 Focused integration build and tests pass; evidence is in
 `review/bitcoin-concrete-build.txt`, `review/bitcoin-execution-regressions.txt` and
-`review/bitcoin-concrete-tests.txt`. The complete validation and generated-report
-refresh are pending at this checkpoint. Broader cryptographic correspondence,
+`review/bitcoin-concrete-tests.txt`. The complete workflow and independent kernel
+recheck pass for 225 production modules, 359 requirements and 9,520 safe declarations;
+see `review/bitcoin-concrete-validation.txt` and `review/bitcoin-concrete-kernel.txt`.
+The full execution suite now has ten named regression theorems. Broader cryptographic correspondence,
 historical/network/incentive/operational obligations remain open.

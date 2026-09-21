@@ -12,18 +12,18 @@ is `58e86c6`.
 
 The current full workflow ran through `scripts/resource_limited_run.py`: a separate
 2 GiB process-tree scope, no swap, two cores' CPU quota and one Lean worker.
-See [the workflow output](review/bitcoin-primitives-validation.txt).
+See [the workflow output](review/bitcoin-concrete-validation.txt).
 
 | Check | Result |
 |---|---|
-| `lake build` | Passed; all 218 library modules are in the umbrella |
-| `lake env lean Audit.lean` | Passed; 9,049 safe library declarations, including private declarations by defining module |
+| `lake build` | Passed; all 225 library modules are in the umbrella |
+| `lake env lean Audit.lean` | Passed; 9,520 safe library declarations, including private declarations by defining module |
 | `lake env lean Catalog.lean` | Passed; 138 named proof/boundary references |
 | `lake env lean tests/SemanticRegressions.lean` | Passed; 17 theorems, 55 safe regression declarations audited |
 | `lake build Duper` and `tests/Automation.lean` | Passed; installed pinned Duper/lean-auto and audited a reconstructed proof |
 | `tests/PipelineRegressions.lean` | Passed; disabled-service, malformed-action and off-path sequential-rationality regressions, with dependency audit |
 | `scripts/dovetail.py check protocols/sealed-auction.json` | Passed; all 33 named requirements, typed assurance record and dependency closures checked |
-| All discovered protocol manifests | Passed; 22 manifests, 352 named requirement checks (33 auction, 163 cross-domain, 8 concurrent, 2 protected-register, 24 reliable-broadcast, 9 broadcast integration, 23 combinatorial allocation, 11 private selection, 29 shared infrastructure, 50 Bitcoin), recorded in `protocol-output.json` |
+| All discovered protocol manifests | Passed; 22 manifests, 359 named requirement checks (33 auction, 163 cross-domain, 8 concurrent, 2 protected-register, 24 reliable-broadcast, 9 broadcast integration, 23 combinatorial allocation, 11 private selection, 29 shared infrastructure, 57 Bitcoin), recorded in `protocol-output.json` |
 | `tests/test_pipeline_cli.py` | Passed; 30 checks, including v1/v2 compatibility, allow/ban policies, strict legacy rejection, dependency-key collision protection, and forged/unfinished/wrong-typed certificates, assurance and package records |
 | `tests/AuctionRegressions.lean` | Passed; 12 theorem regressions, 28 safe declarations audited, including crashes, cache recovery, activation and platform-contract failures |
 | `lake build auction-demo` and `tests/test_auction_demo.py` | Passed; 8 compiled executable checks covering settlement, ties, budget limits and invalid input |
@@ -40,8 +40,12 @@ See [the workflow output](review/bitcoin-primitives-validation.txt).
 | `tests/BitcoinScriptRegressions.lean` | Passed; 28 decoder/counting/context/primitive theorems and all 42 safe regression declarations audited |
 | `lake build bitcoin-demo` and `tests/test_bitcoin.py` | Passed; independent SHA256/genesis vectors, mature conflicting spends and reorganization, two policy acceptances and two banned-premise rejections |
 | `lake build bitcoin-wire-demo` and `tests/test_bitcoin_wire.py` | Passed; 120 Core transaction fixtures, 10 testnet block fixtures, independent hash/txid/witness checks and 14 malformed inputs |
-| `lake env lean -t0 -j1 Audit.lean` | Passed; all 9,049 safe declarations with imported-proof trust disabled; see `review/bitcoin-primitives-kernel.txt` |
+| `lake env lean -t0 -j1 Audit.lean` | Passed; all 9,520 safe declarations with imported-proof trust disabled; see `review/bitcoin-concrete-kernel.txt` |
 | `tests/test_bitcoin_script_primitives.py` | Passed; 25 independent hash-library vectors and 454 signed-magnitude number cases |
+| `tests/BitcoinExecutionRegressions.lean` | Passed; 10 named execution/pruning/budget/SINGLE regressions and recursive axiom audit |
+| `tests/test_bitcoin_signatures.py` | Passed; 500 Core legacy sighashes, 19 BIP340 vectors, 48 OpenSSL ECDSA checks, 2 BIP143 examples and 7 BIP341 sighashes |
+| `tests/test_bitcoin_script.py` | Passed; all 1,212 pinned Core Script acceptance/rejection scenarios; exact error codes are not compared |
+| `tests/test_bitcoin_concrete.py` | Passed; 15 independently generated transaction cases through concrete Script/UTXO execution |
 | Resource-limited runner | Passed; cgroup memory/swap/CPU limits read back and an oversized allocation failed within a small test scope |
 | Catalog regeneration | Matches the committed Lean and JSON catalog |
 | `node stress/suite.js` | All 20 exploratory cases and composition checks match |
@@ -72,8 +76,8 @@ consensus protocols and randomized survey privacy. Their certificates distinguis
 dominance, Nash behavior and prior-supported incentives, connect private-memory attacks
 to actual execution utilities, and check concrete failure boundaries. Both consensus
 cases connect persistent decisions to the original cross-time agreement definition.
-The 352 requirement checks include common requirements instantiated in multiple models;
-they are not 352 distinct abstract property definitions. See [the use-case guide](docs/USE_CASES.md).
+The 359 requirement checks include common requirements instantiated in multiple models;
+they are not 359 distinct abstract property definitions. See [the use-case guide](docs/USE_CASES.md).
 
 Typed assumption policies are checked for eight manifests: the auction, theoretical protected
 register, reliable broadcast, broadcast integration, combinatorial allocation, private
@@ -317,3 +321,31 @@ resource-limited runner; its controlled failure check is recorded in
 
 The independent kernel recheck also passed for all 9,049 safe declarations
 with imported-proof trust disabled; see [its output](review/bitcoin-primitives-kernel.txt).
+
+
+## Concrete Bitcoin Script/signature checkpoint
+
+The full workflow and independent imported-proof kernel recheck pass for **225
+production modules, 22 manifests, 359 named requirement checks (57 Bitcoin), and
+9,520 safe production declarations**. Evidence:
+[workflow](review/bitcoin-concrete-validation.txt),
+[kernel recheck](review/bitcoin-concrete-kernel.txt), and
+[source review](review/bitcoin-script-semantic-review.md).
+
+Concrete legacy/P2SH/SegWit/Taproot execution and ECDSA/Schnorr verification now
+reach the actual pre-spend UTXO and candidate-block historical flags. New proofs
+establish fuel-free execution equivalence, stack bounds, semantic soundness of
+UTXO pruning, correct modular exponentiation, and recognized-key tapscript
+verification with exact signature-budget consumption. The byte-level monetary
+invariant is explicitly instantiated with the concrete realization.
+
+The independent fixtures above run through the same compiled definitions. The
+preimage API was corrected for legacy SINGLE's constant-digest branch; a symbolic
+regression proves that the wrapper returns constant one and the helper returns
+no hashing message. This does not assert mathematical nonexistence of SHA256d
+preimages. Earlier sections retain their checkpoint counts and limitations as
+historical records; current unresolved obligations are in
+[the Bitcoin gap guide](docs/BITCOIN_OPEN_OBLIGATIONS.md).
+
+All checks used the 2 GiB process-tree limit with swap disabled. The isolated
+primality-certificate reconstruction remains outside this production checkpoint.

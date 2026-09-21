@@ -1,31 +1,31 @@
-⚠ [2349/2421] Replayed Dovetail.Resources
+⚠ [2348/2362] Replayed Dovetail.Resources
 warning: ././././Dovetail/Resources.lean:94:23: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
 note: this linter can be disabled with `set_option linter.unnecessarySeqFocus false`
-⚠ [2355/2421] Replayed Dovetail.Principals
+⚠ [2365/2425] Replayed Dovetail.Principals
 warning: ././././Dovetail/Principals.lean:32:0: automatically included section variable(s) unused in theorem 'Dovetail.Ownership.same_owner_control':
   [DecidableEq Principal]
 consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
   omit [DecidableEq Principal] in theorem ...
 note: this linter can be disabled with `set_option linter.unusedSectionVars false`
-⚠ [2395/2562] Replayed Dovetail.Sampling
+⚠ [2394/2593] Replayed Dovetail.Sampling
 warning: ././././Dovetail/Sampling.lean:34:0: automatically included section variable(s) unused in theorem 'Dovetail.Sampling.event_bound':
   [DecidableEq Output]
 consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
   omit [DecidableEq Output] in theorem ...
 note: this linter can be disabled with `set_option linter.unusedSectionVars false`
-⚠ [2402/2562] Replayed Dovetail.KernelArena
+⚠ [2401/2593] Replayed Dovetail.KernelArena
 warning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':
   [MeasurableSingletonClass Y]
 consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
   omit [MeasurableSingletonClass Y] in theorem ...
 note: this linter can be disabled with `set_option linter.unusedSectionVars false`
-⚠ [2403/2562] Replayed Dovetail.InfiniteBridge
+⚠ [2402/2593] Replayed Dovetail.InfiniteBridge
 warning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':
   [Countable H]
 consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
   omit [Countable H] in theorem ...
 note: this linter can be disabled with `set_option linter.unusedSectionVars false`
-⚠ [2470/2588] Replayed Dovetail.InfiniteEvents
+⚠ [2463/2595] Replayed Dovetail.InfiniteEvents
 warning: ././././Dovetail/InfiniteEvents.lean:49:8: automatically included section variable(s) unused in theorem 'Dovetail.Probability.last_extendPrefix':
   [Countable H]
 consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
@@ -36,20 +36,29 @@ warning: ././././Dovetail/InfiniteEvents.lean:53:0: automatically included secti
 consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
   omit [Countable H] in theorem ...
 note: this linter can be disabled with `set_option linter.unusedSectionVars false`
-⚠ [2483/2588] Replayed Dovetail.Examples.UseCases.RandomizedResponse
+⚠ [2481/2595] Replayed Dovetail.Examples.UseCases.RandomizedResponse
 warning: ././././Dovetail/Examples/UseCases/RandomizedResponse.lean:64:2: try 'simp at bound' instead of 'simpa using bound'
 note: this linter can be disabled with `set_option linter.unnecessarySimpa false`
-⚠ [2518/2588] Replayed Dovetail.Consensus.ReliableBroadcast.Guarantees
+⚠ [2535/2595] Replayed Dovetail.Consensus.ReliableBroadcast.Guarantees
 warning: ././././Dovetail/Consensus/ReliableBroadcast/Guarantees.lean:57:0: automatically included section variable(s) unused in theorem 'Dovetail.Consensus.ReliableBroadcast.quadratic_transmission_bound':
   [DecidableEq Value]
 consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
   omit [DecidableEq Value] in theorem ...
 note: this linter can be disabled with `set_option linter.unusedSectionVars false`
-⚠ [2568/2588] Replayed Dovetail.Mechanisms.Combinatorial.Protocol
-warning: ././././Dovetail/Mechanisms/Combinatorial/Protocol.lean:94:2: try 'simp' instead of 'simpa'
-note: this linter can be disabled with `set_option linter.unnecessarySimpa false`
-⚠ [2579/2588] Replayed Dovetail.Consensus.Bitcoin.Wire
+⚠ [2569/2595] Replayed Dovetail.Consensus.Bitcoin.Wire
 warning: ././././Dovetail/Consensus/Bitcoin/Wire.lean:169:41: try 'simp' instead of 'simpa'
 note: this linter can be disabled with `set_option linter.unnecessarySimpa false`
-✔ [2587/2588] Built Dovetail
+✔ [2570/2595] Built Dovetail.Consensus.Bitcoin.SigHash
+⚠ [2575/2595] Replayed Dovetail.Mechanisms.Combinatorial.Protocol
+warning: ././././Dovetail/Mechanisms/Combinatorial/Protocol.lean:94:2: try 'simp' instead of 'simpa'
+note: this linter can be disabled with `set_option linter.unnecessarySimpa false`
+✔ [2580/2595] Built Dovetail.Consensus.Bitcoin.Secp256k1
+✔ [2581/2595] Built Dovetail.Consensus.Bitcoin.SecpArithmetic
+✔ [2586/2595] Built Dovetail.Consensus.Bitcoin.ScriptMachine
+✔ [2588/2595] Built Dovetail.Consensus.Bitcoin.ScriptVerify
+✔ [2590/2595] Built Dovetail.Consensus.Bitcoin.ScriptSemantics
+✔ [2591/2595] Built Dovetail.Consensus.Bitcoin.Concrete
+✔ [2592/2595] Built Dovetail.Examples.Bitcoin
+✔ [2593/2595] Built Dovetail.Examples.BitcoinAssumptions
+✔ [2594/2595] Built Dovetail
 Build completed successfully.

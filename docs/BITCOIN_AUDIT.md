@@ -10,7 +10,7 @@ It is not an independent external security assessment.
 
 ## Proof statements and assumptions
 
-The bundle contains 50 named requirements. Its certificate and established
+The bundle contains 57 named requirements. Its certificate and established
 supply fact use zero external-premise dependencies. The deployment audit has
 two separately bannable predicates on raw execution laws. Neither predicate
 asserts the desired supply inequality or catch-up probability bound.
@@ -24,7 +24,8 @@ does not establish either premise for a deployed application.
 The closed proofs do not depend on SHA collision resistance, honest majority,
 fair network delivery or correct signatures for **amount safety**. Arbitrarily
 permissive scripts can authorize theft in the model, but they cannot bypass the
-UTXO amount and coinbase checks. Authorization is not a certified requirement.
+UTXO amount and coinbase checks. An end-to-end cryptographic ownership guarantee is not certified; the bundle
+does prove the recognized-key tapscript verification and budget predicate.
 
 ## Semantic checks
 
@@ -35,7 +36,7 @@ UTXO amount and coinbase checks. Authorization is not a certified requirement.
 | Compact target | Sign and overflow use the post-shift mantissa, including small-exponent negative zero. Overflow values are retained as naturals and rejected, rather than treated as valid wrapped targets. Four independent Core retarget vectors pass. |
 | Retarget | Mainnet interval 2016; last minus first timestamp spans 2015 gaps. Signed elapsed time is clamped to one-quarter/four-times two weeks, then integer division, powLimit and compact rounding apply. No testnet/signet/regtest mode is claimed. |
 | Proof of work | The hash is computed by the selected header function, not a submitted `valid` flag. Required `nBits` is checked separately from claimed PoW. Actual genesis SHA256d and PoW are kernel-checked. |
-| Inputs | 32-bit output indexes, null-input rejection, removal before output creation, available coins, 100-block coinbase maturity, script callback, aggregate money range and nonnegative fees. Duplicate input, replay and overspend regressions reject. |
+| Inputs | 32-bit output indexes, null-input rejection, removal before output creation, available coins, 100-block coinbase maturity, the selected Script checker, aggregate money range and nonnegative fees. Duplicate input, replay and overspend regressions reject. |
 | Script context | The generic interface receives height, parent MTP, candidate block hash and the pre-spend UTXO. The concrete checker derives the full ordered spent-output vector and uses the actual transaction, index and coin. This supplies all-input Taproot sighash context and historical flags. |
 | Coinbase order | Coinbase outputs enter the UTXO before ordinary transactions, as in Core. A same-block spend fails maturity. Reward overpayment is checked after actual fees have been derived; underclaiming is allowed. |
 | Locks | Absolute locks use strict comparison unless every sequence is final; BIP113 switches from block time to parent MTP at the mainnet CSV height. Relative locks use coin height or the preceding block's MTP, mask/type/disable bits and 512-second granularity. Boundary equality is tested. |
@@ -84,15 +85,16 @@ than absent proofs of true unconditional statements.
 
 ## Validation evidence
 
-Focused build, 49 named Lean regression theorems (59 safe declarations), SHA256
+Focused build, 54 named base Bitcoin regressions (69 safe declarations), 28 Script
+primitive/counting regressions and ten concrete execution regressions, SHA256
 padding vectors against Python hashlib, the actual genesis header, and the
 100-block maturity/conflicting-spend demo pass. Both deployment policies accept
 their matching package and reject the independently banned premise.
 
 The full validation and imported-proof kernel recheck are recorded in
 [the validation record](../VALIDATION.md),
-[full workflow output](../review/bitcoin-sigops-validation.txt), and
-[kernel recheck output](../review/bitcoin-sigops-kernel.txt).
+[full workflow output](../review/bitcoin-concrete-validation.txt), and
+[kernel recheck output](../review/bitcoin-concrete-kernel.txt).
 The source manifest and generated protocol/module catalogs identify the audited
 inputs. Logical dependencies are limited to `propext`, `Classical.choice` and
 `Quot.sound`; no added axiom, `sorry`, native-decision axiom, or handwritten unsafe

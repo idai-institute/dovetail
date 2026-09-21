@@ -282,7 +282,7 @@ fixtures and independently constructed malformed encodings. Fixture provenance
 and the upstream MIT license are in `tests/fixtures/bitcoin/`.
 
 `tests/BitcoinRegressions.lean` checks 54 named boundary cases and recursively
-audits all 69 safe regression declarations. The bundle checks 50 properties.
+audits all 69 safe regression declarations. The bundle checks 57 properties.
 Both Bitcoin demos, the wire/node suites, and `tests/test_bitcoin_script_primitives.py`
 are part of `scripts/validate.py`. The latter checks Script hash and number
 operations; it does not claim complete Script validation.
