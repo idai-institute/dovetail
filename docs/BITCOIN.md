@@ -6,6 +6,9 @@ The reference is Bitcoin Core v30.0, commit
 `d0f6d9953a15d7c7111d46dcb76ab2bb18e5dee3`. This pins semantics; it is not a
 recommendation to install that release.
 
+See [the remaining obligations](BITCOIN_OPEN_OBLIGATIONS.md) for a detailed
+explanation of what incompleteness means for authorization, settlement and incentives.
+
 The implementation is in [Consensus/Bitcoin](../Dovetail/Consensus/Bitcoin/).
 The older [Blockchain example](../Dovetail/Examples/Blockchain.lean) is a
 different authenticated-validator protocol.

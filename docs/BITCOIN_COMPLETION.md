@@ -29,6 +29,11 @@ Implemented a concrete instruction decoder and legacy/P2SH/witness-v0 counter,
 with explicit mainnet flag exceptions. The old arbitrary sigop callback is removed.
 Proofs establish sufficient decoding/counting fuel, exact instruction-counting
 semantics, agreement with accepted UTXO transitions, and block-limit enforcement.
-The bundle now checks 43 requirements. Focused and full verification results will
-be recorded once completed; this work does not complete Script or Taproot execution
+The bundle now checks 43 requirements. Focused tests, full repository validation and the independent kernel recheck pass
+(215 modules, 345 requirements, 8,881 safe declarations); this work does not complete Script or Taproot execution
 budgets, and it does not discharge C++ correspondence.
+
+
+Implementation commit: `594181b`. Evidence: `review/bitcoin-sigops-validation.txt`
+and `review/bitcoin-sigops-kernel.txt`. The [open-obligations guide](BITCOIN_OPEN_OBLIGATIONS.md)
+explains the remaining scope. The full objective is still active.

@@ -90,8 +90,8 @@ their matching package and reject the independently banned premise.
 
 The full validation and imported-proof kernel recheck are recorded in
 [the validation record](../VALIDATION.md),
-[full workflow output](../review/bitcoin-continuation-validation.txt), and
-[kernel recheck output](../review/bitcoin-continuation-kernel.txt).
+[full workflow output](../review/bitcoin-sigops-validation.txt), and
+[kernel recheck output](../review/bitcoin-sigops-kernel.txt).
 The source manifest and generated protocol/module catalogs identify the audited
 inputs. Logical dependencies are limited to `propext`, `Classical.choice` and
 `Quot.sound`; no added axiom, `sorry`, native-decision axiom, or handwritten unsafe
@@ -130,3 +130,16 @@ backend; its finite prefix and endpoint laws are proved to agree with PMF execut
 The external finite-endpoint-law package does not export the infinite claim,
 because marginal equality alone would be insufficient. Network refinement is
 still an explicit missing obligation.
+
+
+### Contextual counting review
+
+The new `ScriptSyntax` and `Sigops` modules replace the supplied counter. Decoder
+progress and `count_specification` rule out undercounting through insufficient
+fuel. `execution_sigops` connects the counting pass to actual accepted UTXO
+transitions, including same-block dependent spends; `connect_sigop_limit` enforces
+the concrete block limit. The new 22 focused regression theorems and all 36 safe
+regression declarations pass, along with the complete repository validation and
+independent kernel audit (8,881 safe production declarations). Taproot execution
+budgets and Script authorization remain open. See [the explanation of remaining
+obligations](BITCOIN_OPEN_OBLIGATIONS.md).
