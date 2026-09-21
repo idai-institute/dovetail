@@ -102,4 +102,22 @@ theorem verify_unspendable (c : Context) (scriptSig : Bytes) (output : Output) (
         simpa [hs] using verify_return c scriptSig tail witness
   · exact verify_long c scriptSig output.script witness long
 
+/-- At the recognized tapscript key type, a successful nonempty CHECKSIG
+really checks the transaction signature and consumes exactly 50 budget units.
+Future key types are deliberately excluded from this authorization predicate. -/
+theorem tapscript_signature_checked (c : Context) (script : Bytes) (s next : Machine)
+    (sig key : Bytes) (valid : Bool) (nonempty : sig.isEmpty = false) (keySize : key.length = 32)
+    (h : checkSig {c with version := .tapscript} script s sig key = some (valid, next)) :
+    valid = true ∧ schnorrCheck {c with version := .tapscript} s sig key = true ∧
+      next.budget + 50 = s.budget := by
+  have tag : (Version.tapscript == Version.tapscript) = true := by decide
+  have keyNonempty : key.isEmpty = false := by cases key <;> simp_all
+  by_cases budget : 50 ≤ s.budget
+  · by_cases checked : schnorrCheck {c with version := .tapscript} s sig key = true
+    · simp [checkSig, tag, nonempty, keySize, keyNonempty, budget, checked] at h
+      rcases h with ⟨rfl, rfl⟩
+      exact ⟨rfl, checked, by dsimp; omega⟩
+    · simp [checkSig, tag, nonempty, keySize, keyNonempty, budget, checked] at h
+  · simp [checkSig, tag, nonempty, keySize, keyNonempty, budget] at h
+
 end Dovetail.Consensus.Bitcoin.Script

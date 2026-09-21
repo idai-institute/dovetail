@@ -101,7 +101,9 @@ Block-level wiring now passes the actual candidate hash and pre-spend UTXO to
 `Concrete.primitives`. `ScriptSemantics` proves fuel-free execution equivalence,
 stack bounds and semantic unspendability of pruned outputs; `Concrete` specializes
 supply safety to every adaptive byte client of the complete realization. The
-Bitcoin bundle checks 56 requirements. Nine additional kernel-checked regressions
+Bitcoin bundle checks 57 requirements. A further theorem connects successful
+nonempty tapscript CHECKSIG with a recognized 32-byte key to actual Schnorr
+verification and exact 50-unit budget consumption. Nine additional kernel-checked regressions
 and their 14 safe declarations pass. Fifteen independently generated transaction
 fixtures pass through concrete signature/UTXO execution, including legacy, SegWit,
 Taproot, amount/output tampering, replay rejection and fee accounting.

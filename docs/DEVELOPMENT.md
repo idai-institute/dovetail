@@ -320,3 +320,23 @@ UTC with 9.3 GiB memory peaks during secp256k1 certificate attempts. The root di
 also had less than 0.5 GiB available and the 4 GiB swap area was almost full.
 Subsequent proof work on this host uses the capped scope above. No system memory,
 swap, terminal, or unrelated-process configuration was changed.
+
+
+### Concrete Bitcoin spending checks
+
+The full validator also runs `tests/BitcoinExecutionRegressions.lean`,
+`tests/test_bitcoin_signatures.py`, `tests/test_bitcoin_script.py`, and
+`tests/test_bitcoin_concrete.py`. These check fuel-free instruction semantics,
+pruning and budget boundaries, pinned Core/BIP signature fixtures, all pinned
+Core Script acceptance scenarios, and independently signed spends through the
+concrete UTXO realization. Run them inside the resource-limited wrapper above.
+Normal tests use the frozen fixtures and Python's standard library. The optional
+`tests/fixtures/bitcoin/generate_concrete_spends.py` regenerator uses the already
+installed cryptography/OpenSSL library; it is not part of normal validation.
+
+`Concrete.primitives` and `Concrete.submitBytes` are the concrete realization and
+byte-level node entry point. The JSON demo's `apply-transaction` mode accepts a
+serialized transaction and an input-ordered `spent` array of `{value, script}`
+objects (optional coin `height`/`coinbase`), plus spending `height`/`time`. It returns
+acceptance, fees, remaining balance, burned value and rejection of repeated spending.
+This fixture mode supplies a UTXO context; it does not claim historical block validity.

@@ -351,6 +351,10 @@ proves equivalence with executable evaluation when `bytes.length ≤ fuel`.
 `Evaluation.stack_bound` proves the combined main/alt stack limit, given the
 initial bound. `verify_unspendable` proves that leading-OP_RETURN and oversized
 locking scripts cannot verify, justifying syntactic UTXO pruning semantically.
+`tapscript_signature_checked` proves that a successful nonempty CHECKSIG with a
+recognized 32-byte key both passes the concrete Schnorr check and consumes exactly
+50 budget units. Future key types are explicitly outside this predicate; a regression
+shows they still pay the budget even though their signatures have upgrade semantics.
 `Concrete.every_program_supply` specializes monetary safety to every adaptive
 byte-level DSL client of the concrete realization.
 

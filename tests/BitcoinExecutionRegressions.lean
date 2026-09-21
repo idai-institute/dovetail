@@ -40,6 +40,7 @@ theorem concrete_checker_accepts_true :
     let coin : Coin := ⟨⟨100, [0x51]⟩, 0, false⟩
     Concrete.primitives.scripts 800000 0 ⟨0, by decide⟩ [(key,coin)] tx 0 coin = true := by decide
 
+#print axioms Script.tapscript_signature_checked
 #print axioms Script.runFuel_iff
 #print axioms Script.verify_unspendable
 #print axioms Concrete.every_program_supply

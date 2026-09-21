@@ -15,6 +15,11 @@ open scoped ENNReal
 def model := Network.model 2 Scenarios.primitives Scenarios.now
 
 def requirements : List (Requirement model) := [
+  ⟨"script/tapscript-recognized-key-verification-and-budget", ∀ (c : Script.Context) script state next sig key valid,
+    sig.isEmpty = false → key.length = 32 →
+    Script.checkSig {c with version := .tapscript} script state sig key = some (valid, next) →
+    valid = true ∧ Script.schnorrCheck {c with version := .tapscript} state sig key = true ∧
+      next.budget + 50 = state.budget⟩,
   ⟨"script/fuel-independent-execution", ∀ c script fuel bytes state final, bytes.length ≤ fuel →
     (Script.runFuel c script fuel bytes state = some final ↔ Script.Evaluation c script bytes state final)⟩,
   ⟨"script/execution-stack-bound", ∀ c script bytes state final,
@@ -145,6 +150,7 @@ def bundle : Bundle 2 where
   unique_names := by decide
 
 theorem certificate : Certificate bundle := by
+  apply certify_cons Script.tapscript_signature_checked
   apply certify_cons Script.runFuel_iff
   apply certify_cons (fun _ _ _ _ _ => Script.Evaluation.stack_bound)
   apply certify_cons Script.verify_unspendable
