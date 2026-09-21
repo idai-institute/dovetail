@@ -58,6 +58,7 @@ with tempfile.TemporaryDirectory() as directory:
             assert diagnostic in report.get('error', ''), report
         if accepted:
             assert len(report['source_sha256']) == 64
+            assert len(report['manifest_sha256']) == 64
             assert report['requirement_count'] == 33
             assert len(report['requirements']) == 33
             assert 'privacy/adaptive-coalitions-before-release' in report['requirements']

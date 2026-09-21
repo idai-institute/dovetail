@@ -109,7 +109,7 @@ The same distinction holds between the reference auction and its platform contra
 
 The review covered the current manifests, corresponding model definitions and shared
 execution bridges. It found no need for a new logical axiom. The principal semantic
-boundaries are recorded below; **the seven v3 manifests have package policy coverage**.
+boundaries are recorded below; **the eight v3 manifests have package policy coverage**.
 
 | Models | Material assumptions and boundaries |
 |---|---|
@@ -145,8 +145,9 @@ not verify a physical network or make arbitrary structural edits automatically s
 ## Additional checked packages (2026-09-21)
 
 Those three additional v3 manifests brought package-aware coverage to six manifests.
-The shared-infrastructure development below brings the current total to seven; fourteen
-older manifests retain their explicit legacy status.
+The shared-infrastructure development brought the total to seven, and the Bitcoin
+consensus audit brought it to eight; fourteen older manifests retain their explicit
+legacy status.
 
 | Manifest | Packages | Conditional claim |
 |---|---|---|
@@ -205,3 +206,13 @@ contained in the truthful served set: every member's expected utility is bounded
 accomplices accept losses, so balanced internal transfers cannot create aggregate gain.
 This condition is a checked membership predicate about the algorithm's truthful output,
 not an assumption of resistance. It excludes the unserved accomplice in the bribery witness.
+
+## Bitcoin evaluator and race-law packages
+
+The [Bitcoin guide](BITCOIN.md) describes the eighth v3 manifest. Its node package
+requires an external final-state law to agree with the formal replay verifier for every
+adaptive DSL client. Its mining package requires the finite endpoint laws of the isolated
+IID fixed-difficulty race. Neither premise asserts the supply bound or catch-up inequality;
+the conditional arguments derive those conclusions from the checked model theorems.
+The race package does not connect the IID walk to network execution or export the separate
+infinite-path event theorem.

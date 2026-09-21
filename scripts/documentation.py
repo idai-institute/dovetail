@@ -14,8 +14,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def source_digest():
-    paths = sorted([*ROOT.glob('*.lean'), *ROOT.joinpath('Dovetail').rglob('*.lean'),
-                    ROOT / 'lean-toolchain', ROOT / 'lake-manifest.json'])
+    paths = sorted({*ROOT.glob('*.lean'), *ROOT.joinpath('Dovetail').rglob('*.lean'),
+                    *ROOT.joinpath('protocols').rglob('*.json'), ROOT / 'scripts/dovetail.py',
+                    ROOT / 'lean-toolchain', ROOT / 'lake-manifest.json'})
     digest = hashlib.sha256()
     for path in paths:
         digest.update(str(path.relative_to(ROOT)).encode() + b'\0' + path.read_bytes() + b'\0')
@@ -58,6 +59,9 @@ def protocol_catalog():
         if report['source_sha256'] != digest or report['status'] != 'verified':
             raise ValueError(f"Stale or unverified report: {report['manifest']}; run full validation.")
         manifest = json.loads((ROOT / report['manifest']).read_text())
+        manifest_digest = hashlib.sha256((ROOT / report['manifest']).read_bytes()).hexdigest()
+        if report.get('manifest_sha256') != manifest_digest:
+            raise ValueError(f"Stale manifest digest: {report['manifest']}; run full validation.")
         for key in ('module', 'bundle', 'certificate'):
             if manifest[key] != report[key]:
                 raise ValueError(f'Manifest/report mismatch: {key}')

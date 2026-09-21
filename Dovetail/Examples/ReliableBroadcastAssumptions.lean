@@ -138,7 +138,7 @@ def sourcePackage : AssumptionPackage premises where
   known := by simp [premises]
 def livePackage : AssumptionPackage premises :=
   AssumptionPackage.combine "asynchronous-progress" "Reliable honest channels and fair honest processing."
-    deliveryPackage processingPackage
+    deliveryPackage processingPackage (by decide)
 
 def assumptionAudit : AssumptionAudit bundle :=
   ⟨assurance, [machinePackage, deliveryPackage, processingPackage, sourcePackage, livePackage], by decide⟩

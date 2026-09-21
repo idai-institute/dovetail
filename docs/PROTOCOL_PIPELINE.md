@@ -133,6 +133,12 @@ initializers cannot rewrite the audit. It does not trust extensible pretty-print
 as policy input, and it never promotes an external obligation to a proved fact based on
 manifest prose.
 
+Building a Lean source module can execute its macros and commands with the invoking user's
+filesystem permissions. The isolated backend protects the logical/reporting pass after
+compilation; it is not an operating-system sandbox for arbitrary hostile source code.
+The report fingerprint binds the Lean inputs, dependency lock, verifier script and every
+protocol manifest; changing any of them makes generated catalog evidence stale.
+
 The auction reports five external platform obligations: authenticated ports, atomic
 durable storage, sealed server observations, collectible escrow, and bounded service
 windows. Conditional arguments connect actual supplied platform operations to transitions,

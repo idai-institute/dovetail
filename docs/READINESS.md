@@ -159,7 +159,7 @@ service and the stated payoff model remain part of the protocol specification.
 ## Verification and installation
 
 The full validator builds every library module, audits dependencies of all safe Dovetail
-declarations by defining module (including unused private helpers), checks the named catalog, runs all six compiled demos, regenerates finite
+declarations by defining module (including unused private helpers), checks the named catalog, runs all seven compiled demos, regenerates finite
 certificates, compares exploration results, and runs semantic/pipeline regressions. It also builds Duper, audits
 its reconstructed proof, discovers and verifies every protocol manifest, and tests CLI
 rejection of wrong certificate types, additional axioms, unfinished proofs and
@@ -173,7 +173,7 @@ configured for Ubuntu x86_64; no hosted workflow result has been observed.
 ## Remaining boundaries
 
 1. **Model fidelity and policy coverage:** observations, activation, priors, outside options,
-   costs, integrability and deviations still need semantic review. The seven v3 manifests
+   costs, integrability and deviations still need semantic review. The eight v3 manifests
    have package policy coverage; strict mode rejects legacy metadata. Policies govern
    declared conditional premises, not every choice built into a model.
 2. **Scope of new theorems:** concurrent tasks retain fixed economic principals and initial
@@ -199,7 +199,7 @@ example and a record of both guarantees and failures under a reviewed threat mod
 
 ## Bitcoin consensus extension
 
-[Bitcoin](BITCOIN.md) adds a partial executable mainnet-shaped verifier and 50
+[Bitcoin](BITCOIN.md) adds a partial executable mainnet-shaped verifier and 59
 certified requirements. It proves amount conservation, the rounded subsidy schedule,
 a global supply cap, validated most-work selection, delivery-order agreement on
 maximum work, and safety of every validating node under arbitrary submissions.

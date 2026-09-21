@@ -37,6 +37,13 @@ private def decodeList {α : Type} (decode : Expr → MetaM α) : Nat → Expr �
         let left ← decodeList decode fuel args[1]!
         let right ← decodeList decode fuel args[2]!
         pure (left ++ right)
+      else if value.getAppFn.isConstOf ``List.foldr then
+        let args := value.getAppArgs
+        unless args.size == 5 do
+          throwError "malformed list fold in verification metadata"
+        let items ← decodeList (fun item => pure item) fuel args[4]!
+        let folded := items.foldr (fun item rest => mkApp2 args[2]! item rest) args[3]!
+        decodeList decode fuel folded
       else
         throwError "verification metadata did not reduce to a list constructor (head: {value.getAppFn.constName?})"
 

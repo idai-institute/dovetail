@@ -16,15 +16,15 @@ See [the workflow output](review/bitcoin-primes-validation.txt).
 
 | Check | Result |
 |---|---|
-| `lake build` | Passed; all 227 library modules are in the umbrella |
-| `lake env lean Audit.lean` | Passed; 9,798 safe library declarations, including private declarations by defining module |
+| `lake build` | Passed; all 229 library modules are in the umbrella |
+| `lake env lean Audit.lean` | Passed; 9,830 safe library declarations, including private declarations by defining module |
 | `lake env lean Catalog.lean` | Passed; 138 named proof/boundary references |
 | `lake env lean tests/SemanticRegressions.lean` | Passed; 17 theorems, 55 safe regression declarations audited |
 | `lake build Duper` and `tests/Automation.lean` | Passed; installed pinned Duper/lean-auto and audited a reconstructed proof |
 | `tests/PipelineRegressions.lean` | Passed; disabled-service, malformed-action and off-path sequential-rationality regressions, with dependency audit |
 | `scripts/dovetail.py check protocols/sealed-auction.json` | Passed; all 33 named requirements, typed assurance record and dependency closures checked |
 | All discovered protocol manifests | Passed; 22 manifests, 361 named requirement checks (33 auction, 163 cross-domain, 8 concurrent, 2 protected-register, 24 reliable-broadcast, 9 broadcast integration, 23 combinatorial allocation, 11 private selection, 29 shared infrastructure, 59 Bitcoin), recorded in `protocol-output.json` |
-| `tests/test_pipeline_cli.py` | Passed; 30 checks, including v1/v2 compatibility, allow/ban policies, strict legacy rejection, dependency-key collision protection, and forged/unfinished/wrong-typed certificates, assurance and package records |
+| `tests/test_pipeline_cli.py` | Passed; 31 checks, including v1/v2 compatibility, allow/ban policies, strict legacy rejection, dependency-key collision protection, hostile target syntax, and forged/unfinished/wrong-typed certificates, assurance and package records |
 | `tests/AuctionRegressions.lean` | Passed; 12 theorem regressions, 28 safe declarations audited, including crashes, cache recovery, activation and platform-contract failures |
 | `lake build auction-demo` and `tests/test_auction_demo.py` | Passed; 8 compiled executable checks covering settlement, ties, budget limits and invalid input |
 | `lake build use-cases-demo` and `tests/test_use_cases_demo.py` | Passed; 13 compiled cross-domain protocol traces, including strategic manipulation and consensus forks |

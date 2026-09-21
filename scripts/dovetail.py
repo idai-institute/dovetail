@@ -85,8 +85,9 @@ def run(args):
 
 
 def input_digest():
-    paths = sorted([*ROOT.glob('*.lean'), *ROOT.joinpath('Dovetail').rglob('*.lean'),
-                    ROOT/'lean-toolchain', ROOT/'lake-manifest.json'])
+    paths = sorted({*ROOT.glob('*.lean'), *ROOT.joinpath('Dovetail').rglob('*.lean'),
+                    *ROOT.joinpath('protocols').rglob('*.json'), ROOT/'scripts/dovetail.py',
+                    ROOT/'lean-toolchain', ROOT/'lake-manifest.json'})
     digest = hashlib.sha256()
     for path in paths:
         digest.update(str(path.relative_to(ROOT)).encode() + b'\0' + path.read_bytes() + b'\0')
@@ -105,7 +106,9 @@ def main():
                         choices=['propext', 'Classical.choice', 'Quot.sound'])
     args = parser.parse_args()
     try:
-        data = check_manifest(args.manifest.resolve())
+        manifest_path = args.manifest.resolve()
+        manifest_sha256 = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
+        data = check_manifest(manifest_path)
         source_digest = input_digest()
         build = run(['lake', 'build', 'dovetail-audit', data['module']])
         schema = {'dovetail-verification-v1': 'v1', 'dovetail-verification-v2': 'v2',
@@ -141,8 +144,11 @@ def main():
         policy = check_assumption_policy(assurance, packages, args)
         if input_digest() != source_digest:
             raise RuntimeError('Source or dependency lock changed during verification; run the check again.')
+        if hashlib.sha256(manifest_path.read_bytes()).hexdigest() != manifest_sha256:
+            raise RuntimeError('Manifest changed during verification; run the check again.')
         report = {
             'source_sha256': source_digest,
+            'manifest_sha256': manifest_sha256,
             'lean_toolchain': (ROOT/'lean-toolchain').read_text().strip(),
             'status': 'verified',
             'module': data['module'],

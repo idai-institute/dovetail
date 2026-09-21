@@ -30,20 +30,23 @@ def AssumptionPackage.Holds {Subject : Type} {premises : List (Premise Subject)}
   ∀ premise ∈ premises, premise.name ∈ package.members → premise.holds subject
 
 def AssumptionPackage.combine {Subject : Type} {premises : List (Premise Subject)}
-    (name description : String) (left right : AssumptionPackage premises) : AssumptionPackage premises where
+    (name description : String) (left right : AssumptionPackage premises)
+    (unique : (left.members ++ right.members).Nodup) : AssumptionPackage premises where
   name := name
   description := description
-  members := (left.members ++ right.members).dedup
-  unique_members := List.nodup_dedup _
+  members := left.members ++ right.members
+  unique_members := unique
   known := by
     intro member used
-    simp only [List.mem_dedup, List.mem_append] at used
+    simp only [List.mem_append] at used
     exact used.elim (left.known member) (right.known member)
 
 theorem AssumptionPackage.holds_combine {Subject : Type} {premises : List (Premise Subject)}
-    (name description : String) (left right : AssumptionPackage premises) (subject : Subject) :
-    (combine name description left right).Holds subject ↔ left.Holds subject ∧ right.Holds subject := by
-  simp only [Holds, combine, List.mem_dedup, List.mem_append]
+    (name description : String) (left right : AssumptionPackage premises)
+    (unique : (left.members ++ right.members).Nodup) (subject : Subject) :
+    (combine name description left right unique).Holds subject ↔
+      left.Holds subject ∧ right.Holds subject := by
+  simp only [Holds, combine, List.mem_append]
   constructor
   · intro h
     exact ⟨fun p hp used => h p hp (Or.inl used), fun p hp used => h p hp (Or.inr used)⟩
