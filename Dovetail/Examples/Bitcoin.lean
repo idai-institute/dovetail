@@ -1,6 +1,7 @@
 import Dovetail.Consensus.Bitcoin.Scenarios
 import Dovetail.Consensus.Bitcoin.HashVectors
 import Dovetail.Consensus.Bitcoin.MiningRace
+import Dovetail.Consensus.Bitcoin.Wire
 import Dovetail.Protocol.CertificateBuilders
 
 noncomputable section
@@ -22,6 +23,19 @@ def requirements : List (Requirement model) := [
   ⟨"encoding/actual-genesis-hash", (Encoding.headerHash genesis).val =
     0x000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f⟩,
   ⟨"pow/actual-genesis-validation", checkPoW powLimit genesis.bits (Encoding.headerHash genesis) = true⟩,
+  ⟨"wire/every-header-roundtrip", ∀ h rest,
+    Wire.header (Encoding.serializeHeader h ++ rest) = some (h, rest)⟩,
+  ⟨"wire/decoded-transaction-byte-integrity", ∀ raw tx, Wire.decodeTransaction raw = some tx →
+    Encoding.serializeTransaction true tx = raw⟩,
+  ⟨"wire/decoded-block-byte-integrity", ∀ raw b, Wire.decodeBlock raw = some b →
+    Encoding.blockBytes true b = raw⟩,
+  ⟨"wire/every-adaptive-client-supply-cap", ∀ p now (X : Type) (program : Protocol.Program Wire.api X),
+    ∀ out ∈ (program.run (Wire.service p now)).support,
+    balance out.1.state.utxo + initialSubsidy ≤ scheduledSupply⟩,
+  ⟨"utxo/pruned-output-burn-accounting", ∀ id height cb outputs,
+    balance (createOutputs id height cb outputs) + burnedValue outputs = (outputs.map Output.value).sum⟩,
+  ⟨"utxo/no-syntactically-unspendable-created-coins", ∀ id height cb outputs x,
+    x ∈ createOutputs id height cb outputs → unspendable x.2.output = false⟩,
   ⟨"utxo/removed-output-unavailable", ∀ key u c rest, unique u → takeCoin key u = some (c, rest) →
     key ∉ rest.map Prod.fst⟩,
   ⟨"utxo/transaction-conservation", ∀ identify verify height time tx u final fee,
@@ -86,6 +100,12 @@ theorem certificate : Certificate bundle := by
   apply certify_cons Encoding.header_bytes_80
   apply certify_cons Encoding.genesis_hash
   apply certify_cons Encoding.genesis_proof_of_work
+  apply certify_cons Wire.header_append
+  apply certify_cons Wire.decodeTransaction_bytes
+  apply certify_cons Wire.decodeBlock_bytes
+  apply certify_cons (fun p now _ => Wire.every_program_supply_cap p now)
+  apply certify_cons createOutputs_balance
+  apply certify_cons createOutputs_spendable
   apply certify_cons takeCoin_absent
   apply certify_cons transaction_conservation
   apply certify_cons execution_conservation

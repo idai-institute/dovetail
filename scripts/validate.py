@@ -73,6 +73,8 @@ command(['lake', 'build', 'cost-sharing-demo'])
 command([sys.executable, 'tests/test_cost_sharing.py'])
 command(['lake', 'build', 'bitcoin-demo'])
 command([sys.executable, 'tests/test_bitcoin.py'])
+command(['lake', 'build', 'bitcoin-wire-demo'])
+command([sys.executable, 'tests/test_bitcoin_wire.py'])
 # Discover every checked protocol, not just the original auction fixture.
 protocols = sorted((ROOT/'protocols').rglob('*.json'))
 if not protocols:

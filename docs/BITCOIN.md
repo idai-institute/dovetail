@@ -22,7 +22,7 @@ different authenticated-validator protocol.
 - [UTXO](../Dovetail/Consensus/Bitcoin/UTXO.lean): actual ordered input removal,
   coinbase maturity, fees, amount bounds, fresh transaction identifiers, unique
   output keys, absolute locks and sequential dependent transactions. Successful
-  transactions satisfy `balance(after) + fee = balance(before)`.
+  transactions satisfy `balance(after) + fee + burnedValue(outputs) = balance(before)`.
 - [Locks](../Dovetail/Consensus/Bitcoin/Locks.lean): BIP68 relative height/time
   locks, disable/type bits, 512-second granularity, and BIP34 height encoding.
 - [Chain](../Dovetail/Consensus/Bitcoin/Chain.lean): parent linkage, required
@@ -89,7 +89,7 @@ SHA256 is not a proved consequence of implementing it.
 | --- | --- |
 | Complete Bitcoin Script, legacy/SegWit/Taproot sighashes, ECDSA and Schnorr | No end-to-end ownership/authorization proof or complete spend validator |
 | Contextual legacy/P2SH/witness sigop counting | The limit is checked against a supplied counter; its correctness is unproved |
-| Wire parser, canonicality and malformed encodings | Normalized Lean values are the input; negative wire amounts must be rejected by an adapter |
+| Complete parser/encoder equivalence to Core | Wire decoding and checked canonical re-encoding are implemented; generic header roundtrip is proved, full transaction/block completeness is not |
 | All historical activation/deployment rules and BIP30 exceptions | Not a complete validator for the historical mainnet chain; the fresh-ID rule deliberately has no historical exception |
 | Core's syntactic pruning of unspendable outputs | Implemented: leading OP_RETURN or script length above 10,000 bytes. Original output indexes are preserved; burned value is tracked separately from fees in the conservation proofs |
 | Core's candidate index and cumulative-work representation | Local ties retain the incumbent; work uses unbounded naturals rather than 256-bit accumulation |
@@ -127,7 +127,7 @@ UTXO with Bob's. The long concrete trace is runtime-tested, while the generic
 supply/validation proofs apply to every such execution. This trace uses synthetic
 hashes and permissive scripts; the genesis calculation uses actual SHA256d.
 
-The [30-requirement bundle](../Dovetail/Examples/Bitcoin.lean) and
+The [36-requirement bundle](../Dovetail/Examples/Bitcoin.lean) and
 [typed audit](../Dovetail/Examples/BitcoinAssumptions.lean) expose two independently
 bannable packages:
 
@@ -191,3 +191,32 @@ burned value. Coinbase insertion has its own burn accounting equality. A miner
 cannot collect a burn as a fee: fees still subtract **all** output values from
 input values. The global supply proofs continue to hold for the pruned ledger.
 The pruning rule is syntactic; a retained coin need not have a satisfiable script.
+
+### Serialized blocks and the DSL
+
+[Wire.lean](../Dovetail/Consensus/Bitcoin/Wire.lean) parses complete headers,
+transactions and blocks. It checks minimal CompactSize widths, the 32 MiB vector
+limit, fixed-width fields, amount range, witness flags and nonempty witness
+records. Counts are bounded by available bytes before list allocation. Candidate
+objects are capped at four million bytes. Transactions with empty input vectors
+are rejected early; this decoder targets consensus candidates rather than Core's
+ability to deserialize certain invalid transactions. It does not parse P2P framing.
+
+The exact decoders reject suffix bytes and require canonical re-encoding to equal
+the entire original byte string. `decodeTransaction_bytes` and `decodeBlock_bytes`
+prove that accepted objects preserve those bytes. These soundness proofs use an
+**executed equality check**. Separately, `littleValue_littleEndian` proves the
+bounded integer inverse and `header_append` proves parsing completeness for every
+header and every suffix without relying on the equality guard. General
+transaction/block parsing completeness and full Core equivalence remain open.
+
+`Wire.api` accepts `.submit : List Bytes`, a chronological branch of serialized
+blocks, and `.tip`. `Wire.service` decodes the branch and invokes the existing
+replay/work verifier. `Wire.every_program_supply_cap` covers all adaptive clients
+of this byte-level service. The script and sigop parameters remain explicit.
+
+Run `lake build bitcoin-wire-demo` and `python3 tests/test_bitcoin_wire.py`.
+The independent tests use 120 pinned Core transaction fixtures and 10 Core
+**testnet** block fixtures, plus malformed inputs, txid/witness checks and hashes
+checked against Python hashlib. They establish parsing and those computations,
+not authorization or mainnet acceptance of the testnet blocks.

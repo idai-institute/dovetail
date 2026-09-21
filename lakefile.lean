@@ -33,3 +33,6 @@ lean_exe «cost-sharing-demo» where
 
 lean_exe «bitcoin-demo» where
   root := `BitcoinDemo
+
+lean_exe «bitcoin-wire-demo» where
+  root := `BitcoinWireDemo

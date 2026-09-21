@@ -2,6 +2,7 @@ import Dovetail.Consensus.Bitcoin.ForkChoice
 import Dovetail.Consensus.Bitcoin.MiningRace
 import Dovetail.Consensus.Bitcoin.HashVectors
 import Dovetail.Consensus.Bitcoin.Scenarios
+import Dovetail.Consensus.Bitcoin.Wire
 
 /-! Expected target values are independent fixtures from Bitcoin Core v30.0
 src/test/pow_tests.cpp. Monetary and attack cases exercise actual validators. -/
@@ -84,6 +85,25 @@ theorem regression_40 : unspendable ⟨1, 0 :: List.replicate 9999 0⟩ = false 
 theorem regression_41 : unspendable ⟨1, [1, 0x6a]⟩ = false := by decide
 
 theorem regression_42 : takeCoin (id2, 0) (createOutputs id2 101 false [⟨7, [0x6a]⟩]) = none := by decide
+
+theorem regression_43 : Wire.size [253, 252, 0] = none ∧
+    Wire.size [254, 255, 255, 0, 0] = none ∧ Wire.size [255, 1, 0, 0, 0, 0, 0, 0, 0] = none := by decide
+
+theorem regression_44 : Wire.decodeTransaction (Encoding.serializeTransaction true payment) = some payment := by decide
+
+def witnessPayment : Transaction := {payment with inputs := payment.inputs.map fun i => {i with witness := [[]]}}
+theorem regression_45 : Wire.decodeTransaction (Encoding.serializeTransaction true witnessPayment) =
+    some witnessPayment := by decide
+
+theorem regression_46 : Wire.decodeTransaction (Encoding.serializeTransaction true payment ++ [0]) = none := by decide
+
+theorem regression_47 : Wire.decodeTransaction ((Encoding.serializeTransaction true payment).dropLast) = none := by decide
+
+theorem regression_48 : (Wire.submit Scenarios.primitives Scenarios.now
+    [Encoding.blockBytes true Scenarios.blockA] initialNode).2 = .adopted := by decide
+
+#print axioms Wire.header_append
+#print axioms Wire.every_program_supply_cap
 
 #print axioms transaction_conservation
 #print axioms replay_monetary

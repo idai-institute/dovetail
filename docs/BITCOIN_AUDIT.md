@@ -10,7 +10,7 @@ It is not an independent external security assessment.
 
 ## Proof statements and assumptions
 
-The bundle contains 30 named requirements. Its certificate and established
+The bundle contains 36 named requirements. Its certificate and established
 supply fact use zero external-premise dependencies. The deployment audit has
 two separately bannable predicates on raw execution laws. Neither predicate
 asserts the desired supply inequality or catch-up probability bound.
@@ -40,7 +40,7 @@ UTXO amount and coinbase checks. Authorization is not a certified requirement.
 | Coinbase order | Coinbase outputs enter the UTXO before ordinary transactions, as in Core. A same-block spend fails maturity. Reward overpayment is checked after actual fees have been derived; underclaiming is allowed. |
 | Locks | Absolute locks use strict comparison unless every sequence is final; BIP113 switches from block time to parent MTP at the mainnet CSV height. Relative locks use coin height or the preceding block's MTP, mask/type/disable bits and 512-second granularity. Boundary equality is tested. |
 | Headers | Parent hash, required target, PoW, greater-than-MTP, admission-time future limit, mainnet minimum version heights and signed-Core-height range. The fixed future-time bound is a node admission parameter, not an eternal chain property. |
-| Serialization | Explicit endianness and field widths, witness-excluding txid and witness serialization with marker/flag, CompactSize and 80-byte headers. No wire parser or full canonicality theorem is supplied. |
+| Serialization | Explicit endianness and field widths, witness-excluding txid and witness serialization with marker/flag, CompactSize and 80-byte headers. Wire parsing rejects nonminimal counts, invalid witness records, out-of-range amounts and trailing data. Accepted bytes are checked against canonical serialization; a generic header roundtrip is proved. Full transaction/block completeness remains open. |
 | Merkle/witness | Odd-leaf duplication is distinguished from preexisting equal pairs. Witness commitments use a zero coinbase witness leaf, 32-byte reserved value and the last matching output. Commitment-free unexpected witness data is rejected. General algorithm/refinement proofs remain incomplete. |
 | Fork choice | Entire branches replay from the anchor before work comparison. Invalid candidates cannot replace a tip. Most-work selection and delivery-order agreement on the maximum work are proved; tie agreement on a branch is not claimed. |
 | Reorganization | Replaying a competing branch never starts from the orphaned tip's UTXO. The long demo spends a mature output on two different branches, rejects both spends together, and shows that the stronger branch removes the earlier payment. |
@@ -51,7 +51,7 @@ UTXO amount and coinbase checks. Authorization is not a certified requirement.
 
 The model is not extensionally equivalent to Bitcoin Core. Outstanding differences
 include full Script and signature/sighash rules, accurate contextual sigop counting,
-wire parsing, historical BIP30 exceptions and complete activation history. Core's syntactic unspendable-output pruning is now implemented, with exact
+full parser/encoder equivalence, historical BIP30 exceptions and complete activation history. Core's syntactic unspendable-output pruning is now implemented, with exact
 burn accounting and preserved output indexes. This still does not decide whether
 every retained script is satisfiable. Natural cumulative work also omits Core's 256-bit wraparound
 semantics. Retarget encoding has checked fixtures and arithmetic bounds, not a
@@ -59,8 +59,8 @@ machine-checked C++ equivalence theorem over every possible input.
 
 The SHA256 implementation has genuine kernel-computed vectors and independent
 runtime tests. That establishes those computations, not an all-message proof of
-FIPS correspondence or cryptographic hardness. The encoder is for normalized
-objects; it does not turn arbitrary bytes into validated transactions.
+FIPS correspondence or cryptographic hardness. The wire service now decodes arbitrary byte candidates before the replay verifier;
+its ownership checks still depend on the supplied Script implementation.
 
 Most significantly, the mining walk is not yet connected to the node/network
 model. It assumes a known **actual** deficit, IID discoveries, fixed difficulty,
@@ -77,7 +77,7 @@ than absent proofs of true unconditional statements.
 
 ## Validation evidence
 
-Focused build, 37 named Lean regression theorems (46 safe declarations), SHA256
+Focused build, 48 named Lean regression theorems (58 safe declarations), SHA256
 padding vectors against Python hashlib, the actual genesis header, and the
 100-block maturity/conflicting-spend demo pass. Both deployment policies accept
 their matching package and reject the independently banned premise.
