@@ -88,6 +88,20 @@ The presence of a definition does not establish the property for arbitrary proto
 
 ## Build
 
+On Linux with a systemd user session, use the resource-limited runner for proof
+builds, especially on a shared machine:
+
+```sh
+python3 scripts/resource_limited_run.py -- lake build
+python3 scripts/resource_limited_run.py -- python3 -u scripts/validate.py
+```
+
+It caps the entire build process tree at 2 GiB RAM, disables swap for that tree,
+limits CPU to two cores' worth, and sets Lean's worker count to one. It refuses
+to run if the separate systemd scope cannot be created. A build exceeding the
+cap can fail; keep expensive certificate experiments separate from normal
+validation. See [build resource limits](docs/DEVELOPMENT.md#build-resource-limits).
+
 The project pins Lean **4.19.0** and mathlib commit
 `c44e0c8ee63ca166450922a373c7409c5d26b00b`. With [elan](https://github.com/leanprover/elan)
 installed, run these commands from this directory:

@@ -287,3 +287,34 @@ Both Bitcoin demos and both Python suites are part of `scripts/validate.py`.
 The new `InfiniteEvents.lean` foundation relates finite-prefix PMFs to infinite
 path events. Existing Lean/mathlib dependencies suffice; no toolchain revision,
 new logical axiom or Bitcoin daemon is required.
+
+## Build resource limits
+
+On a Linux host with a systemd user manager, run proof work through
+`python3 scripts/resource_limited_run.py -- COMMAND ...`. For example:
+
+```sh
+python3 scripts/resource_limited_run.py -- lake build
+python3 scripts/resource_limited_run.py -- python3 -u scripts/validate.py
+python3 scripts/resource_limited_run.py -- lake env lean -t0 -j1 Audit.lean
+```
+
+The default scope has `MemoryMax=2048M`, `MemorySwapMax=0`, and `CPUQuota=200%`.
+The wrapper sets `LEAN_NUM_THREADS=1` and preserves the calling environment and
+working directory. The memory budget covers the complete process tree, including
+Lake, Lean and any compiler subprocesses. Run one build invocation at a time.
+A memory-limit failure is a failed check, never evidence that a proof passed.
+The wrapper refuses an unconstrained fallback if scope creation fails. This
+optional host tool requires Linux/systemd; the formal library remains portable.
+
+`--memory-mib` and `--cpu-percent` explicitly override the limits; do not raise
+them automatically after a failed proof. The wrapper does not limit disk writes
+or claim to isolate arbitrary untrusted programs. Leave disk headroom for build
+artifacts and logs, and keep expensive, unverified certificate experiments out
+of the production umbrella until they have passed within the resource budget.
+
+On 2026-09-21, terminal scopes recorded out-of-memory failures at 14:19 and 14:57
+UTC with 9.3 GiB memory peaks during secp256k1 certificate attempts. The root disk
+also had less than 0.5 GiB available and the 4 GiB swap area was almost full.
+Subsequent proof work on this host uses the capped scope above. No system memory,
+swap, terminal, or unrelated-process configuration was changed.

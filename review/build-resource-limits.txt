@@ -1,0 +1,9 @@
+Build limits: 2048 MiB total, no swap, 200% CPU; LEAN_NUM_THREADS=1
+memory.max=2147483648
+memory.swap.max=0
+cpu.max=200000 100000
+
+Controlled 64 MiB limit probe: exit 137; allocating 128 MiB failed as expected.
+Build limits: 64 MiB total, no swap, 200% CPU; LEAN_NUM_THREADS=1
+
+Outer runner and terminal survived. No heavy proof build was used for this check.
