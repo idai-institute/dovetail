@@ -18,11 +18,13 @@ PAGES = 29
 TIMESTAMP = '1789948800'  # 2026-09-21 00:00:00 UTC
 
 
-def command(args):
+def command(args, diagnostics=False):
     result = subprocess.run([str(a) for a in args], cwd=ROOT, text=True,
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     if result.returncode:
         raise SystemExit(result.stdout + result.stderr)
+    if diagnostics and result.stderr:
+        print(result.stderr, file=sys.stderr, end='')
     return result.stdout
 
 
@@ -80,7 +82,8 @@ def main():
     with tempfile.TemporaryDirectory(prefix='dovetail-slides-') as temporary:
         directory = Path(temporary)
         output = directory / PDF.name
-        command([typst, 'compile', '--root', ROOT, '--creation-timestamp', TIMESTAMP, SOURCE, output])
+        command([typst, 'compile', '--root', ROOT, '--creation-timestamp', TIMESTAMP, SOURCE, output],
+                diagnostics=True)
         check_pdf(output, directory)
         if args.check:
             if not PDF.exists() or PDF.read_bytes() != output.read_bytes():

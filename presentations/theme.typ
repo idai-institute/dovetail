@@ -6,15 +6,6 @@
 #let muted = rgb("536874")
 #let amber = rgb("A85C18")
 
-#set document(title: "Dovetail — Protocols, semantics, proofs",
-  author: "Dovetail project", description: "An introduction to Dovetail's Lean formalization, DSL, and verified protocols.")
-#set text(font: "DejaVu Sans", size: 20pt, fill: ink)
-#set par(leading: 0.65em)
-#set math.equation(numbering: none)
-#show math.equation: set text(size: 23pt)
-#show raw: set text(font: "DejaVu Sans Mono", size: 14pt)
-#show heading: set text(font: "DejaVu Sans", weight: "bold")
-
 #let slide(title, section: "", source: "", body) = {
   set text(font: "DejaVu Sans", size: 20pt, fill: ink)
   set par(leading: 0.4em, spacing: 0pt)

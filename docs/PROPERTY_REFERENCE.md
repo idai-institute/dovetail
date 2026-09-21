@@ -94,7 +94,8 @@ Statistical privacy with parameter $\delta$ requires, for every event $B$, both
 $L(x)(B)\le L(y)(B)+\delta$ and $L(y)(B)\le L(x)(B)+\delta$ for related inputs.
 The code uses `PMF.toOuterMeasure` so every set of discrete outputs is an event.
 
-Differential privacy for an explicit adjacency relation is
+Differential privacy uses a real $\varepsilon$ and an extended nonnegative real
+$\delta$. For an explicit adjacency relation it is
 
 $$\varepsilon\ge0\quad\land\quad
 \forall x\mathrel{\sim_{\rm adj}}y,\ \forall B,\quad

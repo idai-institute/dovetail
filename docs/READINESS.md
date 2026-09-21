@@ -9,13 +9,19 @@ its substrate and adversaries, execution-derived utilities, a list of requiremen
 proofs can now be assembled into a checked bundle and verified with one command. The
 durable auction, thirteen cross-domain examples, concurrent mailbox, protected-register
 assumption example, asynchronous reliable broadcast, combinatorial allocation and
-budgeted private empirical selection exercise that path. Protocol and
+budgeted private empirical selection and coalition-resistant shared infrastructure
+funding exercise that path. Protocol and
 proof generation remain the agent's responsibility, as requested.
 
 This is an experimental verification library. It is not a deployed auction service or
 a proof that a particular network, payment system, or cryptographic implementation
 realizes the modeled substrate. The [pipeline guide](PROTOCOL_PIPELINE.md) gives the
 exact interfaces and theorem boundaries.
+
+For an introduction, start with the [documentation hub](README.md),
+[checked tutorial](GETTING_STARTED.md) or [technical PDF](../presentations/dovetail-introduction.pdf).
+The [property reference](PROPERTY_REFERENCE.md) states the mathematical definitions;
+the [protocol catalog](PROTOCOL_CATALOG.md) lists every certified requirement.
 
 ## What the auction establishes
 

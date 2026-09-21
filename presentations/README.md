@@ -8,6 +8,9 @@ appendix. The [speaker notes](NOTES.md) give a timed route and clarify theorem
 boundaries. Equations and diagrams are vector content; text is selectable and
 fonts are embedded. The PDF includes section bookmarks.
 
+See the [validation record](VALIDATION.md) for the documentation checks, proof
+baseline and visual review.
+
 ## Contents
 
 - Observation-based probabilistic arenas, finite execution, private memory and

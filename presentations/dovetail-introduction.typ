@@ -60,7 +60,7 @@
   #grid(columns: (1fr, 1fr, 1.25fr), gutter: 18pt,
     card("1 / Environment", [$e ~ eta(o_E (h))$]),
     card("2 / Participants", [$a_i ~ sigma_i (theta_i,o_i (h))$]),
-    card("3 / Substrate", [$(s',z) ~ K(s,e,a)$\Append state and events.]))
+    card("3 / Substrate", [$(s',z) ~ K(s,e,a)$ #linebreak() Append state and events.]))
   #v(18pt)
   $ R_0 = mu_0 (theta)."map"("start") $
   $ R_(t+1) = R_t."bind"("next"_(theta,sigma,eta)) $
@@ -232,7 +232,7 @@
   ])
   #v(14pt)
   #card("Differential privacy", [
-    $ L(x)(B) <= exp(epsilon) L(y)(B) + delta quad (epsilon >= 0) $
+    $ L(x)(B) <= exp(epsilon) L(y)(B) + delta quad (epsilon >= 0, delta >= 0) $
     For every adjacent input pair $x,y$ and every observable event $B$.
   ])
   #v(14pt)
@@ -248,7 +248,7 @@
   ])
   #v(12pt)
   #card("DSIC: truthful reporting against every other report profile", [
-    $ u_i (theta_i,M(theta_i,b_(-i))) >= u_i (theta_i,M(b_i',b_(-i))) $
+    $ u_i (theta_i,M(theta_i,b_(-i))) >= u_i (theta_i,M(b'_i,b_(-i))) $
     For all true types, other reports and unilateral alternative reports.
   ])
   #v(13pt)
@@ -258,14 +258,14 @@
 #slide("Coalition resistance has several strengths", section: "03 / Joint deviations",
   source: "Dovetail/GameTheory.lean · StrongNash, ParetoCoalitionResistant, CoalitionModel")[
   #set text(size: 18pt)
-  For a coalition $C$, let $U_i$ be baseline utility and $U_i'$ attacked utility.
+  For a coalition $C$, let $U_i$ be baseline utility and $U'_i$ attacked utility.
   #v(10pt)
   #table(columns: (215pt, 1fr), inset: 13pt, stroke: 0.5pt + rgb("D4DFDD"),
     fill: (x,y) => if y == 0 { pale },
     [*Concept*], [*Rules out*],
-    [No all-strict gain], [$forall i in C, U_i' > U_i$],
-    [No Pareto gain], [$(forall i in C, U_i' >= U_i) and (exists i in C, U_i' > U_i)$],
-    [No transferable gain], [$sum_(i in C) U_i' > sum_(i in C) U_i$])
+    [No all-strict gain], [$forall i in C, U'_i > U_i$],
+    [No Pareto gain], [$(forall i in C, U'_i >= U_i) and (exists i in C, U'_i > U_i)$],
+    [No transferable gain], [$sum_(i in C) U'_i > sum_(i in C) U_i$])
   #v(15pt)
   #callout[Quantify over the intended joint attacks, including correlated private-memory policies where needed. Fixed-type expected utility differs from agreements made before types are drawn.]
 ]
@@ -429,8 +429,8 @@
   Fix the true values $v$ and any coalition $C$. Outsiders report truthfully.
   #v(14pt)
   #card("No Pareto improvement for the coalition", [
-    $ (forall i in C, U_i (v) <= bb(E)[U_i']) ==>
-      (forall i in C, bb(E)[U_i'] = U_i (v)) $
+    $ (forall i in C, U_i (v) <= bb(E)[U'_i]) ==>
+      (forall i in C, bb(E)[U'_i] = U_i (v)) $
     No joint attack can weakly help every member and strictly help one.
   ])
   #v(17pt)
@@ -447,7 +447,7 @@
   source: "CostSharing/Protocol.lean · served_coalition_resistance · Resources.lean · secession_resistance · Scenarios.lean")[
   #card("A coalition entirely inside the truthful served set", [
     If $C subset.eq S^*(v)$ and $sum_(i in C) t_i = 0$, then
-    $ sum_(i in C) (bb(E)[U_i'] + t_i) <= sum_(i in C) U_i (v). $
+    $ sum_(i in C) (bb(E)[U'_i] + t_i) <= sum_(i in C) U_i (v). $
     Balanced internal transfers cannot finance an aggregate gain.
   ])
   #v(14pt)
