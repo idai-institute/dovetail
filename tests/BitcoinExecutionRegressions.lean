@@ -40,6 +40,13 @@ theorem concrete_checker_accepts_true :
     let coin : Coin := ⟨⟨100, [0x51]⟩, 0, false⟩
     Concrete.primitives.scripts 800000 0 ⟨0, by decide⟩ [(key,coin)] tx 0 coin = true := by decide
 
+theorem single_exception_has_constant_digest_without_message (tx : Transaction) (index : ℕ)
+    (code : Bytes) (hi : index < tx.inputs.length) (ho : tx.outputs.length ≤ index) :
+    SigHash.legacy tx index code 3 = some SigHash.oneHash ∧
+    SigHash.legacyPreimage tx index code 3 = none :=
+  ⟨SigHash.legacy_single_bug tx index code 3 hi (by decide) ho,
+    SigHash.legacy_single_no_message tx index code 3 (by decide) ho⟩
+
 #print axioms Script.tapscript_signature_checked
 #print axioms Script.runFuel_iff
 #print axioms Script.verify_unspendable

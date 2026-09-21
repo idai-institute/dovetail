@@ -331,7 +331,8 @@ those experiments coincided with terminal OOM failures. Use the
 ### Concrete spending and its proof boundary
 
 `SigHash` constructs legacy, BIP143 and BIP341/342 signature messages. This includes
-legacy SINGLE's exceptional digest, ANYONECANPAY, legacy FindAndDelete and
+legacy SINGLE's exceptional digest (the preimage helper returns `none` when
+no message is hashed), ANYONECANPAY, legacy FindAndDelete and
 code-separator handling, witness input amounts, Taproot annexes, leaf hashes and
 code-separator positions. `Secp256k1` decodes keys/signatures and executes ECDSA and
 BIP340 verification. `SecpArithmetic.powMod_eq` proves its binary exponentiation

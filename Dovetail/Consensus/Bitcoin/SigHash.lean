@@ -61,19 +61,23 @@ def legacyInput (index : ℕ) (code : Bytes) (hashType : UInt32)
     (if j ≠ index ∧ (baseType hashType = 2 ∨ baseType hashType = 3) then littleEndian 4 0
      else sequence i)
 
+/-- The serialized message for ordinary legacy hashing. SINGLE's exceptional
+constant digest has no message in the algorithm, so this helper returns `none`
+there; `legacy` below implements the required constant-one result. -/
 def legacyPreimage (tx : Transaction) (index : ℕ) (code : Bytes) (hashType : UInt32) : Option Bytes := do
-  let input ← tx.inputs[index]?
-  let inputs := if anyoneCanPay hashType then [legacyInput index code hashType index input]
-    else tx.inputs.zipIdx |>.map fun (i,j) => legacyInput index code hashType j i
-  let outputs := if baseType hashType = 2 then []
-    else if baseType hashType = 3 then
-      (List.range (index + 1)).map fun j =>
-        if j = index then serializeOutput (tx.outputs[j]?.getD ⟨0, []⟩)
-        else littleEndian 8 18446744073709551615 ++ [0]
-    else tx.outputs.map serializeOutput
-  return littleEndian 4 tx.version.toUInt32.toNat ++ compactSize inputs.length ++ inputs.flatten ++
-    compactSize outputs.length ++ outputs.flatten ++ littleEndian 4 tx.lockTime.toNat ++
-    littleEndian 4 hashType.toNat
+  if baseType hashType = 3 ∧ tx.outputs.length ≤ index then none else do
+    let input ← tx.inputs[index]?
+    let inputs := if anyoneCanPay hashType then [legacyInput index code hashType index input]
+      else tx.inputs.zipIdx |>.map fun (i,j) => legacyInput index code hashType j i
+    let outputs := if baseType hashType = 2 then []
+      else if baseType hashType = 3 then
+        (List.range (index + 1)).map fun j =>
+          if j = index then serializeOutput (tx.outputs[j]?.getD ⟨0, []⟩)
+          else littleEndian 8 18446744073709551615 ++ [0]
+      else tx.outputs.map serializeOutput
+    return littleEndian 4 tx.version.toUInt32.toNat ++ compactSize inputs.length ++ inputs.flatten ++
+      compactSize outputs.length ++ outputs.flatten ++ littleEndian 4 tx.lockTime.toNat ++
+      littleEndian 4 hashType.toNat
 
 /-- Out-of-range SINGLE preserves Bitcoin's historical constant-one bug.
 An invalid input index is rejected; the consensus caller already checks it. -/
@@ -142,6 +146,12 @@ def taproot (tx : Transaction) (index : ℕ) (spent : List Output)
 theorem legacy_single_bug (tx : Transaction) (index : ℕ) (code : Bytes) (hashType : UInt32)
     (hi : index < tx.inputs.length) (ht : baseType hashType = 3) (ho : tx.outputs.length ≤ index) :
     legacy tx index code hashType = some oneHash := by simp [legacy, hi, ht, ho]
+
+/-- This statement is about the algorithm's absent message, not a claim that
+constant one lies outside SHA256d's mathematical image. -/
+theorem legacy_single_no_message (tx : Transaction) (index : ℕ) (code : Bytes) (hashType : UInt32)
+    (ht : baseType hashType = 3) (ho : tx.outputs.length ≤ index) :
+    legacyPreimage tx index code hashType = none := by simp [legacyPreimage, ht, ho]
 
 theorem legacy_invalid_input (tx : Transaction) (index : ℕ) (code : Bytes) (hashType : UInt32)
     (hi : tx.inputs.length ≤ index) : legacy tx index code hashType = none := by
