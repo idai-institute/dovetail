@@ -1,0 +1,95 @@
+import Dovetail.Protocol.Metadata
+import Lean
+
+/-! Isolated verifier backend. The target module is loaded as data after this
+code has been compiled, so target-defined syntax, macros, delaborators and
+command elaborators cannot rewrite the audit program. Module initializers are
+not executed. -/
+namespace Dovetail.Verification.AuditBackend
+open Lean Meta
+open Dovetail.Verification
+
+private def constant (name : Name) : MetaM Expr :=
+  mkConstWithFreshMVarLevels name
+
+private def requireType (name : Name) (expected : MetaM Expr) : MetaM Unit := do
+  let actual ← inferType (← constant name)
+  unless ← isDefEq actual (← expected) do
+    throwError "type mismatch: declaration {name} has the wrong verification type"
+
+private def checkTypes (schema bundleName certificateName : Name)
+    (assuranceName auditName : Option Name) : MetaM Unit := do
+  let bundle ← constant bundleName
+  requireType certificateName (mkAppM ``Certificate #[bundle])
+  if schema == `v2 || schema == `v3 then
+    let some assuranceName := assuranceName |
+      throwError "structured assurance name is missing"
+    requireType assuranceName (mkAppM ``Assurance #[bundle])
+  if schema == `v3 then
+    let some assuranceName := assuranceName |
+      throwError "structured assurance name is missing"
+    let some auditName := auditName |
+      throwError "assumption audit name is missing"
+    requireType auditName (mkAppM ``AssumptionAudit #[bundle])
+    let audit ← constant auditName
+    let attached ← mkAppM ``AssumptionAudit.assurance #[audit]
+    unless ← isDefEq attached (← constant assuranceName) do
+      throwError "assumption audit is attached to a different assurance record"
+
+private def checkedReport (schema moduleName bundleName : Name)
+    (assuranceName auditName : Option Name) : MetaM Json := do
+  let requirements ← Metadata.requirementsJson bundleName
+  let mut fields := [("module", Json.str moduleName.toString),
+    ("requirements", requirements)]
+  if schema == `v2 || schema == `v3 then
+    let some assuranceName := assuranceName |
+      throwError "structured assurance name is missing"
+    let assurance ← Metadata.assuranceJson assuranceName
+    fields := fields ++ [("assurance", assurance)]
+  if schema == `v3 then
+    let some auditName := auditName |
+      throwError "assumption audit name is missing"
+    let packages ← Metadata.packagesJson auditName
+    fields := fields ++ [("packages", packages)]
+  pure (Json.mkObj fields)
+
+private def checkAxioms (env : Environment) (roots banned : Array Name) : IO (Array Name) := do
+  let allowed := #[`propext, `Classical.choice, `Quot.sound]
+  let mut state : CollectAxioms.State := {}
+  for root in roots do
+    let (_, nextState) := ((CollectAxioms.collect root).run env).run state
+    state := nextState
+    for ax in state.axioms do
+      unless allowed.contains ax do
+        throw <| IO.userError s!"Unexpected axiom {ax} in {root}"
+      if banned.contains ax then
+        throw <| IO.userError s!"Banned logical axiom {ax} in {root}"
+  pure state.axioms
+
+private def usage : String :=
+  "usage: dovetail-audit SCHEMA MODULE BUNDLE CERTIFICATE ASSURANCE|- AUDIT|- [BANNED_AXIOM ...]"
+
+def run (args : List String) : IO UInt32 := do
+  let schemaText :: moduleText :: bundleText :: certificateText :: assuranceText :: auditText :: bannedTexts := args
+    | throw <| IO.userError usage
+  let schema := schemaText.toName
+  unless #[`v1, `v2, `v3].contains schema do
+    throw <| IO.userError usage
+  initSearchPath (← findSysroot)
+  let moduleName := moduleText.toName
+  let env ← importModules (loadExts := false) #[{ module := moduleName }] {} 0
+  let bundleName := bundleText.toName
+  let certificateName := certificateText.toName
+  let assuranceName := if assuranceText == "-" then none else some assuranceText.toName
+  let auditName := if auditText == "-" then none else some auditText.toName
+  let roots := #[certificateName, bundleName] ++ assuranceName.toArray ++ auditName.toArray
+  let (_, _, _) ← (checkTypes schema bundleName certificateName assuranceName auditName).toIO
+    { fileName := "<dovetail-audit>", fileMap := default } { env := env }
+  let axioms ← checkAxioms env roots (bannedTexts.toArray.map String.toName)
+  let (report, _, _) ← (checkedReport schema moduleName bundleName assuranceName auditName).toIO
+    { fileName := "<dovetail-audit>", fileMap := default } { env := env }
+  let report := report.setObjVal! "axioms" (.arr (axioms.map (Json.str ∘ Name.toString)))
+  IO.println report.compress
+  pure 0
+
+end Dovetail.Verification.AuditBackend

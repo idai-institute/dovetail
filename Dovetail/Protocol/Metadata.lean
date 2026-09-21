@@ -9,7 +9,7 @@ pretty printer: imported protocol modules may register notation and
 delaborators, so display text is not a trustworthy policy input. -/
 namespace Dovetail.Verification.Metadata
 
-open Lean Meta Elab Command
+open Lean Meta
 
 private def decodeString (value : Expr) : MetaM String := do
   let value ← withTransparency .all <| whnf value
@@ -30,8 +30,15 @@ private def decodeList {α : Type} (decode : Expr → MetaM α) : Nat → Expr �
         let head ← decode args[1]!
         let tail ← decodeList decode fuel args[2]!
         pure (head :: tail)
+      else if value.getAppFn.isConstOf ``List.append then
+        let args := value.getAppArgs
+        unless args.size == 3 do
+          throwError "malformed list append in verification metadata"
+        let left ← decodeList decode fuel args[1]!
+        let right ← decodeList decode fuel args[2]!
+        pure (left ++ right)
       else
-        throwError "verification metadata did not reduce to a list constructor"
+        throwError "verification metadata did not reduce to a list constructor (head: {value.getAppFn.constName?})"
 
 private def project (projection : Name) (value : Expr) : MetaM Expr :=
   mkAppM projection #[value]
@@ -73,36 +80,30 @@ private def triplesJson (items : List (String × String × List String)) : Json 
 private def constant (name : Name) : MetaM Expr :=
   mkConstWithFreshMVarLevels name
 
-/-- Print requirement names as compact JSON without invoking delaborators. -/
-def emitRequirements (bundleName : Name) : CommandElabM Unit := do
-  let report ← liftTermElabM do
-    let bundle ← constant bundleName
-    let requirements ← project ``Bundle.requirements bundle
-    let names ← decodeList (fun requirement => do
-      decodeString (← project ``Requirement.name requirement)) 32768 requirements
-    pure (stringsJson names)
-  IO.println report.compress
+/-- Decode requirement names without invoking delaborators. -/
+def requirementsJson (bundleName : Name) : MetaM Json := do
+  let bundle ← constant bundleName
+  let requirements ← project ``Bundle.requirements bundle
+  let names ← decodeList (fun requirement => do
+    decodeString (← project ``Requirement.name requirement)) 32768 requirements
+  pure (stringsJson names)
 
-/-- Print the proof-connected assurance report as compact JSON. -/
-def emitAssurance (assuranceName : Name) : CommandElabM Unit := do
-  let report ← liftTermElabM do
-    let assurance ← constant assuranceName
-    let premises ← decodeList premisePair 32768 (← project ``Assurance.premises assurance)
-    let established ←
-      decodeList establishedPair 32768 (← project ``Assurance.established assurance)
-    let arguments ← decodeList argumentTriple 32768 (← project ``Assurance.arguments assurance)
-    let dependencies ←
-      decodeList decodeString 32768 (← project ``Assurance.certificateDependencies assurance)
-    pure <| Json.arr #[pairsJson premises, pairsJson established,
-      triplesJson arguments, stringsJson dependencies]
-  IO.println report.compress
+/-- Decode the proof-connected assurance report as JSON. -/
+def assuranceJson (assuranceName : Name) : MetaM Json := do
+  let assurance ← constant assuranceName
+  let premises ← decodeList premisePair 32768 (← project ``Assurance.premises assurance)
+  let established ←
+    decodeList establishedPair 32768 (← project ``Assurance.established assurance)
+  let arguments ← decodeList argumentTriple 32768 (← project ``Assurance.arguments assurance)
+  let dependencies ←
+    decodeList decodeString 32768 (← project ``Assurance.certificateDependencies assurance)
+  pure <| Json.arr #[pairsJson premises, pairsJson established,
+    triplesJson arguments, stringsJson dependencies]
 
-/-- Print assumption-package membership as compact JSON. -/
-def emitPackages (auditName : Name) : CommandElabM Unit := do
-  let report ← liftTermElabM do
-    let audit ← constant auditName
-    let packages ← decodeList packageTriple 32768 (← project ``AssumptionAudit.packages audit)
-    pure (triplesJson packages)
-  IO.println report.compress
+/-- Decode assumption-package membership as JSON. -/
+def packagesJson (auditName : Name) : MetaM Json := do
+  let audit ← constant auditName
+  let packages ← decodeList packageTriple 32768 (← project ``AssumptionAudit.packages audit)
+  pure (triplesJson packages)
 
 end Dovetail.Verification.Metadata

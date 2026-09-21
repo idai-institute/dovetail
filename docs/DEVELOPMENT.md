@@ -186,12 +186,14 @@ The existing mathlib dependency includes `omega`, `linarith`, `nlinarith`, `aeso
 `simp`, finite enumeration, probability kernels and disintegration libraries.
 
 `python3 scripts/dovetail.py check protocols/sealed-auction.json --json` writes its report
-to standard output. Verification builds the selected module and creates a temporary Lean
-audit file which is deleted afterward. CLI regression tests briefly create a deliberately
-invalid fixture module, confirm rejection, and verify that a module-defined delaborator
-cannot hide a banned dependency, then remove the source. Policy metadata is encoded as JSON
-by a trusted structural decoder over normalized Lean expressions. Lake artifacts stay in
-ignored `.lake`. The `model_assumptions` prose remains descriptive metadata; v3 additionally reports
+to standard output. Verification builds the selected module and the precompiled
+`dovetail-audit` backend. The backend loads the selected `.olean` as data with persistent
+extensions disabled, checks declaration types and transitive axioms, and structurally
+decodes normalized metadata. It does not elaborate target-controlled audit source or run
+target module initializers. CLI regression tests briefly create a deliberately invalid
+fixture module, confirm rejection, and verify that module-defined command macros and
+delaborators cannot forge output or hide a banned dependency, then remove the source.
+Lake artifacts stay in ignored `.lake`. The `model_assumptions` prose remains descriptive metadata; v3 additionally reports
 proof-connected packages and conditional-premise policy coverage. Review the
 exact Lean requirement statements and [pipeline guide](PROTOCOL_PIPELINE.md).
 

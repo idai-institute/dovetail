@@ -91,7 +91,7 @@ with tempfile.TemporaryDirectory() as directory:
     fixture = ROOT/'Dovetail/CliRejectionFixture.lean'
     # Exclusive creation protects an unrelated file if the name is already occupied.
     with fixture.open('x') as handle:
-        handle.write('''import Dovetail.Examples.AuctionAssumptions
+        handle.write(r'''import Dovetail.Examples.AuctionAssumptions
 import Dovetail.Examples.TheoreticalAssumptions
 open Lean PrettyPrinter
 namespace Dovetail.CliRejectionFixture
@@ -99,6 +99,15 @@ namespace Dovetail.CliRejectionFixture
 def hideRollbackDependency : PrettyPrinter.Unexpander
   | `($(_) "hardware/no-rollback" []) => `([])
   | _ => throw ()
+-- These rules intercepted the commands used by the old source-generated
+-- verifier.  A target module must not be able to replace verifier output.
+macro_rules
+  | `(run_cmd Dovetail.Verification.Metadata.emitRequirements $name) =>
+      `(#eval IO.println "[\"spoofed/requirement\"]")
+  | `(run_cmd Dovetail.Verification.Metadata.emitAssurance $name) =>
+      `(#eval IO.println "[[[\"hardware/no-rollback\",\"spoofed\"]],[],[[\"register/version-advances\",\"spoofed\",[]]],[]]")
+  | `(run_cmd Dovetail.Verification.Metadata.emitPackages $name) =>
+      `(#eval IO.println "[]")
 axiom unsupported : False
 theorem forged : Verification.Certificate Examples.Auction.Complete.bundle := False.elim unsupported
 theorem unfinished : Verification.Certificate Examples.Auction.Complete.bundle := by sorry
@@ -130,9 +139,9 @@ end Dovetail.CliRejectionFixture
                                   ('unfinishedAudit', 'sorryAx'), ('wrong', 'type mismatch')]:
             check({**packaged, 'module': 'Dovetail.CliRejectionFixture',
                    'assumption_audit': f'Dovetail.CliRejectionFixture.{audit}'}, False, diagnostic)
-        # Policy metadata must come from typed constructors rather than the
-        # module-controlled pretty printer.  This unexpander used to hide the
-        # exact dependency and make the banned claim appear acceptable.
+        # Policy metadata must come from typed constructors decoded by the
+        # precompiled backend.  The unexpander and command macros above both
+        # made older source-generated verifiers accept this banned claim.
         check({**theoretical, 'module': 'Dovetail.CliRejectionFixture'}, False,
               'Assumption policy rejected', flags=[
                   '--ban-assumption', 'hardware/no-rollback',

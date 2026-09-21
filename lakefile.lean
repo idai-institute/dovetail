@@ -36,3 +36,6 @@ lean_exe «bitcoin-demo» where
 
 lean_exe «bitcoin-wire-demo» where
   root := `BitcoinWireDemo
+
+lean_exe «dovetail-audit» where
+  root := `DovetailAudit

@@ -233,3 +233,4 @@ import Dovetail.Consensus.Bitcoin.ScriptSemantics
 import Dovetail.Consensus.Bitcoin.Concrete
 import Dovetail.Consensus.Bitcoin.ModularCertificate
 import Dovetail.Consensus.Bitcoin.SecpPrimes
+import Dovetail.Protocol.AuditBackend

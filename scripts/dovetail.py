@@ -7,11 +7,9 @@ from pathlib import Path
 import re
 import subprocess
 import sys
-import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 NAME = re.compile(r'^[A-Za-z_][A-Za-z_0-9]*(?:\.[A-Za-z_][A-Za-z_0-9]*)*$')
-ALLOWED = '[`propext, `Classical.choice, `Quot.sound]'
 
 
 def check_manifest(path):
@@ -39,53 +37,6 @@ def check_manifest(path):
     if not isinstance(data.get('assumptions'), list) or not all(isinstance(x, str) for x in data['assumptions']):
         raise ValueError('assumptions must be an explicit list of model-assumption descriptions')
     return data
-
-
-def audit_source(data, banned_axioms=()):
-    names = [data['certificate'], data['bundle']]
-    assurance_check = ''
-    if data['schema'] in ('dovetail-verification-v2', 'dovetail-verification-v3'):
-        names.append(data['assurance'])
-        assurance_check = f'''noncomputable example : Dovetail.Verification.Assurance {data['bundle']} := {data['assurance']}
-#eval IO.println "DOVETAIL_ASSURANCE_BEGIN"
-run_cmd Dovetail.Verification.Metadata.emitAssurance ``{data['assurance']}
-#eval IO.println "DOVETAIL_ASSURANCE_END"
-'''
-    if data['schema'] == 'dovetail-verification-v3':
-        names.append(data['assumption_audit'])
-        assurance_check += f'''noncomputable example : Dovetail.Verification.AssumptionAudit {data['bundle']} := {data['assumption_audit']}
-example : {data['assumption_audit']}.assurance = {data['assurance']} := rfl
-#eval IO.println "DOVETAIL_PACKAGES_BEGIN"
-run_cmd Dovetail.Verification.Metadata.emitPackages ``{data['assumption_audit']}
-#eval IO.println "DOVETAIL_PACKAGES_END"
-'''
-    roots = ', '.join('`' + name for name in names)
-    banned = '#[' + ', '.join('`' + name for name in banned_axioms) + ']'
-    return f'''import {data['module']}
-import Dovetail.Protocol.Assurance
-import Dovetail.Protocol.Assumptions
-import Dovetail.Protocol.Metadata
-
-example : Dovetail.Verification.Certificate {data['bundle']} := {data['certificate']}
-#print axioms {data['certificate']}
-#eval IO.println "DOVETAIL_REQUIREMENTS_BEGIN"
-run_cmd Dovetail.Verification.Metadata.emitRequirements ``{data['bundle']}
-#eval IO.println "DOVETAIL_REQUIREMENTS_END"
-{assurance_check}
-open Lean in
-run_cmd do
-  let env ← Lean.getEnv
-  let mut state : Lean.CollectAxioms.State := {{}}
-  for name in #[{roots}] do
-    let (_, nextState) := ((Lean.CollectAxioms.collect name).run env).run state
-    state := nextState
-    for ax in state.axioms do
-      unless {ALLOWED}.contains ax do
-        throwError "Unexpected axiom {{ax}} in {{name}}"
-      if ({banned} : Array Name).contains ax then
-        throwError "Banned logical axiom {{ax}} in {{name}}"
-  logInfo "Dovetail certificate dependency audit passed."
-'''
 
 
 def check_assumption_policy(assurance, packages, args):
@@ -156,33 +107,25 @@ def main():
     try:
         data = check_manifest(args.manifest.resolve())
         source_digest = input_digest()
-        build = run(['lake', 'build', data['module']])
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.lean', prefix='dovetail-check-', delete=False) as handle:
-            handle.write(audit_source(data, args.ban_logical_axiom))
-            source = Path(handle.name)
-        try:
-            evidence = run(['lake', 'env', 'lean', str(source)])
-        finally:
-            source.unlink(missing_ok=True)
-        start, end = 'DOVETAIL_REQUIREMENTS_BEGIN\n', '\nDOVETAIL_REQUIREMENTS_END'
-        if evidence.count(start) != 1 or evidence.count(end) != 1:
-            raise RuntimeError('Lean did not produce exactly one requirement report.')
-        before, rest = evidence.split(start, 1)
-        payload, after = rest.split(end, 1)
-        requirements = json.loads(payload.strip())
+        build = run(['lake', 'build', 'dovetail-audit', data['module']])
+        schema = {'dovetail-verification-v1': 'v1', 'dovetail-verification-v2': 'v2',
+                  'dovetail-verification-v3': 'v3'}[data['schema']]
+        backend_args = ['lake', 'env', './.lake/build/bin/dovetail-audit', schema,
+                        data['module'], data['bundle'], data['certificate'],
+                        data.get('assurance', '-'), data.get('assumption_audit', '-'),
+                        *args.ban_logical_axiom]
+        backend = json.loads(run(backend_args))
+        requirements = backend['requirements']
         if (not isinstance(requirements, list) or not requirements
                 or not all(isinstance(name, str) for name in requirements)
                 or len(set(requirements)) != len(requirements)):
             raise RuntimeError('Lean produced an invalid requirement-name report.')
-        evidence = before + payload + after
+        axioms = backend['axioms']
+        evidence = (f"'{data['certificate']}' depends on axioms: [{', '.join(axioms)}]\n" +
+                    json.dumps(requirements) + '\nDovetail certificate dependency audit passed.\n')
         assurance = None
         if data['schema'] in ('dovetail-verification-v2', 'dovetail-verification-v3'):
-            start, end = 'DOVETAIL_ASSURANCE_BEGIN\n', '\nDOVETAIL_ASSURANCE_END'
-            if evidence.count(start) != 1 or evidence.count(end) != 1:
-                raise RuntimeError('Lean did not produce exactly one structured assurance report.')
-            before, rest = evidence.split(start, 1)
-            payload, after = rest.split(end, 1)
-            external, established, arguments, dependencies = json.loads(payload.strip())
+            external, established, arguments, dependencies = backend['assurance']
             assurance = {
                 'external_contracts': [dict(name=name, description=description, status='external-obligation')
                                        for name, description in external],
@@ -192,16 +135,9 @@ def main():
                                           for name, description, requires in arguments],
                 'certificate_dependencies': dependencies,
             }
-            evidence = before + after
         packages = None
         if data['schema'] == 'dovetail-verification-v3':
-            start, end = 'DOVETAIL_PACKAGES_BEGIN\n', '\nDOVETAIL_PACKAGES_END'
-            if evidence.count(start) != 1 or evidence.count(end) != 1:
-                raise RuntimeError('Lean did not produce exactly one assumption package report.')
-            before, rest = evidence.split(start, 1)
-            payload, after = rest.split(end, 1)
-            packages = json.loads(payload.strip())
-            evidence = before + after
+            packages = backend['packages']
         policy = check_assumption_policy(assurance, packages, args)
         if input_digest() != source_digest:
             raise RuntimeError('Source or dependency lock changed during verification; run the check again.')

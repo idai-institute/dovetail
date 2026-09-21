@@ -162,7 +162,8 @@ The full validator builds every library module, audits dependencies of all safe 
 declarations by defining module (including unused private helpers), checks the named catalog, runs all six compiled demos, regenerates finite
 certificates, compares exploration results, and runs semantic/pipeline regressions. It also builds Duper, audits
 its reconstructed proof, discovers and verifies every protocol manifest, and tests CLI
-rejection of wrong certificate types, additional axioms and unfinished proofs. See
+rejection of wrong certificate types, additional axioms, unfinished proofs and
+target-defined command/pretty-printer output forgery. See
 [VALIDATION.md](../VALIDATION.md) for the resulting counts and local evidence.
 
 Lean 4.19.0, pinned mathlib, Duper and lean-auto are installed on the local ARM64 machine.

@@ -944,6 +944,8 @@
         "Dovetail/Protocol/Realization.lean",
         "Dovetail/Protocol/Assurance.lean",
         "Dovetail/Protocol/Metadata.lean",
+        "Dovetail/Protocol/AuditBackend.lean",
+        "DovetailAudit.lean",
         "scripts/dovetail.py",
         "protocols/sealed-auction.json"
       ]

@@ -127,8 +127,11 @@ predicates, established contracts with proofs and conditional arguments with che
 premise names. It requires unique names, no established/external name overlap, and a
 witness that the external predicates can hold together. The CLI audits the assurance
 record's dependencies and reports metadata decoded directly from normalized Lean
-constructors. It does not trust extensible pretty-printer output as policy input, and it
-never promotes an external obligation to a proved fact based on manifest prose.
+constructors. A precompiled audit executable loads the selected module with persistent
+extensions disabled, so target-defined command macros, elaborators, delaborators and
+initializers cannot rewrite the audit. It does not trust extensible pretty-printer output
+as policy input, and it never promotes an external obligation to a proved fact based on
+manifest prose.
 
 The auction reports five external platform obligations: authenticated ports, atomic
 durable storage, sealed server observations, collectible escrow, and bounded service
