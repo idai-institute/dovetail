@@ -6,8 +6,8 @@ formats, historical consensus, a connected mining/network security experiment,
 mining incentives, and operational node refinement. Component completion does not
 mean the full objective is complete.
 
-Work began 2026-09-21 at 13:28 UTC. The requested cutoff for starting additional
-work is 15:30 UTC; remaining work must be paused at 16:00 UTC.
+Work began 2026-09-21 at 13:28 UTC. The first work window closed at 16:00 UTC. Work resumed at 16:18 UTC with
+new user cutoffs: finish in-flight work after 17:30 UTC and pause by 18:00 UTC.
 
 | Obligation | Evidence needed | Initial state |
 | --- | --- | --- |
@@ -77,3 +77,27 @@ in a separate 2 GiB scope with no swap and two cores' CPU quota; Lean uses one
 worker. Its memory-limit failure was tested in a small scope, with the outer
 terminal surviving. See `review/build-resource-limits.txt` and `AGENTS.md`.
 The full Bitcoin objective remains incomplete.
+
+
+## Resumed work: concrete signatures and Script
+
+`SigHash` implements legacy, BIP143 and BIP341/342 signature-message algorithms.
+`Secp256k1` implements modular affine arithmetic, public-key/DER decoding and
+concrete ECDSA/BIP340 verification, without a primality axiom or native certificate.
+`SecpArithmetic.powMod_eq` proves binary modular exponentiation correct for every
+base, exponent and modulus. Group-law and cryptographic security proofs remain
+open; these computational verifiers do not establish unforgeability.
+
+`ScriptMachine` and `ScriptVerify` implement instruction evaluation and legacy,
+P2SH, witness-v0 and Taproot key/script spend paths, including upgrade behavior,
+contextual signature budgets and optional policy flags. Every accepted instruction
+has a proved combined-stack bound. The focused build passes. Independent tests
+pass 500 Core sighashes, 19 BIP340 vectors, 48 frozen OpenSSL ECDSA checks, two
+BIP143 examples, seven BIP341 sighashes, and all 1,212 Core Script acceptance cases.
+Evidence: `review/bitcoin-signatures-tests.txt` and
+`review/bitcoin-core-script-tests.txt`. Exact Core error codes are not compared.
+
+At this checkpoint, block-level wiring and the full validation refresh are still
+in progress. Historical exception flags must be selected with the actual block
+hash, and the checker must receive the actual transaction's spent-output vector.
+The broader historical/network/incentive/operational obligations remain open.

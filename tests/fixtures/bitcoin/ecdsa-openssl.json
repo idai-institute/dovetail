@@ -1,0 +1,389 @@
+{
+  "generator": "cryptography 43.0.0; OpenSSL 3.5.7 9 Jun 2026; public test private scalars 1..8",
+  "cases": [
+    {
+      "kind": "ecdsa",
+      "hex": "42a95a941302a1d7844e412769eef14328f35adb928b559b731890064a24ef4c",
+      "public_key": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "signature": "3045022100f12a92d8a6849c1cb59f4204cffb00c4afdce1fb1051cc9944317b7ee55abd3a022032ace433c3f113f6cf5f2c95b7d47cdc67b8fdb1c7f5f0d73cabb1ad7f057256",
+      "expected": true,
+      "label": "OpenSSL key 1 CompressedPoint highS=False"
+    },
+    {
+      "kind": "ecdsa",
+      "hex": "42a95a941302a1d7844e412769eef14328f35adb928b559b731890064a24ef4c",
+      "public_key": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "signature": "3046022100f12a92d8a6849c1cb59f4204cffb00c4afdce1fb1051cc9944317b7ee55abd3a022100cd531bcc3c0eec0930a0d36a482b832252f5df34e752af648326acdf5130ceeb",
+      "expected": true,
+      "label": "OpenSSL key 1 CompressedPoint highS=True"
+    },
+    {
+      "kind": "ecdsa",
+      "hex": "43a95a941302a1d7844e412769eef14328f35adb928b559b731890064a24ef4c",
+      "public_key": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "signature": "3045022100f12a92d8a6849c1cb59f4204cffb00c4afdce1fb1051cc9944317b7ee55abd3a022032ace433c3f113f6cf5f2c95b7d47cdc67b8fdb1c7f5f0d73cabb1ad7f057256",
+      "expected": false,
+      "label": "altered digest 1 CompressedPoint"
+    },
+    {
+      "kind": "ecdsa",
+      "hex": "42a95a941302a1d7844e412769eef14328f35adb928b559b731890064a24ef4c",
+      "public_key": "0479be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798483ada7726a3c4655da4fbfc0e1108a8fd17b448a68554199c47d08ffb10d4b8",
+      "signature": "3045022100f12a92d8a6849c1cb59f4204cffb00c4afdce1fb1051cc9944317b7ee55abd3a022032ace433c3f113f6cf5f2c95b7d47cdc67b8fdb1c7f5f0d73cabb1ad7f057256",
+      "expected": true,
+      "label": "OpenSSL key 1 UncompressedPoint highS=False"
+    },
+    {
+      "kind": "ecdsa",
+      "hex": "42a95a941302a1d7844e412769eef14328f35adb928b559b731890064a24ef4c",
+      "public_key": "0479be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798483ada7726a3c4655da4fbfc0e1108a8fd17b448a68554199c47d08ffb10d4b8",
+      "signature": "3046022100f12a92d8a6849c1cb59f4204cffb00c4afdce1fb1051cc9944317b7ee55abd3a022100cd531bcc3c0eec0930a0d36a482b832252f5df34e752af648326acdf5130ceeb",
+      "expected": true,
+      "label": "OpenSSL key 1 UncompressedPoint highS=True"
+    },
+    {
+      "kind": "ecdsa",
+      "hex": "43a95a941302a1d7844e412769eef14328f35adb928b559b731890064a24ef4c",
+      "public_key": "0479be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798483ada7726a3c4655da4fbfc0e1108a8fd17b448a68554199c47d08ffb10d4b8",
+      "signature": "3045022100f12a92d8a6849c1cb59f4204cffb00c4afdce1fb1051cc9944317b7ee55abd3a022032ace433c3f113f6cf5f2c95b7d47cdc67b8fdb1c7f5f0d73cabb1ad7f057256",
+      "expected": false,
+      "label": "altered digest 1 UncompressedPoint"
+    },
+    {
+      "kind": "ecdsa",
+      "hex": "d7eaeb4a56c3971e973dd9ad387e77bd05b72687ad4d424ee0ec4130700f1dc9",
+      "public_key": "02c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+      "signature": "3046022100d20b35b02fad890686d07e4a5afac3ff93a7d8a92b4102b431cdcb508df05730022100ed49dae8522e5eb9f02c9801a819501476f86efbff8f7e21b57536ae6f63afd5",
+      "expected": true,
+      "label": "OpenSSL key 2 CompressedPoint highS=True"
+    },
+    {
+      "kind": "ecdsa",
+      "hex": "d7eaeb4a56c3971e973dd9ad387e77bd05b72687ad4d424ee0ec4130700f1dc9",
+      "public_key": "02c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+      "signature": "3045022100d20b35b02fad890686d07e4a5afac3ff93a7d8a92b4102b431cdcb508df05730022012b62517add1a1460fd367fe57e6afea43b66deaafb9221a0a5d27de60d2916c",
+      "expected": true,
+      "label": "OpenSSL key 2 CompressedPoint highS=False"
+    },
+    {
+      "kind": "ecdsa",
+      "hex": "d6eaeb4a56c3971e973dd9ad387e77bd05b72687ad4d424ee0ec4130700f1dc9",
+      "public_key": "02c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+      "signature": "3046022100d20b35b02fad890686d07e4a5afac3ff93a7d8a92b4102b431cdcb508df05730022100ed49dae8522e5eb9f02c9801a819501476f86efbff8f7e21b57536ae6f63afd5",
+      "expected": false,
+      "label": "altered digest 2 CompressedPoint"
+    },
+    {
+      "kind": "ecdsa",
+      "hex": "d7eaeb4a56c3971e973dd9ad387e77bd05b72687ad4d424ee0ec4130700f1dc9",
+      "public_key": "04c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee51ae168fea63dc339a3c58419466ceaeef7f632653266d0e1236431a950cfe52a",
+      "signature": "3046022100d20b35b02fad890686d07e4a5afac3ff93a7d8a92b4102b431cdcb508df05730022100ed49dae8522e5eb9f02c9801a819501476f86efbff8f7e21b57536ae6f63afd5",
+      "expected": true,
+      "label": "OpenSSL key 2 UncompressedPoint highS=True"
+    },
+    {
+      "kind": "ecdsa",
+      "hex": "d7eaeb4a56c3971e973dd9ad387e77bd05b72687ad4d424ee0ec4130700f1dc9",
+      "public_key": "04c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee51ae168fea63dc339a3c58419466ceaeef7f632653266d0e1236431a950cfe52a",
+      "signature": "3045022100d20b35b02fad890686d07e4a5afac3ff93a7d8a92b4102b431cdcb508df05730022012b62517add1a1460fd367fe57e6afea43b66deaafb9221a0a5d27de60d2916c",
+      "expected": true,
+      "label": "OpenSSL key 2 UncompressedPoint highS=False"
+    },
+    {
+      "kind": "ecdsa",
+      "hex": "d6eaeb4a56c3971e973dd9ad387e77bd05b72687ad4d424ee0ec4130700f1dc9",
+      "public_key": "04c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee51ae168fea63dc339a3c58419466ceaeef7f632653266d0e1236431a950cfe52a",
+      "signature": "3046022100d20b35b02fad890686d07e4a5afac3ff93a7d8a92b4102b431cdcb508df05730022100ed49dae8522e5eb9f02c9801a819501476f86efbff8f7e21b57536ae6f63afd5",
+      "expected": false,
+      "label": "altered digest 2 UncompressedPoint"
+    },
+    {
+      "kind": "ecdsa",
+      "hex": "f0cc9e614a16c9cc3b42468f8de7c0e270960bbad3b18f9900b8700d7a173aab",
+      "public_key": "02f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
+      "signature": "3045022100de7b75019c1977ebd92e12bc40ab1b039992f6b076fbb20e98e74ebe38eec4d3022035fc465283413ad57ab173cc9133219761c0bc8880e6f245b22d1f7bf3af4645",
+      "expected": true,
+      "label": "OpenSSL key 3 CompressedPoint highS=False"
+    },
+    {
+      "kind": "ecdsa",
+      "hex": "f0cc9e614a16c9cc3b42468f8de7c0e270960bbad3b18f9900b8700d7a173aab",
+      "public_key": "02f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
+      "signature": "3046022100de7b75019c1977ebd92e12bc40ab1b039992f6b076fbb20e98e74ebe38eec4d3022100ca03b9ad7cbec52a854e8c336eccde6758ee205e2e61adf60da53f10dc86fafc",
+      "expected": true,
+      "label": "OpenSSL key 3 CompressedPoint highS=True"
+    },
+    {
+      "kind": "ecdsa",
+      "hex": "f1cc9e614a16c9cc3b42468f8de7c0e270960bbad3b18f9900b8700d7a173aab",
+      "public_key": "02f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
+      "signature": "3045022100de7b75019c1977ebd92e12bc40ab1b039992f6b076fbb20e98e74ebe38eec4d3022035fc465283413ad57ab173cc9133219761c0bc8880e6f245b22d1f7bf3af4645",
+      "expected": false,
+      "label": "altered digest 3 CompressedPoint"
+    },
+    {
+      "kind": "ecdsa",
+      "hex": "f0cc9e614a16c9cc3b42468f8de7c0e270960bbad3b18f9900b8700d7a173aab",
+      "public_key": "04f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9388f7b0f632de8140fe337e62a37f3566500a99934c2231b6cb9fd7584b8e672",
+      "signature": "3045022100de7b75019c1977ebd92e12bc40ab1b039992f6b076fbb20e98e74ebe38eec4d3022035fc465283413ad57ab173cc9133219761c0bc8880e6f245b22d1f7bf3af4645",
+      "expected": true,
+      "label": "OpenSSL key 3 UncompressedPoint highS=False"
+    },
+    {
+      "kind": "ecdsa",
+      "hex": "f0cc9e614a16c9cc3b42468f8de7c0e270960bbad3b18f9900b8700d7a173aab",
+      "public_key": "04f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9388f7b0f632de8140fe337e62a37f3566500a99934c2231b6cb9fd7584b8e672",
+      "signature": "3046022100de7b75019c1977ebd92e12bc40ab1b039992f6b076fbb20e98e74ebe38eec4d3022100ca03b9ad7cbec52a854e8c336eccde6758ee205e2e61adf60da53f10dc86fafc",
+      "expected": true,
+      "label": "OpenSSL key 3 UncompressedPoint highS=True"
+    },
+    {
+      "kind": "ecdsa",
+      "hex": "f1cc9e614a16c9cc3b42468f8de7c0e270960bbad3b18f9900b8700d7a173aab",
+      "public_key": "04f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9388f7b0f632de8140fe337e62a37f3566500a99934c2231b6cb9fd7584b8e672",
+      "signature": "3045022100de7b75019c1977ebd92e12bc40ab1b039992f6b076fbb20e98e74ebe38eec4d3022035fc465283413ad57ab173cc9133219761c0bc8880e6f245b22d1f7bf3af4645",
+      "expected": false,
+      "label": "altered digest 3 UncompressedPoint"
+    },
+    {
+      "kind": "ecdsa",
+      "hex": "b4c5672a17c7c3bf9464434cf6ebddfbde788f86b59aeb66a281138a6f4af8bc",
+      "public_key": "02e493dbf1c10d80f3581e4904930b1404cc6c13900ee0758474fa94abe8c4cd13",
+      "signature": "3044022100dcd6cf61f6258a47f29c695caef8d26138d63e1963607c34f0361222749450d9021f1c9e7e2f68446c3c4494774ce917b14ba9e2d1fc83a8a8333d47b500c1c581",
+      "expected": true,
+      "label": "OpenSSL key 4 CompressedPoint highS=False"
+    },
+    {
+      "kind": "ecdsa",
+      "hex": "b4c5672a17c7c3bf9464434cf6ebddfbde788f86b59aeb66a281138a6f4af8bc",
+      "public_key": "02e493dbf1c10d80f3581e4904930b1404cc6c13900ee0758474fa94abe8c4cd13",
+      "signature": "3046022100dcd6cf61f6258a47f29c695caef8d26138d63e1963607c34f0361222749450d9022100ffe36181d097bb93c3bb6b88b316e84d6f04fa14b2c4f7938c9516d7cf747bc0",
+      "expected": true,
+      "label": "OpenSSL key 4 CompressedPoint highS=True"
+    },
+    {
+      "kind": "ecdsa",
+      "hex": "b5c5672a17c7c3bf9464434cf6ebddfbde788f86b59aeb66a281138a6f4af8bc",
+      "public_key": "02e493dbf1c10d80f3581e4904930b1404cc6c13900ee0758474fa94abe8c4cd13",
+      "signature": "3044022100dcd6cf61f6258a47f29c695caef8d26138d63e1963607c34f0361222749450d9021f1c9e7e2f68446c3c4494774ce917b14ba9e2d1fc83a8a8333d47b500c1c581",
+      "expected": false,
+      "label": "altered digest 4 CompressedPoint"
+    },
+    {
+      "kind": "ecdsa",
+      "hex": "b4c5672a17c7c3bf9464434cf6ebddfbde788f86b59aeb66a281138a6f4af8bc",
+      "public_key": "04e493dbf1c10d80f3581e4904930b1404cc6c13900ee0758474fa94abe8c4cd1351ed993ea0d455b75642e2098ea51448d967ae33bfbdfe40cfe97bdc47739922",
+      "signature": "3044022100dcd6cf61f6258a47f29c695caef8d26138d63e1963607c34f0361222749450d9021f1c9e7e2f68446c3c4494774ce917b14ba9e2d1fc83a8a8333d47b500c1c581",
+      "expected": true,
+      "label": "OpenSSL key 4 UncompressedPoint highS=False"
+    },
+    {
+      "kind": "ecdsa",
+      "hex": "b4c5672a17c7c3bf9464434cf6ebddfbde788f86b59aeb66a281138a6f4af8bc",
+      "public_key": "04e493dbf1c10d80f3581e4904930b1404cc6c13900ee0758474fa94abe8c4cd1351ed993ea0d455b75642e2098ea51448d967ae33bfbdfe40cfe97bdc47739922",
+      "signature": "3046022100dcd6cf61f6258a47f29c695caef8d26138d63e1963607c34f0361222749450d9022100ffe36181d097bb93c3bb6b88b316e84d6f04fa14b2c4f7938c9516d7cf747bc0",
+      "expected": true,
+      "label": "OpenSSL key 4 UncompressedPoint highS=True"
+    },
+    {
+      "kind": "ecdsa",
+      "hex": "b5c5672a17c7c3bf9464434cf6ebddfbde788f86b59aeb66a281138a6f4af8bc",
+      "public_key": "04e493dbf1c10d80f3581e4904930b1404cc6c13900ee0758474fa94abe8c4cd1351ed993ea0d455b75642e2098ea51448d967ae33bfbdfe40cfe97bdc47739922",
+      "signature": "3044022100dcd6cf61f6258a47f29c695caef8d26138d63e1963607c34f0361222749450d9021f1c9e7e2f68446c3c4494774ce917b14ba9e2d1fc83a8a8333d47b500c1c581",
+      "expected": false,
+      "label": "altered digest 4 UncompressedPoint"
+    },
+    {
+      "kind": "ecdsa",
+      "hex": "2ad37cfbd80ce2d8f22c9a6eea329d969ee9dd5003cfa83f5540fcc7d1018861",
+      "public_key": "022f8bde4d1a07209355b4a7250a5c5128e88b84bddc619ab7cba8d569b240efe4",
+      "signature": "30450220322133ef7232556b49fb7354c5e0e667383f97342b770cda80d398250df69909022100e2ad0dfc75c1da4c0ba31735ab4d634c958e22aa6527e192a1f02ae57d288db5",
+      "expected": true,
+      "label": "OpenSSL key 5 CompressedPoint highS=True"
+    },
+    {
+      "kind": "ecdsa",
+      "hex": "2ad37cfbd80ce2d8f22c9a6eea329d969ee9dd5003cfa83f5540fcc7d1018861",
+      "public_key": "022f8bde4d1a07209355b4a7250a5c5128e88b84bddc619ab7cba8d569b240efe4",
+      "signature": "30440220322133ef7232556b49fb7354c5e0e667383f97342b770cda80d398250df6990902201d52f2038a3e25b3f45ce8ca54b29cb22520ba3c4a20bea91de233a7530db38c",
+      "expected": true,
+      "label": "OpenSSL key 5 CompressedPoint highS=False"
+    },
+    {
+      "kind": "ecdsa",
+      "hex": "2bd37cfbd80ce2d8f22c9a6eea329d969ee9dd5003cfa83f5540fcc7d1018861",
+      "public_key": "022f8bde4d1a07209355b4a7250a5c5128e88b84bddc619ab7cba8d569b240efe4",
+      "signature": "30450220322133ef7232556b49fb7354c5e0e667383f97342b770cda80d398250df69909022100e2ad0dfc75c1da4c0ba31735ab4d634c958e22aa6527e192a1f02ae57d288db5",
+      "expected": false,
+      "label": "altered digest 5 CompressedPoint"
+    },
+    {
+      "kind": "ecdsa",
+      "hex": "2ad37cfbd80ce2d8f22c9a6eea329d969ee9dd5003cfa83f5540fcc7d1018861",
+      "public_key": "042f8bde4d1a07209355b4a7250a5c5128e88b84bddc619ab7cba8d569b240efe4d8ac222636e5e3d6d4dba9dda6c9c426f788271bab0d6840dca87d3aa6ac62d6",
+      "signature": "30450220322133ef7232556b49fb7354c5e0e667383f97342b770cda80d398250df69909022100e2ad0dfc75c1da4c0ba31735ab4d634c958e22aa6527e192a1f02ae57d288db5",
+      "expected": true,
+      "label": "OpenSSL key 5 UncompressedPoint highS=True"
+    },
+    {
+      "kind": "ecdsa",
+      "hex": "2ad37cfbd80ce2d8f22c9a6eea329d969ee9dd5003cfa83f5540fcc7d1018861",
+      "public_key": "042f8bde4d1a07209355b4a7250a5c5128e88b84bddc619ab7cba8d569b240efe4d8ac222636e5e3d6d4dba9dda6c9c426f788271bab0d6840dca87d3aa6ac62d6",
+      "signature": "30440220322133ef7232556b49fb7354c5e0e667383f97342b770cda80d398250df6990902201d52f2038a3e25b3f45ce8ca54b29cb22520ba3c4a20bea91de233a7530db38c",
+      "expected": true,
+      "label": "OpenSSL key 5 UncompressedPoint highS=False"
+    },
+    {
+      "kind": "ecdsa",
+      "hex": "2bd37cfbd80ce2d8f22c9a6eea329d969ee9dd5003cfa83f5540fcc7d1018861",
+      "public_key": "042f8bde4d1a07209355b4a7250a5c5128e88b84bddc619ab7cba8d569b240efe4d8ac222636e5e3d6d4dba9dda6c9c426f788271bab0d6840dca87d3aa6ac62d6",
+      "signature": "30450220322133ef7232556b49fb7354c5e0e667383f97342b770cda80d398250df69909022100e2ad0dfc75c1da4c0ba31735ab4d634c958e22aa6527e192a1f02ae57d288db5",
+      "expected": false,
+      "label": "altered digest 5 UncompressedPoint"
+    },
+    {
+      "kind": "ecdsa",
+      "hex": "39a4b6479ac266f575d06e0feb35e49d8db13e02cbefdc5b95ff76ad09fe8efe",
+      "public_key": "03fff97bd5755eeea420453a14355235d382f6472f8568a18b2f057a1460297556",
+      "signature": "304402206ee3a161bb31feb0fa8cf194715adf6fa599af86317a6828b82a20e1e8db1e550220769240dca02a64d23b3951a77c697d06a2de5aca5b2d1b508d2d7050a5e880db",
+      "expected": true,
+      "label": "OpenSSL key 6 CompressedPoint highS=False"
+    },
+    {
+      "kind": "ecdsa",
+      "hex": "39a4b6479ac266f575d06e0feb35e49d8db13e02cbefdc5b95ff76ad09fe8efe",
+      "public_key": "03fff97bd5755eeea420453a14355235d382f6472f8568a18b2f057a1460297556",
+      "signature": "304502206ee3a161bb31feb0fa8cf194715adf6fa599af86317a6828b82a20e1e8db1e55022100896dbf235fd59b2dc4c6ae58839682f817d0821c541b84eb32a4ee3c2a4dc066",
+      "expected": true,
+      "label": "OpenSSL key 6 CompressedPoint highS=True"
+    },
+    {
+      "kind": "ecdsa",
+      "hex": "38a4b6479ac266f575d06e0feb35e49d8db13e02cbefdc5b95ff76ad09fe8efe",
+      "public_key": "03fff97bd5755eeea420453a14355235d382f6472f8568a18b2f057a1460297556",
+      "signature": "304402206ee3a161bb31feb0fa8cf194715adf6fa599af86317a6828b82a20e1e8db1e550220769240dca02a64d23b3951a77c697d06a2de5aca5b2d1b508d2d7050a5e880db",
+      "expected": false,
+      "label": "altered digest 6 CompressedPoint"
+    },
+    {
+      "kind": "ecdsa",
+      "hex": "39a4b6479ac266f575d06e0feb35e49d8db13e02cbefdc5b95ff76ad09fe8efe",
+      "public_key": "04fff97bd5755eeea420453a14355235d382f6472f8568a18b2f057a1460297556ae12777aacfbb620f3be96017f45c560de80f0f6518fe4a03c870c36b075f297",
+      "signature": "304402206ee3a161bb31feb0fa8cf194715adf6fa599af86317a6828b82a20e1e8db1e550220769240dca02a64d23b3951a77c697d06a2de5aca5b2d1b508d2d7050a5e880db",
+      "expected": true,
+      "label": "OpenSSL key 6 UncompressedPoint highS=False"
+    },
+    {
+      "kind": "ecdsa",
+      "hex": "39a4b6479ac266f575d06e0feb35e49d8db13e02cbefdc5b95ff76ad09fe8efe",
+      "public_key": "04fff97bd5755eeea420453a14355235d382f6472f8568a18b2f057a1460297556ae12777aacfbb620f3be96017f45c560de80f0f6518fe4a03c870c36b075f297",
+      "signature": "304502206ee3a161bb31feb0fa8cf194715adf6fa599af86317a6828b82a20e1e8db1e55022100896dbf235fd59b2dc4c6ae58839682f817d0821c541b84eb32a4ee3c2a4dc066",
+      "expected": true,
+      "label": "OpenSSL key 6 UncompressedPoint highS=True"
+    },
+    {
+      "kind": "ecdsa",
+      "hex": "38a4b6479ac266f575d06e0feb35e49d8db13e02cbefdc5b95ff76ad09fe8efe",
+      "public_key": "04fff97bd5755eeea420453a14355235d382f6472f8568a18b2f057a1460297556ae12777aacfbb620f3be96017f45c560de80f0f6518fe4a03c870c36b075f297",
+      "signature": "304402206ee3a161bb31feb0fa8cf194715adf6fa599af86317a6828b82a20e1e8db1e550220769240dca02a64d23b3951a77c697d06a2de5aca5b2d1b508d2d7050a5e880db",
+      "expected": false,
+      "label": "altered digest 6 UncompressedPoint"
+    },
+    {
+      "kind": "ecdsa",
+      "hex": "e7e17c10be8d7a0e33e45dc0284cdaca799c725cef45cb54f504947f5fb53c1d",
+      "public_key": "025cbdf0646e5db4eaa398f365f2ea7a0e3d419b7e0330e39ce92bddedcac4f9bc",
+      "signature": "3044022015f8f7c403dffe7d2e8be90d0923ef063507fa32ef841a922b62275f983b469002201779819033ed04f2283782597637b370a4efa928c9e3c736933aad56e7c2df56",
+      "expected": true,
+      "label": "OpenSSL key 7 CompressedPoint highS=False"
+    },
+    {
+      "kind": "ecdsa",
+      "hex": "e7e17c10be8d7a0e33e45dc0284cdaca799c725cef45cb54f504947f5fb53c1d",
+      "public_key": "025cbdf0646e5db4eaa398f365f2ea7a0e3d419b7e0330e39ce92bddedcac4f9bc",
+      "signature": "3045022015f8f7c403dffe7d2e8be90d0923ef063507fa32ef841a922b62275f983b4690022100e8867e6fcc12fb0dd7c87da689c84c8e15bf33bde564d9052c97b135e87361eb",
+      "expected": true,
+      "label": "OpenSSL key 7 CompressedPoint highS=True"
+    },
+    {
+      "kind": "ecdsa",
+      "hex": "e6e17c10be8d7a0e33e45dc0284cdaca799c725cef45cb54f504947f5fb53c1d",
+      "public_key": "025cbdf0646e5db4eaa398f365f2ea7a0e3d419b7e0330e39ce92bddedcac4f9bc",
+      "signature": "3044022015f8f7c403dffe7d2e8be90d0923ef063507fa32ef841a922b62275f983b469002201779819033ed04f2283782597637b370a4efa928c9e3c736933aad56e7c2df56",
+      "expected": false,
+      "label": "altered digest 7 CompressedPoint"
+    },
+    {
+      "kind": "ecdsa",
+      "hex": "e7e17c10be8d7a0e33e45dc0284cdaca799c725cef45cb54f504947f5fb53c1d",
+      "public_key": "045cbdf0646e5db4eaa398f365f2ea7a0e3d419b7e0330e39ce92bddedcac4f9bc6aebca40ba255960a3178d6d861a54dba813d0b813fde7b5a5082628087264da",
+      "signature": "3044022015f8f7c403dffe7d2e8be90d0923ef063507fa32ef841a922b62275f983b469002201779819033ed04f2283782597637b370a4efa928c9e3c736933aad56e7c2df56",
+      "expected": true,
+      "label": "OpenSSL key 7 UncompressedPoint highS=False"
+    },
+    {
+      "kind": "ecdsa",
+      "hex": "e7e17c10be8d7a0e33e45dc0284cdaca799c725cef45cb54f504947f5fb53c1d",
+      "public_key": "045cbdf0646e5db4eaa398f365f2ea7a0e3d419b7e0330e39ce92bddedcac4f9bc6aebca40ba255960a3178d6d861a54dba813d0b813fde7b5a5082628087264da",
+      "signature": "3045022015f8f7c403dffe7d2e8be90d0923ef063507fa32ef841a922b62275f983b4690022100e8867e6fcc12fb0dd7c87da689c84c8e15bf33bde564d9052c97b135e87361eb",
+      "expected": true,
+      "label": "OpenSSL key 7 UncompressedPoint highS=True"
+    },
+    {
+      "kind": "ecdsa",
+      "hex": "e6e17c10be8d7a0e33e45dc0284cdaca799c725cef45cb54f504947f5fb53c1d",
+      "public_key": "045cbdf0646e5db4eaa398f365f2ea7a0e3d419b7e0330e39ce92bddedcac4f9bc6aebca40ba255960a3178d6d861a54dba813d0b813fde7b5a5082628087264da",
+      "signature": "3044022015f8f7c403dffe7d2e8be90d0923ef063507fa32ef841a922b62275f983b469002201779819033ed04f2283782597637b370a4efa928c9e3c736933aad56e7c2df56",
+      "expected": false,
+      "label": "altered digest 7 UncompressedPoint"
+    },
+    {
+      "kind": "ecdsa",
+      "hex": "0fce8ef481a437a7d3644233d3c637f242d85c3b185646d94573ae1d8ca77ded",
+      "public_key": "022f01e5e15cca351daff3843fb70f3c2f0a1bdd05e5af888a67784ef3e10a2a01",
+      "signature": "30460221008c3bd4bf507a0d784417b1d990ab670342744593d77f47a1cb0d45f6baf46e41022100f5f002c514ec1a2776cfa01fd41625b74de8413684fce26a467f8b6e712243ac",
+      "expected": true,
+      "label": "OpenSSL key 8 CompressedPoint highS=True"
+    },
+    {
+      "kind": "ecdsa",
+      "hex": "0fce8ef481a437a7d3644233d3c637f242d85c3b185646d94573ae1d8ca77ded",
+      "public_key": "022f01e5e15cca351daff3843fb70f3c2f0a1bdd05e5af888a67784ef3e10a2a01",
+      "signature": "30450221008c3bd4bf507a0d784417b1d990ab670342744593d77f47a1cb0d45f6baf46e4102200a0ffd3aeb13e5d889305fe02be9da476cc69bb02a4bbdd17952d31e5f13fd95",
+      "expected": true,
+      "label": "OpenSSL key 8 CompressedPoint highS=False"
+    },
+    {
+      "kind": "ecdsa",
+      "hex": "0ece8ef481a437a7d3644233d3c637f242d85c3b185646d94573ae1d8ca77ded",
+      "public_key": "022f01e5e15cca351daff3843fb70f3c2f0a1bdd05e5af888a67784ef3e10a2a01",
+      "signature": "30460221008c3bd4bf507a0d784417b1d990ab670342744593d77f47a1cb0d45f6baf46e41022100f5f002c514ec1a2776cfa01fd41625b74de8413684fce26a467f8b6e712243ac",
+      "expected": false,
+      "label": "altered digest 8 CompressedPoint"
+    },
+    {
+      "kind": "ecdsa",
+      "hex": "0fce8ef481a437a7d3644233d3c637f242d85c3b185646d94573ae1d8ca77ded",
+      "public_key": "042f01e5e15cca351daff3843fb70f3c2f0a1bdd05e5af888a67784ef3e10a2a015c4da8a741539949293d082a132d13b4c2e213d6ba5b7617b5da2cb76cbde904",
+      "signature": "30460221008c3bd4bf507a0d784417b1d990ab670342744593d77f47a1cb0d45f6baf46e41022100f5f002c514ec1a2776cfa01fd41625b74de8413684fce26a467f8b6e712243ac",
+      "expected": true,
+      "label": "OpenSSL key 8 UncompressedPoint highS=True"
+    },
+    {
+      "kind": "ecdsa",
+      "hex": "0fce8ef481a437a7d3644233d3c637f242d85c3b185646d94573ae1d8ca77ded",
+      "public_key": "042f01e5e15cca351daff3843fb70f3c2f0a1bdd05e5af888a67784ef3e10a2a015c4da8a741539949293d082a132d13b4c2e213d6ba5b7617b5da2cb76cbde904",
+      "signature": "30450221008c3bd4bf507a0d784417b1d990ab670342744593d77f47a1cb0d45f6baf46e4102200a0ffd3aeb13e5d889305fe02be9da476cc69bb02a4bbdd17952d31e5f13fd95",
+      "expected": true,
+      "label": "OpenSSL key 8 UncompressedPoint highS=False"
+    },
+    {
+      "kind": "ecdsa",
+      "hex": "0ece8ef481a437a7d3644233d3c637f242d85c3b185646d94573ae1d8ca77ded",
+      "public_key": "042f01e5e15cca351daff3843fb70f3c2f0a1bdd05e5af888a67784ef3e10a2a015c4da8a741539949293d082a132d13b4c2e213d6ba5b7617b5da2cb76cbde904",
+      "signature": "30460221008c3bd4bf507a0d784417b1d990ab670342744593d77f47a1cb0d45f6baf46e41022100f5f002c514ec1a2776cfa01fd41625b74de8413684fce26a467f8b6e712243ac",
+      "expected": false,
+      "label": "altered digest 8 UncompressedPoint"
+    }
+  ]
+}
