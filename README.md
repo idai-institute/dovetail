@@ -64,9 +64,12 @@ Run `lake exe cost-sharing-demo`.
 The [Bitcoin guide](docs/BITCOIN.md) describes executable UTXO validation, subsidies,
 retargeting, cumulative-work fork choice and reorganization, with a global supply
 proof for arbitrary delivery schedules. Concrete SHA256d reproduces the genesis hash
-in Lean's kernel. A separate IID mining-race theorem bounds minority catch-up; full
-Bitcoin Script and probabilistic network consensus remain incomplete. Run
-`lake exe bitcoin-demo` for hashing and conflicting-spend/reorganization traces.
+in Lean's kernel. Wire decoding feeds a typed byte-level service, with canonical
+byte integrity and supply preservation proved. Burn accounting follows syntactic
+UTXO pruning. A separate IID mining-race theorem bounds minority catch-up even over
+an infinite execution. Full Bitcoin Script and probabilistic network consensus
+remain incomplete. Run `lake exe bitcoin-demo` for hashing and conflicting-spend
+traces, and `python3 tests/test_bitcoin_wire.py` for the Core wire fixtures.
 
 The validator discovers all manifests under `protocols/` automatically.
 

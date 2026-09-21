@@ -82,6 +82,9 @@ import Dovetail
 #print axioms Dovetail.Examples.Bitcoin.assumptionAudit
 #print axioms Dovetail.Consensus.Bitcoin.Network.all_nodes_supply_cap
 #print axioms Dovetail.Consensus.Bitcoin.MiningRace.catchup_bound
+#print axioms Dovetail.Consensus.Bitcoin.MiningRace.ever_catchup_bound
+#print axioms Dovetail.Probability.infinite_ever_bound
+#print axioms Dovetail.Consensus.Bitcoin.Wire.every_program_supply_cap
 #print axioms Dovetail.Consensus.Bitcoin.Encoding.genesis_hash
 
 /- Audit all safe kernel declarations defined in Dovetail modules, including

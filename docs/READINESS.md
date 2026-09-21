@@ -198,19 +198,21 @@ example and a record of both guarantees and failures under a reviewed threat mod
 
 ## Bitcoin consensus extension
 
-[Bitcoin](BITCOIN.md) adds a partial executable mainnet-shaped verifier and 30
+[Bitcoin](BITCOIN.md) adds a partial executable mainnet-shaped verifier and 40
 certified requirements. It proves amount conservation, the rounded subsidy schedule,
 a global supply cap, validated most-work selection, delivery-order agreement on
 maximum work, and safety of every validating node under arbitrary submissions.
-An absorbing IID mining race has a proved finite-horizon minority catch-up bound
-and positive-risk lower bound. Typed contracts keep that probabilistic experiment
+An absorbing IID mining race has proved finite-horizon and infinite-event minority
+catch-up bounds and a positive-risk lower bound. Typed contracts keep that probabilistic experiment
 separate from the node/network model.
 
 SHA256d, normalized serialization, Merkle mutation detection, witness commitments
 and weight are concrete code; the real genesis hash and proof of work are checked
-by kernel reduction. Full Bitcoin Script/signatures/sighashes, sigop accounting,
-wire parsing and complete historical consensus fidelity are unfinished. The model
-also retains provably unspendable outputs, unlike Core's pruned UTXO view. There is
+by kernel reduction. Bounded wire decoding, canonical byte-integrity checks, a
+generic header roundtrip, and a byte-level DSL are implemented and fixture-tested.
+Core's syntactic UTXO pruning has exact burn-accounting proofs. Full Bitcoin
+Script/signatures/sighashes, sigop accounting, full parser completeness and
+complete historical consensus fidelity remain unfinished. There is
 no network common-prefix/chain-growth/chain-quality theorem, mining incentive
 result or Core implementation refinement. These are modeling and proof-development
 obligations; Dovetail's logic can express them. Unconditional permanent finality

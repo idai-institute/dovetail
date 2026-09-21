@@ -62,6 +62,14 @@ horizon `t` satisfies
   \le \left(\frac{q}{1-q}\right)^z.
 \]
 
+[InfiniteRace](../Dovetail/Consensus/Bitcoin/InfiniteRace.lean) additionally proves
+the same upper bound for **ever** catching up in an actual infinite path measure,
+with lower bound `q^z`. The endpoint and finite hitting laws are proved equal to
+the original PMF. This uses the new generic
+[InfiniteEvents](../Dovetail/InfiniteEvents.lean) bridge: supported finite prefixes
+respect absorption, their measures match infinite-path cylinders, and continuity
+from below transfers the bound to the countable union of hitting events.
+
 The recurrence is derived from the PMF, and the bound is proved by induction
 using a harmonic function. No assumption states the desired security bound.
 There is also a lower bound `q^z` at horizon `z`, proving positive finite-margin
@@ -127,7 +135,7 @@ UTXO with Bob's. The long concrete trace is runtime-tested, while the generic
 supply/validation proofs apply to every such execution. This trace uses synthetic
 hashes and permissive scripts; the genesis calculation uses actual SHA256d.
 
-The [36-requirement bundle](../Dovetail/Examples/Bitcoin.lean) and
+The [40-requirement bundle](../Dovetail/Examples/Bitcoin.lean) and
 [typed audit](../Dovetail/Examples/BitcoinAssumptions.lean) expose two independently
 bannable packages:
 
@@ -220,3 +228,18 @@ The independent tests use 120 pinned Core transaction fixtures and 10 Core
 **testnet** block fixtures, plus malformed inputs, txid/witness checks and hashes
 checked against Python hashlib. They establish parsing and those computations,
 not authorization or mainnet acceptance of the testnet blocks.
+
+### Infinite law and deployment assumptions
+
+`MiningRace.ever_catchup_bound` states
+`infiniteRace q hq z everCatchup ≤ ENNReal.ofReal ((q.toReal / (1-q.toReal))^z)`
+when `q.toReal < 1/2`, where `everCatchup = {path | ∃ t, path t = 0}`.
+Its proof concerns the constructed infinite IID experiment. It does not merely
+define “eventual probability” as a supremum of unrelated finite experiments.
+The finite endpoints and finite hitting events are both connected to that measure.
+
+The existing deployment race package describes **finite endpoint laws** and
+exports a finite-horizon bound. It has deliberately not been used to infer the
+new infinite-event guarantee for an external process: equal endpoint marginals
+alone do not fix the joint path law or imply absorption. Applying the infinite
+result externally needs a full path-law or suitable transition refinement.

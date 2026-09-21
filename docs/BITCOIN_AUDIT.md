@@ -10,7 +10,7 @@ It is not an independent external security assessment.
 
 ## Proof statements and assumptions
 
-The bundle contains 36 named requirements. Its certificate and established
+The bundle contains 40 named requirements. Its certificate and established
 supply fact use zero external-premise dependencies. The deployment audit has
 two separately bannable predicates on raw execution laws. Neither predicate
 asserts the desired supply inequality or catch-up probability bound.
@@ -45,7 +45,7 @@ UTXO amount and coinbase checks. Authorization is not a certified requirement.
 | Fork choice | Entire branches replay from the anchor before work comparison. Invalid candidates cannot replace a tip. Most-work selection and delivery-order agreement on the maximum work are proved; tie agreement on a branch is not claimed. |
 | Reorganization | Replaying a competing branch never starts from the orphaned tip's UTXO. The long demo spends a mature output on two different branches, rejects both spends together, and shows that the stronger branch removes the earlier payment. |
 | Network | Any finite population of validating full nodes; arbitrary candidate delivery, suppression, reordering and duplication. The environment does not bypass the node verifier. Arbitrary memory corruption of those nodes is outside this model. |
-| Probability | Every finite-horizon recurrence is derived from a normalized PMF of independently sampled winners. The bound follows from a harmonic function; a separate positive lower bound prevents a false deterministic-finality interpretation. |
+| Probability | Every finite-horizon recurrence is derived from a normalized PMF of independently sampled winners. The bound follows from a harmonic function. A proved prefix/measure bridge extends it to the actual infinite hitting event; a separate positive lower bound prevents a false deterministic-finality interpretation. |
 
 ## Explicit incompleteness
 
@@ -65,8 +65,9 @@ its ownership checks still depend on the supplied Script implementation.
 Most significantly, the mining walk is not yet connected to the node/network
 model. It assumes a known **actual** deficit, IID discoveries, fixed difficulty,
 a single common honest branch and an aggregate attacker share below one-half.
-It counts ties as success. The theorem is uniform over finite horizons; no
-infinite-path hitting-event theorem is asserted. Observing six confirmations does
+It counts ties as success. The finite-horizon theorem now extends to the actual infinite hitting event.
+The extension proves prefix-law agreement and absorption on supported prefixes,
+then uses continuity from below; no eventual-probability bound is assumed. Observing six confirmations does
 not by itself establish deficit six: the attacker may have accumulated hidden work.
 
 No common-prefix, chain-growth, chain-quality, strategic mining optimality,
@@ -77,7 +78,7 @@ than absent proofs of true unconditional statements.
 
 ## Validation evidence
 
-Focused build, 48 named Lean regression theorems (58 safe declarations), SHA256
+Focused build, 49 named Lean regression theorems (59 safe declarations), SHA256
 padding vectors against Python hashlib, the actual genesis header, and the
 100-block maturity/conflicting-spend demo pass. Both deployment policies accept
 their matching package and reject the independently banned premise.
@@ -106,3 +107,20 @@ or partial implementation is used.
 These require additional definitions and substantial proofs, rather than stronger
 logical axioms. Dovetail's existing probabilistic, controller and temporal
 foundations can host them; the connections have not been built in this extension.
+
+### Continuation review
+
+The wire decoder's byte-integrity guarantee comes from an executed canonical
+re-encoding check. It is soundness, not an unproved claim of parser completeness.
+A separate generic header roundtrip and bounded little-endian inverse are proved.
+The fixture suite passes 120 Core transaction encodings and 10 testnet blocks,
+with hashes/Merkle roots checked and 14 malformed streams rejected. None of these
+checks establishes Script validity or historical mainnet acceptance.
+
+The generic infinite-event theorem requires an absorbing predicate proved from
+transition support. In Bitcoin's race the concrete zero transition supplies that
+proof. The infinite process is constructed using the existing Ionescu–Tulcea
+backend; its finite prefix and endpoint laws are proved to agree with PMF execution.
+The external finite-endpoint-law package does not export the infinite claim,
+because marginal equality alone would be insufficient. Network refinement is
+still an explicit missing obligation.

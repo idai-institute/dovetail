@@ -1,5 +1,5 @@
 import Dovetail.Consensus.Bitcoin.ForkChoice
-import Dovetail.Consensus.Bitcoin.MiningRace
+import Dovetail.Consensus.Bitcoin.InfiniteRace
 import Dovetail.Consensus.Bitcoin.HashVectors
 import Dovetail.Consensus.Bitcoin.Scenarios
 import Dovetail.Consensus.Bitcoin.Wire
@@ -104,6 +104,16 @@ theorem regression_48 : (Wire.submit Scenarios.primitives Scenarios.now
 
 #print axioms Wire.header_append
 #print axioms Wire.every_program_supply_cap
+
+/-- With no attacker and a positive deficit, even the unbounded event has zero measure. -/
+theorem regression_49 (z : ℕ) :
+    MiningRace.infiniteRace 0 (by simp) (z + 1) MiningRace.everCatchup = 0 := by
+  have bound := MiningRace.ever_catchup_bound 0 (by simp) (by norm_num) (z + 1)
+  simpa using bound
+
+#print axioms Dovetail.Probability.infinite_ever_bound
+#print axioms MiningRace.ever_catchup_bound
+#print axioms MiningRace.ever_catchup_lower_bound
 
 #print axioms transaction_conservation
 #print axioms replay_monetary

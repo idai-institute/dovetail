@@ -1,6 +1,6 @@
 import Dovetail.Consensus.Bitcoin.Scenarios
 import Dovetail.Consensus.Bitcoin.HashVectors
-import Dovetail.Consensus.Bitcoin.MiningRace
+import Dovetail.Consensus.Bitcoin.InfiniteRace
 import Dovetail.Consensus.Bitcoin.Wire
 import Dovetail.Protocol.CertificateBuilders
 
@@ -69,6 +69,14 @@ def requirements : List (Requirement model) := [
     MiningRace.probability q hq t z ≤ (q.toReal / (1 - q.toReal)) ^ z⟩,
   ⟨"race/finite-margin-positive-risk", ∀ q (hq : q ≤ 1), 0 < q.toReal → ∀ z,
     0 < MiningRace.probability q hq z z⟩,
+  ⟨"race/infinite-endpoint-law", ∀ q (hq : q ≤ 1) z t,
+    (MiningRace.infiniteRace q hq z).map (fun path => path t) = (MiningRace.run q hq t z).toMeasure⟩,
+  ⟨"race/infinite-finite-hitting-agreement", ∀ q (hq : q ≤ 1) z t,
+    MiningRace.infiniteRace q hq z {path | ∃ i ≤ t, path i = 0} = MiningRace.run q hq t z 0⟩,
+  ⟨"race/ever-catchup-bound", ∀ q (hq : q ≤ 1), q.toReal < 1 / 2 → ∀ z,
+    MiningRace.infiniteRace q hq z MiningRace.everCatchup ≤ ENNReal.ofReal ((q.toReal / (1 - q.toReal)) ^ z)⟩,
+  ⟨"race/ever-catchup-lower-bound", ∀ q (hq : q ≤ 1) z,
+    ENNReal.ofReal (q.toReal ^ z) ≤ MiningRace.infiniteRace q hq z MiningRace.everCatchup⟩,
   ⟨"scenario/nonempty-accepted-forks", (replay Scenarios.primitives Scenarios.now [Scenarios.blockA]).isSome = true ∧
     (replay Scenarios.primitives Scenarios.now [Scenarios.blockB, Scenarios.blockC]).isSome = true⟩,
   ⟨"boundary/valid-reorganization-removes-output", Scenarios.reorganized.chain = [Scenarios.blockB, Scenarios.blockC] ∧
@@ -120,6 +128,10 @@ theorem certificate : Certificate bundle := by
   apply certify_cons MiningRace.recurrence
   apply certify_cons MiningRace.catchup_bound
   apply certify_cons MiningRace.finite_margin_risk
+  apply certify_cons MiningRace.infiniteRace_marginal
+  apply certify_cons MiningRace.infiniteRace_hitWithin
+  apply certify_cons MiningRace.ever_catchup_bound
+  apply certify_cons MiningRace.ever_catchup_lower_bound
   apply certify_cons Scenarios.nonvacuous_branches
   apply certify_cons Scenarios.valid_reorganization
   apply certify_cons Scenarios.partition_disagreement
