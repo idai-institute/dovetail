@@ -208,9 +208,14 @@ separate from the node/network model.
 
 SHA256d, normalized serialization, Merkle mutation detection, witness commitments
 and weight are concrete code; the real genesis hash and proof of work are checked
-by kernel reduction. Bounded wire decoding, canonical byte-integrity checks, a
-generic header roundtrip, and a byte-level DSL are implemented and fixture-tested.
-Core's syntactic UTXO pruning has exact burn-accounting proofs. Full Bitcoin
+by kernel reduction. Bounded wire decoding, canonical byte-integrity checks, and a byte-level DSL
+are implemented and fixture-tested. General transaction/block roundtrips and
+encoding injectivity hold under explicit representability and byte limits;
+serialized submissions produce exactly the structured node transition.
+Core's syntactic UTXO pruning has exact burn-accounting proofs. Script number
+conversions have symbolic magnitude/input-limit proofs; SHA-1, RIPEMD-160 and
+HASH160 have width proofs and independent runtime vectors. Those components
+have not been connected to a complete spending interpreter. Full Bitcoin
 Script/signatures/sighashes, Taproot execution budgets, full C++ correspondence and
 complete historical consensus fidelity remain unfinished. There is
 no network common-prefix/chain-growth/chain-quality theorem, mining incentive
@@ -219,3 +224,11 @@ obligations; Dovetail's logic can express them. Unconditional permanent finality
 would be a false target for Bitcoin, as the checked reorganization/race boundaries
 illustrate. This extension is ready for theoretical verification and further
 formalization, not as a production Bitcoin node.
+
+
+Local proof work now runs through `scripts/resource_limited_run.py` after
+terminal-scope OOM failures during unbounded certificate experiments. The
+separate scope limits the whole build tree to 2 GiB with no swap; its failure
+isolation has been tested. This is a host reliability measure, not a reduction
+in Lean's proof checking. The unverified secp256k1 experiments remain outside
+production imports and proof counts.

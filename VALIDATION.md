@@ -10,16 +10,20 @@ The semantic repairs are documented in [SEMANTIC_REVIEW.md](docs/SEMANTIC_REVIEW
 The original archive remains in Git commit `5738ad3`; the pre-repair setup/docs snapshot
 is `58e86c6`.
 
+The current full workflow ran through `scripts/resource_limited_run.py`: a separate
+2 GiB process-tree scope, no swap, two cores' CPU quota and one Lean worker.
+See [the workflow output](review/bitcoin-primitives-validation.txt).
+
 | Check | Result |
 |---|---|
-| `lake build` | Passed; all 215 library modules are in the umbrella |
-| `lake env lean Audit.lean` | Passed; 8,881 safe library declarations, including private declarations by defining module |
+| `lake build` | Passed; all 218 library modules are in the umbrella |
+| `lake env lean Audit.lean` | Passed; 9,049 safe library declarations, including private declarations by defining module |
 | `lake env lean Catalog.lean` | Passed; 138 named proof/boundary references |
 | `lake env lean tests/SemanticRegressions.lean` | Passed; 17 theorems, 55 safe regression declarations audited |
 | `lake build Duper` and `tests/Automation.lean` | Passed; installed pinned Duper/lean-auto and audited a reconstructed proof |
 | `tests/PipelineRegressions.lean` | Passed; disabled-service, malformed-action and off-path sequential-rationality regressions, with dependency audit |
 | `scripts/dovetail.py check protocols/sealed-auction.json` | Passed; all 33 named requirements, typed assurance record and dependency closures checked |
-| All discovered protocol manifests | Passed; 22 manifests, 345 named requirement checks (33 auction, 163 cross-domain, 8 concurrent, 2 protected-register, 24 reliable-broadcast, 9 broadcast integration, 23 combinatorial allocation, 11 private selection, 29 shared infrastructure, 43 Bitcoin), recorded in `protocol-output.json` |
+| All discovered protocol manifests | Passed; 22 manifests, 352 named requirement checks (33 auction, 163 cross-domain, 8 concurrent, 2 protected-register, 24 reliable-broadcast, 9 broadcast integration, 23 combinatorial allocation, 11 private selection, 29 shared infrastructure, 50 Bitcoin), recorded in `protocol-output.json` |
 | `tests/test_pipeline_cli.py` | Passed; 30 checks, including v1/v2 compatibility, allow/ban policies, strict legacy rejection, dependency-key collision protection, and forged/unfinished/wrong-typed certificates, assurance and package records |
 | `tests/AuctionRegressions.lean` | Passed; 12 theorem regressions, 28 safe declarations audited, including crashes, cache recovery, activation and platform-contract failures |
 | `lake build auction-demo` and `tests/test_auction_demo.py` | Passed; 8 compiled executable checks covering settlement, ties, budget limits and invalid input |
@@ -32,11 +36,13 @@ is `58e86c6`.
 | `lake build frontier-demo` and `tests/test_frontier.py` | Passed; 4 compiled-output checks, 3 policy acceptances and 6 independent premise rejections |
 | `tests/CostSharingRegressions.lean` | Passed; 9 semantic theorems, 14 safe declarations audited, including arbitrary population/memory, correlated lotteries, internal transfers, free-service opt-out and indifferent participation |
 | `lake build cost-sharing-demo` and `tests/test_cost_sharing.py` | Passed; 6 compiled scenarios, 1 policy acceptance and 3 independent premise rejections |
-| `tests/BitcoinRegressions.lean` | Passed; 49 named regression theorems and all 59 safe regression declarations audited |
-| `tests/BitcoinScriptRegressions.lean` | Passed; 22 decoder/counting/context theorems and all 36 safe regression declarations audited |
+| `tests/BitcoinRegressions.lean` | Passed; 54 named regression theorems and all 69 safe regression declarations audited |
+| `tests/BitcoinScriptRegressions.lean` | Passed; 28 decoder/counting/context/primitive theorems and all 42 safe regression declarations audited |
 | `lake build bitcoin-demo` and `tests/test_bitcoin.py` | Passed; independent SHA256/genesis vectors, mature conflicting spends and reorganization, two policy acceptances and two banned-premise rejections |
 | `lake build bitcoin-wire-demo` and `tests/test_bitcoin_wire.py` | Passed; 120 Core transaction fixtures, 10 testnet block fixtures, independent hash/txid/witness checks and 14 malformed inputs |
-| `lake env lean -t0 -j2 Audit.lean` | Passed; all 8,881 safe declarations, imported-proof trust disabled; output in `review/bitcoin-sigops-kernel.txt` |
+| `lake env lean -t0 -j1 Audit.lean` | Passed; all 9,049 safe declarations with imported-proof trust disabled; see `review/bitcoin-primitives-kernel.txt` |
+| `tests/test_bitcoin_script_primitives.py` | Passed; 25 independent hash-library vectors and 454 signed-magnitude number cases |
+| Resource-limited runner | Passed; cgroup memory/swap/CPU limits read back and an oversized allocation failed within a small test scope |
 | Catalog regeneration | Matches the committed Lean and JSON catalog |
 | `node stress/suite.js` | All 20 exploratory cases and composition checks match |
 | `python3 stress/generate_certificates.py` | All 13 finite-certificate sources match |
@@ -66,8 +72,8 @@ consensus protocols and randomized survey privacy. Their certificates distinguis
 dominance, Nash behavior and prior-supported incentives, connect private-memory attacks
 to actual execution utilities, and check concrete failure boundaries. Both consensus
 cases connect persistent decisions to the original cross-time agreement definition.
-The 345 requirement checks include common requirements instantiated in multiple models;
-they are not 345 distinct abstract property definitions. See [the use-case guide](docs/USE_CASES.md).
+The 352 requirement checks include common requirements instantiated in multiple models;
+they are not 352 distinct abstract property definitions. See [the use-case guide](docs/USE_CASES.md).
 
 Typed assumption policies are checked for eight manifests: the auction, theoretical protected
 register, reliable broadcast, broadcast integration, combinatorial allocation, private
@@ -280,3 +286,34 @@ parser completeness, historical replay fidelity, connected mining/network securi
 mining economics and operational node refinement. The [detailed explanation](docs/BITCOIN_OPEN_OBLIGATIONS.md)
 distinguishes these missing obligations from the proved certificate. No dependency,
 logical axiom, toolchain revision or external premise was added by this increment.
+
+
+## Bitcoin parser completeness and Script primitives
+
+The complete workflow now passes for **218 production modules, 22 manifests,
+352 requirements (50 Bitcoin), and 9,049 safe production declarations**. The
+parser-completeness increment proves general transaction/block prefix roundtrips,
+encoding injectivity under representability bounds, and equality of structured
+and serialized submissions. The current increment adds signed-magnitude Script
+numbers with magnitude/input-range proofs, arbitrary-length negative-zero
+behavior, and executable SHA-1/RIPEMD-160/HASH160 with output-width proofs.
+
+The updated Script regression suite passes 28 theorems and recursively audits
+42 safe declarations. Independent runtime checks compare 25 hash inputs across
+padding boundaries with Python's hash library and check 454 number representations
+using independent integer conversions. Existing Bitcoin regressions pass 54
+named theorems and audit 69 safe declarations. No dependency revision, additional
+logical axiom, cryptographic-hardness premise or consensus Script callback
+replacement was introduced. Full signed-number inversion and all-input external
+algorithm correspondence remain open, as do complete Script/signature execution,
+historical consensus, connected network-security proofs, mining incentives and
+operational node refinement.
+
+The earlier secp256k1 primality attempts did not finish compilation and are
+preserved explicitly as **unverified experiments**, outside production imports
+and proof counts. Terminal OOM failures during those attempts motivated the
+resource-limited runner; its controlled failure check is recorded in
+[build-resource-limits.txt](review/build-resource-limits.txt).
+
+The independent kernel recheck also passed for all 9,049 safe declarations
+with imported-proof trust disabled; see [its output](review/bitcoin-primitives-kernel.txt).

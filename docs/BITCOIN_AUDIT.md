@@ -176,3 +176,9 @@ Unverified secp256k1 primality reconstruction is preserved in
 Terminal scopes recorded OOM kills during unbounded attempts; all subsequent
 local proof work uses an enforced 2 GiB process-tree budget with no swap.
 The wrapper's isolation check is recorded in `review/build-resource-limits.txt`.
+
+The complete workflow and independent kernel recheck pass for this checkpoint:
+218 production modules, 22 manifests, 352 requirements (50 Bitcoin), and 9,049
+safe declarations. Evidence is in `review/bitcoin-primitives-validation.txt` and
+`review/bitcoin-primitives-kernel.txt`. The generated module/protocol indexes
+have been refreshed against the current source fingerprint.

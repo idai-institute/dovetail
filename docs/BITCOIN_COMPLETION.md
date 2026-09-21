@@ -50,8 +50,7 @@ does not establish full C++ equivalence. Focused build, 54 Bitcoin regression th
 Core byte fixtures, node/race policy tests and the imported-proof kernel recheck
 all pass. The kernel audit covers 8,979 safe production declarations. Evidence
 is recorded in `review/bitcoin-parser-{kernel,regressions,integration,wire-tests}.txt`.
-The previous complete all-protocol workflow record remains the sigop checkpoint;
-the full workflow will be refreshed after the remaining implementation work.
+The subsequent full workflow, recorded below, also validates this parser increment.
 
 
 ## Script primitives and build isolation
@@ -61,7 +60,11 @@ SHA-1/RIPEMD-160/HASH160 are implemented. Symbolic proofs cover numeric-reader
 acceptance, unsigned magnitude roundtrips, signed-magnitude bounds, four-byte
 operand bounds, arbitrary-length negative zero, and hash output widths.
 The focused build and 25 independent hash vectors / 454 number cases pass.
-The complete validation workflow is being refreshed for this checkpoint.
+The complete workflow now passes: 218 modules, 22 manifests, 352 requirements
+(50 Bitcoin), and 9,049 safe production declarations. See
+`review/bitcoin-primitives-validation.txt`. The independent kernel recheck also passes for all 9,049 safe
+declarations, with imported-proof trust disabled; see
+`review/bitcoin-primitives-kernel.txt`.
 
 This is a component increment: the full Script interpreter, signature messages,
 curve verifiers and end-to-end authorization are still missing. The secp256k1
