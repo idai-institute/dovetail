@@ -12,14 +12,14 @@ is `58e86c6`.
 
 | Check | Result |
 |---|---|
-| `lake build` | Passed; all 189 library modules are in the umbrella |
-| `lake env lean Audit.lean` | Passed; 7,625 safe library declarations, including private declarations by defining module |
+| `lake build` | Passed; all 197 library modules are in the umbrella |
+| `lake env lean Audit.lean` | Passed; 7,850 safe library declarations, including private declarations by defining module |
 | `lake env lean Catalog.lean` | Passed; 138 named proof/boundary references |
 | `lake env lean tests/SemanticRegressions.lean` | Passed; 17 theorems, 55 safe regression declarations audited |
 | `lake build Duper` and `tests/Automation.lean` | Passed; installed pinned Duper/lean-auto and audited a reconstructed proof |
 | `tests/PipelineRegressions.lean` | Passed; disabled-service, malformed-action and off-path sequential-rationality regressions, with dependency audit |
 | `scripts/dovetail.py check protocols/sealed-auction.json` | Passed; all 33 named requirements, typed assurance record and dependency closures checked |
-| All discovered protocol manifests | Passed; 20 manifests, 273 named requirement checks (33 auction, 163 cross-domain, 8 concurrent, 2 protected-register, 24 reliable-broadcast, 9 broadcast integration, 23 combinatorial allocation, 11 private selection), recorded in `protocol-output.json` |
+| All discovered protocol manifests | Passed; 21 manifests, 302 named requirement checks (33 auction, 163 cross-domain, 8 concurrent, 2 protected-register, 24 reliable-broadcast, 9 broadcast integration, 23 combinatorial allocation, 11 private selection, 29 shared infrastructure), recorded in `protocol-output.json` |
 | `tests/test_pipeline_cli.py` | Passed; 30 checks, including v1/v2 compatibility, allow/ban policies, strict legacy rejection, dependency-key collision protection, and forged/unfinished/wrong-typed certificates, assurance and package records |
 | `tests/AuctionRegressions.lean` | Passed; 12 theorem regressions, 28 safe declarations audited, including crashes, cache recovery, activation and platform-contract failures |
 | `lake build auction-demo` and `tests/test_auction_demo.py` | Passed; 8 compiled executable checks covering settlement, ties, budget limits and invalid input |
@@ -30,7 +30,9 @@ is `58e86c6`.
 | `lake build reliable-broadcast-demo` and `tests/test_reliable_broadcast.py` | Passed; 11 executable/policy checks, including equivocation recovery, duplicate flooding, a threshold fork, a relay-removal mutation and separate banned assumptions |
 | `tests/FrontierRegressions.lean` | Passed; 8 semantic theorems and recursive dependency audit, covering local execution, session routing, countable payloads, durable recovery, generic bundle incentives and arbitrary adaptive clients |
 | `lake build frontier-demo` and `tests/test_frontier.py` | Passed; 4 compiled-output checks, 3 policy acceptances and 6 independent premise rejections |
-| `lake env lean -t0 -j2 Audit.lean` | Passed; kernel recheck with imported-proof trust disabled; output in `review/frontier-kernel-output.txt` |
+| `tests/CostSharingRegressions.lean` | Passed; 9 semantic theorems, 14 safe declarations audited, including arbitrary population/memory, correlated lotteries, internal transfers, free-service opt-out and indifferent participation |
+| `lake build cost-sharing-demo` and `tests/test_cost_sharing.py` | Passed; 6 compiled scenarios, 1 policy acceptance and 3 independent premise rejections |
+| `lake env lean -t0 -j2 Audit.lean` | Passed; kernel recheck with imported-proof trust disabled; output in `review/cost-sharing-kernel-output.txt` |
 | Catalog regeneration | Matches the committed Lean and JSON catalog |
 | `node stress/suite.js` | All 20 exploratory cases and composition checks match |
 | `python3 stress/generate_certificates.py` | All 13 finite-certificate sources match |
@@ -60,12 +62,12 @@ consensus protocols and randomized survey privacy. Their certificates distinguis
 dominance, Nash behavior and prior-supported incentives, connect private-memory attacks
 to actual execution utilities, and check concrete failure boundaries. Both consensus
 cases connect persistent decisions to the original cross-time agreement definition.
-The 273 requirement checks include common requirements instantiated in multiple models;
-they are not 273 distinct abstract property definitions. See [the use-case guide](docs/USE_CASES.md).
+The 302 requirement checks include common requirements instantiated in multiple models;
+they are not 302 distinct abstract property definitions. See [the use-case guide](docs/USE_CASES.md).
 
-Typed assumption policies are checked for six manifests: the auction, theoretical protected
-register, reliable broadcast, broadcast integration, combinatorial allocation and private
-selection. The other fourteen manifests report `not-audited` package coverage; their logical proof
+Typed assumption policies are checked for seven manifests: the auction, theoretical protected
+register, reliable broadcast, broadcast integration, combinatorial allocation, private
+selection and shared infrastructure. The other fourteen manifests report `not-audited` package coverage; their logical proof
 dependencies are still audited. New library theorems include all-schedule concurrent
 freshness, generalized Clarke truthfulness and quorum cross-time agreement, additive
 adaptive approximate-DP composition and finite transcript budgets, and potential-based
@@ -125,9 +127,9 @@ deep audit. All 6,866 safe library declarations in that snapshot passed, and the
 under `lake env lean -t0 -j2 Audit.lean`. The separate historical deep-audit workpapers
 remain records of their earlier source snapshot.
 
-## Local execution, combinatorial allocation and private selection
+## Earlier local execution, combinatorial allocation and private selection snapshot
 
-The current complete run is retained in `review/frontier-validation-output.txt`; its
+The earlier complete run is retained in `review/frontier-validation-output.txt`; its
 source snapshot has 189 production modules, 20 manifests and 273 named requirements.
 The 26 added production modules prove local broadcast interpreter refinement, shared
 transport and session composition, countable fair scheduling and durable recovery;
@@ -141,9 +143,37 @@ and ticket-count disclosure violating every finite pure-DP bound. The compiled r
 demo exercises allocation/payment functions and exact ticket tables. It does not test
 a physical network, disk persistence or an operating-system random generator.
 
-The recursive audit and independent `-t0` kernel recheck pass for all 7,625 safe library
-declarations. The new domain assumptions are typed predicates with explicit reference
+The recursive audit and independent `-t0` kernel recheck passed for all 7,625 safe library
+declarations in that snapshot. The new domain assumptions are typed predicates with explicit reference
 witnesses and independently bannable packages; no domain correctness claim is introduced
 as a logical axiom. Read the precise scopes in [broadcast](docs/RELIABLE_BROADCAST.md),
 [resource allocation](docs/COMBINATORIAL_AUCTION.md), and
 [private selection](docs/PRIVATE_SELECTION.md).
+
+## Coalition-resistant shared infrastructure
+
+The current complete validation is retained in `review/cost-sharing-validation-output.txt`.
+It covers 197 production modules, 21 protocol manifests and 302 named requirements.
+The independent kernel recheck with imported-proof trust disabled is retained in
+`review/cost-sharing-kernel-output.txt`. Both recursive audits pass for all 7,850 safe
+library declarations; no additional logical axioms or unfinished proofs are permitted.
+
+The eight new production modules add executable cross-monotone cost sharing, a general
+expected-payoff coalition theorem, an actual controller-execution bridge, overlapping
+resource funding and a 29-requirement certificate. The main proof forbids all coalition
+members weakly gaining with one strictly gaining at any fixed true value profile,
+including arbitrarily correlated randomized private-memory attacks. A stronger theorem
+for coalitions contained in the truthful served set rules out aggregate gains even with
+balanced internal transfers. Independent-provision resistance is proved separately.
+
+Nine Lean semantic regression theorems, with all 14 safe regression declarations audited,
+cover symbolic large populations, arbitrary controller memory, infinite sample spaces,
+transferable beneficiary coalitions, empty populations, free-service opt-out and equality
+at the affordability threshold. Eight Python test methods perform six compiled scenario
+checks, one package-policy acceptance and three independently banned premise rejections.
+
+The checked negative witnesses cover unrestricted bribery, ex-ante type insurance,
+welfare loss, malicious withdrawal and premature elimination-loop termination. Exact
+funding and incentive proofs concern the theoretical public-resource and payoff model;
+no external resource service or real-money adapter is inferred from these checks.
+See [the protocol and proof guide](docs/SHARED_INFRASTRUCTURE.md).

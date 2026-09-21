@@ -110,9 +110,10 @@ pass bound. Resource prices have proved cross-monotonicity and exact cost recove
 The positive incentive result is strong Pareto coalition resistance in expected utility:
 at every fixed true profile, arbitrary coordinated randomized private-memory controllers
 cannot weakly benefit every member and strictly benefit one. It has a separate correlated
-lottery proof and a bridge to actual sealed-service execution. Coalitions contained in the truthful served set additionally resist aggregate reporting
-gains even with balanced internal transfers. A served coalition also cannot gain aggregate utility by independently provisioning its resources, even allowing
-internal transfers. The certificate checks 29 requirements and three independently
+lottery proof and a bridge to actual sealed-service execution. Coalitions contained in
+the truthful served set additionally resist aggregate reporting gains even with balanced
+internal transfers. A served coalition also cannot gain aggregate utility by independently
+provisioning its resources, even allowing internal transfers. The certificate checks 29 requirements and three independently
 bannable deployment premises.
 
 This addresses coalition resistance for a substantive cost-sharing problem. It does not

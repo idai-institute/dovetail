@@ -1,7 +1,7 @@
 [
   {
     "manifest": "protocols/combinatorial-auction.json",
-    "source_sha256": "9ff2c85a5bc4f77b121190f59e553e8f364b88651b202cf3c40cba6103ef6406",
+    "source_sha256": "df632c8ee135326a6bd667cd5600c7b5a0ad7db5ac47ebe02ab9c8774e978073",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.CombinatorialAuctionAssumptions",
@@ -119,7 +119,7 @@
   },
   {
     "manifest": "protocols/concurrent-mailbox.json",
-    "source_sha256": "9ff2c85a5bc4f77b121190f59e553e8f364b88651b202cf3c40cba6103ef6406",
+    "source_sha256": "df632c8ee135326a6bd667cd5600c7b5a0ad7db5ac47ebe02ab9c8774e978073",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.ConcurrentMailbox",
@@ -155,7 +155,7 @@
   },
   {
     "manifest": "protocols/private-selection.json",
-    "source_sha256": "9ff2c85a5bc4f77b121190f59e553e8f364b88651b202cf3c40cba6103ef6406",
+    "source_sha256": "df632c8ee135326a6bd667cd5600c7b5a0ad7db5ac47ebe02ab9c8774e978073",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.PrivateSelectionAssumptions",
@@ -261,7 +261,7 @@
   },
   {
     "manifest": "protocols/reliable-broadcast-integration.json",
-    "source_sha256": "9ff2c85a5bc4f77b121190f59e553e8f364b88651b202cf3c40cba6103ef6406",
+    "source_sha256": "df632c8ee135326a6bd667cd5600c7b5a0ad7db5ac47ebe02ab9c8774e978073",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.ReliableBroadcastIntegration",
@@ -386,7 +386,7 @@
   },
   {
     "manifest": "protocols/reliable-broadcast.json",
-    "source_sha256": "9ff2c85a5bc4f77b121190f59e553e8f364b88651b202cf3c40cba6103ef6406",
+    "source_sha256": "df632c8ee135326a6bd667cd5600c7b5a0ad7db5ac47ebe02ab9c8774e978073",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.ReliableBroadcastAssumptions",
@@ -596,7 +596,7 @@
   },
   {
     "manifest": "protocols/sealed-auction.json",
-    "source_sha256": "9ff2c85a5bc4f77b121190f59e553e8f364b88651b202cf3c40cba6103ef6406",
+    "source_sha256": "df632c8ee135326a6bd667cd5600c7b5a0ad7db5ac47ebe02ab9c8774e978073",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.AuctionAssumptions",
@@ -825,8 +825,146 @@
     "deployment_status": "external-obligations-remain"
   },
   {
+    "manifest": "protocols/shared-infrastructure.json",
+    "source_sha256": "df632c8ee135326a6bd667cd5600c7b5a0ad7db5ac47ebe02ab9c8774e978073",
+    "lean_toolchain": "leanprover/lean4:v4.19.0",
+    "status": "verified",
+    "module": "Dovetail.Examples.SharedInfrastructureAssumptions",
+    "bundle": "Dovetail.Examples.SharedInfrastructure.bundle",
+    "certificate": "Dovetail.Examples.SharedInfrastructure.certificate",
+    "requirements": [
+      "admission/binding",
+      "settlement/finality",
+      "semantics/independent-participant-programs",
+      "semantics/service-interpreter",
+      "settlement/arbitrary-memory-coalitions",
+      "payoffs/actual-honest-execution",
+      "privacy/adaptive-coalitions-before-settlement",
+      "algorithm/affordable-within-n-passes",
+      "algorithm/greatest-affordable-set",
+      "coalitions/strong-deterministic-Pareto-resistance",
+      "coalitions/correlated-report-lotteries",
+      "coalitions/actual-arbitrary-memory-expected-payoffs",
+      "coalitions/served-members-with-side-transfers",
+      "resources/cross-monotone-prices",
+      "funding/exact-resource-cost-recovery",
+      "coalitions/secession-with-internal-transfers",
+      "participation/individual-rationality",
+      "participation/explicit-opt-out",
+      "payments/funded-nonnegative-charges",
+      "funding/refunds-plus-cost-equals-escrow",
+      "participation/monotone-admission",
+      "participation/standalone-affordability-suffices",
+      "execution/actual-infrastructure-programs",
+      "trace/overlapping-resource-settlement",
+      "boundary/side-payments-enable-collusion",
+      "boundary/welfare-loss",
+      "boundary/malicious-withdrawal",
+      "mutation/one-pass-settlement-is-not-truthful",
+      "boundary/ex-ante-type-insurance"
+    ],
+    "requirement_count": 29,
+    "model_assumptions": [
+      "Public fixed identities and overlapping resource needs; each resource has a public nonnegative activation cost. A participant values receiving its entire prescribed excludable service bundle. Values are the private single parameter, not resource needs or costs.",
+      "The verified elimination algorithm terminates within the population-size fuel bound and computes the greatest affordable served set. Each active resource is paid equally by its served users; cross-monotonicity and exact cost recovery are proved, not assumed for this resource rule.",
+      "The symbolic coalition theorem fixes a true rational valuation profile and permits every coalition size, arbitrary coordinated reports, correlated randomization and integrable expected utilities. It forbids all members weakly gaining and one strictly gaining. Its arbitrary-memory operational bridge quantifies over every bounded private profile, not merely the setup prior.",
+      "The operational sealed service admits binding authenticated reports and settles in two enabled rounds. Silence, malformed messages and aborts opt out even of zero-cost service. Escrow covers all derived charges; physical service delivery, cryptographic admission and actual money movement remain realization obligations.",
+      "Utilities exclude coalition side transfers, externalities, resale and fees. A checked balanced-bribe attack shows why unrestricted transferable-utility reporting resistance fails. A separate secession theorem allows internal transfers: a served coalition cannot improve aggregate utility by provisioning its resources independently.",
+      "A stronger proved result permits balanced internal side transfers for coalitions contained in the truthful served set: their actual randomized reporting attacks cannot improve aggregate utility, even if accomplices accept losses. Membership is relative to the fixed true profile and is a substantive restriction; the bribery witness recruits an otherwise unserved participant.",
+      "The expected-payoff theorem averages attack randomness after fixing true values. A checked type-insurance example shows that a commitment made before uncertain values are realized can benefit the coalition ex ante; no Bayesian coalitional insurance guarantee is claimed.",
+      "Truthful outsiders remain outside coalition control. Malicious withdrawal can harm outsiders without benefiting the withdrawing member; coalition resistance does not imply Byzantine availability, false-name resistance, exact welfare optimality or correctness of a truncated elimination algorithm. Those distinctions have explicit statements and checked counterexamples.",
+      "The package-aware deployment theorem accepts raw correlated observation laws and actual utility functions without embedded correctness proofs. Authentication, exact settlement and the payoff model are separately named predicates. No premise assumes coalition resistance itself."
+    ],
+    "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+    "evidence": "'Dovetail.Examples.SharedInfrastructure.certificate' depends on axioms: [propext, Classical.choice, Quot.sound]\n[\"admission/binding\", \"settlement/finality\", \"semantics/independent-participant-programs\",\n  \"semantics/service-interpreter\", \"settlement/arbitrary-memory-coalitions\", \"payoffs/actual-honest-execution\",\n  \"privacy/adaptive-coalitions-before-settlement\", \"algorithm/affordable-within-n-passes\",\n  \"algorithm/greatest-affordable-set\", \"coalitions/strong-deterministic-Pareto-resistance\",\n  \"coalitions/correlated-report-lotteries\", \"coalitions/actual-arbitrary-memory-expected-payoffs\",\n  \"coalitions/served-members-with-side-transfers\", \"resources/cross-monotone-prices\",\n  \"funding/exact-resource-cost-recovery\", \"coalitions/secession-with-internal-transfers\",\n  \"participation/individual-rationality\", \"participation/explicit-opt-out\", \"payments/funded-nonnegative-charges\",\n  \"funding/refunds-plus-cost-equals-escrow\", \"participation/monotone-admission\",\n  \"participation/standalone-affordability-suffices\", \"execution/actual-infrastructure-programs\",\n  \"trace/overlapping-resource-settlement\", \"boundary/side-payments-enable-collusion\", \"boundary/welfare-loss\",\n  \"boundary/malicious-withdrawal\", \"mutation/one-pass-settlement-is-not-truthful\", \"boundary/ex-ante-type-insurance\"]\n\n\nDovetail certificate dependency audit passed.\n",
+    "build": "\u26a0 [2355/2381] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':\n  [MeasurableSingletonClass Y]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [MeasurableSingletonClass Y] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [2356/2381] Replayed Dovetail.InfiniteBridge\nwarning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':\n  [Countable H]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [Countable H] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\nBuild completed successfully.\n",
+    "assurance": {
+      "external_contracts": [
+        {
+          "name": "admission/fixed-authenticated-outsiders",
+          "description": "Economic identities and public resource needs are fixed. Reports of nonmembers are their truthful values; coalition controllers cannot impersonate or overwrite outsiders.",
+          "status": "external-obligation"
+        },
+        {
+          "name": "execution/verified-cost-sharing",
+          "description": "Every supported execution settles to the verified complete elimination algorithm on its actual admitted reports, with atomic service and the specified resource-share charges.",
+          "status": "external-obligation"
+        },
+        {
+          "name": "economics/excludable-value-without-side-transfers",
+          "description": "Actual utility is the value of receiving the complete public service bundle minus its verified charge. Unserved members get zero; no resale, externalities, fees, or side transfers change this payoff. True values are fixed before expectations over an attack.",
+          "status": "external-obligation"
+        }
+      ],
+      "established_contracts": [
+        {
+          "name": "theory/expected-coalition-resistance",
+          "description": "Correlated private-memory coalition resistance is proved from the algorithm and payoff semantics, not an assumption.",
+          "status": "proved"
+        }
+      ],
+      "conditional_arguments": [
+        {
+          "name": "coalitions/deployed-expected-Pareto-resistance",
+          "description": "For every fixed true profile and every coalition, an arbitrary correlated supported outcome law cannot weakly benefit every member and strictly benefit one. This is not a transferable-utility or ex-ante-type-insurance claim.",
+          "dependencies": [
+            "admission/fixed-authenticated-outsiders",
+            "execution/verified-cost-sharing",
+            "economics/excludable-value-without-side-transfers"
+          ]
+        }
+      ],
+      "certificate_dependencies": []
+    },
+    "assumption_packages": [
+      {
+        "name": "authenticated-shared-infrastructure",
+        "description": "Fixed authenticated enrollment and exact complete cost-sharing settlement.",
+        "members": [
+          "admission/fixed-authenticated-outsiders",
+          "execution/verified-cost-sharing"
+        ]
+      },
+      {
+        "name": "excludable-service-no-side-transfers",
+        "description": "Fixed-type value-minus-charge incentives without transferable coalition utility.",
+        "members": [
+          "economics/excludable-value-without-side-transfers"
+        ]
+      }
+    ],
+    "assumption_policy": {
+      "status": "accepted",
+      "allowed": [
+        "admission/fixed-authenticated-outsiders",
+        "economics/excludable-value-without-side-transfers",
+        "execution/verified-cost-sharing"
+      ],
+      "banned": [],
+      "selected_claims": [
+        "coalitions/deployed-expected-Pareto-resistance"
+      ],
+      "required": [
+        "admission/fixed-authenticated-outsiders",
+        "economics/excludable-value-without-side-transfers",
+        "execution/verified-cost-sharing"
+      ],
+      "dependencies": {
+        "model-certificate": [],
+        "claim:coalitions/deployed-expected-Pareto-resistance": [
+          "admission/fixed-authenticated-outsiders",
+          "execution/verified-cost-sharing",
+          "economics/excludable-value-without-side-transfers"
+        ]
+      },
+      "scope": "Declared conditional premises only; permission does not establish truth, minimal dependencies, or completeness of the model."
+    },
+    "banned_logical_axioms": [],
+    "deployment_status": "external-obligations-remain"
+  },
+  {
     "manifest": "protocols/theoretical-assumptions.json",
-    "source_sha256": "9ff2c85a5bc4f77b121190f59e553e8f364b88651b202cf3c40cba6103ef6406",
+    "source_sha256": "df632c8ee135326a6bd667cd5600c7b5a0ad7db5ac47ebe02ab9c8774e978073",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.TheoreticalAssumptions",
@@ -963,7 +1101,7 @@
   },
   {
     "manifest": "protocols/use-cases/bandwidth-market.json",
-    "source_sha256": "9ff2c85a5bc4f77b121190f59e553e8f364b88651b202cf3c40cba6103ef6406",
+    "source_sha256": "df632c8ee135326a6bd667cd5600c7b5a0ad7db5ac47ebe02ab9c8774e978073",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.UseCases.BandwidthMarket",
@@ -1007,7 +1145,7 @@
   },
   {
     "manifest": "protocols/use-cases/bilateral-trade.json",
-    "source_sha256": "9ff2c85a5bc4f77b121190f59e553e8f364b88651b202cf3c40cba6103ef6406",
+    "source_sha256": "df632c8ee135326a6bd667cd5600c7b5a0ad7db5ac47ebe02ab9c8774e978073",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.UseCases.BilateralTrade",
@@ -1050,7 +1188,7 @@
   },
   {
     "manifest": "protocols/use-cases/committee-handover.json",
-    "source_sha256": "9ff2c85a5bc4f77b121190f59e553e8f364b88651b202cf3c40cba6103ef6406",
+    "source_sha256": "df632c8ee135326a6bd667cd5600c7b5a0ad7db5ac47ebe02ab9c8774e978073",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.UseCases.CommitteeHandover",
@@ -1089,7 +1227,7 @@
   },
   {
     "manifest": "protocols/use-cases/congestion-routing.json",
-    "source_sha256": "9ff2c85a5bc4f77b121190f59e553e8f364b88651b202cf3c40cba6103ef6406",
+    "source_sha256": "df632c8ee135326a6bd667cd5600c7b5a0ad7db5ac47ebe02ab9c8774e978073",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.UseCases.RoutingDynamics",
@@ -1133,7 +1271,7 @@
   },
   {
     "manifest": "protocols/use-cases/facility-location.json",
-    "source_sha256": "9ff2c85a5bc4f77b121190f59e553e8f364b88651b202cf3c40cba6103ef6406",
+    "source_sha256": "df632c8ee135326a6bd667cd5600c7b5a0ad7db5ac47ebe02ab9c8774e978073",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.UseCases.FacilityLocation",
@@ -1174,7 +1312,7 @@
   },
   {
     "manifest": "protocols/use-cases/housing.json",
-    "source_sha256": "9ff2c85a5bc4f77b121190f59e553e8f364b88651b202cf3c40cba6103ef6406",
+    "source_sha256": "df632c8ee135326a6bd667cd5600c7b5a0ad7db5ac47ebe02ab9c8774e978073",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.UseCases.Housing",
@@ -1215,7 +1353,7 @@
   },
   {
     "manifest": "protocols/use-cases/peer-prediction.json",
-    "source_sha256": "9ff2c85a5bc4f77b121190f59e553e8f364b88651b202cf3c40cba6103ef6406",
+    "source_sha256": "df632c8ee135326a6bd667cd5600c7b5a0ad7db5ac47ebe02ab9c8774e978073",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.UseCases.PeerPrediction",
@@ -1258,7 +1396,7 @@
   },
   {
     "manifest": "protocols/use-cases/plurality.json",
-    "source_sha256": "9ff2c85a5bc4f77b121190f59e553e8f364b88651b202cf3c40cba6103ef6406",
+    "source_sha256": "df632c8ee135326a6bd667cd5600c7b5a0ad7db5ac47ebe02ab9c8774e978073",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.UseCases.Plurality",
@@ -1300,7 +1438,7 @@
   },
   {
     "manifest": "protocols/use-cases/procurement.json",
-    "source_sha256": "9ff2c85a5bc4f77b121190f59e553e8f364b88651b202cf3c40cba6103ef6406",
+    "source_sha256": "df632c8ee135326a6bd667cd5600c7b5a0ad7db5ac47ebe02ab9c8774e978073",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.UseCases.Procurement",
@@ -1342,7 +1480,7 @@
   },
   {
     "manifest": "protocols/use-cases/public-project.json",
-    "source_sha256": "9ff2c85a5bc4f77b121190f59e553e8f364b88651b202cf3c40cba6103ef6406",
+    "source_sha256": "df632c8ee135326a6bd667cd5600c7b5a0ad7db5ac47ebe02ab9c8774e978073",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.UseCases.PublicProject",
@@ -1384,7 +1522,7 @@
   },
   {
     "manifest": "protocols/use-cases/quorum-commit.json",
-    "source_sha256": "9ff2c85a5bc4f77b121190f59e553e8f364b88651b202cf3c40cba6103ef6406",
+    "source_sha256": "df632c8ee135326a6bd667cd5600c7b5a0ad7db5ac47ebe02ab9c8774e978073",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.UseCases.QuorumCommit",
@@ -1424,7 +1562,7 @@
   },
   {
     "manifest": "protocols/use-cases/randomized-response.json",
-    "source_sha256": "9ff2c85a5bc4f77b121190f59e553e8f364b88651b202cf3c40cba6103ef6406",
+    "source_sha256": "df632c8ee135326a6bd667cd5600c7b5a0ad7db5ac47ebe02ab9c8774e978073",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.UseCases.RandomizedResponse",
@@ -1459,7 +1597,7 @@
   },
   {
     "manifest": "protocols/use-cases/sponsored-search.json",
-    "source_sha256": "9ff2c85a5bc4f77b121190f59e553e8f364b88651b202cf3c40cba6103ef6406",
+    "source_sha256": "df632c8ee135326a6bd667cd5600c7b5a0ad7db5ac47ebe02ab9c8774e978073",
     "lean_toolchain": "leanprover/lean4:v4.19.0",
     "status": "verified",
     "module": "Dovetail.Examples.UseCases.SponsoredSearch",

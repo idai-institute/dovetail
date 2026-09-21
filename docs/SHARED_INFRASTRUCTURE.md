@@ -92,8 +92,8 @@ substantive: the bribery counterexample recruits a participant who was not serve
 
 The theorem concerns expectations over an attack **after true values are fixed**. It
 does not grant a guarantee for commitments to exchange losses across different future
-type realizations, nor, for unrestricted coalitions, monetary compensation between colluders. Both distinctions
-have checked counterexamples below.
+type realizations, nor, for unrestricted coalitions, monetary compensation between
+colluders. Both distinctions have checked counterexamples below.
 
 ## Proved properties
 

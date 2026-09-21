@@ -73,4 +73,17 @@
 'Dovetail.Examples.PrivateSelection.certificate' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Dovetail.Protocol.PrivateService.run_privacy' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Dovetail.Privacy.PrivateSelection.rational_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
-Axiom audit passed for 7625 safe Dovetail declarations.
+'Dovetail.Examples.SharedInfrastructure.certificate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Mechanisms.CostSharing.Rule.expected_group_strategyproof' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Dovetail.Mechanisms.CostSharing.Rule.arbitrary_memory_coalitions' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Dovetail.Mechanisms.CostSharing.Resources.secession_resistance' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Dovetail.Mechanisms.CostSharing.Rule.served_coalition_resistance' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+Axiom audit passed for 7850 safe Dovetail declarations.
