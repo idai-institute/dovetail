@@ -128,6 +128,25 @@ cover bribery, ex-ante type insurance, welfare loss, malicious withdrawal and pr
 settlement. Public resource needs and costs, fixed authenticated identities, excludable
 service and the stated payoff model remain part of the protocol specification.
 
+## Fragmented workloads and alias populations
+
+The [fragment-funding research example](research/FRAGMENT_FUNDING.md) adds real-owner
+payoffs across arbitrary identity populations. An owner values the union of its
+delivered fragments once and pays every owned charge, including incomplete delivery.
+The executable rule funds all activated resources but can collect surplus. Symbolic
+proofs rule out coalition Pareto gains under correlated randomness in alias counts,
+ownership, fragments and bids. A separate bridge evaluates arbitrary-memory attacks
+on the actual sealed-service execution with a fixed registration.
+
+The critical restriction is that every alias demand is a subset of its owner's fixed
+public workload. Outsiders keep one full-workload truthful identity; side transfers
+and resale are excluded. Checked attacks show failure with invented demands or bribes.
+Four typed deployment predicates expose these conditions and settlement conformance;
+none assumes the incentive theorem. Workload attestation, physical delivery and a
+permissionless implementation are not supplied. The per-resource price rule is known,
+and originality of the composition theorem has not been established. This is a proved
+research candidate, not a claim that a recognized open problem has been resolved.
+
 ## Framework coverage
 
 - Typed assumption packages support allow/ban policies over conditional theorem premises,

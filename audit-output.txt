@@ -86,6 +86,15 @@
 'Dovetail.Mechanisms.CostSharing.Rule.served_coalition_resistance' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
+'Dovetail.Mechanisms.FragmentFunding.Aliases.group_false_name' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Dovetail.Mechanisms.FragmentFunding.expected_false_name' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Mechanisms.FragmentFunding.Aliases.arbitrary_memory_false_name' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Dovetail.Examples.FragmentFunding.certificate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Examples.FragmentFunding.assumptionAudit' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Dovetail.Examples.Bitcoin.certificate' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Dovetail.Examples.Bitcoin.assumptionAudit' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Dovetail.Consensus.Bitcoin.Network.all_nodes_supply_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -94,4 +103,4 @@
 'Dovetail.Probability.infinite_ever_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Dovetail.Consensus.Bitcoin.Wire.every_program_supply_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Dovetail.Consensus.Bitcoin.Encoding.genesis_hash' depends on axioms: [propext, Quot.sound]
-Axiom audit passed for 9830 safe Dovetail declarations.
+Axiom audit passed for 10070 safe Dovetail declarations.

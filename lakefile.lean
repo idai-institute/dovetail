@@ -31,6 +31,9 @@ lean_exe «frontier-demo» where
 lean_exe «cost-sharing-demo» where
   root := `CostSharingDemo
 
+lean_exe «fragment-funding-demo» where
+  root := `FragmentFundingDemo
+
 lean_exe «bitcoin-demo» where
   root := `BitcoinDemo
 

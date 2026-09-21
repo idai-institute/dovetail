@@ -77,6 +77,11 @@ import Dovetail
 #print axioms Dovetail.Mechanisms.CostSharing.Rule.arbitrary_memory_coalitions
 #print axioms Dovetail.Mechanisms.CostSharing.Resources.secession_resistance
 #print axioms Dovetail.Mechanisms.CostSharing.Rule.served_coalition_resistance
+#print axioms Dovetail.Mechanisms.FragmentFunding.Aliases.group_false_name
+#print axioms Dovetail.Mechanisms.FragmentFunding.expected_false_name
+#print axioms Dovetail.Mechanisms.FragmentFunding.Aliases.arbitrary_memory_false_name
+#print axioms Dovetail.Examples.FragmentFunding.certificate
+#print axioms Dovetail.Examples.FragmentFunding.assumptionAudit
 
 #print axioms Dovetail.Examples.Bitcoin.certificate
 #print axioms Dovetail.Examples.Bitcoin.assumptionAudit

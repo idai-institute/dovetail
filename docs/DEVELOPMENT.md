@@ -276,6 +276,19 @@ three independent premise rejections. The full validator includes both suites, t
 compiled demo and the automatically discovered `shared-infrastructure.json` manifest.
 No new dependency or toolchain change is needed.
 
+## Fragment-funding research example
+
+`FragmentFundingDemo.lean` executes full-or-half resource prices and reports physical
+owner charges and utilities, including losses on incomplete fragments. Its guide is
+[fragment funding](research/FRAGMENT_FUNDING.md). Five Lean regression theorems check
+unbounded alias populations, zero-resource value accounting, opt-out, nonvacuous
+assumptions and incomplete delivery; all eleven safe regression declarations are
+audited. Five Python test methods compare compiled results with independent rational
+arithmetic, exercise seeded fragment attacks and paired lotteries, and check one
+policy acceptance plus four premise rejections. The full validator includes both
+suites, `fragment-funding-demo` and the automatically discovered v3 manifest.
+No additional dependency or logical axiom is required.
+
 ## Bitcoin validation and wire fixtures
 
 The [Bitcoin guide](BITCOIN.md) describes the partial consensus verifier, byte-level

@@ -1,0 +1,18 @@
+{
+  "schema": "dovetail-verification-v3",
+  "module": "Dovetail.Examples.FragmentFundingAssumptions",
+  "bundle": "Dovetail.Examples.FragmentFunding.bundle",
+  "certificate": "Dovetail.Examples.FragmentFunding.certificate",
+  "assurance": "Dovetail.Examples.FragmentFunding.assurance",
+  "assumption_audit": "Dovetail.Examples.FragmentFunding.assumptionAudit",
+  "assumptions": [
+    "Research candidate: the per-resource full-cost/half-cost rule is known from Mazorra, Proposition 3.3. Novelty of the complementary-workload composition and randomized alias theorem is unestablished; no named open conjecture is claimed solved.",
+    "Fixed public complete workloads and nonnegative rational resource activation costs. Each real owner values its complete workload once and incomplete delivery at zero, while paying every served alias charge. No side transfers, resale, externalities, fees or compensation outside this utility model.",
+    "Coalition aliases may clone, overlap or fragment their owners' workloads, submit arbitrary rational bids or abstain. Every requested resource must belong to the real owner's fixed workload. A checked invented-demand attack shows this restriction is essential; the algorithm does not authenticate ownership or enforce the restriction itself.",
+    "Each outsider retains exactly one identity requesting its full workload and reporting its true value. The coalition may create arbitrarily many aliases. Ownership is used only in the specification and payoff accounting, not to compute prices or elimination.",
+    "The expected-utility theorem allows arbitrary correlated PMFs over alias count, ownership, fragmentation and reports, with explicit payoff integrability. True valuations are fixed before the expectation. It excludes a Pareto improvement for the coalition, not losses imposed on outsiders or ex-ante insurance across unknown values.",
+    "The operational theorem uses any fixed registered alias population and arbitrary-memory coalition controllers. Binding sealed admission and enabled atomic settlement are the existing service semantics; actual physical delivery, workload attestation, cryptography and money movement remain realization obligations.",
+    "Complete elimination terminates within the identity-population bound, computes the greatest affordable set, and funds every activated resource. Payments are nonnegative, bounded by funded reports and escrow, and refunds plus revenue conserve escrow. Surplus is possible; exact budget balance and optimal welfare are not claimed.",
+    "The v3 deployment argument takes raw registration, correlated observations and utilities. Four separately bannable predicates state fragment validity, outsider behavior, algorithmic settlement and the physical owner payoff model. None assumes the coalition-resistance conclusion. A jointly valid split-workload reference proves the package is nonvacuous."
+  ]
+}

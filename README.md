@@ -61,6 +61,13 @@ financed by balanced internal transfers. A separate theorem protects against pro
 independent provision. Side payments and ex-ante insurance have checked failure cases.
 Run `lake exe cost-sharing-demo`.
 
+The [fragment-funding research example](docs/research/FRAGMENT_FUNDING.md) extends
+cost sharing to arbitrary aliases requesting overlapping fragments of fixed complete
+workloads. It proves coalition resistance even with correlated random alias populations
+and connects owner payoffs to actual controller executions. Invented demands and
+side transfers have checked counterexamples. The per-resource rule is known; novelty
+of the composition theorem is unestablished. Run `lake exe fragment-funding-demo`.
+
 The [Bitcoin guide](docs/BITCOIN.md) describes executable UTXO validation, subsidies,
 retargeting, cumulative-work fork choice and reorganization, with a global supply
 proof for arbitrary delivery schedules. Concrete SHA256d reproduces the genesis hash
@@ -76,9 +83,9 @@ traces, and `python3 tests/test_bitcoin_wire.py` for the Core wire fixtures.
 The validator discovers all manifests under `protocols/` automatically.
 
 [Assumption packages](docs/ASSUMPTIONS.md) group typed premises into reusable sets and
-let the checker allow or ban them per conditional claim. Eight manifests use this checked
+let the checker allow or ban them per conditional claim. Nine manifests use this checked
 v3 interface: the auction, reliable broadcast, broadcast integration, combinatorial
-allocation, private selection, shared infrastructure, Bitcoin and protected register. Legacy models report their policy
+allocation, private selection, shared infrastructure, fragment funding, Bitcoin and protected register. Legacy models report their policy
 coverage explicitly.
 The [theory extensions](docs/THEORY_EXTENSIONS.md) add dynamic fork/join and channel allocation,
 general finite-outcome Clarke mechanisms, parameterized quorum agreement, adaptive

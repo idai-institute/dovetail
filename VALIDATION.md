@@ -12,18 +12,18 @@ is `58e86c6`.
 
 The current full workflow ran through `scripts/resource_limited_run.py`: a separate
 2 GiB process-tree scope, no swap, two cores' CPU quota and one Lean worker.
-See [the workflow output](review/bitcoin-primes-validation.txt).
+See [the workflow output](review/fragment-funding-validation.txt).
 
 | Check | Result |
 |---|---|
-| `lake build` | Passed; all 229 library modules are in the umbrella |
-| `lake env lean Audit.lean` | Passed; 9,830 safe library declarations, including private declarations by defining module |
+| `lake build` | Passed; all 237 library modules are in the umbrella |
+| `lake env lean Audit.lean` | Passed; 10,070 safe library declarations, including private declarations by defining module |
 | `lake env lean Catalog.lean` | Passed; 138 named proof/boundary references |
 | `lake env lean tests/SemanticRegressions.lean` | Passed; 17 theorems, 55 safe regression declarations audited |
 | `lake build Duper` and `tests/Automation.lean` | Passed; installed pinned Duper/lean-auto and audited a reconstructed proof |
 | `tests/PipelineRegressions.lean` | Passed; disabled-service, malformed-action and off-path sequential-rationality regressions, with dependency audit |
 | `scripts/dovetail.py check protocols/sealed-auction.json` | Passed; all 33 named requirements, typed assurance record and dependency closures checked |
-| All discovered protocol manifests | Passed; 22 manifests, 361 named requirement checks (33 auction, 163 cross-domain, 8 concurrent, 2 protected-register, 24 reliable-broadcast, 9 broadcast integration, 23 combinatorial allocation, 11 private selection, 29 shared infrastructure, 59 Bitcoin), recorded in `protocol-output.json` |
+| All discovered protocol manifests | Passed; 23 manifests, 385 named requirement checks (33 auction, 163 cross-domain, 8 concurrent, 2 protected-register, 24 reliable-broadcast, 9 broadcast integration, 23 combinatorial allocation, 11 private selection, 29 shared infrastructure, 24 fragment funding, 59 Bitcoin), recorded in `protocol-output.json` |
 | `tests/test_pipeline_cli.py` | Passed; 31 checks, including v1/v2 compatibility, allow/ban policies, strict legacy rejection, dependency-key collision protection, hostile target syntax, and forged/unfinished/wrong-typed certificates, assurance and package records |
 | `tests/AuctionRegressions.lean` | Passed; 12 theorem regressions, 28 safe declarations audited, including crashes, cache recovery, activation and platform-contract failures |
 | `lake build auction-demo` and `tests/test_auction_demo.py` | Passed; 8 compiled executable checks covering settlement, ties, budget limits and invalid input |
@@ -36,11 +36,13 @@ See [the workflow output](review/bitcoin-primes-validation.txt).
 | `lake build frontier-demo` and `tests/test_frontier.py` | Passed; 4 compiled-output checks, 3 policy acceptances and 6 independent premise rejections |
 | `tests/CostSharingRegressions.lean` | Passed; 9 semantic theorems, 14 safe declarations audited, including arbitrary population/memory, correlated lotteries, internal transfers, free-service opt-out and indifferent participation |
 | `lake build cost-sharing-demo` and `tests/test_cost_sharing.py` | Passed; 6 compiled scenarios, 1 policy acceptance and 3 independent premise rejections |
+| `tests/FragmentFundingRegressions.lean` | Passed; 5 semantic theorems, all 11 safe declarations audited; arbitrary aliases, empty workloads, opt-out, nonvacuous packages and incomplete delivery |
+| `lake build fragment-funding-demo` and `tests/test_fragment_funding.py` | Passed; 5 test methods, independent rational outcomes, 2,000 seeded attacks, 19,000 paired lotteries, 1 policy acceptance and 4 premise rejections |
 | `tests/BitcoinRegressions.lean` | Passed; 54 named regression theorems and all 69 safe regression declarations audited |
 | `tests/BitcoinScriptRegressions.lean` | Passed; 28 decoder/counting/context/primitive theorems and all 42 safe regression declarations audited |
 | `lake build bitcoin-demo` and `tests/test_bitcoin.py` | Passed; independent SHA256/genesis vectors, mature conflicting spends and reorganization, two policy acceptances and two banned-premise rejections |
 | `lake build bitcoin-wire-demo` and `tests/test_bitcoin_wire.py` | Passed; 120 Core transaction fixtures, 10 testnet block fixtures, independent hash/txid/witness checks and 14 malformed inputs |
-| `lake env lean -t0 -j1 Audit.lean` | Passed; all 9,798 safe declarations with imported-proof trust disabled; see `review/bitcoin-primes-kernel.txt` |
+| Earlier `lake env lean -t0 -j1 Audit.lean` checkpoint | Passed for the earlier 9,798-declaration source snapshot with imported-proof trust disabled; see `review/bitcoin-primes-kernel.txt` |
 | `tests/test_bitcoin_script_primitives.py` | Passed; 25 independent hash-library vectors and 454 signed-magnitude number cases |
 | `tests/BitcoinExecutionRegressions.lean` | Passed; 10 named execution/pruning/budget/SINGLE regressions and recursive axiom audit |
 | `tests/test_bitcoin_signatures.py` | Passed; 500 Core legacy sighashes, 19 BIP340 vectors, 48 OpenSSL ECDSA checks, 2 BIP143 examples and 7 BIP341 sighashes |
@@ -77,12 +79,12 @@ consensus protocols and randomized survey privacy. Their certificates distinguis
 dominance, Nash behavior and prior-supported incentives, connect private-memory attacks
 to actual execution utilities, and check concrete failure boundaries. Both consensus
 cases connect persistent decisions to the original cross-time agreement definition.
-The 361 requirement checks include common requirements instantiated in multiple models;
-they are not 361 distinct abstract property definitions. See [the use-case guide](docs/USE_CASES.md).
+The 385 requirement checks include common requirements instantiated in multiple models;
+they are not 385 distinct abstract property definitions. See [the use-case guide](docs/USE_CASES.md).
 
-Typed assumption policies are checked for eight manifests: the auction, theoretical protected
+Typed assumption policies are checked for nine manifests: the auction, theoretical protected
 register, reliable broadcast, broadcast integration, combinatorial allocation, private
-selection, shared infrastructure and Bitcoin. The other fourteen manifests report `not-audited` package coverage; their logical proof
+selection, shared infrastructure, fragment funding and Bitcoin. The other fourteen manifests report `not-audited` package coverage; their logical proof
 dependencies are still audited. New library theorems include all-schedule concurrent
 freshness, generalized Clarke truthfulness and quorum cross-time agreement, additive
 adaptive approximate-DP composition and finite transcript budgets, and potential-based
@@ -374,3 +376,25 @@ modulus does not prove curve cardinality or generator order. Group-operation
 correspondence, cryptographic security, historical exceptions, connected mining/
 network guarantees, incentives and operational refinement remain open. The timed
 work stops with a verified checkpoint, not completion of the full Bitcoin goal.
+
+
+## Fragment-funding research checkpoint
+
+The full bounded workflow passes for **237 production modules, 23 manifests,
+385 requirement checks and 10,070 safe library declarations**. Evidence is in
+[the full workflow](review/fragment-funding-validation.txt). The new eight modules
+provide executable full-or-half resource pricing, physical owner utilities across
+alias populations, deterministic and expected coalition proofs, actual controller
+execution, checked boundaries, and a 24-requirement v3 certificate.
+
+The expected theorem permits arbitrary correlated PMFs over alias counts, ownership,
+fragments and bids at a fixed true value profile. It derives the affordable union
+of complete or paying owners; no premise assumes coalition resistance. Four typed
+deployment contracts are independently bannable and have a joint split-workload
+witness. Invented demands and side transfers have checked failure cases.
+
+The per-resource scalar rule is known prior work, and novelty of the complementary
+workload composition has not been established. The theorem restricts aliases to
+fragments of fixed workloads and excludes transfers, resale and physical realization.
+See [the research and proof guide](docs/research/FRAGMENT_FUNDING.md). No dependency
+revision or additional logical axiom was introduced.

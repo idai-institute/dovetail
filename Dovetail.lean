@@ -203,6 +203,14 @@ import Dovetail.Mechanisms.CostSharing.Protocol
 import Dovetail.Mechanisms.CostSharing.Scenarios
 import Dovetail.Examples.SharedInfrastructure
 import Dovetail.Examples.SharedInfrastructureAssumptions
+import Dovetail.Mechanisms.FragmentFunding.Prices
+import Dovetail.Mechanisms.FragmentFunding.Aliases
+import Dovetail.Mechanisms.FragmentFunding.Coalitions
+import Dovetail.Mechanisms.FragmentFunding.Lotteries
+import Dovetail.Mechanisms.FragmentFunding.Protocol
+import Dovetail.Mechanisms.FragmentFunding.Scenarios
+import Dovetail.Examples.FragmentFunding
+import Dovetail.Examples.FragmentFundingAssumptions
 import Dovetail.Consensus.Bitcoin.Arithmetic
 import Dovetail.Consensus.Bitcoin.Chain
 import Dovetail.Consensus.Bitcoin.ForkChoice
