@@ -1,502 +1,420 @@
 #import "theme.typ": *
-#set document(title: "Dovetail — Protocols, semantics, proofs",
+#set document(title: "Dovetail: formalization, DSL and a worked proof",
   author: "Dovetail project", date: datetime(year: 2026, month: 9, day: 21),
-  description: "A technical introduction to the formalization, DSL, and verified protocols.")
+  description: "A technical walkthrough of protocol semantics, an atomic transfer example, and its Lean proofs.")
 
-#slide("Dovetail", section: "Protocols · semantics · proofs",
-  source: "Repository: dovetail · Lean 4.19.0 · proof baseline 900b58d · 21 September 2026")[
-  #text(size: 37pt, weight: "bold")[Define a protocol.\
-  Make its guarantees precise.\
-  Prove them against its executions.]
-  #v(20pt)
-  #text(size: 21pt, fill: muted)[An introduction to the formalization and DSL,\
-  with verified distributed, economic and privacy protocols.]
-  #v(23pt)
-  #grid(columns: (1fr, 1fr, 1fr), gutter: 18pt,
-    card("197", [production Lean modules]),
-    card("21", [certified manifests]),
-    card("302", [named requirement checks]))
-]
-
-#slide("The object of verification is a precise model", section: "01 / The basic idea",
-  source: "docs/ORIGINAL_FORMALIZATION.md · Dovetail/Protocol/Verification.lean")[
-  #grid(columns: (1fr, 28pt, 1fr, 28pt, 1fr), align: horizon,
-    card("Describe", [State, transitions, observations, honest code, adversaries.]),
-    [#align(center)[$arrow.r$]],
-    card("Specify", [Safety, privacy, incentives, progress, resources.]),
-    [#align(center)[$arrow.r$]],
-    card("Prove", [Lean evidence for the exact propositions in a bundle.]))
-  #v(24pt)
-  #callout[*The author or agent supplies the protocol and proofs.* Dovetail supplies semantics, reusable proof rules and certificate checking.]
+#slide("Dovetail: formalization, DSL and a worked proof",
+  section: "Technical introduction · 25–30 minutes",
+  source: "Dovetail repository · Lean 4.19.0 · production proof baseline 900b58d")[
+  Dovetail is a Lean library for describing protocol executions and stating properties of those executions.
+  #v(25pt)
+  This presentation covers:
   #v(12pt)
-  #small[A theorem applies to the modeled world. A deployed system additionally needs evidence that it realizes that world.]
+  #set text(size: 21pt)
+  1. The mathematical objects and probability notation.
+  2. An atomic transfer protocol, expressed mathematically and in the DSL.
+  3. A conservation property and its complete Lean proof.
+  4. Other property definitions and selected results in the repository.
+  #v(22pt)
+  #small[The protocol and proofs are written by the author. Dovetail provides the semantic definitions, library lemmas and certificate checker.]
 ]
 
-#slide("An arena separates behavior from information", section: "01 / The formalization",
+#slide("The components of a formal development", section: "01 / Model and notation",
+  source: "Dovetail/Core.lean · Protocol/Language.lean · Protocol/Verification.lean")[
+  #set text(size: 19pt)
+  #table(columns: (190pt, 1fr), inset: 12pt, stroke: 0.5pt + rgb("D4DFDD"),
+    [*Component*], [*What the author specifies*],
+    [Model], [State, requests or actions, observations, initial conditions and transitions.],
+    [Protocol], [Programs for the participants and the service they interact with.],
+    [Property], [A Lean proposition about the resulting executions or distributions.],
+    [Proof], [A term establishing that proposition from the definitions and stated premises.])
+  #v(21pt)
+  There are two uses of Lean here: it hosts the protocol DSL and expresses the specifications and proofs.
+  #v(13pt)
+  #small[Properties are written as Lean `Prop`; there is no separate property parser. A full arena model additionally describes multiple participants and an environment.]
+]
+
+#slide("Arena notation: types and their elements", section: "01 / Model and notation",
   source: "Dovetail/Core.lean · Arena, Strategy, Environment")[
-  #cols([
-    #card("The world", [
-      $S$: global state\
-      $A_i$: action of participant $i$\
-      $E$: environment action\
-      $K$: probabilistic transition
-    ])
-  ], [
-    #card("What actors know", [
-      $theta_i$: private type or input\
-      $h$: completed execution history\
-      $o_i (h)$: participant's view\
-      $o_E (h)$: environment's view
-    ])
-  ])
-  #v(19pt)
-  $ sigma_i : Theta_i times V_i -> "PMF"(A_i) quad
-    eta : V_E -> "PMF"(E) $
-  #small[PMF = probability mass function. A strategy receives its private input and declared view, not unrestricted access to global state.]
+  #set text(size: 18pt)
+  #table(columns: (220pt, 225pt, 1fr), inset: 9pt, stroke: 0.5pt + rgb("D4DFDD"),
+    [*Type or set*], [*Element*], [*Meaning*],
+    [$N = {0,dots,n-1}$], [$i in N$], [Fixed participant identities],
+    [$S$], [$s in S$], [Global state],
+    [$Theta_i$], [$theta_i in Theta_i$], [Participant i's private input or value],
+    [$A_i$, $E$], [$a_i in A_i$, $e in E$], [Participant action; environment action],
+    [$V_i$, $V_E$], [$o_i (h)$, $o_E (h)$], [Views obtained from the completed history h])
+  #v(16pt)
+  #small[$theta = (theta_i)_(i in N)$ is a type profile; $a = (a_i)_(i in N)$ is a joint action. A subscript selects a participant. A prime, such as $s'$, denotes a new value.]
+  #v(10pt)
+  #small[The global history records states, actions and events. Each observation function decides which part an actor can see.]
 ]
 
-#slide("One round determines the execution law", section: "01 / Probability and time",
-  source: "Dovetail/Core.lean · Arena.next, Arena.run")[
-  #grid(columns: (1fr, 1fr, 1.25fr), gutter: 18pt,
-    card("1 / Environment", [$e ~ eta(o_E (h))$]),
-    card("2 / Participants", [$a_i ~ sigma_i (theta_i,o_i (h))$]),
-    card("3 / Substrate", [$(s',z) ~ K(s,e,a)$ #linebreak() Append state and events.]))
-  #v(18pt)
-  $ R_0 = mu_0 (theta)."map"("start") $
-  $ R_(t+1) = R_t."bind"("next"_(theta,sigma,eta)) $
-  #v(8pt)
-  #callout[All actors read the same pre-round history. Participant actions are sampled independently conditional on that history; correlation needs an explicit shared signal or coalition controller.]
+#slide("Probability notation used in the semantics", section: "01 / Model and notation",
+  source: "Dovetail/Core.lean · Mathlib/Probability/ProbabilityMassFunction")[
+  #set text(size: 18pt)
+  #table(columns: (310pt, 1fr), inset: 10pt, stroke: 0.5pt + rgb("D4DFDD"),
+    [$p : "PMF"(X)$], [A discrete probability law on outcomes of type X; total mass is 1.],
+    [$p(x)$; $x ~ p$], [The probability mass at x; sample x according to p.],
+    [$"supp"(p) = {x : p(x) > 0}$], [The outcomes that can occur with nonzero mass.],
+    [$delta_x$ / `PMF.pure x`], [The deterministic law that always returns x.],
+    [$p."map"(f)$], [Sample x from p and return f(x).],
+    [$p."bind"(k)$], [Sample x from p, then sample from the law k(x).])
+  #v(16pt)
+  $ (p."bind"(k))(y) = sum_x p(x) k(x)(y) $
+  #small[Here $k : X -> "PMF"(Y)$ and $y in Y$. The sum may be countable. Later, L(x)[B] denotes the probability of an event B under the law L(x).]
 ]
 
-#slide("A coalition can pool information and remember", section: "01 / The adversary",
-  source: "Dovetail/Controllers.lean · Controller, CoalitionPolicy, runCoalition, coalitionView")[
-  #cols([
-    #card("Ordinary controller", [
-      Own type + own view + private memory\
-      $arrow.r$ action + updated memory.
-    ])
-    #v(14pt)
-    #small[Inactive controllers retain memory. Honest behavior is one possible controller.]
-  ], [
-    #card("Coalition policy", [
-      Members' types + pooled views + shared memory\
-      $arrow.r$ joint actions + updated memory.
-    ])
-    #v(14pt)
-    #small[Joint sampling admits correlated, randomized, adaptive attacks.]
-  ])
-  #v(19pt)
-  #callout[State, execution history and adversary observation are different objects. A confidentiality theorem must specify exactly which observation law is compared.]
+#slide("One round and a finite execution", section: "01 / Arena semantics",
+  source: "Dovetail/Core.lean · Arena.next, Arena.run · Controllers.lean")[
+  #text(size: 18pt)[A strategy $sigma_i$ maps a private input and view to an action law. The environment policy $eta$ maps its view to an environment-action law.]
+  #v(13pt)
+  $ e ~ eta(o_E (h)), quad a_i ~ sigma_i (theta_i,o_i (h)) $
+  $ (s',z) ~ K(s,e,a) $
+  #text(size: 18pt)[K is the substrate transition law; z is the emitted event list. Append this round to h to obtain the next history.]
+  #v(14pt)
+  $ R_0 = mu_0 (theta)."map"("start"), quad
+    R_(t+1) = R_t."bind"("next"_(theta,sigma,eta)) $
+  #small[$mu_0 (theta)$ is the initial state law. $R_t$ is the distribution of histories after t rounds. The same pre-round history supplies all views.]
+  #v(13pt)
+  #small[Ordinary participant actions are conditionally independent. A coalition policy instead pools members' information, keeps private memory and samples their actions jointly.]
 ]
 
-#slide("The DSL has several semantic levels", section: "02 / Writing protocols",
+#slide("The DSL interfaces used by the library", section: "02 / A worked protocol",
   source: "Dovetail/Protocol/{Language,Process,Concurrent}.lean · Protocol/Async/Execution.lean")[
   #set text(size: 18pt)
-  #table(columns: (180pt, 1fr, 1fr), inset: 10pt, stroke: 0.5pt + rgb("D4DFDD"),
-    fill: (x,y) => if y == 0 { pale },
-    [*Level*], [*Describe*], [*Use when*],
-    [`Program` + `Service`], [Typed calls and persistent service state], [A client interacts with an API],
-    [`Local` + `Process`], [An activation and private memory], [Independent parties resume over time],
-    [`Concurrent.Code`], [Tasks, channels, capabilities, schedules], [Ownership and interleaving matter],
-    [`Async`], [Labeled transitions and fair infinite runs], [Delivery and processing can be delayed])
-  #v(17pt)
-  #small[These are Lean embeddings with specific connection theorems. There is no universal compiler from every layer to a physical distributed implementation.]
-]
-
-#slide("Typed requests, stateful enforcement", section: "02 / A complete small example",
-  source: "docs/examples/Quota.lean · checked tutorial; snippets imported from the actual Lean file")[
-  #cols([
-    #code[#snippet("interface")]
-    #v(10pt)
-    #small[Reply types depend on requests: Boolean admission versus a numeric query.]
-  ], [
-    #code[#snippet("service")]
-    #v(10pt)
-    #small[The service starts with two units. A claim at zero is explicitly rejected.]
-  ])
-  #v(15pt)
-  #callout[Request syntax does not establish authorization. Restrictions must be enforced by the service against every caller.]
-]
-
-#slide("Programs have an exact probabilistic meaning", section: "02 / The interpreter",
-  source: "Dovetail/Protocol/Language.lean · Program, eval, run, observe")[
-  #set text(size: 18pt)
-  #cols([
-    #card("Three constructors", [
-      `pure x` — return a result\
-      `call c k` — call, then continue\
-      `sample n p k` — finite random choice
-    ])
-  ], [
-    #card("The result law", [
-      $⟦ P ⟧_s : "PMF"(S times X)$\
-      Final service state is retained.\
-      Observation is an explicit map.
-    ])
-  ])
-  #v(17pt)
-  $ ⟦ "call"(c,k) ⟧_s = "invoke"(c,s)."bind"(
-     (s',r) arrow.r ⟦ k(r) ⟧_(s')) $
-  #v(12pt)
-  #small[Programs are terminating interaction trees. Infinite reply domains mean termination alone does not supply a uniform call bound. Semantic PMFs need not have an efficient executable sampler.]
-]
-
-#slide("The tutorial proves more than one successful run", section: "02 / Code and proof",
-  source: "docs/examples/Quota.lean · client_result, exhausted, quota_never_increases")[
-  #code[#snippet("client")]
-  #v(15pt)
-  #cols([
-    #card("Exact result", [Two successful claims leave state $0$ and return the remaining quota $0$.])
-  ], [
-    #card("Universal safety", [For every client $P$ and supported result $(s',x)$, $s' <= s$. Randomized clients are included.])
-  ])
-  #v(9pt)
-  #small[Checked with: `lake env lean docs/examples/Quota.lean`]
-]
-
-#slide("Composition preserves the law being proved", section: "02 / Reuse without changing semantics",
-  source: "Dovetail/Protocol/Language.lean · run_link, parallel_preserves · Protocol/Process.lean · execution_agreement")[
-  #card("Replace a high-level call with an implementation", [
-    $ "run"(S,"link"(P,c)) = "run"("implemented"(S,c),P) $
-    The equality includes both final state and result, for every client $P$.
-  ])
-  #v(18pt)
-  #cols([
-    #card("Disjoint services", [Product state and local invariant proofs support arbitrary interleaved calls. Shared state must be explicit.])
-  ], [
-    #card("Participant programs", [Local process execution agrees exactly with its compiled private-memory controller semantics.])
-  ])
-]
-
-#slide("Concurrency includes authority, not just identifiers", section: "02 / Beyond a sequential client",
-  source: "Dovetail/Protocol/Concurrent.lean · ConcurrentSafety.lean · protocols/concurrent-mailbox.json")[
-  #cols([
-    #card("Implemented operations", [
-      Spawn / join child tasks\
-      Allocate / grant channel capabilities\
-      Send / receive FIFO messages\
-      Yield / iterate / call / random
-    ])
-  ], [
-    #card("Enforced semantics", [
-      Owned-task scheduling\
-      Fresh allocation and inherited rights\
-      Capability checks on channels\
-      Blocking join for a live unfinished child
-    ])
-  ])
-  #v(18pt)
-  #caution[Dynamic tasks do not create new economic principals. Guessing a channel number grants no capability. An empty receive returns `none`; it does not block.]
-]
-
-#slide("Safety and agreement are universal statements", section: "03 / What properties mean",
-  source: "Dovetail/Properties/Trace.lean · Safety, Agreement · Protocol/Verification.lean · Model.Safety")[
-  #card("Safety", [
-    $ forall rho in R, forall t, I(rho(t)) $
-    The invariant holds throughout every permitted execution.
-  ])
-  #v(14pt)
-  #card("Cross-time agreement", [
-    $ d(rho(t),i) = "some"(x) and d(rho(u),j) = "some"(y) ==> x = y $
-    For every execution, honest $i,j$, and times $t,u$.
-  ])
-  #v(13pt)
-  #small[The finite arena safety adapter quantifies over all types, profiles, allowed environments, horizons and supported histories. Agreement does not imply that a decision ever occurs.]
-]
-
-#slide("Progress exposes the scheduler assumptions", section: "03 / Liveness and fairness",
-  source: "Dovetail/Temporal.lean · LeadsTo, Within · Properties/Trace.lean · WeakFairness, StrongFairness")[
-  #cols([
-    #card("Eventual response", [
-      $ forall t, P(rho(t)) ==> exists u >= t, Q(rho(u)) $
-      Every triggering state is eventually followed by a response.
-    ])
-  ], [
-    #card("Bounded response", [
-      $ forall t, P(rho(t)) ==> exists u in [t,t+k], Q(rho(u)) $
-      The same obligation, with an explicit deadline $k$.
-    ])
-  ])
-  #v(18pt)
-  #text(size: 18pt)[*Weak fairness:* continuously enabled eventually $arrow.r$ taken infinitely often.\
-  *Strong fairness:* enabled infinitely often $arrow.r$ taken infinitely often.]
-  #v(14pt)
-  #caution[Fairness can give eventual delivery while allowing arbitrarily long finite delays. A numerical deadline needs a stronger timing contract.]
-]
-
-#slide("Privacy compares observable distributions", section: "03 / Information flow",
-  source: "Dovetail/Properties/Privacy.lean · PerfectPrivacy, DifferentialPrivacy")[
-  #card("Perfect privacy", [
-    $ x ~ y ==> L(x) = L(y) $
-    Inputs with the same permitted public information have identical observed laws.
-  ])
-  #v(14pt)
-  #card("Differential privacy", [
-    $ L(x)(B) <= exp(epsilon) L(y)(B) + delta quad (epsilon >= 0, delta >= 0) $
-    For every adjacent input pair $x,y$ and every observable event $B$.
-  ])
-  #v(14pt)
-  #small[Specify the observer, adjacency and allowed disclosure. A result about released outputs does not cover an unmodeled timing, memory or logging side channel.]
-]
-
-#slide("Incentives depend on the deviation quantifier", section: "03 / Economic properties",
-  source: "Dovetail/GameTheory.lean · EpsilonNash, Dominant, IndividuallyRational · Mechanisms/Combinatorial/VCG.lean")[
-  #set text(size: 18pt)
-  #card("Nash: one participant deviates from a fixed profile", [
-    $ forall i,tau_i, U_i (sigma[i <- tau_i]) <= U_i (sigma) + epsilon $
-    $epsilon >= 0$; exact Nash takes $epsilon = 0$.
-  ])
-  #v(12pt)
-  #card("DSIC: truthful reporting against every other report profile", [
-    $ u_i (theta_i,M(theta_i,b_(-i))) >= u_i (theta_i,M(b'_i,b_(-i))) $
-    For all true types, other reports and unilateral alternative reports.
-  ])
-  #v(13pt)
-  #small[Individual rationality: utility ≥ the specified outside option. Quasilinear examples use value minus payment. Fees, externalities and type averaging change the claim.]
-]
-
-#slide("Coalition resistance has several strengths", section: "03 / Joint deviations",
-  source: "Dovetail/GameTheory.lean · StrongNash, ParetoCoalitionResistant, CoalitionModel")[
-  #set text(size: 18pt)
-  For a coalition $C$, let $U_i$ be baseline utility and $U'_i$ attacked utility.
-  #v(10pt)
-  #table(columns: (215pt, 1fr), inset: 13pt, stroke: 0.5pt + rgb("D4DFDD"),
-    fill: (x,y) => if y == 0 { pale },
-    [*Concept*], [*Rules out*],
-    [No all-strict gain], [$forall i in C, U'_i > U_i$],
-    [No Pareto gain], [$(forall i in C, U'_i >= U_i) and (exists i in C, U'_i > U_i)$],
-    [No transferable gain], [$sum_(i in C) U'_i > sum_(i in C) U_i$])
-  #v(15pt)
-  #callout[Quantify over the intended joint attacks, including correlated private-memory policies where needed. Fixed-type expected utility differs from agreements made before types are drawn.]
-]
-
-#slide("A certificate proves a list of exact propositions", section: "03 / Evidence and assumptions",
-  source: "Dovetail/Protocol/{Verification,Assurance,Assumptions}.lean · scripts/dovetail.py")[
-  $ "Certificate"(B) equiv forall r in B."requirements", r."statement" $
-  #v(12pt)
-  #grid(columns: (1fr, 1fr, 1fr), gutter: 18pt,
-    card("Logical audit", [Only `propext`, `Classical.choice`, `Quot.sound` in allowed proof dependencies.]),
-    card("Model premises", [Named predicates and packages. Per-claim policies can allow or ban their use.]),
-    card("Realization", [Actual network, storage, payments and utility must satisfy the chosen contracts.]))
-  #v(17pt)
-  #small[Allowing a premise does not prove it. A requirement can be any Lean proposition: semantic review must check that it expresses the intended claim about the model.]
-]
-
-#slide("Reliable broadcast: agree despite Byzantine relays", section: "04 / A distributed protocol",
-  source: "Dovetail/Consensus/ReliableBroadcast/{Model,Safety,Liveness,Guarantees}.lean · 24 base requirements")[
-  #cols([
-    #card("Validated Bracha broadcast", [
-      Fixed authenticated committee.\
-      At most $f$ faults; $3f < n$.\
-      ECHO an admissible source value.\
-      READY after $n-f$ ECHOs or $f+1$ READYs.\
-      Deliver after $2f+1$ READYs.
-    ])
-  ], [
-    #card("Proved contract", [
-      Cross-time agreement and finality\
-      Integrity and external validity\
-      Eventual delivery of a valid honest-source input\
-      If one honest party delivers, all eventually do
-    ])
-  ])
-  #v(16pt)
-  #caution[Safety holds under arbitrary scheduling. The two progress results require honest-link and processing fairness. A faulty source may remain silent forever.]
-]
-
-#slide("Broadcast proofs extend through concrete execution", section: "04 / Beyond the quorum inequality",
-  source: "ReliableBroadcast/{Programs,Composition,Contracts,CountableSchedules,Recovery,Guarantees}.lean · 9 integration requirements")[
-  #grid(columns: (1fr, 1fr, 1fr), gutter: 18pt,
-    card("Local programs", [Exact interpretation of participant handlers and their state transitions.]),
-    card("Shared sessions", [Session routing, authenticated transport contracts, projection and fairness transfer.]),
-    card("Recovery", [Durable crash/restart reasoning and fair scheduling for encodable payloads.]))
-  #v(18pt)
-  $ "honest transmissions" <= 2 n^2 + n $
-  #small[Counts logical point-to-point transmissions from durable honest send slots, including loopback. Network retries and Byzantine traffic are outside this metric.]
-  #v(14pt)
-  #caution[This is reliable dissemination with static faults. Total-order consensus, adaptive corruption and membership changes within an instance need further models and proofs.]
-]
-
-#slide("Combinatorial allocation: truthful bundle bidding", section: "04 / A mechanism-design protocol",
-  source: "Dovetail/Mechanisms/Combinatorial/{Allocation,VCG,Protocol}.lean · 23 requirements")[
-  #card("Exact public-menu optimization + Clarke pivot payments", [
-    $ a^* in arg max_(a in cal(A)) sum_i b_i (a) $
-    $ p_i = max_(a in cal(A)) sum_(j != i) b_j (a) - sum_(j != i) b_j (a^*) $
-  ])
-  #v(16pt)
-  #cols([
-    #text(size: 18pt)[*Proved:* feasibility, full-menu welfare optimality, DSIC, individual rationality, no deficit and funded escrow settlement.]
-  ], [
-    #text(size: 18pt)[*Operational bridge:* bounded sealed reports and arbitrary private-memory unilateral attacks, against truthful outsiders.]
-  ])
-  #v(16pt)
-  #small[Fixed identities and quasilinear utility without fees or externalities. IR assumes nonnegative values. Truthfulness covers rational tables; the full-menu solver is exponential.]
-]
-
-#slide("A truthful auction can still admit profitable collusion", section: "04 / A proved boundary",
-  source: "Dovetail/Mechanisms/Combinatorial/Scenarios.lean · docs/COMBINATORIAL_AUCTION.md")[
-  #set text(size: 18pt)
-  Two resources, A and B. Job 0 values the pair at 10; job 1 values A at 6; job 2 values B at 6.
-  #v(17pt)
-  #table(columns: (1fr, 1fr, 1fr), inset: 14pt, stroke: 0.5pt + rgb("D4DFDD"),
-    fill: (x,y) => if y == 0 { pale },
-    [*Outcome*], [*Truthful reports*], [*Jobs 1 and 2 report 20 each*],
-    [Allocation], [A → 1, B → 2], [A → 1, B → 2],
-    [Payments], [4 each], [0 each],
-    [True utilities], [2 each], [6 each])
-  #v(18pt)
-  #caution[The repo proves this coalition attack. It also proves that replacing exact maximization with a particular greedy rule breaks even unilateral truthfulness.]
-]
-
-#slide("Private selection: choose a useful answer privately", section: "04 / A privacy protocol",
-  source: "Dovetail/Privacy/PrivateSelection/{Queries,Rational,ExactSampler}.lean · 11 requirements")[
-  #cols([
-    #card("Mechanism", [
-      $N$ records, $k$ candidates.\
-      $s_x (a)$ counts satisfied records.\
-      Neighboring inputs replace one record.\
-      Exact integer weights:
-      $ w_x (a) = p^(s_x (a)) q^(N-s_x (a)) $
-      $p >= q > 0$, $b = p/q$.
-    ])
-  ], [
-    #card("Proved guarantees", [
-      Sensitivity at most 1.\
-      Normalize weights and sample exactly.\
-      Pure DP: $epsilon = 2 ln b$.\
-      For reference candidate $a_0$:
-      $ Pr[s_x (A) <= s_x (a_0)-g] <= k exp(-g ln b) $
-    ])
-  ])
-  #v(16pt)
-  #small[This is empirical accuracy, not a generalization theorem. The ticket-based reference sampler is exact but can be exponentially large.]
-]
-
-#slide("The privacy theorem covers the adaptive DSL client", section: "04 / Composition and enforcement",
-  source: "Dovetail/Protocol/PrivateService.lean · run_privacy, accepted_calls_bounded · PrivateSelection/Protocol.lean")[
-  #card("Every terminating adaptive randomized client P", [
-    $ x arrow.r "run"("service"(x,B),P) quad "is" quad (B epsilon,0)"-DP" $
-    The law includes the public query/reply/refusal log, remaining budget and the client's return value.
-  ])
-  #v(18pt)
-  #cols([
-    #card("Enforced accounting", [The service consumes at most $B$ answer tokens and refuses after exhaustion. Clients cannot bypass the budget through the modeled API.])
-  ], [
-    #card("Fixed observer boundary", [Use the same client across neighboring inputs. The database is private; no extra database access is included.])
-  ])
-  #v(13pt)
-  #small[Exposing the sampler's ticket total breaks every finite pure-DP bound in a checked witness. Resetting budgets across new service instances needs a separate composition policy.]
-]
-
-#slide("Shared infrastructure: fund overlapping needs", section: "04 / A coalition-resistant mechanism",
-  source: "Dovetail/Mechanisms/CostSharing/{Core,Resources}.lean · 29 requirements")[
-  #cols([
-    #card("Public resources, private values", [
-      Resource $r$ costs $c_r >= 0$.\
-      Participant $i$ has fixed public needs.\
-      Its private $v_i$ values its entire excludable bundle.
-    ])
-  ], [
-    #card("Equal shares within each resource", [
-      $ chi_i (S) = sum_(r " needed by " i) frac(c_r, abs({j in S : j " needs " r})) $
-      For served $i in S$; unserved participants pay zero.
-    ])
-  ])
-  #v(17pt)
-  #callout[Start with everyone. Remove participants whose reported value is below their charge. Recompute and repeat until stable; at most $n$ elimination passes are needed.]
-  #v(11pt)
-  #small[The result is the greatest affordable set. Cross-monotonicity, exact cost recovery, individual rationality and the termination bound are proved.]
-]
-
-#slide("A concrete funding trace", section: "04 / Shared infrastructure example",
-  source: "Dovetail/Mechanisms/CostSharing/Scenarios.lean · lake exe cost-sharing-demo")[
-  #set text(size: 18pt)
-  Resources A and B each cost 6. Four organizations have public needs and private values:
-  #v(13pt)
-  #table(columns: (1fr, 1fr, 1fr, 1fr, 1fr), inset: 11pt, stroke: 0.5pt + rgb("D4DFDD"),
-    fill: (x,y) => if y == 0 { pale },
-    [*Organization*], [*Needs*], [*Value*], [*Initial share*], [*Final charge*],
-    [0], [A], [7], [2], [3],
-    [1], [A + B], [6], [5], [6],
-    [2], [B], [5], [3], [3],
-    [3], [A], [1], [2 → removed], [0])
-  #v(17pt)
-  #callout[Serve {0, 1, 2}. Charges sum to 12, exactly covering both resources. True utilities are (4, 0, 2, 0). Recalculation is essential after removal.]
-]
-
-#slide("The main coalition theorem includes random attacks", section: "04 / What is proved",
-  source: "CostSharing/Coalitions.lean · expected_group_strategyproof · CostSharing/Protocol.lean · arbitrary_memory_coalitions")[
-  Fix the true values $v$ and any coalition $C$. Outsiders report truthfully.
-  #v(14pt)
-  #card("No Pareto improvement for the coalition", [
-    $ (forall i in C, U_i (v) <= bb(E)[U'_i]) ==>
-      (forall i in C, bb(E)[U'_i] = U_i (v)) $
-    No joint attack can weakly help every member and strictly help one.
-  ])
-  #v(17pt)
-  #cols([
-    #text(size: 18pt)[*Symbolic result:* correlated lotteries over served sets, with integrable utilities. The proof reasons about all positive-probability outcomes.]
-  ], [
-    #text(size: 18pt)[*Actual execution:* arbitrary shared private memory and randomized coalition policies in the bounded sealed service, over two enabled rounds.]
-  ])
-  #v(16pt)
-  #small[Values are fixed before averaging attack randomness. Utilities exclude side transfers, externalities and fees.]
-]
-
-#slide("Stronger resistance holds for truthful beneficiaries", section: "04 / Side transfers and boundaries",
-  source: "CostSharing/Protocol.lean · served_coalition_resistance · Resources.lean · secession_resistance · Scenarios.lean")[
-  #card("A coalition entirely inside the truthful served set", [
-    If $C subset.eq S^*(v)$ and $sum_(i in C) t_i = 0$, then
-    $ sum_(i in C) (bb(E)[U'_i] + t_i) <= sum_(i in C) U_i (v). $
-    Balanced internal transfers cannot finance an aggregate gain.
-  ])
-  #v(14pt)
-  #cols([
-    #text(size: 18pt)[*Separate secession guarantee:* a served subgroup cannot increase aggregate utility by independently funding its required resources.]
-  ], [
-    #caution[*Checked boundaries:* bribing an unserved recruit can succeed; insurance before types are drawn can help; harmful withdrawal and welfare loss remain possible.]
-  ])
-  #v(12pt)
-  #small[Coalition resistance concerns incentives. It does not imply Byzantine availability, false-name resistance or exact welfare maximization.]
-]
-
-#slide("Where to begin in the repository", section: "05 / Using Dovetail",
-  source: "docs/README.md · GETTING_STARTED.md · DSL_REFERENCE.md · PROPERTY_REFERENCE.md · PROTOCOL_CATALOG.md")[
-  #cols([
-    #card("Learn the semantics", [
-      1. Run the quota tutorial.\
-      2. Read the formalization and DSL guides.\
-      3. Choose a protocol near your problem.\
-      4. Inspect its exact requirements and premises.
-    ])
-  ], [
-    #code[```sh
-lake env lean docs/examples/Quota.lean
-
-python3 scripts/dovetail.py check \
-  protocols/shared-infrastructure.json
-
-lake exe cost-sharing-demo
-```]
-  ])
+  #table(columns: (205pt, 1fr), inset: 11pt, stroke: 0.5pt + rgb("D4DFDD"),
+    [`Interface`], [Request types and the reply type for each request.],
+    [`Service` + `Program`], [A stateful service and a client that calls it.],
+    [`Local` + `Process`], [A participant activation, observation and retained private memory.],
+    [`Concurrent.Code`], [Scheduled tasks, spawn/join, channels and capabilities.],
+    [`Async`], [Labeled asynchronous transitions and fairness of delivery/processing.])
   #v(20pt)
-  #callout[Ready for theoretical protocol design and Lean proof work. Further work is needed for efficient realized implementations, physical contracts, and adversary models beyond the proved scope.]
+  The worked example uses `Service` and `Program`: a client sends transfer requests to a ledger and may repeat a request.
   #v(13pt)
-  #small[Recorded baseline: 7,850 safe declarations audited; 7 typed-policy manifests and 14 legacy-policy manifests. The complete catalog includes successful properties and proved failure boundaries.]
+  #small[This is a client/service protocol. It does not require a multi-party incentive game or the arena scheduler to state its safety property.]
 ]
 
-#slide("Source map and further reading", section: "Appendix / Reproducibility",
-  source: "Editable source: presentations/dovetail-introduction.typ · notes: presentations/NOTES.md · build: presentations/README.md")[
-  #set text(size: 17pt)
-  #table(columns: (1fr, 1.65fr), inset: 10pt, stroke: 0.5pt + rgb("D4DFDD"),
-    fill: (x,y) => if y == 0 { pale },
-    [*Topic*], [*Repository guide*],
-    [Model and original intent], [`docs/FORMALIZATION.md` · `ORIGINAL_FORMALIZATION.md`],
-    [Languages and mathematical properties], [`docs/DSL_REFERENCE.md` · `PROPERTY_REFERENCE.md`],
-    [Broadcast and sealed auction], [`docs/RELIABLE_BROADCAST.md` · `AUCTION_PIPELINE.md`],
-    [Allocation, privacy, coalition resistance], [`docs/COMBINATORIAL_AUCTION.md` #linebreak() `PRIVATE_SELECTION.md` · `SHARED_INFRASTRUCTURE.md`],
-    [All modules and certified requirements], [`docs/MODULE_INDEX.md` · `PROTOCOL_CATALOG.md`],
-    [Assumptions, limits and evidence], [`docs/ASSUMPTIONS.md` · `READINESS.md` #linebreak() `VALIDATION.md` · `protocol-output.json`])
+#slide("Example: transfers between two accounts", section: "02 / Problem and model",
+  source: "docs/examples/RetryPayment.lean · State, Request, transfer")[
+  A fixed payer transfers funds to a fixed payee. Each request supplies a natural-number key k and amount a.
+  #v(19pt)
+  $ s = (b_p,b_q,H) $
+  #text(size: 19pt)[
+    $b_p,b_q in NN$: payer and payee balances.\
+    $H$: the finite set of keys for successful requests.\
+    Initially: $s_0 = (F,0,emptyset)$, where F is the initial funding.
+  ]
+  #v(20pt)
+  Two properties to examine: the total balance is conserved, and a recorded key cannot cause another transfer.
+  #v(18pt)
+  #small[Model boundary: each service call is atomic and the ledger is trusted. Authentication, message loss, crashes, fees and physical payment rails are not modeled here.]
+]
+
+#slide("The transfer rule in mathematical form", section: "02 / Protocol definition",
+  source: "docs/examples/RetryPayment.lean · transfer, handle")[
+  Let $T_(k,a)$ be the state change for a payment request:
+  #v(10pt)
+  $ T_(k,a) (b_p,b_q,H) = cases(
+    (b_p-a,b_q+a,H union {k}) & "if" k in.not H and a <= b_p,
+    (b_p,b_q,H) & "otherwise".
+  ) $
+  #v(17pt)
+  #text(size: 19pt)[
+    A successful request returns `true`. A duplicate or unaffordable request returns `false` and leaves the state unchanged.\
+    A balance query returns $(b_p,b_q)$ and also leaves the state unchanged.
+  ]
+  #v(20pt)
+  #small[Here “false” means no new transfer occurred; it does not deny an earlier successful payment. The first successful request records its key, including a zero-amount request.]
+]
+
+#slide("The state and request types in Lean", section: "02 / DSL definition",
+  source: "docs/examples/RetryPayment.lean · types (all snippets come from the checked file)")[
+  #cols([
+    #code[#snippet("types")]
+  ], [
+    #text(size: 19pt)[
+      `Nat` is the type of natural numbers.\
+      `Finset Nat` represents the finite key set H.\
+      `State` groups the three state fields.\
+      `Request` has two constructors.\
+      `Reply` depends on the request: a Boolean for payment; a pair of balances for a query.
+    ]
+    #v(20pt)
+    #small[These are ordinary Lean declarations used by Dovetail's `Interface` API.]
+  ])
+]
+
+#slide("The transfer rule in Lean", section: "02 / DSL definition",
+  source: "docs/examples/RetryPayment.lean · transfer")[
+  #code[#snippet("transfer")]
+  #v(20pt)
+  #text(size: 19pt)[
+    The result is a pair: updated `State` and a Boolean reply.\
+    `key ∈ s.seen` is the duplicate check.\
+    `amount ≤ s.payer` prevents natural-number subtraction from overdrawing the account.\
+    `insert key s.seen` records a successful request.
+  ]
+  #v(18pt)
+  #small[Every branch corresponds to the preceding mathematical rule. Rejection is part of the service definition, so it applies to arbitrary clients.]
+]
+
+#slide("Interpreting the interface as a service", section: "02 / DSL definition",
+  source: "docs/examples/RetryPayment.lean · handle, service")[
+  #code[#snippet("service")]
+  #v(20pt)
+  #text(size: 19pt)[
+    `handle` gives a state and the correctly typed reply for each request.\
+    `PMF.pure` embeds this deterministic operation into the probabilistic service API.\
+    `funds` selects the initial balance; it is not a limit checked anew on each call.
+  ]
+]
+
+#slide("A client that repeats a payment request", section: "02 / A concrete execution",
+  source: "docs/examples/RetryPayment.lean · retry, retry_balances")[
+  #code[#snippet("retry-program")]
+  #v(13pt)
+  #text(size: 18pt)[The `_` continuations ignore both Boolean replies. With F = 10, key = 7 and amount = 3:]
+  #v(9pt)
+  #table(columns: (1fr, 1fr, 1fr), inset: 8pt, stroke: 0.5pt + rgb("D4DFDD"),
+    [*Initial state*], [*First payment*], [*Repeated payment*],
+    [$(10,0,emptyset)$], [$(7,3,{7})$; reply true], [$(7,3,{7})$; reply false])
+  #v(13pt)
+  #code[#snippet("retry-result")]
+  #v(8pt)
+  #small[`Prod.snd` projects the client's returned balances from the full final-state/result pair. The theorem computes this one client's exact law.]
+]
+
+#slide("Evaluation of an arbitrary client", section: "02 / Connecting syntax to executions",
+  source: "Dovetail/Protocol/Language.lean · Program.eval, Program.run")[
+  #text(size: 18pt)[A program P returns a value of type X. Write $⟦ P ⟧_s$ for its law on final-state/result pairs $(s',x)$. A continuation k chooses the next program.]
+  #v(10pt)
+  $ ⟦ "pure"(x) ⟧_s = delta_((s,x)) $
+  $ ⟦ "call"(c,k) ⟧_s = "invoke"(c,s)."bind"(
+    (s',r) arrow.r ⟦ k(r) ⟧_(s')) $
+  $ ⟦ "sample"(q,k) ⟧_s = q."bind"(z arrow.r ⟦ k(z) ⟧_s) $
+  #v(14pt)
+  #text(size: 18pt)[In the call equation, c is a request and r its reply. In the sample equation, q is a law on a finite type. `run` first samples the service's initial state, then uses this evaluator.]
+  #v(12pt)
+  #small[The example's properties refer to this interpreter. `Program` describes terminating interaction trees; recurring protocols use the process or trace APIs.]
+]
+
+#slide("Formalizing conservation: mathematics and Lean", section: "03 / Property definition",
+  source: "docs/examples/RetryPayment.lean · total, Conserves")[
+  Let $"tot"(s) = b_p+b_q$. The conservation property for P is:
+  #v(8pt)
+  $ forall F,s,(s',x) in "supp"(⟦ P ⟧_s), quad "tot"(s') = "tot"(s). $
+  #text(size: 17pt)[F selects the service's initial law; `eval` below starts from the explicitly supplied s. The statement covers every possible supported result of P.]
+  #v(15pt)
+  #code[#snippet("property")]
+  #v(15pt)
+  #small[`Prop` is the specification language. `∀` means “for every”; `out.1` is the final state and `out.2` the client result. X may be any return type.]
+]
+
+#slide("Proof for one service operation", section: "03 / Preservation lemma",
+  source: "docs/examples/RetryPayment.lean · transfer_conserves, handle_conserves")[
+  #text(size: 18pt)[Rejection leaves s unchanged. In the successful case, use the guard $a <= b_p$ and the identity $(b_p-a)+(b_q+a)=b_p+b_q$.]
+  #v(12pt)
+  #code[#snippet("transfer-proof")]
+  #v(12pt)
+  #code[#snippet("handle-proof")]
+  #v(10pt)
+  #small[`by_cases` splits a condition; `simp` rewrites definitions; `omega` proves the natural-number arithmetic. The balance-query case is equality by definition (`rfl`).]
+]
+
+#slide("Induction over the client program", section: "03 / Proof structure",
+  source: "docs/examples/RetryPayment.lean · every_client_conserves")[
+  The induction hypothesis says every continuation conserves the total from every state where that continuation starts.
+  #v(18pt)
+  #set text(size: 19pt)
+  #table(columns: (160pt, 1fr), inset: 13pt, stroke: 0.5pt + rgb("D4DFDD"),
+    [*Program case*], [*Reason the property holds*],
+    [`pure x`], [The final state is the input state.],
+    [`call c next`], [The handler preserves the total; the continuation preserves the handler's resulting total. Equality is transitive.],
+    [`sample n q next`], [Every supported outcome comes from a supported continuation branch. That branch satisfies the induction hypothesis.])
+  #v(18pt)
+  #small[The sample case covers randomized clients without averaging: conservation holds for each supported final outcome, not just in expectation.]
+]
+
+#slide("The complete Lean induction proof", section: "03 / Proof of the property",
+  source: "docs/examples/RetryPayment.lean · every_client_conserves (complete theorem)")[
+  #code[#snippet("client-proof")]
+  #v(13pt)
+  #small[`ih` is the induction hypothesis. `tail.trans` composes two equalities. `mem_support_bind_iff` supplies the sampled branch z leading to the final outcome.]
+]
+
+#slide("Conservation from the declared initial state", section: "03 / From evaluation to a complete run",
+  source: "docs/examples/RetryPayment.lean · run_conserves")[
+  The initial state is $(F,0,emptyset)$, whose total is F. Applying the preceding theorem gives:
+  #v(12pt)
+  $ forall P,F,(s',x) in "supp"("run"("service"(F),P)), quad "tot"(s') = F. $
+  #v(15pt)
+  #code[#snippet("run-proof")]
+  #v(22pt)
+  #text(size: 19pt)[This applies to every client program, not only `retry 7 3`. The client can choose amounts and keys adaptively from replies and use the DSL's random sampling.]
+  #v(14pt)
+  #small[All balances are natural numbers. The theorem concerns the modeled two-account total; it does not establish ownership, fairness or eventual completion of a network exchange.]
+]
+
+#slide("Duplicate requests: statement and proof", section: "03 / A second property",
+  source: "docs/examples/RetryPayment.lean · replay_ignored, transfer_idempotent, delayed_replay_ignored")[
+  #text(size: 18pt)[If $k in H$, every request using k leaves the state unchanged. For an immediate repetition, $T_(k,a) (T_(k,a) (s)) = T_(k,a) (s)$.]
+  #v(12pt)
+  #code[#snippet("replay-proof")]
+  #v(14pt)
+  #small[The file also proves keys are retained through every DSL client. `delayed_replay_ignored` therefore covers other calls between a successful request and its retry, even if the retry changes the amount.]
+]
+
+#slide("Scope of the worked example", section: "03 / Interpreting the theorems",
+  source: "docs/examples/RetryPayment.lean · docs/RETRY_PAYMENT_WALKTHROUGH.md")[
+  #set text(size: 19pt)
+  #table(columns: (180pt, 1fr), inset: 12pt, stroke: 0.5pt + rgb("D4DFDD"),
+    [*Quantified over*], [Every initial funding, every client return type, every terminating DSL client and every supported final outcome.],
+    [*Modeled operations*], [Atomic payment attempts and balance queries between two fixed accounts.],
+    [*Proved*], [Conservation of the account total; immediate and delayed duplicate requests have no new effect after a key is recorded.],
+    [*Outside the model*], [Authentication, crash durability, concurrent non-atomic storage, privacy, transaction fees and network progress.])
+  #v(20pt)
+  #code[```sh
+lake env lean docs/examples/RetryPayment.lean
+```]
+  #v(12pt)
+  #small[The source prints proof dependencies as well as checking the theorems. No correctness property is introduced as a new axiom.]
+]
+
+#slide("Trace properties: safety, agreement and response", section: "04 / Other property definitions",
+  source: "Dovetail/Temporal.lean · Properties/Trace.lean")[
+  #text(size: 18pt)[A trace is $rho : NN -> S$; $rho(t)$ is the state at time t. Let $cal(R)$ be the chosen execution set and H the honest identities.]
+  #v(13pt)
+  #set text(size: 18pt)
+  #table(columns: (145pt, 1fr), inset: 12pt, stroke: 0.5pt + rgb("D4DFDD"),
+    [Safety], [$forall rho in cal(R), forall t, I(rho(t))$ #linebreak() I is a state predicate.],
+    [Agreement], [$d(rho(t),i)="some"(x) and d(rho(u),j)="some"(y) ==> x=y$ #linebreak() For every trace, honest i,j, times t,u and decided values x,y.],
+    [Response], [$forall t, P(rho(t)) ==> exists u >= t, Q(rho(u))$ #linebreak() Every trigger P is eventually followed by a response Q.])
+  #v(15pt)
+  #small[For liveness, the allowed trace set often includes fairness conditions. An eventual response does not supply a fixed deadline; bounded response additionally requires u ≤ t+k.]
+]
+
+#slide("Privacy: the observer and the comparison relation", section: "04 / Other property definitions",
+  source: "Dovetail/Properties/Privacy.lean · PerfectPrivacy, DifferentialPrivacy")[
+  #text(size: 18pt)[Let L(x) be the observer's output distribution on input x. For a set B of observable outputs, L(x)[B] is its probability.]
+  #v(14pt)
+  #card("Perfect privacy", [
+    $ x ~ y ==> L(x)=L(y) $
+    The relation x ∼ y says which inputs have the same permitted public information.
+  ])
+  #v(15pt)
+  #card("Differential privacy", [
+    $ L(x)[B] <= exp(epsilon) L(y)[B] + delta $
+    For every adjacent x,y and every event B; ε ≥ 0 and δ ≥ 0.
+  ])
+  #v(13pt)
+  #small[Adjacency specifies a protected input change, such as replacing one record. ε is the multiplicative privacy parameter; δ is additive slack. Transcript, memory and timing coverage depend on the chosen observer.]
+]
+
+#slide("Incentives: profiles, deviations and coalitions", section: "04 / Other property definitions",
+  source: "Dovetail/GameTheory.lean · EpsilonNash, ParetoCoalitionResistant, CoalitionModel")[
+  #text(size: 18pt)[A strategy profile $sigma=(sigma_i)_i$ contains one strategy per participant. $U_i (sigma)$ is i's expected utility under that profile.]
+  #v(12pt)
+  $ forall i,tau_i, U_i (sigma[i <- tau_i]) <= U_i (sigma) + epsilon $
+  #text(size: 18pt)[This is ε-Nash (ε ≥ 0). The replacement notation changes only i's strategy to an alternative $tau_i$; exact Nash sets ε = 0.]
+  #v(18pt)
+  #text(size: 18pt)[For a coalition C, write $U'_i$ for utility after a joint deviation. No Pareto gain means no allowed deviation satisfies:]
+  $ (forall i in C, U'_i >= U_i) and (exists i in C, U'_i > U_i). $
+  #v(14pt)
+  #small[For stateful coalition theorems, the deviations can be joint randomized controllers. Type profiles, outsider behavior, utility definitions and the order of taking expectations must be specified.]
+]
+
+#slide("Repository example: asynchronous reliable broadcast", section: "05 / Selected existing developments",
+  source: "Dovetail/Consensus/ReliableBroadcast/{Model,Specification,Liveness,Guarantees}.lean")[
+  #text(size: 19pt)[There are n authenticated identities, at most f of them faulty, with 3f < n. A designated source proposes a value satisfying a shared validity predicate.]
+  #v(18pt)
+  #cols([
+    #card("Protocol thresholds", [
+      ECHO an admissible source value.\
+      Send READY after n−f ECHOs or f+1 READYs.\
+      Deliver after 2f+1 READYs.
+    ])
+  ], [
+    #card("Propositions proved", [
+      Cross-time agreement and finality.\
+      Delivered values have valid source provenance.\
+      Under fairness: honest-source validity and totality.
+    ])
+  ])
+  #v(17pt)
+  #small[Validity: a valid honest-source input eventually reaches every honest party. Totality: if one honest party delivers, all eventually do. Progress assumes honest-link and processing fairness; a faulty source may stay silent.]
+]
+
+#slide("Repository example: combinatorial allocation", section: "05 / Selected existing developments",
+  source: "Dovetail/Mechanisms/Combinatorial/{Allocation,VCG,Protocol,Scenarios}.lean")[
+  #text(size: 18pt)[Let $cal(A)$ be a fixed public set of feasible allocations, $b_i (a)$ participant i's reported value for a, and $v_i (a)$ its true value.]
+  $ a^* in arg max_(a in cal(A)) sum_i b_i (a), quad
+    p_i = max_(a in cal(A)) sum_(j != i) b_j (a) - sum_(j != i) b_j (a^*) $
+  #text(size: 18pt)[The client utility is $v_i (a^*)-p_i$. Exact optimization and these pivot payments give dominant-strategy incentive compatibility (DSIC):]
+  $ u_i (v_i,M(v_i,b_(-i))) >= u_i (v_i,M(b'_i,b_(-i))). $
+  #v(12pt)
+  #small[M denotes the allocation/payment mechanism; b₋ᵢ are other reports and b′ᵢ any unilateral alternative. The inequality holds for every such choice.]
+  #v(14pt)
+  #small[Also proved: feasibility, full-menu welfare optimality, nonnegative charges, IR for nonnegative values, and bounded operational escrow results. Fixed identities and quasilinear utilities are assumed. Coalition attacks are exhibited; the reference optimizer is exhaustive.]
+]
+
+#slide("Repository example: budgeted private selection", section: "05 / Selected existing developments",
+  source: "Dovetail/Privacy/PrivateSelection/{Queries,Rational,Protocol}.lean · Protocol/PrivateService.lean")[
+  #text(size: 18pt)[For a fixed-size database D and a finite nonempty candidate set A, $s_D (a)$ counts records satisfying a. Replacing one record changes each score by at most 1. For rational β ≥ 1, define the answer law L(D):]
+  $ L(D)(a) = frac(beta^(s_D (a)), sum_(z in A) beta^(s_D (z))). $
+  #v(13pt)
+  #text(size: 19pt)[The single-answer law is (2 ln β, 0)-differentially private under whole-record replacement. Integer-weight sampling implements this law exactly.]
+  #v(18pt)
+  #card("Adaptive service theorem", [
+    With B answer tokens, every terminating randomized DSL client has a (2B ln β, 0)-DP public execution law.
+  ])
+  #v(15pt)
+  #small[The law includes queries, replies, refusals, remaining budget and the client result. The same client is used on neighboring inputs. The database is private to the service; timing and extra database access are outside this observer.]
+]
+
+#slide("Repository example: shared infrastructure funding", section: "05 / Selected existing developments",
+  source: "Dovetail/Mechanisms/CostSharing/{Core,Resources,Coalitions,Protocol}.lean")[
+  #text(size: 18pt)[Resource r has public cost cᵣ ≥ 0 and public user set Nᵣ. Participant i has private value vᵢ for its entire bundle. For the served set S, charge each served i:]
+  $ chi_i (S) = sum_(r : i in N_r) frac(c_r, abs(S inter N_r)). $
+  #text(size: 18pt)[Start with everyone, remove those whose reported value is below their charge, and repeat. The algorithm terminates and recovers the activated resources' exact cost.]
+  #v(18pt)
+  #card("Coalition result", [
+    At each fixed true value profile, no joint randomized private-memory attack can weakly improve every member's expected utility and strictly improve one member's utility.
+  ])
+  #v(13pt)
+  #small[Outsiders are truthful; utilities exclude fees and side transfers. For coalitions contained in the truthful served set, a stronger theorem allows balanced internal transfers. Unserved-recruit bribes and agreements before types are drawn have checked counterexamples.]
+]
+
+#slide("Certificates and assumptions", section: "06 / Checking a development",
+  source: "Dovetail/Protocol/{Verification,Assurance,Assumptions}.lean · scripts/dovetail.py")[
+  #text(size: 19pt)[A bundle B contains a model and a list of named requirements. Each requirement r has a Lean proposition `r.statement`.]
+  $ "Certificate"(B) equiv forall r in B."requirements", r."statement". $
+  #v(17pt)
+  #set text(size: 18pt)
+  #table(columns: (185pt, 1fr), inset: 11pt, stroke: 0.5pt + rgb("D4DFDD"),
+    [Proof dependencies], [The audit permits `propext`, `Classical.choice` and `Quot.sound`; extra logical axioms and unfinished proofs are rejected.],
+    [Model premises], [Named predicates such as authentication or fairness. Packages group them; policies permit or ban declared dependencies.],
+    [Semantic review], [Check that the model, property and premises express the intended system. Allowing a premise does not establish it.])
   #v(16pt)
-  #small[Each slide names its source definitions or theorems. The slides summarize the mathematics; the Lean propositions and proofs specify the exact domains and hypotheses.]
+  #small[The transfer example is checked directly as a service theorem. Full protocol manifests additionally attach propositions to a model and check the selected certificate.]
+]
+
+#slide("Source files and commands", section: "Appendix / Reference",
+  source: "presentations/dovetail-introduction.typ · presentations/NOTES.md · presentations/README.md")[
+  #code[```sh
+# Check the complete worked protocol and all its proofs
+lake env lean docs/examples/RetryPayment.lean
+
+# Check an existing protocol certificate
+python3 scripts/dovetail.py check protocols/shared-infrastructure.json
+```]
+  #v(18pt)
+  #set text(size: 17pt)
+  #table(columns: (230pt, 1fr), inset: 10pt, stroke: 0.5pt + rgb("D4DFDD"),
+    [Worked transfer example], [`docs/RETRY_PAYMENT_WALKTHROUGH.md`],
+    [Model, DSL, property definitions], [`docs/FORMALIZATION.md` · `DSL_REFERENCE.md` · `PROPERTY_REFERENCE.md`],
+    [All source modules and requirements], [`docs/MODULE_INDEX.md` · `PROTOCOL_CATALOG.md`],
+    [Assumptions and limitations], [`docs/ASSUMPTIONS.md` · `READINESS.md`])
+  #v(13pt)
+  #small[The slides import the transfer definitions and proofs from the Lean file. Detailed speaker notes explain the notation, proof cases and scope of each example.]
 ]

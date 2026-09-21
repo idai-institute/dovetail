@@ -20,7 +20,8 @@ listed propositions and audits their logical dependencies.
    claims and policy choices explicit.
 
 The [PDF introduction](../presentations/dovetail-introduction.pdf) follows this
-path, then develops four substantial examples. Its [source and build instructions](../presentations/README.md)
+path with a complete [transfer protocol and proof walkthrough](RETRY_PAYMENT_WALKTHROUGH.md),
+then surveys four larger developments. Its [source and build instructions](../presentations/README.md)
 and [speaker notes](../presentations/NOTES.md) are included.
 
 ## Choose an example

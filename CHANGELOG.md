@@ -1,5 +1,14 @@
 # Unreleased
 
+## 2026-09-21 — descriptive presentation and complete worked proof
+
+- Replaced the introductory slide narrative with explicit notation and a
+  mathematical/DSL/proof walkthrough of an atomic two-account transfer protocol.
+- Added a separately checked teaching example proving conservation for every
+  DSL client and immediate/delayed duplicate suppression, with complete Lean proofs.
+- Revised the PDF and timed notes around the worked example; retained a shorter
+  survey of property definitions and existing protocol results.
+
 ## 2026-09-21 — documentation and technical presentation
 
 - Added a documentation hub, executable Lean tutorial, formalization guide,

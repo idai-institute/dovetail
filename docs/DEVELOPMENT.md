@@ -71,12 +71,13 @@ Documentation has a separate, inexpensive validation path:
 ```sh
 python3 scripts/documentation.py --check
 lake env lean docs/examples/Quota.lean
+lake env lean docs/examples/RetryPayment.lean
 ```
 
 Run `python3 scripts/documentation.py` to regenerate the module index and complete
 protocol catalog. The catalog refuses a stale Lean-input fingerprint; when proofs
-change, refresh the full validation reports first. The tutorial is outside the
-production umbrella and is checked separately, including its printed axiom dependencies.
+change, refresh the full validation reports first. The tutorials are outside the
+production umbrella and are checked separately, including their printed axiom dependencies.
 The [presentation build instructions](../presentations/README.md) describe the
 pinned Typst compiler, PDF source, notes and rendering checks.
 

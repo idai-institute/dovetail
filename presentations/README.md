@@ -13,21 +13,25 @@ baseline and visual review.
 
 ## Contents
 
-- Observation-based probabilistic arenas, finite execution, private memory and
-  pooled coalition attacks.
-- Typed service/client programs, a checked quota example, linking, local
-  processes, concurrency and asynchronous execution.
-- Mathematical definitions of safety, agreement, liveness, fairness, privacy,
-  individual incentives and three coalition-resistance notions.
-- Verified broadcast, combinatorial allocation, private selection and shared
-  infrastructure funding, including substantive assumptions and proved failures.
-- Certificates, logical audits, assumption packages and repository navigation.
+- Explicit notation for types, states, profiles, views, probability laws, support,
+  `pure`, `map`, `bind` and finite arena execution.
+- An end-to-end atomic transfer example: mathematical transition, typed DSL
+  interface, service, retrying client and a concrete execution.
+- Conservation expressed mathematically and as a Lean proposition, followed by
+  the complete preservation and induction proofs and the initial-state corollary.
+- Immediate and delayed duplicate-request properties, with checked Lean proofs.
+- Trace, privacy and incentive definitions, then a short survey of broadcast,
+  combinatorial allocation, private selection and shared infrastructure results.
+- Certificate checking, model premises and the scope of each theorem.
 
 The proof baseline is commit `900b58d`, recorded on 2026-09-21. The presentation
 uses the current Lean input fingerprint checked by the documentation generator.
 It summarizes existing results and does not introduce additional production
-protocol claims. [Quota.lean](../docs/examples/Quota.lean) is a new, separately
-checked teaching example; the deck imports its code snippets directly.
+protocol claims. [RetryPayment.lean](../docs/examples/RetryPayment.lean) is a
+separately checked teaching example; the deck imports its definitions and complete
+proofs directly. The [walkthrough](../docs/RETRY_PAYMENT_WALKTHROUGH.md) gives the
+same example in prose, mathematics and source references. The shorter
+[quota tutorial](../docs/examples/Quota.lean) remains available in the repository.
 
 ## Build
 
@@ -47,7 +51,7 @@ From the repository root:
 
 ```sh
 python3 scripts/documentation.py --check
-lake env lean docs/examples/Quota.lean
+lake env lean docs/examples/RetryPayment.lean
 python3 scripts/build_presentation.py
 python3 scripts/build_presentation.py --check
 python3 scripts/build_presentation.py --render /tmp/dovetail-slides

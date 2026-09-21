@@ -19,8 +19,10 @@ See [development](DEVELOPMENT.md) for installation, full validation and all demo
 
 ## A complete small DSL example
 
-[Quota.lean](examples/Quota.lean) is the runnable source for this tutorial and the
-presentation. It imports only `Dovetail.Protocol.Language` and uses
+[Quota.lean](examples/Quota.lean) is the runnable source for this tutorial.
+The [transfer walkthrough](RETRY_PAYMENT_WALKTHROUGH.md) develops the longer example
+used in the presentation, including complete Lean proofs. Both import only
+`Dovetail.Protocol.Language` and use
 `Dovetail.Protocol`. Check the complete file with:
 
 ```sh

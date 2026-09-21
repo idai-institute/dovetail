@@ -44,8 +44,8 @@
 #let small(body) = text(size: 16pt, fill: muted, body)
 #let cols(left, right) = grid(columns: (1fr, 1fr), gutter: 24pt, left, right)
 #let code(body) = block(width: 100%, fill: rgb("EDF0F1"), inset: 15pt, radius: 4pt, body)
-#let snippet(name) = {
-  let source = read("../docs/examples/Quota.lean")
+#let snippet(name, file: "../docs/examples/RetryPayment.lean") = {
+  let source = read(file)
   let start = "-- ANCHOR: " + name + "\n"
   let finish = "-- END: " + name
   raw(source.split(start).at(1).split(finish).at(0).trim(), lang: "lean", block: true)
