@@ -197,3 +197,6 @@ import Dovetail.Protocol.PrivateService
 import Dovetail.Mechanisms.CostSharing.Core
 import Dovetail.Mechanisms.CostSharing.Coalitions
 import Dovetail.Mechanisms.CostSharing.Resources
+import Dovetail.Mechanisms.CoalitionResistance
+import Dovetail.Mechanisms.CostSharing.Protocol
+import Dovetail.Mechanisms.CostSharing.Scenarios

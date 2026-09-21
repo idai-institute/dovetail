@@ -127,5 +127,34 @@ theorem group_strategyproof (v reports : Values n) (C : Set (Fin n))
   intro i colluder
   exact le_antisymm (R.subset_utility v _ (R.greatest v _ affordable) i) (no_harm i colluder)
 
+theorem choose_mono (v w : Values n) (larger : ∀ i, v i ≤ w i) :
+    R.choose v ⊆ R.choose w := by
+  apply R.greatest
+  intro i member
+  exact (R.choose_affordable v i member).trans (larger i)
+
+theorem standalone_admission (v : Values n) (i : Fin n) (willing : R.share {i} i ≤ v i) :
+    i ∈ R.choose v := by
+  apply R.greatest v {i} _ (Finset.mem_singleton_self i)
+  intro j member
+  simpa only [Finset.mem_singleton.mp member] using willing
+
+/-- Dominance against arbitrary outsiders' reports, derived from the stronger
+coalition theorem without assuming outsiders report their actual valuations. -/
+theorem strategyproof (v r : Values n) (i : Fin n) (alternative : ℚ) :
+    R.utility v (R.choose (Function.update r i alternative)) i ≤
+      R.utility v (R.choose (Function.update r i (v i))) i := by
+  by_contra profitable
+  have gain := lt_of_not_ge profitable
+  have same := R.group_strategyproof (Function.update r i (v i))
+    (Function.update r i alternative) {i}
+    (by intro j outside; simp only [Set.mem_singleton_iff] at outside; simp [Function.update_of_ne outside])
+    (by intro j member; have eq : j = i := member; subst j
+        simpa [utility] using le_of_lt gain)
+  have eq := same i rfl
+  simp only [utility, Function.update_self] at eq
+  unfold utility at gain
+  exact (ne_of_gt gain) eq
+
 end Rule
 end Dovetail.Mechanisms.CostSharing

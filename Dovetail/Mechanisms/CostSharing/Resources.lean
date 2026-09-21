@@ -78,5 +78,26 @@ theorem payment_balance (S : Participants n) :
 
 theorem empty_cost : D.totalCost ∅ = 0 := by simp [totalCost, users]
 
+/-- A served coalition never pays more than activating its resources alone.
+This is a separate secession guarantee, allowing internal monetary transfers. -/
+theorem coalition_cost_bound (S T : Participants n) (inside : T ⊆ S) :
+    (∑ i ∈ T, D.share S i) ≤ D.totalCost T := by
+  calc
+    _ ≤ ∑ i ∈ T, D.share T i :=
+      Finset.sum_le_sum (fun i member => D.share_cross T S inside i member)
+    _ = _ := D.budget_balance T
+
+theorem secession_resistance (v : Values n) (S T : Participants n) (inside : T ⊆ S) :
+    (∑ i ∈ T, v i) - D.totalCost T ≤ ∑ i ∈ T, D.rule.utility v S i := by
+  have payments := D.coalition_cost_bound S T inside
+  have utilities : (∑ i ∈ T, D.rule.utility v S i) =
+      (∑ i ∈ T, v i) - ∑ i ∈ T, D.share S i := by
+    rw [← Finset.sum_sub_distrib]
+    apply Finset.sum_congr rfl
+    intro i member
+    simp [Rule.utility, inside member, rule]
+  rw [utilities]
+  linarith
+
 end Resources
 end Dovetail.Mechanisms.CostSharing
