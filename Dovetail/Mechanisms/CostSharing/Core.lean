@@ -1,0 +1,131 @@
+import Dovetail.BoundedUtility
+import Mathlib.Data.Finset.Card
+
+/-! Executable Moulin elimination for a cross-monotone cost-sharing rule.
+The rule itself does not assume incentive compatibility. Removing bidders who
+cannot afford their current shares computes the greatest affordable set. -/
+namespace Dovetail.Mechanisms.CostSharing
+open scoped BigOperators
+variable {n : ℕ}
+
+abbrev Participants (n : ℕ) := Finset (Fin n)
+abbrev Values (n : ℕ) := Fin n → ℚ
+
+structure Rule (n : ℕ) where
+  share : Participants n → Fin n → ℚ
+  nonnegative : ∀ S i, 0 ≤ share S i
+  cross : ∀ S T, S ⊆ T → ∀ i ∈ S, share T i ≤ share S i
+
+namespace Rule
+variable (R : Rule n)
+
+def Affordable (v : Values n) (S : Participants n) : Prop :=
+  ∀ i ∈ S, R.share S i ≤ v i
+
+def prune (v : Values n) (S : Participants n) : Participants n :=
+  S.filter (fun i => R.share S i ≤ v i)
+
+def eliminate (v : Values n) : ℕ → Participants n → Participants n
+  | 0, S => S
+  | fuel + 1, S =>
+      let next := R.prune v S
+      if next = S then S else eliminate v fuel next
+
+def choose (v : Values n) : Participants n := R.eliminate v n Finset.univ
+
+def payment (S : Participants n) (i : Fin n) : ℚ :=
+  if i ∈ S then R.share S i else 0
+
+def utility (v : Values n) (S : Participants n) (i : Fin n) : ℚ :=
+  if i ∈ S then v i - R.share S i else 0
+
+theorem prune_subset (v : Values n) (S : Participants n) : R.prune v S ⊆ S :=
+  Finset.filter_subset _ _
+
+theorem prune_eq_iff (v : Values n) (S : Participants n) :
+    R.prune v S = S ↔ R.Affordable v S := by
+  simp [prune, Affordable, Finset.filter_eq_self]
+
+theorem eliminate_subset (v : Values n) (fuel : ℕ) (S : Participants n) :
+    R.eliminate v fuel S ⊆ S := by
+  induction fuel generalizing S with
+  | zero => exact Finset.Subset.refl _
+  | succ fuel ih =>
+    simp only [eliminate]
+    split
+    · exact Finset.Subset.refl _
+    · exact (ih _).trans (R.prune_subset v S)
+
+theorem eliminate_affordable (v : Values n) (fuel : ℕ) (S : Participants n)
+    (enough : S.card ≤ fuel) : R.Affordable v (R.eliminate v fuel S) := by
+  induction fuel generalizing S with
+  | zero =>
+    have empty : S = ∅ := Finset.card_eq_zero.mp (by omega)
+    simp [eliminate, empty, Affordable]
+  | succ fuel ih =>
+    simp only [eliminate]
+    split
+    · next stable => exact (R.prune_eq_iff v S).mp stable
+    · next changing =>
+      apply ih
+      have strict := Finset.card_lt_card
+        ((Finset.ssubset_iff_subset_ne).mpr ⟨R.prune_subset v S, changing⟩)
+      omega
+
+/-- No affordable set loses a participant during an elimination pass. -/
+theorem affordable_survives (v : Values n) (T S : Participants n)
+    (affordable : R.Affordable v T) (inside : T ⊆ S) : T ⊆ R.prune v S := by
+  intro i member
+  exact Finset.mem_filter.mpr ⟨inside member,
+    (R.cross T S inside i member).trans (affordable i member)⟩
+
+theorem greatest_eliminate (v : Values n) (T : Participants n)
+    (affordable : R.Affordable v T) (fuel : ℕ) (S : Participants n) (inside : T ⊆ S) :
+    T ⊆ R.eliminate v fuel S := by
+  induction fuel generalizing S with
+  | zero => exact inside
+  | succ fuel ih =>
+    simp only [eliminate]
+    split
+    · exact inside
+    · exact ih _ (R.affordable_survives v T S affordable inside)
+
+theorem choose_affordable (v : Values n) : R.Affordable v (R.choose v) :=
+  R.eliminate_affordable v n Finset.univ (by simp)
+
+theorem greatest (v : Values n) (T : Participants n) (affordable : R.Affordable v T) :
+    T ⊆ R.choose v :=
+  R.greatest_eliminate v T affordable n Finset.univ (Finset.subset_univ _)
+
+theorem individually_rational (v : Values n) (i : Fin n) :
+    0 ≤ R.utility v (R.choose v) i := by
+  by_cases member : i ∈ R.choose v
+  · simp only [utility, if_pos member]
+    exact sub_nonneg.mpr (R.choose_affordable v i member)
+  · simp [utility, member]
+
+theorem subset_utility (v : Values n) (T : Participants n) (inside : T ⊆ R.choose v)
+    (i : Fin n) : R.utility v T i ≤ R.utility v (R.choose v) i := by
+  by_cases member : i ∈ T
+  · simp only [utility, if_pos member, if_pos (inside member)]
+    exact sub_le_sub_left (R.cross T (R.choose v) inside i member) _
+  · simpa [utility, member] using R.individually_rational v i
+
+/-- Strong group strategyproofness: weak gains for every coalition member
+force equality for every member. Outsiders may report arbitrary values, fixed
+between the two profiles; only coalition members' baseline reports are true. -/
+theorem group_strategyproof (v reports : Values n) (C : Set (Fin n))
+    (outsiders : ∀ i, i ∉ C → reports i = v i)
+    (no_harm : ∀ i ∈ C, R.utility v (R.choose v) i ≤ R.utility v (R.choose reports) i) :
+    ∀ i ∈ C, R.utility v (R.choose reports) i = R.utility v (R.choose v) i := by
+  have affordable : R.Affordable v (R.choose reports) := by
+    intro i member
+    by_cases colluder : i ∈ C
+    · have h := (R.individually_rational v i).trans (no_harm i colluder)
+      simpa only [utility, if_pos member, sub_nonneg] using h
+    · simpa [outsiders i colluder] using R.choose_affordable reports i member
+  intro i colluder
+  exact le_antisymm (R.subset_utility v _ (R.greatest v _ affordable) i) (no_harm i colluder)
+
+end Rule
+end Dovetail.Mechanisms.CostSharing

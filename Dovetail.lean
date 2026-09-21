@@ -194,3 +194,6 @@ import Dovetail.Protocol.Async.Composition
 import Dovetail.Protocol.Async.CountableScheduler
 import Dovetail.Protocol.Async.Suspension
 import Dovetail.Protocol.PrivateService
+import Dovetail.Mechanisms.CostSharing.Core
+import Dovetail.Mechanisms.CostSharing.Coalitions
+import Dovetail.Mechanisms.CostSharing.Resources
