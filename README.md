@@ -67,8 +67,10 @@ proof for arbitrary delivery schedules. Concrete SHA256d reproduces the genesis 
 in Lean's kernel. Wire decoding feeds a typed byte-level service, with canonical
 byte integrity and supply preservation proved. Burn accounting follows syntactic
 UTXO pruning. A separate IID mining-race theorem bounds minority catch-up even over
-an infinite execution. Full Bitcoin Script and probabilistic network consensus
-remain incomplete. Run `lake exe bitcoin-demo` for hashing and conflicting-spend
+an infinite execution. Concrete Script, ECDSA/Schnorr and legacy/SegWit/Taproot
+sighashes are connected to transaction execution and independently fixture-tested.
+Full algorithm correspondence, cryptographic authorization security, historical
+fidelity and probabilistic network consensus remain incomplete. Run `lake exe bitcoin-demo` for hashing and conflicting-spend
 traces, and `python3 tests/test_bitcoin_wire.py` for the Core wire fixtures.
 
 The validator discovers all manifests under `protocols/` automatically.

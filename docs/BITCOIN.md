@@ -45,8 +45,11 @@ different authenticated-validator protocol.
   bound; no fairness or hash-majority premise is required for that theorem.
 - [Encoding](../Dovetail/Consensus/Bitcoin/Encoding.lean): SHA256d, 80-byte headers,
   CompactSize, normalized transactions, txid/wtxid, Merkle trees with mutation
-  detection, BIP141 witness commitments and block weight. Script/signature verification remains a supplied function. A script checker
-  receives the entire transaction's input UTXO context, needed for modern sighashes.
+  detection, BIP141 witness commitments and block weight.
+- [Concrete execution](../Dovetail/Consensus/Bitcoin/Concrete.lean): connects the
+  executable Script and ECDSA/Schnorr verifier to actual spent outputs and
+  height/block-hash flags. Legacy, P2SH, witness-v0 and Taproot spend paths use
+  concrete signature-message algorithms; there is no signature callback in this realization.
 - [Hash vectors](../Dovetail/Consensus/Bitcoin/HashVectors.lean): kernel-computed
   SHA256(empty), the real genesis header hash, and its successful PoW check.
   These finite computations are not a full FIPS/Core correspondence theorem.
@@ -88,7 +91,9 @@ observations. The race is not yet a refinement of the executable node model.
 
 `Primitives` contains raw functions without correctness proofs. The concrete
 `Encoding.realize` constructor fills hashing, serialization-dependent weight,
-Merkle and witness operations, leaving Script verification explicit.
+Merkle and witness operations. `Concrete.primitives` additionally supplies the
+Script/signature checker. `Concrete.submitBytes` and `Wire.service Concrete.primitives now`
+provide the concrete byte-level node entry points.
 Amount safety holds for **every** instantiation, including permissive scripts.
 That proves no inflation in the model; it does not establish authorization.
 The concrete hashing code follows [FIPS 180-4](https://csrc.nist.gov/pubs/fips/180-4/upd1/final)
@@ -97,8 +102,8 @@ SHA256 is not a proved consequence of implementing it.
 
 | Missing or simplified part | Consequence |
 | --- | --- |
-| Complete Bitcoin Script, legacy/SegWit/Taproot sighashes, ECDSA and Schnorr | No end-to-end ownership/authorization proof or complete spend validator |
-| Contextual legacy/P2SH/witness sigop counting | Implemented: instruction decoding, accurate and legacy counts, P2SH and witness-v0 costs, and evolving UTXO context. The checked limit uses this concrete counter. Taproot execution budgets remain part of the unfinished interpreter |
+| Script/signature specification and security proofs | Concrete execution and verifiers are implemented and fixture-tested; full curve/group and Core correspondence and end-to-end cryptographic authorization proofs remain open |
+| Contextual legacy/P2SH/witness sigop counting | Implemented: instruction decoding, accurate and legacy counts, P2SH and witness-v0 costs, and evolving UTXO context. The checked limit uses this concrete counter. Taproot execution budgets are enforced separately by the concrete interpreter |
 | Complete parser/encoder equivalence to Core | Wire decoding and checked canonical re-encoding are implemented; header, transaction and block completeness is proved for representable candidates; full Core correspondence is not |
 | All historical activation/deployment rules and BIP30 exceptions | Not a complete validator for the historical mainnet chain; the fresh-ID rule deliberately has no historical exception |
 | Core's syntactic pruning of unspendable outputs | Implemented: leading OP_RETURN or script length above 10,000 bytes. Original output indexes are preserved; burned value is tracked separately from fees in the conservation proofs |
@@ -223,7 +228,8 @@ header and every suffix without relying on the equality guard. General transacti
 `Wire.api` accepts `.submit : List Bytes`, a chronological branch of serialized
 blocks, and `.tip`. `Wire.service` decodes the branch and invokes the existing
 replay/work verifier. `Wire.every_program_supply_cap` covers all adaptive clients
-of this byte-level service. The Script verification parameter remains explicit.
+of this byte-level service. It can use the supplied `Concrete.primitives` realization
+or another explicit `Primitives` implementation.
 
 Run `lake build bitcoin-wire-demo` and `python3 tests/test_bitcoin_wire.py`.
 The independent tests use 120 pinned Core transaction fixtures and 10 Core
@@ -267,7 +273,8 @@ translation of C++.
 Core counting fixtures, native and wrapped witness programs, historical flag
 boundaries and same-block dependent spends. Placeholder hashes and signatures
 in counting fixtures do not establish authorization. The new flags currently
-control counting; threading them through a complete Script checker is still open.
+control both counting and the concrete Script checker; the candidate block hash
+is passed through transaction execution to preserve the flag exceptions.
 
 
 ### General wire completeness and submission refinement
@@ -313,9 +320,49 @@ hashes with Python's independent hash library across padding boundaries and
 checks signed-magnitude cases with Python integer conversions. These runtime
 comparisons are finite evidence, not all-input algorithm equivalence proofs.
 No hash-hardness claim or signature authorization follows from these operations.
-They have not yet been connected to a complete Script interpreter.
+They are used by the concrete Script interpreter described below.
 
 The secp256k1 primality attempts in `experiments/bitcoin-secp/` are explicitly
 unverified, excluded from the library and its proof counts. Unbounded builds of
 those experiments coincided with terminal OOM failures. Use the
 [resource-limited runner](DEVELOPMENT.md#build-resource-limits) for proof work.
+
+
+### Concrete spending and its proof boundary
+
+`SigHash` constructs legacy, BIP143 and BIP341/342 signature messages. This includes
+legacy SINGLE's exceptional digest, ANYONECANPAY, legacy FindAndDelete and
+code-separator handling, witness input amounts, Taproot annexes, leaf hashes and
+code-separator positions. `Secp256k1` decodes keys/signatures and executes ECDSA and
+BIP340 verification. `SecpArithmetic.powMod_eq` proves its binary exponentiation
+computes `a ^ exponent % modulus` for every modulus, including composite ones.
+No primality or unforgeability premise is inserted into that arithmetic theorem.
+
+`ScriptMachine` gives instruction execution; `ScriptVerify` selects legacy, P2SH,
+witness-v0 and Taproot key/script paths. Stack heads are stack tops. Consensus
+flags and optional relay-policy flags are distinct. Tapscript checks signature
+budgets, minimal IF, OP_SUCCESS and future key/leaf-version behavior. `Concrete`
+connects this verifier to the evolving UTXO and actual candidate block hash.
+
+`ScriptSemantics.Evaluation c script bytes initial final` is a fuel-free relation:
+a step must decode the next instruction, execute it successfully and continue on
+the remaining bytes; termination requires closed conditionals. `runFuel_iff`
+proves equivalence with executable evaluation when `bytes.length ≤ fuel`.
+`Evaluation.stack_bound` proves the combined main/alt stack limit, given the
+initial bound. `verify_unspendable` proves that leading-OP_RETURN and oversized
+locking scripts cannot verify, justifying syntactic UTXO pruning semantically.
+`Concrete.every_program_supply` specializes monetary safety to every adaptive
+byte-level DSL client of the concrete realization.
+
+Independent tests compare 500 Core legacy sighashes, 19 BIP340 vectors, 48 frozen
+OpenSSL ECDSA checks, two BIP143 examples, seven BIP341 sighashes and all 1,212 Core
+Script acceptance/rejection scenarios. Additional independently signed legacy,
+witness-v0 and Taproot transactions run through concrete UTXO execution, including
+output/amount tampering, fee accounting and replay rejection. The fixture generator
+uses disclosed test keys and supplied UTXO contexts; this is not historical replay.
+Exact Core error-code correspondence is not checked.
+
+These are semantic theorems and finite independent tests of executable definitions.
+The curve/group correspondence, cryptographic authorization experiment, full
+hash/sighash/Script specification correspondence and historical exceptions remain
+separate obligations. See [the remaining work](BITCOIN_OPEN_OBLIGATIONS.md).

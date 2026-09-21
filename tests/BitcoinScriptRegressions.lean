@@ -80,7 +80,7 @@ theorem hash_widths (bytes : Bytes) :
 theorem same_block_context_changes_cost : transactionCost flags consumer parentView = 0 ∧
     transactionsCost identify flags 101 [producer, consumer] parentView = 2 := by decide
 theorem dependent_spends_actually_execute :
-    (executeTransactions {Scenarios.primitives with transactionId := identify} initialState 0
+    (executeTransactions {Scenarios.primitives with transactionId := identify} initialState 0 (Scenarios.digest 0)
       [producer, consumer] parentView).isSome = true := by decide
 
 theorem bip16_exception_flags :

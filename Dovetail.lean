@@ -228,3 +228,5 @@ import Dovetail.Consensus.Bitcoin.Secp256k1
 import Dovetail.Consensus.Bitcoin.SecpArithmetic
 import Dovetail.Consensus.Bitcoin.ScriptMachine
 import Dovetail.Consensus.Bitcoin.ScriptVerify
+import Dovetail.Consensus.Bitcoin.ScriptSemantics
+import Dovetail.Consensus.Bitcoin.Concrete

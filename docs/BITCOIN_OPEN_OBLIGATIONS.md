@@ -1,40 +1,41 @@
 # What remains incomplete in the Bitcoin development
 
-This describes the model after the contextual sigop-counting, parser-completeness, and Script-primitive increments. The
+This describes the model after concrete Script/signature execution and block-context wiring. The
 [audit](BITCOIN_AUDIT.md) records the implemented rules and evidence. An open
 obligation is not a theorem accepted using an unfinished proof: the audited
 certificate only claims the properties that have actually been proved.
 
 ## Transaction authorization
 
-The UTXO executor supplies the transaction, input index and actual spent coin to a
-Script checker. The outer checker also receives the pre-transaction UTXO, height
-and parent median time. The checker remains a function parameter.
+`Concrete.primitives` supplies an executable Script checker, using the actual
+transaction, input index, pre-spend UTXO and candidate block hash. Legacy, P2SH,
+witness-v0 and Taproot spend paths, legacy/BIP143/BIP341 signature messages,
+ECDSA/Schnorr checks, historical flags and execution budgets are implemented.
+The general `Primitives` interface remains available for other realizations;
+using a permissive callback there still gives monetary safety without ownership.
 
-For example, a checker that always returns true permits an unauthorized transfer
-of an existing coin. The amount-conservation proof still holds: theft need not
-create money. Thus the proved supply cap does not imply that only the owner can
-spend an output. Outputs are governed by scripts, which can express conditions
-other than a single owner's signature.
+The implementation passes the pinned Core Script acceptance/rejection scenarios
+and independent signature fixtures. A fuel-free instruction relation is proved
+equivalent to the executable evaluator when supplied sufficient fuel. Stack bounds,
+semantic unspendability of pruned outputs, and modular exponentiation correctness
+are proved. None of these establishes unforgeability or universal Core equivalence.
 
-Closing this gap requires the Script machine, legacy/P2SH/SegWit/Taproot spending
-rules, exact signature-message construction, and concrete ECDSA/Schnorr checking.
-Authorization properties then need to be stated for particular output policies.
-Cryptographic unforgeability is a further security assumption or reduction in an
-explicit adversary experiment; implementing a verifier does not prove it.
+What remains is substantial: prove that executable affine arithmetic implements
+the intended elliptic-curve group and that verifiers and sighashes agree with their
+specifications for every input. The secp256k1 primality experiments remain unverified
+and excluded from production. The concrete verifier uses arithmetic definitions
+and explicit curve/range checks; it does not depend on a primality axiom.
 
-Instruction decoding and contextual legacy/P2SH/witness-v0 sigop counting are now
-implemented. Counting follows actual accepted UTXO transitions, and accepted
-blocks satisfy the concrete limit. This does not execute scripts or implement
-Taproot's separate execution budget. The computed historical flags currently
-control counting; they must also reach the completed Script interpreter.
+Then state authorization for particular output policies and connect successful
+spending to the relevant signature predicates. An adversary's inability to produce
+a fresh valid signature needs an explicit cryptographic experiment and security
+assumptions or reduction. Some valid policies deliberately allow anyone to spend,
+and future Taproot key/leaf versions have specified upgrade behavior. No universal
+single-owner property can be inferred from a general Script checker.
 
-Signed-magnitude numbers, truth conversion and SHA-1/RIPEMD-160/HASH160 are now
-available as executable components, with numeric bounds and hash-width proofs.
-They do not close this authorization gap. Full signed-number roundtrips and
-all-input hash-standard correspondence remain open. The secp256k1 prime
-certificate attempts remain unverified experiments outside the audited library;
-no curve or signature verifier is obtained from them.
+Full signed-number roundtrips and all-input hash-standard correspondence also
+remain open. Runtime acceptance/rejection tests do not prove exact Core error-code
+classification, performance bounds, or resistance to implementation side channels.
 
 ## Algorithm and serialization correspondence
 

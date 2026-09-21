@@ -153,7 +153,7 @@ def blockWeight (b : Block) : ℕ := (blockBytes false b).length * 3 + (blockByt
 
 /-- Install the concrete encoders/hash computation. Signature/script semantics remain an explicit parameter; contextual sigop
 accounting is implemented in the chain verifier. -/
-def realize (scripts : ℕ → ℕ → UTXO → ScriptChecker) : Primitives :=
+def realize (scripts : ℕ → ℕ → Digest → UTXO → ScriptChecker) : Primitives :=
   ⟨headerHash, transactionId, merkleRoot, scripts, blockWeight, witnessCommitment⟩
 
 end Dovetail.Consensus.Bitcoin.Encoding

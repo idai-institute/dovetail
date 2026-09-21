@@ -36,7 +36,7 @@ UTXO amount and coinbase checks. Authorization is not a certified requirement.
 | Retarget | Mainnet interval 2016; last minus first timestamp spans 2015 gaps. Signed elapsed time is clamped to one-quarter/four-times two weeks, then integer division, powLimit and compact rounding apply. No testnet/signet/regtest mode is claimed. |
 | Proof of work | The hash is computed by the selected header function, not a submitted `valid` flag. Required `nBits` is checked separately from claimed PoW. Actual genesis SHA256d and PoW are kernel-checked. |
 | Inputs | 32-bit output indexes, null-input rejection, removal before output creation, available coins, 100-block coinbase maturity, script callback, aggregate money range and nonnegative fees. Duplicate input, replay and overspend regressions reject. |
-| Script context | The callback receives height, parent MTP, the entire transaction's pre-spend UTXO, transaction, input index and actual coin. This permits future all-input Taproot sighash semantics; providing only one coin would have been insufficient. |
+| Script context | The generic interface receives height, parent MTP, candidate block hash and the pre-spend UTXO. The concrete checker derives the full ordered spent-output vector and uses the actual transaction, index and coin. This supplies all-input Taproot sighash context and historical flags. |
 | Coinbase order | Coinbase outputs enter the UTXO before ordinary transactions, as in Core. A same-block spend fails maturity. Reward overpayment is checked after actual fees have been derived; underclaiming is allowed. |
 | Locks | Absolute locks use strict comparison unless every sequence is final; BIP113 switches from block time to parent MTP at the mainnet CSV height. Relative locks use coin height or the preceding block's MTP, mask/type/disable bits and 512-second granularity. Boundary equality is tested. |
 | Headers | Parent hash, required target, PoW, greater-than-MTP, admission-time future limit, mainnet minimum version heights and signed-Core-height range. The fixed future-time bound is a node admission parameter, not an eternal chain property. |
@@ -50,8 +50,8 @@ UTXO amount and coinbase checks. Authorization is not a certified requirement.
 ## Explicit incompleteness
 
 The model is not extensionally equivalent to Bitcoin Core. Outstanding differences
-include full Script and signature/sighash rules, Taproot execution budgets,
-full C++ parser/encoder correspondence, historical BIP30 exceptions and complete activation
+include full specification/security proofs for the implemented Script and
+signature/sighash rules, full C++ parser/encoder correspondence, historical BIP30 exceptions and complete activation
 history. Core's syntactic unspendable-output pruning is now implemented, with exact
 burn accounting and preserved output indexes. This still does not decide whether
 every retained script is satisfiable. Natural cumulative work also omits Core's
@@ -63,7 +63,8 @@ The SHA256 implementation has genuine kernel-computed vectors and independent
 runtime tests. That establishes those computations, not an all-message proof of
 FIPS correspondence or cryptographic hardness. The wire service now decodes
 arbitrary byte candidates before the replay verifier;
-its ownership checks still depend on the supplied Script implementation.
+the concrete realization uses the implemented Script checker. The generic service
+also admits other explicit implementations; amount safety is not an ownership proof.
 
 Most significantly, the mining walk is not yet connected to the node/network
 model. It assumes a known **actual** deficit, IID discoveries, fixed difficulty,
@@ -99,8 +100,8 @@ or partial implementation is used.
 
 ## Next proof-development steps
 
-1. Prove correspondence with the pinned C++ parser/encoder and implement the Script/signature/
-   sighash machine against the pinned specification. Contextual legacy/P2SH/witness-v0
+1. Prove correspondence with the pinned C++ parser/encoder and strengthen specification
+   and authorization proofs for the implemented Script/signature/sighash machine. Contextual legacy/P2SH/witness-v0
    sigop accounting is now concrete and connected to accepted UTXO execution.
 2. Add a hash-query/mining model with resource-bounded adaptive coalition
    strategies, private block trees, explicit message delays and honest miners.
@@ -182,3 +183,20 @@ The complete workflow and independent kernel recheck pass for this checkpoint:
 safe declarations. Evidence is in `review/bitcoin-primitives-validation.txt` and
 `review/bitcoin-primitives-kernel.txt`. The generated module/protocol indexes
 have been refreshed against the current source fingerprint.
+
+
+## Concrete Script and signature increment
+
+The production modules now contain concrete signature messages, curve arithmetic,
+ECDSA/BIP340 verification, Script evaluation and spend-path selection. The full
+block executor passes the candidate hash to select the historical flags, and
+`Concrete.primitives` supplies actual spent outputs to signature verification.
+The generic monetary proofs remain valid for every primitive implementation; the
+concrete byte-service theorem explicitly specializes to this implementation.
+
+New symbolic results establish modular exponentiation correctness, sufficient-fuel
+execution equivalence, stack bounds and semantic unspendability of pruned outputs.
+Independent Core and cryptographic fixture comparisons cover finite cases, not
+all-input equivalence or unforgeability. The earlier descriptions of an unimplemented
+interpreter describe previous checkpoints. Current unresolved work is listed in
+[the open-obligations guide](BITCOIN_OPEN_OBLIGATIONS.md).

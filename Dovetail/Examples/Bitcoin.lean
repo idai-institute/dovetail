@@ -3,6 +3,8 @@ import Dovetail.Consensus.Bitcoin.HashVectors
 import Dovetail.Consensus.Bitcoin.InfiniteRace
 import Dovetail.Consensus.Bitcoin.Wire
 import Dovetail.Consensus.Bitcoin.WireRoundtrip
+import Dovetail.Consensus.Bitcoin.Concrete
+import Dovetail.Consensus.Bitcoin.SecpArithmetic
 import Dovetail.Protocol.CertificateBuilders
 
 noncomputable section
@@ -13,6 +15,21 @@ open scoped ENNReal
 def model := Network.model 2 Scenarios.primitives Scenarios.now
 
 def requirements : List (Requirement model) := [
+  ⟨"script/fuel-independent-execution", ∀ c script fuel bytes state final, bytes.length ≤ fuel →
+    (Script.runFuel c script fuel bytes state = some final ↔ Script.Evaluation c script bytes state final)⟩,
+  ⟨"script/execution-stack-bound", ∀ c script bytes state final,
+    Script.Evaluation c script bytes state final → state.stack.length + state.alt.length ≤ 1000 →
+    final.stack.length + final.alt.length ≤ 1000⟩,
+  ⟨"script/pruned-outputs-cannot-verify", ∀ c scriptSig output witness, unspendable output = true →
+    Script.verify c scriptSig output.script witness = false⟩,
+  ⟨"signature/modular-exponentiation-correct", ∀ a modulus exponent,
+    Secp256k1.powMod a modulus exponent = a ^ exponent % modulus⟩,
+  ⟨"concrete/script-context", ∀ height time blockHash utxo,
+    Concrete.primitives.scripts height time blockHash utxo =
+      Script.checker {toFlags := Script.mainnetFlags height blockHash} utxo⟩,
+  ⟨"concrete/every-adaptive-byte-client-supply-cap", ∀ now (X : Type) (program : Protocol.Program Wire.api X),
+    ∀ out ∈ (program.run (Wire.service Concrete.primitives now)).support,
+    balance out.1.state.utxo + initialSubsidy ≤ scheduledSupply⟩,
   ⟨"issuance/eventually-zero", ∀ h, 33 * halvingInterval ≤ h → subsidy h = 0⟩,
   ⟨"issuance/exact-rounded-schedule", scheduledSupply = 2099999997690000⟩,
   ⟨"issuance/every-height-prefix", ∀ h, subsidyPrefix h ≤ scheduledSupply⟩,
@@ -60,8 +77,8 @@ def requirements : List (Requirement model) := [
   ⟨"utxo/transaction-conservation", ∀ identify verify height time tx u final fee,
     applyTransaction identify verify height time tx u = some (final, fee) →
     balance final + fee + burnedValue tx.outputs = balance u ∧ unique final⟩,
-  ⟨"utxo/block-transaction-conservation", ∀ p s time txs u final fees, unique u →
-    executeTransactions p s time txs u = some (final, fees) →
+  ⟨"utxo/block-transaction-conservation", ∀ p s time blockHash txs u final fees, unique u →
+    executeTransactions p s time blockHash txs u = some (final, fees) →
     balance final + fees + transactionBurns txs = balance u ∧ unique final⟩,
   ⟨"chain/global-supply-cap-excludes-genesis", ∀ p now blocks s, replay p now blocks = some s →
     balance s.utxo + initialSubsidy ≤ scheduledSupply⟩,
@@ -69,9 +86,9 @@ def requirements : List (Requirement model) := [
     headerValid p now s b.header = true⟩,
   ⟨"script/instruction-count-specification", ∀ accurate script n,
     Sigops.count accurate script = n ↔ Sigops.Scan accurate 0xff script n⟩,
-  ⟨"script/counting-follows-accepted-utxo-execution", ∀ p s time flags txs u final fees,
-    executeTransactions p s time txs u = some (final, fees) →
-    Sigops.ExecutionCost p.transactionId (p.scripts s.headers.length (medianTime s.headers))
+  ⟨"script/counting-follows-accepted-utxo-execution", ∀ p s time blockHash flags txs u final fees,
+    executeTransactions p s time blockHash txs u = some (final, fees) →
+    Sigops.ExecutionCost p.transactionId (p.scripts s.headers.length (medianTime s.headers) blockHash)
       s.headers.length (lockTimeCutoff s time) flags txs u final
       (Sigops.transactionsCost p.transactionId flags s.headers.length txs u)⟩,
   ⟨"chain/concrete-contextual-sigop-limit", ∀ p now s next b, connect p now s b = some next →
@@ -128,6 +145,12 @@ def bundle : Bundle 2 where
   unique_names := by decide
 
 theorem certificate : Certificate bundle := by
+  apply certify_cons Script.runFuel_iff
+  apply certify_cons (fun _ _ _ _ _ => Script.Evaluation.stack_bound)
+  apply certify_cons Script.verify_unspendable
+  apply certify_cons Secp256k1.powMod_eq
+  apply certify_cons Concrete.script_context
+  apply certify_cons (fun now _ => Concrete.every_program_supply now)
   apply certify_cons subsidy_eventually_zero
   apply certify_cons scheduledSupply_exact
   apply certify_cons subsidyPrefix_bounded

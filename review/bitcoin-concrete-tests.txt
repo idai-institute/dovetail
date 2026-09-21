@@ -1,0 +1,2 @@
+Build limits: 2048 MiB total, no swap, 200% CPU; LEAN_NUM_THREADS=1
+Concrete transaction integration passed: 15 cases; legacy, SegWit and Taproot signatures, output/amount tampering, fee accounting and spent-output replay rejection.

@@ -2,7 +2,7 @@ import Dovetail.Consensus.Bitcoin.Wire
 import Dovetail.Consensus.Bitcoin.ScriptHash
 import Dovetail.Consensus.Bitcoin.ScriptNumbers
 import Dovetail.Consensus.Bitcoin.Secp256k1
-import Dovetail.Consensus.Bitcoin.ScriptVerify
+import Dovetail.Consensus.Bitcoin.Concrete
 import Lean.Data.Json.Basic
 
 open Dovetail.Consensus.Bitcoin
@@ -50,7 +50,27 @@ def inspect (request : Lean.Json) : Lean.Json := Id.run do
   let kind := (request.getObjValAs? String "kind").toOption.getD ""
   let raw := (request.getObjValAs? String "hex").toOption.bind fun s => unhex s.toList
   let result := raw.bind fun raw =>
-    if kind == "verify-script" then do
+    if kind == "apply-transaction" then do
+      let tx ← Wire.decodeTransaction raw
+      let outputs ← (request.getObjValAs? (List Lean.Json) "spent").toOption
+      let spent ← outputs.mapM fun o => do
+        let script ← requestBytes o "script"
+        return (⟨⟨requestNat o "value", script⟩, requestNat o "height",
+          (o.getObjValAs? Bool "coinbase").toOption.getD false⟩ : Coin)
+      if spent.length != tx.inputs.length then none else do
+      let utxo := tx.inputs.zipWith (fun input coin => (input.previous, coin)) spent
+      let height := requestNat request "height"
+      let time := requestNat request "time"
+      let run := fun view => applyTransaction Concrete.primitives.transactionId
+        (Concrete.primitives.scripts height time ⟨0, by decide⟩ view) height time tx view
+      match run utxo with
+      | none => return Lean.Json.mkObj [("accepted", Lean.toJson false)]
+      | some (final, fee) => return Lean.Json.mkObj [
+          ("accepted", Lean.toJson true), ("fee", Lean.toJson fee),
+          ("balance", Lean.toJson (balance final)),
+          ("burned", Lean.toJson (burnedValue tx.outputs)),
+          ("replay_rejected", Lean.toJson (run final).isNone)]
+    else if kind == "verify-script" then do
       let tx ← Wire.decodeTransaction raw
       let outputs ← (request.getObjValAs? (List Lean.Json) "spent").toOption
       let spent ← outputs.mapM fun o => do

@@ -214,10 +214,14 @@ encoding injectivity hold under explicit representability and byte limits;
 serialized submissions produce exactly the structured node transition.
 Core's syntactic UTXO pruning has exact burn-accounting proofs. Script number
 conversions have symbolic magnitude/input-limit proofs; SHA-1, RIPEMD-160 and
-HASH160 have width proofs and independent runtime vectors. Those components
-have not been connected to a complete spending interpreter. Full Bitcoin
-Script/signatures/sighashes, Taproot execution budgets, full C++ correspondence and
-complete historical consensus fidelity remain unfinished. There is
+HASH160 have width proofs and independent runtime vectors. Concrete Script,
+legacy/SegWit/Taproot sighashes, ECDSA/Schnorr verification and Taproot execution
+budgets are now connected to the actual spent-output context and block-hash flags.
+Script execution has fuel-completeness and stack-bound proofs; syntactically pruned
+outputs are proved unable to pass the concrete verifier. Independent Core and
+cryptographic fixtures cover acceptance/rejection and signature-message bytes.
+Full curve-arithmetic refinement, cryptographic authorization security, all-input
+C++ correspondence and complete historical consensus fidelity remain unfinished. There is
 no network common-prefix/chain-growth/chain-quality theorem, mining incentive
 result or Core implementation refinement. These are modeling and proof-development
 obligations; Dovetail's logic can express them. Unconditional permanent finality

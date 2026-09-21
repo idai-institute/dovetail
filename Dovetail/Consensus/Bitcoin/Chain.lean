@@ -4,7 +4,8 @@ import Dovetail.Consensus.Bitcoin.Sigops
 
 /-! Mainnet-shaped contextual validation and full replay for reorganizations.
 The interface boundary is explicit. Encoding realizes hashing, serialization,
-weight and witness commitments; Script verification remains a parameter.
+weight and witness commitments; Script realization can be supplied by ScriptVerify.
+The actual candidate block hash is passed to the checker for historical flags.
 Sigop counting is concrete and follows the evolving transaction UTXO view. -/
 namespace Dovetail.Consensus.Bitcoin
 
@@ -29,7 +30,7 @@ structure Primitives where
   headerHash : Header → Digest
   transactionId : Transaction → Digest
   merkleRoot : List Transaction → Digest × Bool
-  scripts : ℕ → ℕ → UTXO → ScriptChecker
+  scripts : ℕ → ℕ → Digest → UTXO → ScriptChecker
   blockWeight : Block → ℕ
   witnessCommitment : ℕ → Block → Bool
 
@@ -90,20 +91,20 @@ def bodyValid (p : Primitives) (s : ChainState) (b : Block) : Bool :=
 
 /-- Sequence locks need the coin heights at each transaction's actual turn;
 same-block dependencies therefore use the evolving UTXO, not the parent UTXO. -/
-def executeTransactions (p : Primitives) (s : ChainState) (blockTime : ℕ) :
+def executeTransactions (p : Primitives) (s : ChainState) (blockTime : ℕ) (blockHash : Digest) :
     List Transaction → UTXO → Option (UTXO × ℕ)
   | [], u => some (u, 0)
   | tx :: txs, u => do
       if !sequenceValid s.headers.length (medianTime s.headers) (coinMedianTime s) tx u then none
       else
         let (next, fee) ← applyTransaction p.transactionId
-          (p.scripts s.headers.length (medianTime s.headers) u) s.headers.length (lockTimeCutoff s blockTime) tx u
-        let (final, fees) ← executeTransactions p s blockTime txs next
+          (p.scripts s.headers.length (medianTime s.headers) blockHash u) s.headers.length (lockTimeCutoff s blockTime) tx u
+        let (final, fees) ← executeTransactions p s blockTime blockHash txs next
         if fee + fees ≤ maxMoney then some (final, fee + fees) else none
 
-theorem execution_conservation (p : Primitives) (s : ChainState) (blockTime : ℕ) (txs : List Transaction)
+theorem execution_conservation (p : Primitives) (s : ChainState) (blockTime : ℕ) (blockHash : Digest) (txs : List Transaction)
     (u final : UTXO) (fees : ℕ) (hu : unique u)
-    (h : executeTransactions p s blockTime txs u = some (final, fees)) :
+    (h : executeTransactions p s blockTime blockHash txs u = some (final, fees)) :
     balance final + fees + transactionBurns txs = balance u ∧ unique final := by
   induction txs generalizing u final fees with
   | nil => simp only [executeTransactions, Option.some.injEq, Prod.mk.injEq] at h
@@ -112,12 +113,12 @@ theorem execution_conservation (p : Primitives) (s : ChainState) (blockTime : �
     simp only [executeTransactions] at h
     split at h
     · contradiction
-    · cases e : applyTransaction p.transactionId (p.scripts s.headers.length (medianTime s.headers) u)
+    · cases e : applyTransaction p.transactionId (p.scripts s.headers.length (medianTime s.headers) blockHash u)
           s.headers.length (lockTimeCutoff s blockTime) tx u with
       | none => simp [e] at h
       | some out =>
         simp only [e, bind, Option.bind] at h
-        cases f : executeTransactions p s blockTime txs out.1 with
+        cases f : executeTransactions p s blockTime blockHash txs out.1 with
         | none => simp [f] at h
         | some tail =>
           simp only [f, bind, Option.bind] at h
@@ -131,10 +132,10 @@ theorem execution_conservation (p : Primitives) (s : ChainState) (blockTime : �
 
 /-- The separate counting pass agrees with the actual accepted UTXO transitions,
 including same-block dependent spends and pruned outputs. -/
-theorem execution_sigops (p : Primitives) (s : ChainState) (blockTime : ℕ) (flags : Script.Flags)
+theorem execution_sigops (p : Primitives) (s : ChainState) (blockTime : ℕ) (blockHash : Digest) (flags : Script.Flags)
     (txs : List Transaction) (u final : UTXO) (fees : ℕ)
-    (h : executeTransactions p s blockTime txs u = some (final, fees)) :
-    Sigops.ExecutionCost p.transactionId (p.scripts s.headers.length (medianTime s.headers))
+    (h : executeTransactions p s blockTime blockHash txs u = some (final, fees)) :
+    Sigops.ExecutionCost p.transactionId (p.scripts s.headers.length (medianTime s.headers) blockHash)
       s.headers.length (lockTimeCutoff s blockTime) flags txs u final
       (Sigops.transactionsCost p.transactionId flags s.headers.length txs u) := by
   induction txs generalizing u final fees with
@@ -143,12 +144,12 @@ theorem execution_sigops (p : Primitives) (s : ChainState) (blockTime : ℕ) (fl
       simp only [executeTransactions] at h
       split at h
       · contradiction
-      · cases e : applyTransaction p.transactionId (p.scripts s.headers.length (medianTime s.headers) u)
+      · cases e : applyTransaction p.transactionId (p.scripts s.headers.length (medianTime s.headers) blockHash u)
             s.headers.length (lockTimeCutoff s blockTime) tx u with
         | none => simp [e] at h
         | some out =>
             simp only [e, bind, Option.bind] at h
-            cases f : executeTransactions p s blockTime txs out.1 with
+            cases f : executeTransactions p s blockTime blockHash txs out.1 with
             | none => simp [f] at h
             | some tail =>
                 simp only [f, bind, Option.bind] at h
@@ -184,7 +185,7 @@ def connect (p : Primitives) (now : ℕ) (s : ChainState) (b : Block) : Option C
   if !(headerValid p now s b.header && bodyValid p s b) then none
   else
     let base ← seedCoinbase p s b
-    let (final, fees) ← executeTransactions p s b.header.time.toNat b.transactions base
+    let (final, fees) ← executeTransactions p s b.header.time.toNat (p.headerHash b.header) b.transactions base
     if outputValue b.coinbase ≤ subsidy s.headers.length + fees then
       some ⟨b.header :: s.headers, final,
         s.work + blockWork (decodeCompact b.header.bits).value,
@@ -204,7 +205,7 @@ theorem connect_monetary (p : Primitives) (now : ℕ) (s next : ChainState) (b :
     | none => simp [e] at h
     | some base =>
       simp only [e, bind, Option.bind] at h
-      cases f : executeTransactions p s b.header.time.toNat b.transactions base with
+      cases f : executeTransactions p s b.header.time.toNat (p.headerHash b.header) b.transactions base with
       | none => simp [f] at h
       | some out =>
         simp only [f, bind, Option.bind] at h
@@ -212,7 +213,7 @@ theorem connect_monetary (p : Primitives) (now : ℕ) (s next : ChainState) (b :
         · rename_i valid
           cases h
           have hb := seedCoinbase_accounting p s b base e
-          have hc := execution_conservation p s b.header.time.toNat b.transactions base out.1 out.2 hb.2 f
+          have hc := execution_conservation p s b.header.time.toNat (p.headerHash b.header) b.transactions base out.1 out.2 hb.2 f
           refine ⟨hc.2, ?_⟩
           have hm := hs.2
           change balance out.1 ≤ s.allowance + subsidy s.headers.length
@@ -285,7 +286,7 @@ theorem connect_scheduled (p : Primitives) (now : ℕ) (s next : ChainState) (b 
     | none => simp [e] at h
     | some base =>
       simp only [e, bind, Option.bind] at h
-      cases f : executeTransactions p s b.header.time.toNat b.transactions base with
+      cases f : executeTransactions p s b.header.time.toNat (p.headerHash b.header) b.transactions base with
       | none => simp [f] at h
       | some out =>
         simp only [f, bind, Option.bind] at h

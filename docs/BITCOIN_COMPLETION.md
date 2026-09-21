@@ -97,7 +97,17 @@ BIP143 examples, seven BIP341 sighashes, and all 1,212 Core Script acceptance ca
 Evidence: `review/bitcoin-signatures-tests.txt` and
 `review/bitcoin-core-script-tests.txt`. Exact Core error codes are not compared.
 
-At this checkpoint, block-level wiring and the full validation refresh are still
-in progress. Historical exception flags must be selected with the actual block
-hash, and the checker must receive the actual transaction's spent-output vector.
-The broader historical/network/incentive/operational obligations remain open.
+Block-level wiring now passes the actual candidate hash and pre-spend UTXO to
+`Concrete.primitives`. `ScriptSemantics` proves fuel-free execution equivalence,
+stack bounds and semantic unspendability of pruned outputs; `Concrete` specializes
+supply safety to every adaptive byte client of the complete realization. The
+Bitcoin bundle checks 56 requirements. Nine additional kernel-checked regressions
+and their 14 safe declarations pass. Fifteen independently generated transaction
+fixtures pass through concrete signature/UTXO execution, including legacy, SegWit,
+Taproot, amount/output tampering, replay rejection and fee accounting.
+
+Focused integration build and tests pass; evidence is in
+`review/bitcoin-concrete-build.txt`, `review/bitcoin-execution-regressions.txt` and
+`review/bitcoin-concrete-tests.txt`. The complete validation and generated-report
+refresh are pending at this checkpoint. Broader cryptographic correspondence,
+historical/network/incentive/operational obligations remain open.

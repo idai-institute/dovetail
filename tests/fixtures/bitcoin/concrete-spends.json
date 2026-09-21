@@ -1,0 +1,264 @@
+{
+  "generator": {
+    "cryptography": "43.0.0",
+    "openssl": "OpenSSL 3.5.7 9 Jun 2026"
+  },
+  "scope": "Public test keys and supplied UTXO context, not a historical-chain replay.",
+  "cases": [
+    {
+      "name": "legacy-valid",
+      "request": {
+        "kind": "apply-transaction",
+        "hex": "02000000013f2d0001c9aa49911c2568e3321ac2e07d5320046d78855970a58a1dd975f5d6000000006b483045022028ca2079febab9e3b807fc3c23e67c9789069657584d0e9a2c81cda16afbfc22022100ea3e0649969eaf595d3c27ada1ebf02b93896a2c2c1f36aa749ea03ff430c75601210279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798ffffffff012823000000000000015100000000",
+        "height": 800000,
+        "time": 2000000000,
+        "spent": [
+          {
+            "value": 10000,
+            "script": "76a914751e76e8199196d454941c45d1b3a323f1433bd688ac"
+          }
+        ]
+      },
+      "accepted": true,
+      "fee": 1000
+    },
+    {
+      "name": "legacy-changed-output",
+      "request": {
+        "kind": "apply-transaction",
+        "hex": "02000000013f2d0001c9aa49911c2568e3321ac2e07d5320046d78855970a58a1dd975f5d6000000006b483045022028ca2079febab9e3b807fc3c23e67c9789069657584d0e9a2c81cda16afbfc22022100ea3e0649969eaf595d3c27ada1ebf02b93896a2c2c1f36aa749ea03ff430c75601210279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798ffffffff012923000000000000015100000000",
+        "height": 800000,
+        "time": 2000000000,
+        "spent": [
+          {
+            "value": 10000,
+            "script": "76a914751e76e8199196d454941c45d1b3a323f1433bd688ac"
+          }
+        ]
+      },
+      "accepted": false,
+      "fee": null
+    },
+    {
+      "name": "legacy-changed-input-amount",
+      "request": {
+        "kind": "apply-transaction",
+        "hex": "02000000013f2d0001c9aa49911c2568e3321ac2e07d5320046d78855970a58a1dd975f5d6000000006b483045022028ca2079febab9e3b807fc3c23e67c9789069657584d0e9a2c81cda16afbfc22022100ea3e0649969eaf595d3c27ada1ebf02b93896a2c2c1f36aa749ea03ff430c75601210279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798ffffffff012823000000000000015100000000",
+        "height": 800000,
+        "time": 2000000000,
+        "spent": [
+          {
+            "value": 10001,
+            "script": "76a914751e76e8199196d454941c45d1b3a323f1433bd688ac"
+          }
+        ]
+      },
+      "accepted": true,
+      "fee": 1001
+    },
+    {
+      "name": "witness-v0-valid",
+      "request": {
+        "kind": "apply-transaction",
+        "hex": "020000000001013f2d0001c9aa49911c2568e3321ac2e07d5320046d78855970a58a1dd975f5d60000000000ffffffff0128230000000000000151024830450220472bc2d2c47bee07ff0dbf27ecc4f15b230475f54130b820cb77ab115b263d40022100897c6e554e617f54db39409903230eeafee35947f35d21d710974c55b392b74901210279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f8179800000000",
+        "height": 800000,
+        "time": 2000000000,
+        "spent": [
+          {
+            "value": 10000,
+            "script": "0014751e76e8199196d454941c45d1b3a323f1433bd6"
+          }
+        ]
+      },
+      "accepted": true,
+      "fee": 1000
+    },
+    {
+      "name": "witness-v0-changed-output",
+      "request": {
+        "kind": "apply-transaction",
+        "hex": "020000000001013f2d0001c9aa49911c2568e3321ac2e07d5320046d78855970a58a1dd975f5d60000000000ffffffff0129230000000000000151024830450220472bc2d2c47bee07ff0dbf27ecc4f15b230475f54130b820cb77ab115b263d40022100897c6e554e617f54db39409903230eeafee35947f35d21d710974c55b392b74901210279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f8179800000000",
+        "height": 800000,
+        "time": 2000000000,
+        "spent": [
+          {
+            "value": 10000,
+            "script": "0014751e76e8199196d454941c45d1b3a323f1433bd6"
+          }
+        ]
+      },
+      "accepted": false,
+      "fee": null
+    },
+    {
+      "name": "witness-v0-changed-input-amount",
+      "request": {
+        "kind": "apply-transaction",
+        "hex": "020000000001013f2d0001c9aa49911c2568e3321ac2e07d5320046d78855970a58a1dd975f5d60000000000ffffffff0128230000000000000151024830450220472bc2d2c47bee07ff0dbf27ecc4f15b230475f54130b820cb77ab115b263d40022100897c6e554e617f54db39409903230eeafee35947f35d21d710974c55b392b74901210279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f8179800000000",
+        "height": 800000,
+        "time": 2000000000,
+        "spent": [
+          {
+            "value": 10001,
+            "script": "0014751e76e8199196d454941c45d1b3a323f1433bd6"
+          }
+        ]
+      },
+      "accepted": false,
+      "fee": null
+    },
+    {
+      "name": "taproot-key-valid",
+      "request": {
+        "kind": "apply-transaction",
+        "hex": "020000000001013f2d0001c9aa49911c2568e3321ac2e07d5320046d78855970a58a1dd975f5d60000000000ffffffff01282300000000000001510140c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee51df75cf4b3f8a954c18e1ea8da6b05a8286b46afb2add337f5771d6014db34e800000000",
+        "height": 800000,
+        "time": 2000000000,
+        "spent": [
+          {
+            "value": 10000,
+            "script": "512079be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798"
+          }
+        ]
+      },
+      "accepted": true,
+      "fee": 1000
+    },
+    {
+      "name": "taproot-key-changed-output",
+      "request": {
+        "kind": "apply-transaction",
+        "hex": "020000000001013f2d0001c9aa49911c2568e3321ac2e07d5320046d78855970a58a1dd975f5d60000000000ffffffff01292300000000000001510140c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee51df75cf4b3f8a954c18e1ea8da6b05a8286b46afb2add337f5771d6014db34e800000000",
+        "height": 800000,
+        "time": 2000000000,
+        "spent": [
+          {
+            "value": 10000,
+            "script": "512079be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798"
+          }
+        ]
+      },
+      "accepted": false,
+      "fee": null
+    },
+    {
+      "name": "taproot-key-changed-input-amount",
+      "request": {
+        "kind": "apply-transaction",
+        "hex": "020000000001013f2d0001c9aa49911c2568e3321ac2e07d5320046d78855970a58a1dd975f5d60000000000ffffffff01282300000000000001510140c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee51df75cf4b3f8a954c18e1ea8da6b05a8286b46afb2add337f5771d6014db34e800000000",
+        "height": 800000,
+        "time": 2000000000,
+        "spent": [
+          {
+            "value": 10001,
+            "script": "512079be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798"
+          }
+        ]
+      },
+      "accepted": false,
+      "fee": null
+    },
+    {
+      "name": "witness-v0-missing-witness",
+      "request": {
+        "kind": "apply-transaction",
+        "hex": "02000000013f2d0001c9aa49911c2568e3321ac2e07d5320046d78855970a58a1dd975f5d60000000000ffffffff012823000000000000015100000000",
+        "height": 800000,
+        "time": 2000000000,
+        "spent": [
+          {
+            "value": 10000,
+            "script": "0014751e76e8199196d454941c45d1b3a323f1433bd6"
+          }
+        ]
+      },
+      "accepted": false,
+      "fee": null
+    },
+    {
+      "name": "taproot-missing-witness",
+      "request": {
+        "kind": "apply-transaction",
+        "hex": "02000000013f2d0001c9aa49911c2568e3321ac2e07d5320046d78855970a58a1dd975f5d60000000000ffffffff012823000000000000015100000000",
+        "height": 800000,
+        "time": 2000000000,
+        "spent": [
+          {
+            "value": 10000,
+            "script": "512079be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798"
+          }
+        ]
+      },
+      "accepted": false,
+      "fee": null
+    },
+    {
+      "name": "op-return",
+      "request": {
+        "kind": "apply-transaction",
+        "hex": "02000000013f2d0001c9aa49911c2568e3321ac2e07d5320046d78855970a58a1dd975f5d60000000000ffffffff012823000000000000015100000000",
+        "height": 800000,
+        "time": 2000000000,
+        "spent": [
+          {
+            "value": 10000,
+            "script": "6a"
+          }
+        ]
+      },
+      "accepted": false,
+      "fee": null
+    },
+    {
+      "name": "op-true",
+      "request": {
+        "kind": "apply-transaction",
+        "hex": "02000000013f2d0001c9aa49911c2568e3321ac2e07d5320046d78855970a58a1dd975f5d60000000000ffffffff012823000000000000015100000000",
+        "height": 800000,
+        "time": 2000000000,
+        "spent": [
+          {
+            "value": 10000,
+            "script": "51"
+          }
+        ]
+      },
+      "accepted": true,
+      "fee": 1000
+    },
+    {
+      "name": "overflow-result-dropped",
+      "request": {
+        "kind": "apply-transaction",
+        "hex": "02000000013f2d0001c9aa49911c2568e3321ac2e07d5320046d78855970a58a1dd975f5d60000000000ffffffff012823000000000000015100000000",
+        "height": 800000,
+        "time": 2000000000,
+        "spent": [
+          {
+            "value": 10000,
+            "script": "04ffffff7f76937551"
+          }
+        ]
+      },
+      "accepted": true,
+      "fee": 1000
+    },
+    {
+      "name": "overflow-result-reused-as-operand",
+      "request": {
+        "kind": "apply-transaction",
+        "hex": "02000000013f2d0001c9aa49911c2568e3321ac2e07d5320046d78855970a58a1dd975f5d60000000000ffffffff012823000000000000015100000000",
+        "height": 800000,
+        "time": 2000000000,
+        "spent": [
+          {
+            "value": 10000,
+            "script": "04ffffff7f76938b"
+          }
+        ]
+      },
+      "accepted": false,
+      "fee": null
+    }
+  ]
+}

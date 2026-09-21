@@ -12,7 +12,7 @@ def primitives : Primitives where
   headerHash h := digest h.nonce.toNat
   transactionId tx := digest ((tx.inputs.headD ⟨(digest 0, 0), [], 0, []⟩).scriptSig.headD 0).toNat
   merkleRoot _ := (digest 0, false)
-  scripts _ _ _ _ _ _ := true
+  scripts _ _ _ _ _ _ _ := true
   blockWeight _ := 1000
   witnessCommitment _ _ := true
 
