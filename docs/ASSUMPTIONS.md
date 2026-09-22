@@ -216,3 +216,26 @@ IID fixed-difficulty race. Neither premise asserts the supply bound or catch-up 
 the conditional arguments derive those conclusions from the checked model theorems.
 The race package does not connect the IID walk to network execution or export the separate
 infinite-path event theorem.
+
+## Public-budget treasury package
+
+The [participatory-budgeting development](research/PARTICIPATORY_BUDGETING.md)
+exports `atomic-durable-treasury`, containing two independently bannable predicates:
+
+| Premise | Constrains |
+| --- | --- |
+| `treasury/initial-state` | The supplied platform's actual genesis state equals the specified outcome/ledger/cash/credit state |
+| `treasury/atomic-durable-steps` | Its actual dependent-reply operations equal the reference handler, including restart durability |
+
+`treasury/deployed-conservation` needs both. `treasury/deployed-retry-rejection`
+needs only the operation predicate. The subject is raw state and operations,
+with no safety proof hidden in its fields. A reference supplies a joint witness;
+the generic `platform_client_valid` transfer theorem covers all finite elections.
+The reported package is instantiated at the majority/minority election.
+
+These contracts are strong implementation-conformance obligations, not proofs
+that storage or banks satisfy them. Voter eligibility, accepted ballots, costs
+and accounts remain fixed model inputs. FJR and settlement safety are derived
+inside the reference semantics without domain axioms. Regression witnesses show
+that correct operations do not repair an invalid initial balance and that a
+restart which forgets payment records can enable duplicate transfers.

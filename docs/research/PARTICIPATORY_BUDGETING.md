@@ -1,0 +1,213 @@
+# Proportional public budgeting with checked settlement
+
+This development starts with a published institutional requirement: allocate a
+shared public budget without repeatedly excluding cohesive minority interests.
+It supplies an executable allocation rule, a typed Dovetail settlement service,
+and general Lean proofs. The allocation rule is the **known Greedy Cohesive Rule
+(GCR)**, followed by exhaustive completion. This is a formal construction from an
+external specification, not a new voting rule or a solution to an open conjecture.
+
+The [requirements](PARTICIPATORY_BUDGETING_REQUIREMENTS.md) were committed as
+`71962e4` before implementation. The source is Peters, Pierczynski and Skowron,
+[*Proportional Participatory Budgeting with Additive Utilities*, NeurIPS 2021](https://papers.nips.cc/paper/2021/file/69f8ea31de0c00502b2ae571fbab1f95-Paper.pdf),
+particularly Definitions 9–11 and Theorem 3. The researchers'
+[Equal Shares site](https://equalshares.net/) explains the public-budgeting problem.
+No municipality commissioned or reviewed this implementation.
+
+## Inputs and exact requirement
+
+There are `n > 0` voters and `m` projects. The accepted ballot profile is closed
+before this protocol starts. The budget `B`, project costs `c(p)`, and reported
+additive scores `v(i,p)` are nonnegative integers. Define
+
+\[
+ C(T)=\sum_{p\in T}c(p),\qquad u_i(T)=\sum_{p\in T}v(i,p).
+\]
+
+The returned set `W` satisfies all three conditions:
+
+- **Feasible:** `C(W) ≤ B`.
+- **Full Justified Representation (FJR):** for every nonempty voter group `S`,
+  project bundle `T`, and integer `β ≥ 0`,
+  \[
+  nC(T)\le |S|B\quad\land\quad (\forall i\in S,\ u_i(T)\ge\beta)
+  \quad\Longrightarrow\quad
+  \exists i\in S,\ u_i(W)\ge\beta.
+  \]
+- **Exhaustive:** every omitted project is unaffordable to add:
+  `p ∉ W → B < C(W ∪ {p})`.
+
+FJR considers overlapping groups and bundles, not a predefined partition into
+neighborhoods. It guarantees sufficient utility to **some member** of each
+qualifying group; it does not promise every member the same utility or their
+particular alternative bundle. It is neither the cooperative core nor strategic
+coalition resistance. Scores are treated as reports; honest reporting is not
+proved. The published real-score setting is broader than this integer domain.
+
+For approval ballots `A_i`, take `v(i,p) = 1` when `p ∈ A_i` and zero otherwise.
+Then `u_i(W) = |W ∩ A_i|`. The proved approval EJR specialization says that if a
+nonempty group can proportionally afford `T` and unanimously approves `T`, some
+member obtains at least `|T|` approved winners.
+
+The definitions are ordinary Lean propositions in
+[Model.lean](../../Dovetail/Institutions/ParticipatoryBudgeting/Model.lean):
+
+```lean
+def Cohesive (S : Voters n) (T : Projects m) (beta : ℕ) : Prop :=
+  S.Nonempty ∧ n * E.expense T ≤ S.card * E.budget ∧
+    ∀ i ∈ S, beta ≤ E.utility i T
+
+def FJR (W : Projects m) : Prop :=
+  ∀ S T beta, E.Cohesive S T beta → ∃ i ∈ S, beta ≤ E.utility i W
+```
+
+## Executable construction and proof
+
+At each round, enumerate every remaining nonempty voter group, every project
+bundle, and every relevant score threshold. Among proportionally affordable
+pairs, choose the first candidate with maximal common guaranteed utility `β`.
+Add its projects and remove its voters. All rounds use the **original** `n` and
+`B` when testing proportional affordability. Run at most `n` rounds. Finally,
+visit projects in public index order and add any that still fit the budget.
+
+The implementation contains no fairness assumption or optimization oracle.
+`subsets_complete` proves the finite enumeration complete; `select_maximal`
+proves actual search maximality. The recursive `greedy_spec` establishes both
+budget accounting and representation. Every round is charged to a disjoint
+removed voter group. For any putatively underrepresented group, consider the
+first chosen group that intersects it: maximality of the chosen threshold and
+nonnegative utilities give the required represented voter. If there is no
+intersection, the group remains for the recursive proof. Completion adds
+projects and therefore preserves FJR.
+
+The main theorem in
+[Allocation.lean](../../Dovetail/Institutions/ParticipatoryBudgeting/Allocation.lean)
+is:
+
+```lean
+theorem allocation_meets (population : 0 < n) : E.Meets E.allocate
+```
+
+It quantifies over arbitrary finite voter and project counts and arbitrary
+nonnegative integer costs and scores, not just the demo elections.
+
+This reference search is expensive. Each round enumerates up to
+`2^(n+m) * (scoreBound+1)` candidates, where `scoreBound` is the sum of all scores.
+There are at most `n` rounds and `m` completion steps. These are structural bounds,
+not a polynomial runtime guarantee or a practical large-election implementation.
+
+## DSL service, state and guarantees
+
+[Protocol.lean](../../Dovetail/Institutions/ParticipatoryBudgeting/Protocol.lean)
+exposes a dependent reply interface:
+
+| Call | Reply | State effect |
+| --- | --- | --- |
+| `finalize` | Selected project set | Compute and durably store the outcome once |
+| `pay p` | Success bit | Transfer the fixed project cost if selected and unpaid |
+| `status` | Outcome and treasury balance | Read state |
+| `restart` | Unit | Preserve durable state |
+
+State contains the optional outcome, the paid-project set, treasury cash and
+**separate project credit balances**. A successful payment inserts the project
+in the ledger, subtracts its cost from cash, and adds that cost to its account.
+An unselected or already-paid request changes nothing. A zero-cost payment is
+still recorded, so it is also accepted at most once.
+
+For every adaptive randomized terminating `Program (api m) X`, every supported
+execution outcome satisfies the invariant. Consequently:
+
+- Finalized outcomes meet feasibility, FJR and exhaustiveness.
+- Only selected projects receive payments, and project credits are exactly their
+  cost if paid and zero otherwise.
+- Treasury cash plus the sum of project credits always equals `B`.
+- Finalized outcomes cannot change through later calls.
+- The paid ledger is monotone. Retries fail even after arbitrary intervening
+  clients, including restart and further finalization calls.
+
+[Progress.lean](../../Dovetail/Institutions/ParticipatoryBudgeting/Progress.lean)
+provides this actual DSL script:
+
+```lean
+Program.requests (.finalize :: (List.finRange m).map Request.pay)
+```
+
+Its distribution is proved exactly equal to a single final state in which every
+selected project is paid. Its metered execution makes **exactly `m+1` calls**.
+This is a service-call count: finalization contains the expensive allocation
+search. No progress claim is made for a client that never calls the service.
+
+The new generic [Program invariant rules](../../Dovetail/Protocol/Invariant.lean)
+lift per-call invariants to all DSL clients, and connect typed request lists to
+deterministic execution and exact call meters. They are reusable independently
+of budgeting. The certificate's arena also invokes this same concrete handler;
+its all-strategy safety requirement is tied to actual arena executions.
+
+## Examples that separate the claims
+
+**Majority capture.** Three voters share budget 3 and four unit-cost projects.
+Two approve projects `{0,1,2}`; the third approves `{3}`. Selecting `{0,1,2}`
+maximizes total approvals but violates FJR: the third voter can afford project 3
+with its one-third share. Lean proves this failure and derives that the verified
+allocation must include project 3 from the general FJR theorem.
+
+**Manipulation boundary.** With two voters, three unit-cost projects and budget 2,
+the first voter approves nothing and the second truly approves `{0,2}`. The fixed
+tie order returns `{0,1}`. If the second voter instead reports only `{2}`, the
+rule returns `{0,2}` and their true utility increases from 1 to 2. Both allocations
+meet FJR for their submitted profiles. The exact witness is kernel-checked; this
+protocol is **not strategyproof**.
+
+**Free projects.** A zero-budget election with zero-cost projects includes them
+all. Empty project sets are also supported. Neither requires a positivity
+assumption on individual costs.
+
+See [Scenarios.lean](../../Dovetail/Institutions/ParticipatoryBudgeting/Scenarios.lean).
+
+## Reproduction and evidence
+
+```sh
+python3 scripts/resource_limited_run.py -- lake build participatory-budgeting-demo
+python3 scripts/resource_limited_run.py -- python3 scripts/dovetail.py check protocols/participatory-budgeting.json
+python3 scripts/resource_limited_run.py -- python3 tests/test_participatory_budgeting.py
+```
+
+The compiled demo reads one JSON election per line, for example:
+
+```json
+{"budget":3,"costs":[1,1,1,1],"scores":[[1,1,1,0],[1,1,1,0],[0,0,0,1]]}
+```
+
+It returns the selected and paid projects, cash, credits, retry results and script
+call count. The independent Python reference computes each candidate's minimum
+utility directly instead of enumerating thresholds. Tests compare the compiled
+Lean results on all two-voter/three-project approval profiles at budgets 0–3,
+120 seeded variable-cost score elections and edge cases. They separately check
+every coalition/bundle pair for FJR, plus feasibility, exhaustiveness and actual
+settlement accounting. These are supplemental finite checks; the universal
+claims are symbolic kernel-checked proofs.
+
+## Assumptions, limitations and external validation
+
+The v3 assurance package separates initial-state conformance from atomic durable
+step conformance for a supplied platform. Conditional arguments use those
+explicit typed predicates, and a concrete reference jointly satisfies them.
+Neither premise states FJR, conservation or replay safety as an axiom. The
+mathematical reference certificate has no domain-premise dependencies.
+
+This does not establish that a real bank, database or server implements the
+handler. Atomic execution, durable balances and fixed project accounts are the
+modeled substrate. There is no arbitrary storage corruption, rollback, distributed
+consensus or network adapter. Project costs, voter registry and accepted scores
+are fixed inputs. Eligibility checks, ballot collection and closing, privacy,
+Sybil resistance, bribery resistance, sincere scores, external payments and
+physical project delivery are outside the theorem.
+
+For Dovetail's eventual generation loop, this is one concrete requirements-to-
+protocol-to-certificate exercise with a criterion taken from outside the repo.
+The agent supplied the design and proofs using published mathematics. It is not
+an autonomous synthesis benchmark, evidence of algorithmic novelty, an
+independently reviewed formalization or external institutional adoption. A useful
+next external assessment would have budgeting researchers review the definition
+correspondence and protocol designers review the settlement model, with a fixed
+set of new requirement variants supplied independently of this implementation.

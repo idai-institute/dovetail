@@ -148,3 +148,18 @@ premises. [Assumption packages](ASSUMPTIONS.md) document those boundaries.
 
 The [authoring guide](PROTOCOL_PIPELINE.md) explains how to attach requirements
 and certificates to these semantics.
+
+## Invariants and typed request scripts
+
+[`Protocol.Invariant`](../Dovetail/Protocol/Invariant.lean) provides
+`Program.eval_invariant` and `Program.run_invariant`: an initial invariant and a
+proof that every supported service reply preserves it imply the invariant for
+every supported outcome of every adaptive randomized terminating program.
+These are safety rules, not scheduler fairness or infinite-run progress rules.
+
+`Service.deterministic` embeds an actual deterministic handler into the service
+semantics. `Program.requests` sequences calls and discards their dependent replies.
+`eval_requests` equates its execution to the handler's state fold;
+`eval_requests_metered` additionally proves the exact number of unit-cost calls.
+The [budgeting protocol](research/PARTICIPATORY_BUDGETING.md) uses both bridges to
+prove actual final settlement and distinguish call count from internal search cost.

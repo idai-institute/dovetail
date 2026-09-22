@@ -194,6 +194,25 @@ the repo proves an attack that bribes an otherwise unserved participant.
 An expectation over attack randomness at fixed values does not imply a guarantee
 for agreements made before uncertain values are drawn.
 
+## Proportional representation in public budgeting
+
+For nonnegative integer project costs and additive reported scores, write
+`C(T)` for bundle cost, `u_i(T)` for voter utility, `B` for the treasury budget,
+and `n > 0` for the original electorate size. Full Justified Representation is:
+
+\[
+\forall S\ne\varnothing, T, \beta\in\mathbb N,\quad
+n C(T)\le |S|B\ \land\ (\forall i\in S, u_i(T)\ge\beta)
+\ \Longrightarrow\ \exists i\in S, u_i(W)\ge\beta.
+\]
+
+The quantification includes every group, including overlapping groups, and every
+alternative bundle. The guarantee is for some member of each qualifying group.
+It is a fairness criterion at a fixed reported profile; it does not assert that
+strategic reporting is unprofitable. The [budgeting development](research/PARTICIPATORY_BUDGETING.md)
+proves an executable allocation satisfies FJR together with budget feasibility
+and exhaustiveness, derives approval EJR, and gives a profitable misreport.
+
 ## Reading a certified claim
 
 For each result, identify: the execution law or trace set; the observer; the

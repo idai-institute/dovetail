@@ -1,0 +1,18 @@
+{
+  "schema": "dovetail-verification-v3",
+  "module": "Dovetail.Examples.ParticipatoryBudgetingAssumptions",
+  "bundle": "Dovetail.Examples.ParticipatoryBudgeting.bundle",
+  "certificate": "Dovetail.Examples.ParticipatoryBudgeting.certificate",
+  "assurance": "Dovetail.Examples.ParticipatoryBudgeting.assurance",
+  "assumption_audit": "Dovetail.Examples.ParticipatoryBudgeting.assumptionAudit",
+  "assumptions": [
+    "Externally sourced requirement: Full Justified Representation in Peters, Pierczynski and Skowron, NeurIPS 2021, Definition 10. The known Greedy Cohesive Rule (Definition 11, Theorem 3) is implemented with exhaustive completion. No new voting rule, solved open conjecture, external review or institutional endorsement is claimed.",
+    "The main allocation and settlement theorems quantify arbitrary finite positive voter populations and finite project sets, nonnegative integer costs, budget and additive scores. Approval EJR is a proved specialization. Real-valued and negative scores are outside this implementation's domain.",
+    "Registry, costs, fixed project accounts and the closed accepted ballot profile are model inputs. Registration, eligibility, ballot collection, privacy and honest reporting are not proved. FJR is representation of some member of every qualifying group, not strategic coalition resistance or the cooperative core. A kernel-checked profitable misreport demonstrates lack of strategyproofness.",
+    "The reference service is an atomic durable treasury with explicit outcome, paid-project ledger, cash and actual project credits. Restart preserves durable state; arbitrary corruption, rollback, distributed consensus, external bank transfers and physical project delivery are outside the semantics.",
+    "Safety covers every adaptive randomized terminating typed DSL client. The honest script finalizes and attempts every project, pays all selected projects, and makes exactly m+1 service calls. No liveness under a permanently silent client is claimed; finalization's internal search is not unit-time.",
+    "Allocation enumerates every voter subset, project subset and bounded integer utility level. It terminates structurally in at most n greedy rounds plus m completion steps, but search is exponential in voter/project counts and depends on score magnitudes. City-scale efficiency is not claimed.",
+    "The certificate's one-controller arena is the concrete three-voter/four-project majority/minority fixture and executes the same actual handler. General certificate requirements separately quantify arbitrary finite elections. The arena utility is zero; no incentive conclusion is inferred from this reporting context.",
+    "The v3 deployment subject supplies raw initial state and raw dependent reply operations for the concrete fixture. Two separately bannable conformance predicates support conditional conservation and retry rejection. A generic platform transfer theorem covers arbitrary elections, and the reference jointly witnesses the package. No desired fairness or safety property is introduced as a domain axiom."
+  ]
+}

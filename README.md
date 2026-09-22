@@ -1,9 +1,11 @@
 # Dovetail: protocol modeling and verification
 
-Dovetail is a Lean library for defining protocols, their observations and
-adversaries, and proving properties of their mathematical executions. An author
-or agent supplies the protocol and proofs. The checker verifies the named claims
-and audits their logical dependencies.
+Dovetail aims to turn required properties into a protocol through a loop in which
+an agent proposes DSL code and proofs and Lean checks them. The implemented core
+is a Lean library for defining protocols, observations and adversaries and proving
+properties of their mathematical executions. An author or coding agent currently
+supplies the design and proofs; the checker verifies the named claims and audits
+their logical dependencies.
 
 Start with the [documentation hub](docs/README.md), the
 [checked tutorial](docs/GETTING_STARTED.md), or the
@@ -60,6 +62,7 @@ link production modules and every certified requirement.
 | [Shared infrastructure](docs/SHARED_INFRASTRUCTURE.md) | Exact cost recovery and coalition resistance, with explicit transfer and insurance boundaries |
 | [Fragment funding](docs/research/FRAGMENT_FUNDING.md) | Coalition resistance under alias fragmentation of fixed workloads; novelty unestablished |
 | [Multi-unit auctions](docs/research/MULTI_UNIT_AUCTIONS.md) | Fixed-range lower bound and a tight baseline; unrestricted research target unresolved |
+| [Public budgeting](docs/research/PARTICIPATORY_BUDGETING.md) | Published FJR fairness, budget feasibility, exhaustive allocation and replay-safe settlement; strategic manipulation is possible |
 | [Bitcoin](docs/BITCOIN.md) | UTXO/supply safety, wire and Script execution, fork choice and a separate IID mining-race bound; network consensus incomplete |
 | [Thirteen use cases](docs/USE_CASES.md) and [twenty stress tests](docs/STRESS_TESTS.md) | Smaller mechanisms, primitives, semantic boundaries and checked counterexamples |
 

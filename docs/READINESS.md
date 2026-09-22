@@ -1,6 +1,6 @@
 # Repository readiness assessment
 
-Assessed on 2026-09-21 against [the original design](ORIGINAL_FORMALIZATION.md).
+Assessed on 2026-09-22 against [the original design](ORIGINAL_FORMALIZATION.md).
 
 ## Verdict
 
@@ -153,6 +153,22 @@ permissionless implementation are not supplied. The per-resource price rule is k
 and originality of the composition theorem has not been established. This is a proved
 research candidate, not a claim that a recognized open problem has been resolved.
 
+## Public-budget allocation from external requirements
+
+[Participatory budgeting](research/PARTICIPATORY_BUDGETING.md) starts with published
+Full Justified Representation requirements committed before implementation. The
+executable Greedy Cohesive Rule and completion pass are proved budget-feasible,
+FJR and exhaustive for arbitrary finite populations and integer costs/scores.
+The dependent-reply service has universal adaptive-client safety, actual credit
+conservation, delayed replay rejection and a proved `m+1`-call settlement script.
+
+This is a requirements-to-certified-protocol exercise using a known allocation
+rule. It is not a novel voting algorithm, an autonomous synthesis evaluation or
+an externally reviewed deployment. Exhaustive search is expensive; eligibility
+and accepted ballots are fixed inputs, durable atomic treasury operations are the
+modeled substrate, and an explicit profitable-reporting witness disproves
+strategyproofness. These boundaries are documented and included in the certificate.
+
 ## Framework coverage
 
 - Typed assumption packages support allow/ban policies over conditional theorem premises,
@@ -184,7 +200,7 @@ research candidate, not a claim that a recognized open problem has been resolved
 ## Verification and installation
 
 The full validator builds every library module, audits dependencies of all safe Dovetail
-declarations by defining module (including unused private helpers), checks the named catalog, runs all seven compiled demos, regenerates finite
+declarations by defining module (including unused private helpers), checks the named catalog, runs all compiled demos, regenerates finite
 certificates, compares exploration results, and runs semantic/pipeline regressions. It also builds Duper, audits
 its reconstructed proof, discovers and verifies every protocol manifest, and tests CLI
 rejection of wrong certificate types, additional axioms, unfinished proofs and
@@ -198,7 +214,7 @@ configured for Ubuntu x86_64; no hosted workflow result has been observed.
 ## Remaining boundaries
 
 1. **Model fidelity and policy coverage:** observations, activation, priors, outside options,
-   costs, integrability and deviations still need semantic review. The eight v3 manifests
+   costs, integrability and deviations still need semantic review. The v3 manifests
    have package policy coverage; strict mode rejects legacy metadata. Policies govern
    declared conditional premises, not every choice built into a model.
 2. **Scope of new theorems:** concurrent tasks retain fixed economic principals and initial

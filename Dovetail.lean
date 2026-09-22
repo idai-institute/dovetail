@@ -248,3 +248,11 @@ import Dovetail.Mechanisms.MultiUnit.RangeBarrier
 import Dovetail.Mechanisms.MultiUnit.Bundled
 import Dovetail.Mechanisms.MultiUnit.AsymptoticBarrier
 import Dovetail.Mechanisms.MultiUnit.Normalization
+import Dovetail.Institutions.ParticipatoryBudgeting.Model
+import Dovetail.Institutions.ParticipatoryBudgeting.Allocation
+import Dovetail.Protocol.Invariant
+import Dovetail.Institutions.ParticipatoryBudgeting.Protocol
+import Dovetail.Institutions.ParticipatoryBudgeting.Progress
+import Dovetail.Institutions.ParticipatoryBudgeting.Scenarios
+import Dovetail.Examples.ParticipatoryBudgeting
+import Dovetail.Examples.ParticipatoryBudgetingAssumptions

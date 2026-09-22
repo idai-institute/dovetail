@@ -1,5 +1,18 @@
 # Unreleased
 
+## 2026-09-22 — participatory budgeting from published fairness requirements
+
+- Fixed a public-literature-derived challenge before implementing the protocol.
+- Implemented the known Greedy Cohesive Rule with executable exhaustive search;
+  proved arbitrary-size integer-score FJR, budget feasibility, exhaustiveness and approval EJR.
+- Added a durable treasury service, arbitrary adaptive-client conservation and replay
+  protection, and exact DSL settlement in `m+1` service calls.
+- Added reusable Program invariant rules and typed request-list/metering bridges.
+- Added majority-capture and profitable-reporting witnesses, a compiled JSON-lines
+  demo, independent finite checks, a v3 certificate and explicit platform assumptions.
+- Documented expensive search, fixed closed ballots, integer scores, strategic
+  manipulation and the absence of external review or deployment claims.
+
 ## 2026-09-21 — multi-unit auction research foundations and restricted results
 
 - Formalized the published unrestricted better-than-half DSIC existence question
