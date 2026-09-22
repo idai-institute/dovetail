@@ -2,9 +2,10 @@ import Dovetail.Institutions.ParticipatoryBudgeting.ResidualFairness
 import Dovetail.Optimization.FiniteMax
 import Mathlib.Data.List.Sublists
 
-/-! A finite, executable Greedy Cohesive Rule followed by exhaustive completion.
-The exact score solver enumerates only project bundles and observed utilities.
-No maximization or fairness oracle is an input, and rounds always use the original electorate's proportional shares. -/
+/-! Exact allocation: approval ballots use Residual-Budget Greedy; general scores
+use a Greedy Cohesive Rule enumerating project bundles and observed utilities.
+Both receive exhaustive completion. No maximization or fairness oracle is an
+input, and proportional shares always use the original electorate and budget. -/
 namespace Dovetail.Institutions.ParticipatoryBudgeting
 open scoped BigOperators
 open Optimization

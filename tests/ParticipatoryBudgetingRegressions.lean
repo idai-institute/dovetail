@@ -60,6 +60,19 @@ theorem broken_trace_uses_actual_DSL :
   rw [PMF.pure_bind]
   exact Program.eval_requests (I := api 1) forgetful.initial forgetful.handle retried forgetful.initial
 
+set_option maxRecDepth 10000 in
+/-- Exhaustive completion alone cannot repair a prematurely stopped approval
+search. The proved fuel bound is necessary to reach genuine affordability stops. -/
+theorem premature_approval_stop_loses_fjr :
+    let E := Scenarios.majority
+    let W := E.fill (List.finRange 4) (E.residualLevel 4 0 E.residualInitial).chosen
+    E.Feasible W ∧ ¬ E.FJR W := by
+  have outcome : Scenarios.majority.fill (List.finRange 4)
+      (Scenarios.majority.residualLevel 4 0 Scenarios.majority.residualInitial).chosen =
+      Scenarios.naive := by decide +kernel
+  simp only [outcome]
+  exact Scenarios.naive_fails_fjr
+
 end ParticipatoryBudgetingRegressions
 
 open Lean in

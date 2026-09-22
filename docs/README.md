@@ -35,7 +35,7 @@ and [speaker notes](../presentations/NOTES.md) are included.
 | Fund shared resources despite collusion | [Shared infrastructure](SHARED_INFRASTRUCTURE.md) | Fixed-value coalition resistance; stronger guarantees for beneficiaries |
 | Fund complete workloads despite alias fragmentation | [Fragment funding](research/FRAGMENT_FUNDING.md) | Random alias populations; subset-only demands and no transfers; novelty unestablished |
 | Study truthful multi-unit auctions with value-query limits | [Open multi-unit problem](research/MULTI_UNIT_AUCTIONS.md) | Unresolved target; proved fixed-range lower bound and tight two-bidder baseline |
-| Allocate a public budget with proportional representation | [Participatory budgeting](research/PARTICIPATORY_BUDGETING.md) | FJR and replay-safe settlement; published rule, costly search and manipulation boundary |
+| Allocate a public budget with proportional representation | [Participatory budgeting](research/PARTICIPATORY_BUDGETING.md) | Exact FJR, polynomial approval search, score-search bounds and replay-safe settlement; manipulation boundary |
 | Validate proof-of-work branches and UTXOs | [Bitcoin consensus](BITCOIN.md) | Supply and valid fork choice versus conditional mining risk; incomplete Core realization |
 | Compare smaller economic and consensus models | [Thirteen use cases](USE_CASES.md) | Different incentive concepts and explicit failure witnesses |
 | Explore primitives and semantic edge cases | [Twenty stress tests](STRESS_TESTS.md) | Positive proofs and counterexamples in bounded and symbolic models |

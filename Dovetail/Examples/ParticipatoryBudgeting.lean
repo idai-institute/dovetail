@@ -1,4 +1,5 @@
 import Dovetail.Institutions.ParticipatoryBudgeting.Scenarios
+import Dovetail.Institutions.ParticipatoryBudgeting.SearchCost
 import Dovetail.Protocol.Assumptions
 
 /-! An externally sourced fairness target with concrete service/arena execution.
@@ -58,6 +59,14 @@ def requirements : List (Requirement model) := [
     S.Nonempty → n * (∑ p ∈ T, cost p) ≤ S.card * budget →
     (∀ i ∈ S, T ⊆ ballot i) →
     ∃ i ∈ S, T.card ≤ ((approvalElection budget cost ballot).allocate ∩ ballot i).card⟩,
+  ⟨"allocation/approval-core-and-linear-scan-bound", ∀ n m (E : Election n m),
+    0 < n → E.IsApproval →
+    (E.residualLevelsMetered m E.residualInitial).1.chosen = E.allocationCore ∧
+    (E.residualLevelsMetered m E.residualInitial).2 ≤ 2 * m⟩,
+  ⟨"allocation/score-proposal-bound", ∀ n m (E : Election n m) remaining,
+    (E.candidates remaining).length ≤ n * 2 ^ m⟩,
+  ⟨"boundary/one-voter-exact-knapsack-optimality", ∀ m (E : Election 1 m) T,
+    E.Feasible T → E.utility 0 T ≤ E.utility 0 E.allocate⟩,
   ⟨"clients/all-adaptive-randomized-invariant", ∀ n m (E : Election n m) (X : Type)
     (client : Program (api m) X), ∀ out ∈ (client.run E.service).support, E.Valid out.1⟩,
   ⟨"treasury/cash-plus-actual-credits", ∀ n m (E : Election n m) (X : Type)
@@ -94,9 +103,12 @@ theorem certificate : Certificate bundle := by
   intro r member
   simp only [bundle, requirements, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at member
   rcases member with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact fun _ _ E => E.allocation_meets
   · exact fun _ _ => allocation_ejr
+  · exact fun _ _ E => E.approval_core_metered
+  · exact fun _ _ E => E.candidate_count_le
+  · exact fun _ E => single_voter_fjr_optimal E E.allocate (E.allocation_meets (by decide)).2.1
   · exact fun _ _ E _ => E.every_client_valid
   · exact fun _ _ E _ => E.every_client_conserves
   · exact fun _ _ E _ => E.every_finalized_allocation

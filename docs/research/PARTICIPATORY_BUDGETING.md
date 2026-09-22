@@ -125,13 +125,73 @@ theorem allocation_meets (population : 0 < n) : E.Meets E.allocate
 It quantifies over arbitrary finite voter and project counts and arbitrary
 nonnegative integer costs and scores, not just the demo elections.
 
-The approval path has no exponential subset search: at most `m` projects are
-purchased across `m` levels, using exact rational arithmetic. General scores still
-require exponential project-bundle search, with at most `n*2^m` proposals per
-round and at most `n` rounds; score magnitudes affect arithmetic sizes, not the
-number of thresholds enumerated. Exact general-score FJR already requires solving
-knapsack when there is only one voter. Polynomial-time approval allocation does
-not imply polynomial-time verification of arbitrary proposed FJR outcomes.
+[SearchCost.lean](../../Dovetail/Institutions/ParticipatoryBudgeting/SearchCost.lean)
+provides a meter with a proved equality to the actual approval allocation core.
+It counts calls to the project scan: **at most `2m` scans**, each visiting at most
+`m` projects, hence at most **`2m²` affordability tests** before completion.
+There are at most `m` purchases in total; exhausted fuel is proved to imply no
+eligible project remains. Balances are concrete arrays, and a materialized
+capped-payment traversal has a proved refinement to its indexed specification.
+This avoids repeated evaluation through function-valued state updates.
+
+Each affordability test performs a sum over voters and computes their current
+approval counts. These are polynomial operations; an individual scan is not
+unit-time. The Lean meter establishes structural search bounds, not a bound on
+rational-arithmetic bit operations, compiler instructions, memory or elapsed time.
+
+For general scores, `proposal_count` proves exactly `n*2^m` raw proposals per
+round, independent of score magnitudes, and `candidate_count_le` bounds the
+filtered list. There are at most `n` rounds. This path still has exponential
+project-bundle complexity and materializes the candidate list. Arithmetic depends
+on the number of bits in costs and scores. Faster restricted-domain solvers or
+branch-and-bound could improve it further.
+
+The Lean theorem `single_voter_fjr_optimal` proves that, with one voter, any FJR
+outcome provides at least the utility of **every feasible bundle**. Thus exact
+FJR plus feasibility solves 0/1 knapsack for unrestricted integer scores; it
+cannot have a general polynomial-time solver unless P=NP. This is a mathematical
+reduction in Lean, not a formal theorem about complexity classes. See also the
+knapsack discussion in the original [NeurIPS paper](https://papers.nips.cc/paper/2021/file/69f8ea31de0c00502b2ae571fbab1f95-Paper.pdf).
+The approval algorithm changes the computational situation because each value
+is zero or one. No fairness approximation was substituted for the original FJR
+requirement.
+
+## Measured performance
+
+The [reproducible benchmark](../../scripts/benchmark_participatory_budgeting.py)
+measures fresh compiled processes including JSON parsing, allocation, settlement
+and output. [Recorded results](../../review/budgeting-performance.json) use Lean
+4.19.0 on Linux ARM64 under the repository's 2 GiB / two-core resource cap.
+Medians are over three runs; these fixtures are local measurements, not a
+worst-case timing guarantee or an independently administered benchmark.
+
+| Fixture | Current median | Previous implementation (`904a7dc`) |
+| --- | ---: | ---: |
+| Approval, 6 voters / 8 projects | 0.071 s | 1.333 s |
+| Approval, 8 voters / 8 projects | 0.067 s | 5.971 s |
+| Approval, 1,000 voters / 100 projects, unanimous | 13.341 s | Not run |
+| Approval, 250 voters / 80 projects, unequal costs including zero | 1.120 s | Not run |
+| Scores up to `10^15`, 100 voters / 6 projects | 1.709 s | Not run |
+| General scores, 12 voters / 12 projects, unequal costs | 0.948 s | Not run |
+
+The two small comparisons are approximately 19× and 90× faster on these fixtures.
+Tie outcomes can differ between algorithms; the comparison checks their common
+fairness requirement, not identical project sets. The benchmark checks ledgers,
+feasibility and exhaustiveness for every result. It exhaustively checks FJR only
+on the small fixtures, compares the large variable-cost approval case with an
+independent rational implementation, and uses the general Lean theorem for
+universal fairness. It does not exhaustively check large groups/bundles.
+
+Reproduce current timings after building the demo:
+
+```sh
+python3 scripts/resource_limited_run.py -- python3 scripts/benchmark_participatory_budgeting.py
+```
+
+To compare an older build, supply `--baseline /path/to/old-binary` and
+`--baseline-revision REV`. The report records binary and fixture hashes. The
+benchmark's per-process timeout fails the run if the current allocator exceeds
+it; it does not silently return a partial allocation.
 
 ## DSL service, state and guarantees
 
@@ -171,8 +231,9 @@ Program.requests (.finalize :: (List.finRange m).map Request.pay)
 
 Its distribution is proved exactly equal to a single final state in which every
 selected project is paid. Its metered execution makes **exactly `m+1` calls**.
-This is a service-call count: finalization contains the expensive allocation
-search. No progress claim is made for a client that never calls the service.
+This is a service-call count: finalization performs the allocation internally. No progress claim is made for a client that never calls the service. The
+certificate separately checks the approval scan bound and general-score proposal
+bound; neither is conflated with the `m+1` DSL call count.
 
 The new generic [Program invariant rules](../../Dovetail/Protocol/Invariant.lean)
 lift per-call invariants to all DSL clients, and connect typed request lists to
@@ -222,7 +283,9 @@ call count. The independent Python references use rational capped payments for a
 and supporter groups for scores; exhaustive coalition search separately checks
 score maximization and the FJR predicate. Tests compare the compiled
 Lean results on all two-voter/three-project approval profiles at budgets 0–3,
-120 seeded variable-cost approval elections, 120 general-score elections and edge cases. They separately check
+120 seeded variable-cost approval elections, 120 general-score elections and edge
+cases (502 small elections). Two additional scale checks use 160 voters / 80
+approval projects and 100 voters with scores of `10^15`. The small cases separately check
 every coalition/bundle pair for FJR, plus feasibility, exhaustiveness and actual
 settlement accounting. These are supplemental finite checks; the universal
 claims are symbolic kernel-checked proofs.

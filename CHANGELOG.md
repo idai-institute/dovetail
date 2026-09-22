@@ -9,6 +9,8 @@
   proved observed-utility supporter groups cover every eligible coalition.
 - Used concrete virtual-balance arrays and a materialized capped-payment traversal,
   with a refinement proof connecting the traversal to the payment specification.
+- Added certified approval scan and score-proposal bounds, a proved one-voter
+  knapsack boundary, and reproducible compiled benchmarks against the old binary.
 - Checked 502 small elections against independent references and exhaustive FJR
   checks, plus large voter/project counts and scores of 10^15. Tie outcomes may
   change; strategic truthfulness is still disproved by the existing witness.

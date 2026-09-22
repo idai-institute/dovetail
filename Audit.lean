@@ -102,6 +102,13 @@ import Dovetail
 #print axioms Dovetail.Consensus.Bitcoin.Wire.every_program_supply_cap
 #print axioms Dovetail.Consensus.Bitcoin.Encoding.genesis_hash
 
+#print axioms Dovetail.Institutions.ParticipatoryBudgeting.cappedPaymentList_ofFn
+#print axioms Dovetail.Institutions.ParticipatoryBudgeting.Election.residualAllocate_spec
+#print axioms Dovetail.Institutions.ParticipatoryBudgeting.Election.allocation_meets
+#print axioms Dovetail.Institutions.ParticipatoryBudgeting.Election.approval_core_metered
+#print axioms Dovetail.Institutions.ParticipatoryBudgeting.Election.candidate_count_le
+#print axioms Dovetail.Institutions.ParticipatoryBudgeting.single_voter_fjr_optimal
+
 /- Audit all safe kernel declarations defined in Dovetail modules, including
    unreferenced private helpers and declarations outside the public namespace.
    Lean also generates unsafe compiler implementation stubs; these

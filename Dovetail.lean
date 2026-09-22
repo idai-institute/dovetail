@@ -253,6 +253,7 @@ import Dovetail.Institutions.ParticipatoryBudgeting.ResidualPayments
 import Dovetail.Institutions.ParticipatoryBudgeting.ResidualBudget
 import Dovetail.Institutions.ParticipatoryBudgeting.ResidualFairness
 import Dovetail.Institutions.ParticipatoryBudgeting.Allocation
+import Dovetail.Institutions.ParticipatoryBudgeting.SearchCost
 import Dovetail.Protocol.Invariant
 import Dovetail.Institutions.ParticipatoryBudgeting.Protocol
 import Dovetail.Institutions.ParticipatoryBudgeting.Progress
