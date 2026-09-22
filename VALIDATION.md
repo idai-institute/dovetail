@@ -1,9 +1,10 @@
 # Validation record
 
 The complete workflow passed locally on **2026-09-22**, including participatory
-budgeting, its generic DSL invariant rules, the maintained boundary regressions
-and both teaching examples. The independent kernel audit
-and the checks below passed under the same resource limits.
+budgeting with exact approval RBG and optimized score search, their certified
+search bounds, the maintained boundary regressions and both teaching examples.
+The independent kernel audit and the checks below passed under the same resource
+limits.
 
 The local environment is Linux ARM64 with official Lean 4.19.0 (commit
 `6caaee842e94`), Lake 5.0.0, Python 3.13.5 and Node.js 22.22.1.
@@ -17,8 +18,8 @@ See the [full workflow log](review/validation.txt) and
 
 | Check | Result |
 |---|---|
-| `lake build` | Passed; all 251 library modules are in the umbrella |
-| `lake env lean Audit.lean` | Passed; 10,604 safe library declarations, including private declarations by defining module |
+| `lake build` | Passed; all 255 library modules are in the umbrella |
+| `lake env lean Audit.lean` | Passed; 10,763 safe library declarations, including private declarations by defining module |
 | `lake env lean Catalog.lean` | Passed; 138 named proof/boundary references |
 | `lake env lean tests/SemanticRegressions.lean` | Passed; 17 theorems, 55 safe regression declarations audited |
 | `lake build Duper` and `tests/Automation.lean` | Passed; installed pinned Duper/lean-auto and audited a reconstructed proof |
@@ -26,7 +27,7 @@ See the [full workflow log](review/validation.txt) and
 | Checked tutorials | Passed; `docs/examples/Quota.lean` and `docs/examples/RetryPayment.lean`, including printed axiom dependencies |
 | `tests/PipelineRegressions.lean` | Passed; disabled-service, malformed-action and off-path sequential-rationality regressions, with dependency audit |
 | `scripts/dovetail.py check protocols/sealed-auction.json` | Passed; all 33 named requirements, typed assurance record and dependency closures checked |
-| All discovered protocol manifests | Passed; 24 manifests, 402 named requirement checks (33 auction, 163 cross-domain, 8 concurrent, 2 protected-register, 24 reliable-broadcast, 9 broadcast integration, 23 combinatorial allocation, 11 private selection, 29 shared infrastructure, 24 fragment funding, 17 participatory budgeting, 59 Bitcoin), recorded in `protocol-output.json` |
+| All discovered protocol manifests | Passed; 24 manifests, 405 named requirement checks (33 auction, 163 cross-domain, 8 concurrent, 2 protected-register, 24 reliable-broadcast, 9 broadcast integration, 23 combinatorial allocation, 11 private selection, 29 shared infrastructure, 24 fragment funding, 20 participatory budgeting, 59 Bitcoin), recorded in `protocol-output.json` |
 | `tests/test_pipeline_cli.py` | Passed; 31 checks, including v1/v2 compatibility, allow/ban policies, strict legacy rejection, dependency-key collision protection, hostile target syntax, and forged/unfinished/wrong-typed certificates, assurance and package records |
 | `tests/AuctionRegressions.lean` | Passed; 12 theorem regressions, 28 safe declarations audited, including crashes, cache recovery, activation and platform-contract failures |
 | `lake build auction-demo` and `tests/test_auction_demo.py` | Passed; 8 compiled executable checks covering settlement, ties, budget limits and invalid input |
@@ -42,14 +43,15 @@ See the [full workflow log](review/validation.txt) and
 | `tests/FragmentFundingRegressions.lean` | Passed; 5 semantic theorems, all 11 safe declarations audited; arbitrary aliases, empty workloads, opt-out, nonvacuous packages and incomplete delivery |
 | `tests/MultiUnitRegressions.lean` | Passed; 4 regression theorems, all 6 safe declarations audited; arbitrary adaptive fixed-range programs, nonconcave valuations, the strict half boundary and normalization failure |
 | `lake build fragment-funding-demo` and `tests/test_fragment_funding.py` | Passed; 5 test methods, independent rational outcomes, 2,000 seeded attacks, 19,000 paired lotteries, 1 policy acceptance and 4 premise rejections |
-| `tests/ParticipatoryBudgetingRegressions.lean` | Passed; 6 regression theorems and 17 safe declarations audited; silent clients, premature payment, invalid genesis and actual DSL duplicate transfers after a forgetful restart |
-| `lake build participatory-budgeting-demo` and `tests/test_participatory_budgeting.py` | Passed; 5 test methods, 382 compiled elections compared with an independent algorithm and exhaustive group/bundle fairness checks, input rejection, actual ledgers/retries, 1 package acceptance and 2 independent premise rejections |
-| `protocols/participatory-budgeting.json` | Passed; 17 named requirements including arbitrary-size FJR/feasibility/exhaustiveness, approval EJR, universal adaptive-client safety, exact DSL progress/call count, and checked fairness/manipulation boundaries |
+| `tests/ParticipatoryBudgetingRegressions.lean` | Passed; 7 regression theorems and 19 safe declarations audited; silent clients, premature payment, invalid genesis, actual DSL duplicate transfers after a forgetful restart, and loss of FJR after premature approval-search termination |
+| `lake build participatory-budgeting-demo` and `tests/test_participatory_budgeting.py` | Passed; 6 test methods, 502 small compiled elections compared with independent rational/score references and exhaustive group/bundle fairness checks, 2 larger scale cases, input rejection, actual ledgers/retries, 1 package acceptance and 2 independent premise rejections |
+| `scripts/benchmark_participatory_budgeting.py` | Passed; 6 fixtures, 3 measurements each; 8×8 approval median 0.067 s versus 5.971 s at `904a7dc`; 1,000×100 unanimous approval median 13.341 s. Binary/fixture hashes and cross-check scope are in [the raw report](review/budgeting-performance.json); these are local timings, not machine-time proofs |
+| `protocols/participatory-budgeting.json` | Passed; 20 named requirements including arbitrary-size FJR/feasibility/exhaustiveness, approval EJR, a state-equivalent approval scan meter and 2m bound, the score proposal bound, one-voter knapsack optimality, adaptive-client safety, exact DSL progress and fairness/manipulation boundaries |
 | `tests/BitcoinRegressions.lean` | Passed; 54 named regression theorems and all 69 safe regression declarations audited |
 | `tests/BitcoinScriptRegressions.lean` | Passed; 28 decoder/counting/context/primitive theorems and all 42 safe regression declarations audited |
 | `lake build bitcoin-demo` and `tests/test_bitcoin.py` | Passed; independent SHA256/genesis vectors, mature conflicting spends and reorganization, two policy acceptances and two banned-premise rejections |
 | `lake build bitcoin-wire-demo` and `tests/test_bitcoin_wire.py` | Passed; 120 Core transaction fixtures, 10 testnet block fixtures, independent hash/txid/witness checks and 14 malformed inputs |
-| `lake env lean -t0 -j1 Audit.lean` | Passed; all 10,604 safe declarations with imported-proof trust disabled; see [kernel log](review/kernel.txt) |
+| `lake env lean -t0 -j1 Audit.lean` | Passed; all 10,763 safe declarations with imported-proof trust disabled; see [kernel log](review/kernel.txt) |
 | `tests/test_bitcoin_script_primitives.py` | Passed; 25 independent hash-library vectors and 454 signed-magnitude number cases |
 | `tests/BitcoinExecutionRegressions.lean` | Passed; 10 named execution/pruning/budget/SINGLE regressions and recursive axiom audit |
 | `tests/test_bitcoin_signatures.py` | Passed; 500 Core legacy sighashes, 19 BIP340 vectors, 48 OpenSSL ECDSA checks, 2 BIP143 examples and 7 BIP341 sighashes |
@@ -64,8 +66,8 @@ See the [full workflow log](review/validation.txt) and
 | Unfinished proofs / additional logical axioms | None in audited declarations or dependencies |
 
 
-The 402 requirement checks include common requirements instantiated in multiple
-models; they are not 402 distinct abstract property definitions. The generated
+The 405 requirement checks include common requirements instantiated in multiple
+models; they are not 405 distinct abstract property definitions. The generated
 [protocol catalog](docs/PROTOCOL_CATALOG.md) names them all. Typed assumption
 policies are checked for ten v3 manifests. Fourteen v1 manifests report
 `not-audited` package coverage; their logical proof dependencies are still audited.

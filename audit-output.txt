@@ -112,4 +112,22 @@
 'Dovetail.Probability.infinite_ever_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Dovetail.Consensus.Bitcoin.Wire.every_program_supply_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Dovetail.Consensus.Bitcoin.Encoding.genesis_hash' depends on axioms: [propext, Quot.sound]
-Axiom audit passed for 10604 safe Dovetail declarations.
+'Dovetail.Institutions.ParticipatoryBudgeting.cappedPaymentList_ofFn' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Dovetail.Institutions.ParticipatoryBudgeting.Election.residualAllocate_spec' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Dovetail.Institutions.ParticipatoryBudgeting.Election.allocation_meets' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Dovetail.Institutions.ParticipatoryBudgeting.Election.approval_core_metered' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Dovetail.Institutions.ParticipatoryBudgeting.Election.candidate_count_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Dovetail.Institutions.ParticipatoryBudgeting.single_voter_fjr_optimal' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+Axiom audit passed for 10763 safe Dovetail declarations.

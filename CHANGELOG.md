@@ -11,6 +11,8 @@
   with a refinement proof connecting the traversal to the payment specification.
 - Added certified approval scan and score-proposal bounds, a proved one-voter
   knapsack boundary, and reproducible compiled benchmarks against the old binary.
+- Passed full validation for 255 modules and 405 named requirements, plus an
+  independent kernel recheck of all 10,763 safe declarations.
 - Checked 502 small elections against independent references and exhaustive FJR
   checks, plus large voter/project counts and scores of 10^15. Tie outcomes may
   change; strategic truthfulness is still disproved by the existing witness.

@@ -1,5 +1,5 @@
 Build limits: 2048 MiB total, no swap, 200% CPU; LEAN_NUM_THREADS=1
-Passed: umbrella covers all 251 library modules
+Passed: umbrella covers all 255 library modules
 Catalog: 20 examples, 138 named proofs/boundaries.
 Passed: catalog regeneration matches
 Passed: /usr/bin/python3 stress/generate_certificates.py
@@ -73,6 +73,6 @@ Passed: /usr/bin/python3 scripts/dovetail.py check protocols/use-cases/public-pr
 Passed: /usr/bin/python3 scripts/dovetail.py check protocols/use-cases/quorum-commit.json --json
 Passed: /usr/bin/python3 scripts/dovetail.py check protocols/use-cases/randomized-response.json --json
 Passed: /usr/bin/python3 scripts/dovetail.py check protocols/use-cases/sponsored-search.json --json
-Passed: all 24 discovered protocol manifests, 402 named requirements
-Axiom audit passed for 10604 safe Dovetail declarations.
+Passed: all 24 discovered protocol manifests, 405 named requirements
+Axiom audit passed for 10763 safe Dovetail declarations.
 All 20 topics, finite certificate regeneration, named references, semantic/pipeline/CLI regressions, automation, build and axiom audit passed.

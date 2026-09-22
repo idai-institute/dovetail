@@ -62,7 +62,7 @@ link production modules and every certified requirement.
 | [Shared infrastructure](docs/SHARED_INFRASTRUCTURE.md) | Exact cost recovery and coalition resistance, with explicit transfer and insurance boundaries |
 | [Fragment funding](docs/research/FRAGMENT_FUNDING.md) | Coalition resistance under alias fragmentation of fixed workloads; novelty unestablished |
 | [Multi-unit auctions](docs/research/MULTI_UNIT_AUCTIONS.md) | Fixed-range lower bound and a tight baseline; unrestricted research target unresolved |
-| [Public budgeting](docs/research/PARTICIPATORY_BUDGETING.md) | Published FJR fairness, budget feasibility, exhaustive allocation and replay-safe settlement; strategic manipulation is possible |
+| [Public budgeting](docs/research/PARTICIPATORY_BUDGETING.md) | Exact FJR, bounded approval search, exhaustive allocation and replay-safe settlement; strategic manipulation is possible |
 | [Bitcoin](docs/BITCOIN.md) | UTXO/supply safety, wire and Script execution, fork choice and a separate IID mining-race bound; network consensus incomplete |
 | [Thirteen use cases](docs/USE_CASES.md) and [twenty stress tests](docs/STRESS_TESTS.md) | Smaller mechanisms, primitives, semantic boundaries and checked counterexamples |
 
