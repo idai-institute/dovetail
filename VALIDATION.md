@@ -1,13 +1,14 @@
 # Validation record
 
-The complete workflow passed locally on **2026-09-22**, including the promoted
-boundary regressions and both teaching examples. The independent kernel audit
+The complete workflow passed locally on **2026-09-22**, including participatory
+budgeting, its generic DSL invariant rules, the maintained boundary regressions
+and both teaching examples. The independent kernel audit
 and the checks below passed under the same resource limits.
 
 The local environment is Linux ARM64 with official Lean 4.19.0 (commit
 `6caaee842e94`), Lake 5.0.0, Python 3.13.5 and Node.js 22.22.1.
 The pinned mathlib, Duper and lean-auto revisions are recorded in
-`lake-manifest.json`. No dependency revision changed during cleanup.
+`lake-manifest.json`. No dependency revision changed during this development.
 
 Proof checks run through `scripts/resource_limited_run.py`: a separate 2 GiB
 process-tree scope, no swap, two cores' CPU quota and one Lean worker.
@@ -16,8 +17,8 @@ See the [full workflow log](review/validation.txt) and
 
 | Check | Result |
 |---|---|
-| `lake build` | Passed; all 243 library modules are in the umbrella |
-| `lake env lean Audit.lean` | Passed; 10,276 safe library declarations, including private declarations by defining module |
+| `lake build` | Passed; all 251 library modules are in the umbrella |
+| `lake env lean Audit.lean` | Passed; 10,604 safe library declarations, including private declarations by defining module |
 | `lake env lean Catalog.lean` | Passed; 138 named proof/boundary references |
 | `lake env lean tests/SemanticRegressions.lean` | Passed; 17 theorems, 55 safe regression declarations audited |
 | `lake build Duper` and `tests/Automation.lean` | Passed; installed pinned Duper/lean-auto and audited a reconstructed proof |
@@ -25,7 +26,7 @@ See the [full workflow log](review/validation.txt) and
 | Checked tutorials | Passed; `docs/examples/Quota.lean` and `docs/examples/RetryPayment.lean`, including printed axiom dependencies |
 | `tests/PipelineRegressions.lean` | Passed; disabled-service, malformed-action and off-path sequential-rationality regressions, with dependency audit |
 | `scripts/dovetail.py check protocols/sealed-auction.json` | Passed; all 33 named requirements, typed assurance record and dependency closures checked |
-| All discovered protocol manifests | Passed; 23 manifests, 385 named requirement checks (33 auction, 163 cross-domain, 8 concurrent, 2 protected-register, 24 reliable-broadcast, 9 broadcast integration, 23 combinatorial allocation, 11 private selection, 29 shared infrastructure, 24 fragment funding, 59 Bitcoin), recorded in `protocol-output.json` |
+| All discovered protocol manifests | Passed; 24 manifests, 402 named requirement checks (33 auction, 163 cross-domain, 8 concurrent, 2 protected-register, 24 reliable-broadcast, 9 broadcast integration, 23 combinatorial allocation, 11 private selection, 29 shared infrastructure, 24 fragment funding, 17 participatory budgeting, 59 Bitcoin), recorded in `protocol-output.json` |
 | `tests/test_pipeline_cli.py` | Passed; 31 checks, including v1/v2 compatibility, allow/ban policies, strict legacy rejection, dependency-key collision protection, hostile target syntax, and forged/unfinished/wrong-typed certificates, assurance and package records |
 | `tests/AuctionRegressions.lean` | Passed; 12 theorem regressions, 28 safe declarations audited, including crashes, cache recovery, activation and platform-contract failures |
 | `lake build auction-demo` and `tests/test_auction_demo.py` | Passed; 8 compiled executable checks covering settlement, ties, budget limits and invalid input |
@@ -41,11 +42,14 @@ See the [full workflow log](review/validation.txt) and
 | `tests/FragmentFundingRegressions.lean` | Passed; 5 semantic theorems, all 11 safe declarations audited; arbitrary aliases, empty workloads, opt-out, nonvacuous packages and incomplete delivery |
 | `tests/MultiUnitRegressions.lean` | Passed; 4 regression theorems, all 6 safe declarations audited; arbitrary adaptive fixed-range programs, nonconcave valuations, the strict half boundary and normalization failure |
 | `lake build fragment-funding-demo` and `tests/test_fragment_funding.py` | Passed; 5 test methods, independent rational outcomes, 2,000 seeded attacks, 19,000 paired lotteries, 1 policy acceptance and 4 premise rejections |
+| `tests/ParticipatoryBudgetingRegressions.lean` | Passed; 6 regression theorems and 17 safe declarations audited; silent clients, premature payment, invalid genesis and actual DSL duplicate transfers after a forgetful restart |
+| `lake build participatory-budgeting-demo` and `tests/test_participatory_budgeting.py` | Passed; 5 test methods, 382 compiled elections compared with an independent algorithm and exhaustive group/bundle fairness checks, input rejection, actual ledgers/retries, 1 package acceptance and 2 independent premise rejections |
+| `protocols/participatory-budgeting.json` | Passed; 17 named requirements including arbitrary-size FJR/feasibility/exhaustiveness, approval EJR, universal adaptive-client safety, exact DSL progress/call count, and checked fairness/manipulation boundaries |
 | `tests/BitcoinRegressions.lean` | Passed; 54 named regression theorems and all 69 safe regression declarations audited |
 | `tests/BitcoinScriptRegressions.lean` | Passed; 28 decoder/counting/context/primitive theorems and all 42 safe regression declarations audited |
 | `lake build bitcoin-demo` and `tests/test_bitcoin.py` | Passed; independent SHA256/genesis vectors, mature conflicting spends and reorganization, two policy acceptances and two banned-premise rejections |
 | `lake build bitcoin-wire-demo` and `tests/test_bitcoin_wire.py` | Passed; 120 Core transaction fixtures, 10 testnet block fixtures, independent hash/txid/witness checks and 14 malformed inputs |
-| `lake env lean -t0 -j1 Audit.lean` | Passed; all 10,276 safe declarations with imported-proof trust disabled; see [kernel log](review/kernel.txt) |
+| `lake env lean -t0 -j1 Audit.lean` | Passed; all 10,604 safe declarations with imported-proof trust disabled; see [kernel log](review/kernel.txt) |
 | `tests/test_bitcoin_script_primitives.py` | Passed; 25 independent hash-library vectors and 454 signed-magnitude number cases |
 | `tests/BitcoinExecutionRegressions.lean` | Passed; 10 named execution/pruning/budget/SINGLE regressions and recursive axiom audit |
 | `tests/test_bitcoin_signatures.py` | Passed; 500 Core legacy sighashes, 19 BIP340 vectors, 48 OpenSSL ECDSA checks, 2 BIP143 examples and 7 BIP341 sighashes |
@@ -60,10 +64,10 @@ See the [full workflow log](review/validation.txt) and
 | Unfinished proofs / additional logical axioms | None in audited declarations or dependencies |
 
 
-The 385 requirement checks include common requirements instantiated in multiple
-models; they are not 385 distinct abstract property definitions. The generated
+The 402 requirement checks include common requirements instantiated in multiple
+models; they are not 402 distinct abstract property definitions. The generated
 [protocol catalog](docs/PROTOCOL_CATALOG.md) names them all. Typed assumption
-policies are checked for nine v3 manifests. Fourteen v1 manifests report
+policies are checked for ten v3 manifests. Fourteen v1 manifests report
 `not-audited` package coverage; their logical proof dependencies are still audited.
 
 The [verification guide](docs/VERIFICATION.md) explains the audit mechanism,
@@ -79,6 +83,16 @@ The [Bitcoin audit](docs/BITCOIN_AUDIT.md) and
 [open obligations](docs/BITCOIN_OPEN_OBLIGATIONS.md) state the remaining work.
 The [multi-unit research target](docs/research/MULTI_UNIT_AUCTIONS.md) is unresolved;
 the proved lower bound is restricted to fixed-range optimization.
+
+[Participatory budgeting](docs/research/PARTICIPATORY_BUDGETING.md) implements a
+known published allocation rule and a new formal settlement construction. Its
+requirements were committed at `71962e4`, and implementation/proofs at `dd56372`.
+The main theorems use arbitrary finite positive electorates and nonnegative
+integer costs/scores. Search is expensive, submitted ballots are fixed, and
+atomic durable operations remain the substrate. A proved profitable misreport
+rules out strategyproofness. This is externally sourced specification work;
+independent expert review, algorithmic novelty and institutional adoption have
+not been established.
 
 No successful remote x86_64 CI run has been established. See
 [development](docs/DEVELOPMENT.md) for reproduction and

@@ -3,8 +3,9 @@
 This development starts with a published institutional requirement: allocate a
 shared public budget without repeatedly excluding cohesive minority interests.
 It supplies an executable allocation rule, a typed Dovetail settlement service,
-and general Lean proofs. The allocation rule is the **known Greedy Cohesive Rule
-(GCR)**, followed by exhaustive completion. This is a formal construction from an
+and general Lean proofs. Implementation/proofs are committed at `dd56372`; the
+[validation record](../../VALIDATION.md) records the complete checks. The
+allocation rule is the **known Greedy Cohesive Rule (GCR)**, followed by exhaustive completion. This is a formal construction from an
 external specification, not a new voting rule or a solution to an open conjecture.
 
 The [requirements](PARTICIPATORY_BUDGETING_REQUIREMENTS.md) were committed as
@@ -141,7 +142,9 @@ The new generic [Program invariant rules](../../Dovetail/Protocol/Invariant.lean
 lift per-call invariants to all DSL clients, and connect typed request lists to
 deterministic execution and exact call meters. They are reusable independently
 of budgeting. The certificate's arena also invokes this same concrete handler;
-its all-strategy safety requirement is tied to actual arena executions.
+its all-strategy safety requirement is tied to actual arena executions. Its
+default profile issues status calls; progress is proved for the separately defined
+honest DSL script above, rather than inferred from the arena's default profile.
 
 ## Examples that separate the claims
 

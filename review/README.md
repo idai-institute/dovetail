@@ -14,6 +14,9 @@ The maintained witnesses from earlier audits are in
 [BoundaryRegressions.lean](../tests/BoundaryRegressions.lean). Both run in the full
 validator. The latter checks hardware leakage, sealing and stateless scheduling
 boundaries that should not be mistaken for stronger primitive guarantees.
+[ParticipatoryBudgetingRegressions.lean](../tests/ParticipatoryBudgetingRegressions.lean)
+adds invalid-genesis and forgotten-ledger witnesses, including actual DSL traces;
+the public-budgeting guide records the separate profitable-reporting boundary.
 
 Historical reports, intermediate logs, failed experiments and pre-repair
 counterexamples are preserved in Git at `c0ee316`. For example:

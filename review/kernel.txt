@@ -113,4 +113,4 @@ Build limits: 2048 MiB total, no swap, 200% CPU; LEAN_NUM_THREADS=1
 'Dovetail.Probability.infinite_ever_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Dovetail.Consensus.Bitcoin.Wire.every_program_supply_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Dovetail.Consensus.Bitcoin.Encoding.genesis_hash' depends on axioms: [propext, Quot.sound]
-Axiom audit passed for 10276 safe Dovetail declarations.
+Axiom audit passed for 10604 safe Dovetail declarations.

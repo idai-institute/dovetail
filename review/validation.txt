@@ -1,5 +1,5 @@
 Build limits: 2048 MiB total, no swap, 200% CPU; LEAN_NUM_THREADS=1
-Passed: umbrella covers all 243 library modules
+Passed: umbrella covers all 251 library modules
 Catalog: 20 examples, 138 named proofs/boundaries.
 Passed: catalog regeneration matches
 Passed: /usr/bin/python3 stress/generate_certificates.py
@@ -20,6 +20,7 @@ Passed: lake env lean tests/FrontierRegressions.lean
 Passed: lake env lean tests/CostSharingRegressions.lean
 Passed: lake env lean tests/FragmentFundingRegressions.lean
 Passed: lake env lean tests/MultiUnitRegressions.lean
+Passed: lake env lean tests/ParticipatoryBudgetingRegressions.lean
 Passed: lake env lean tests/BitcoinRegressions.lean
 Passed: lake env lean tests/BitcoinScriptRegressions.lean
 Passed: lake env lean tests/BitcoinExecutionRegressions.lean
@@ -38,6 +39,8 @@ Passed: lake build cost-sharing-demo
 Passed: /usr/bin/python3 tests/test_cost_sharing.py
 Passed: lake build fragment-funding-demo
 Passed: /usr/bin/python3 tests/test_fragment_funding.py
+Passed: lake build participatory-budgeting-demo
+Passed: /usr/bin/python3 tests/test_participatory_budgeting.py
 Passed: lake build bitcoin-demo
 Passed: /usr/bin/python3 tests/test_bitcoin.py
 Passed: lake build bitcoin-wire-demo
@@ -50,6 +53,7 @@ Passed: /usr/bin/python3 scripts/dovetail.py check protocols/bitcoin-consensus.j
 Passed: /usr/bin/python3 scripts/dovetail.py check protocols/combinatorial-auction.json --json
 Passed: /usr/bin/python3 scripts/dovetail.py check protocols/concurrent-mailbox.json --json
 Passed: /usr/bin/python3 scripts/dovetail.py check protocols/fragment-funding.json --json
+Passed: /usr/bin/python3 scripts/dovetail.py check protocols/participatory-budgeting.json --json
 Passed: /usr/bin/python3 scripts/dovetail.py check protocols/private-selection.json --json
 Passed: /usr/bin/python3 scripts/dovetail.py check protocols/reliable-broadcast-integration.json --json
 Passed: /usr/bin/python3 scripts/dovetail.py check protocols/reliable-broadcast.json --json
@@ -69,6 +73,6 @@ Passed: /usr/bin/python3 scripts/dovetail.py check protocols/use-cases/public-pr
 Passed: /usr/bin/python3 scripts/dovetail.py check protocols/use-cases/quorum-commit.json --json
 Passed: /usr/bin/python3 scripts/dovetail.py check protocols/use-cases/randomized-response.json --json
 Passed: /usr/bin/python3 scripts/dovetail.py check protocols/use-cases/sponsored-search.json --json
-Passed: all 23 discovered protocol manifests, 385 named requirements
-Axiom audit passed for 10276 safe Dovetail declarations.
+Passed: all 24 discovered protocol manifests, 402 named requirements
+Axiom audit passed for 10604 safe Dovetail declarations.
 All 20 topics, finite certificate regeneration, named references, semantic/pipeline/CLI regressions, automation, build and axiom audit passed.
