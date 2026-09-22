@@ -3,9 +3,11 @@
 This development starts with a published institutional requirement: allocate a
 shared public budget without repeatedly excluding cohesive minority interests.
 It supplies an executable allocation rule, a typed Dovetail settlement service,
-and general Lean proofs. Implementation/proofs are committed at `dd56372`; the
+and general Lean proofs. The initial implementation is committed at `dd56372`; the
 [validation record](../../VALIDATION.md) records the complete checks. The
-allocation rule is the **known Greedy Cohesive Rule (GCR)**, followed by exhaustive completion. This is a formal construction from an
+allocator now uses **Residual-Budget Greedy for approvals** and an optimized
+**Greedy Cohesive Rule (GCR) for general scores**, followed by exhaustive
+completion. This is a formal construction from an
 external specification, not a new voting rule or a solution to an open conjecture.
 
 The [requirements](PARTICIPATORY_BUDGETING_REQUIREMENTS.md) were committed as
@@ -64,15 +66,46 @@ def FJR (W : Projects m) : Prop :=
 
 ## Executable construction and proof
 
-At each round, enumerate every remaining nonempty voter group, every project
-bundle, and every relevant score threshold. Among proportionally affordable
-pairs, choose the first candidate with maximal common guaranteed utility `β`.
-Add its projects and remove its voters. All rounds use the **original** `n` and
-`B` when testing proportional affordability. Run at most `n` rounds. Finally,
-visit projects in public index order and add any that still fit the budget.
+The default allocator detects approval ballots (all scores are zero or one).
+These use the project-cost Residual-Budget Greedy rule from Nicholas Teh,
+[*Strengthening Full Justified Representation: Efficient Verification and Computation*,
+2026 preprint, Algorithm 3](https://arxiv.org/html/2608.11500v1#S6.SS2).
+At levels `h = m, …, 1`, each voter below level `h` can contribute at most
+`balance(i) / (h - u_i(W))` to a project they approve. Select the first affordable
+project and collect its price in voter index order, respecting those caps.
+Virtual balances start at `B` and project prices are `n*c(p)`; this scaling also
+supports `B=0` and free projects without dividing by the treasury.
+
+The direct Lean proof in
+[ResidualFairness.lean](../../Dovetail/Institutions/ParticipatoryBudgeting/ResidualFairness.lean)
+shows **the original exact FJR predicate**, rather than assuming the paper's
+result. For a cohesive group still below level `β`, it maintains
+
+\[
+\sum_{i\in S}\frac{b_i\,u_i(T\setminus W)}{\beta-u_i(W)}
+\;\ge\;n C(T\setminus W).
+\]
+
+Purchases at levels `h ≥ β` preserve this inequality. If the group were still
+unrepresented when level `β` stopped, the inequality would imply an affordable
+remaining project, a contradiction. The implementation proves the scan reaches
+a genuine stopping condition. This development claims FJR; the paper's stronger
+FJR+ and priceability results are not formalized here.
+
+For general integer scores, each round enumerates project bundles `T` and utility
+levels `β = u_i(T)` actually attained by voters. A candidate's voter group is
+**all remaining voters** whose utility for `T` is at least `β`. Choose the first
+affordable candidate with maximal `β`, add its projects, and remove its voters.
+There is no voter-subset or numeric-threshold enumeration. The public tie order
+is bundle order, then voter index; this can change outcomes compared with the
+older rule without changing the requirements.
+
+All rounds retain the original `n` and `B`. Finally, both paths visit projects
+in public index order and add those that still fit the treasury.
 
 The implementation contains no fairness assumption or optimization oracle.
-`subsets_complete` proves the finite enumeration complete; `select_maximal`
+`subsets_complete` covers every project bundle, and `candidate_cover` proves
+that every eligible coalition is dominated by a generated supporter group; `select_maximal`
 proves actual search maximality. The recursive `greedy_spec` establishes both
 budget accounting and representation. Every round is charged to a disjoint
 removed voter group. For any putatively underrepresented group, consider the
@@ -92,10 +125,13 @@ theorem allocation_meets (population : 0 < n) : E.Meets E.allocate
 It quantifies over arbitrary finite voter and project counts and arbitrary
 nonnegative integer costs and scores, not just the demo elections.
 
-This reference search is expensive. Each round enumerates up to
-`2^(n+m) * (scoreBound+1)` candidates, where `scoreBound` is the sum of all scores.
-There are at most `n` rounds and `m` completion steps. These are structural bounds,
-not a polynomial runtime guarantee or a practical large-election implementation.
+The approval path has no exponential subset search: at most `m` projects are
+purchased across `m` levels, using exact rational arithmetic. General scores still
+require exponential project-bundle search, with at most `n*2^m` proposals per
+round and at most `n` rounds; score magnitudes affect arithmetic sizes, not the
+number of thresholds enumerated. Exact general-score FJR already requires solving
+knapsack when there is only one voter. Polynomial-time approval allocation does
+not imply polynomial-time verification of arbitrary proposed FJR outcomes.
 
 ## DSL service, state and guarantees
 
@@ -182,10 +218,11 @@ The compiled demo reads one JSON election per line, for example:
 ```
 
 It returns the selected and paid projects, cash, credits, retry results and script
-call count. The independent Python reference computes each candidate's minimum
-utility directly instead of enumerating thresholds. Tests compare the compiled
+call count. The independent Python references use rational capped payments for approvals
+and supporter groups for scores; exhaustive coalition search separately checks
+score maximization and the FJR predicate. Tests compare the compiled
 Lean results on all two-voter/three-project approval profiles at budgets 0–3,
-120 seeded variable-cost score elections and edge cases. They separately check
+120 seeded variable-cost approval elections, 120 general-score elections and edge cases. They separately check
 every coalition/bundle pair for FJR, plus feasibility, exhaustiveness and actual
 settlement accounting. These are supplemental finite checks; the universal
 claims are symbolic kernel-checked proofs.

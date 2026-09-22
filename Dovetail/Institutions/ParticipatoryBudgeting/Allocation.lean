@@ -1,10 +1,10 @@
-import Dovetail.Institutions.ParticipatoryBudgeting.Model
+import Dovetail.Institutions.ParticipatoryBudgeting.ResidualFairness
 import Dovetail.Optimization.FiniteMax
 import Mathlib.Data.List.Sublists
 
 /-! A finite, executable Greedy Cohesive Rule followed by exhaustive completion.
-The search is deliberately exhaustive. No maximization or fairness oracle is an
-input, and rounds always use the original electorate's proportional shares. -/
+The exact score solver enumerates only project bundles and observed utilities.
+No maximization or fairness oracle is an input, and rounds always use the original electorate's proportional shares. -/
 namespace Dovetail.Institutions.ParticipatoryBudgeting
 open scoped BigOperators
 open Optimization
@@ -37,26 +37,40 @@ instance (remaining : Voters n) (c : Candidate n m) : Decidable (E.Eligible rema
     n * E.expense c.projects ≤ c.voters.card * E.budget ∧
     ∀ i ∈ c.voters, c.level ≤ E.utility i c.projects))
 
-def candidates (remaining : Voters n) : List (Candidate n m) :=
-  ((subsets n).flatMap fun S => (subsets m).flatMap fun T =>
-    (List.range (E.scoreBound + 1)).map (fun beta => ⟨S, T, beta⟩)).filter
-      (fun c => E.Eligible remaining c)
+/-- A bundle and threshold determine the largest eligible voter group directly. -/
+def supporters (remaining : Voters n) (T : Projects m) (beta : ℕ) : Voters n :=
+  remaining.filter (fun i => beta ≤ E.utility i T)
 
-theorem candidate_mem (remaining : Voters n) (c : Candidate n m) :
-    c ∈ E.candidates remaining ↔ E.Eligible remaining c := by
-  constructor
-  · intro h; exact of_decide_eq_true (List.mem_filter.mp h).2
-  · intro h
-    apply List.mem_filter.mpr
-    refine ⟨?_, decide_eq_true h⟩
-    apply List.mem_flatMap.mpr
-    refine ⟨c.voters, subsets_complete _, ?_⟩
-    apply List.mem_flatMap.mpr
-    refine ⟨c.projects, subsets_complete _, ?_⟩
-    apply List.mem_map.mpr
-    refine ⟨c.level, List.mem_range.mpr ?_, ?_⟩
-    · have := E.cohesive_level_bound h.2; omega
-    · cases c; rfl
+def proposal (remaining : Voters n) (T : Projects m) (i : Fin n) : Candidate n m :=
+  ⟨E.supporters remaining T (E.utility i T), T, E.utility i T⟩
+
+/-- Only observed utility levels are needed: no voter subsets or numeric ranges. -/
+def candidates (remaining : Voters n) : List (Candidate n m) :=
+  ((subsets m).flatMap fun T => (List.finRange n).map (E.proposal remaining T)).filter
+    (fun c => E.Eligible remaining c)
+
+theorem candidate_sound (remaining : Voters n) (c : Candidate n m)
+    (member : c ∈ E.candidates remaining) : E.Eligible remaining c :=
+  of_decide_eq_true (List.mem_filter.mp member).2
+
+/-- Every feasible group/bundle/threshold is dominated by an enumerated proposal. -/
+theorem candidate_cover (remaining : Voters n) (c : Candidate n m)
+    (eligible : E.Eligible remaining c) :
+    ∃ d ∈ E.candidates remaining, c.level ≤ d.level := by
+  obtain ⟨i, hi, minimum⟩ := Finset.exists_min_image c.voters
+    (fun j => E.utility j c.projects) eligible.2.1
+  let d := E.proposal remaining c.projects i
+  have sub : c.voters ⊆ d.voters := by
+    intro j hj
+    exact Finset.mem_filter.mpr ⟨eligible.1 hj, minimum j hj⟩
+  have hd : E.Eligible remaining d := by
+    refine ⟨Finset.filter_subset _ _, eligible.2.1.mono sub, ?_, ?_⟩
+    · exact eligible.2.2.1.trans (Nat.mul_le_mul_right _ (Finset.card_le_card sub))
+    · intro j hj; exact (Finset.mem_filter.mp hj).2
+  refine ⟨d, List.mem_filter.mpr ⟨?_, decide_eq_true hd⟩, eligible.2.2.2 i hi⟩
+  apply List.mem_flatMap.mpr
+  refine ⟨c.projects, subsets_complete _, ?_⟩
+  exact List.mem_map.mpr ⟨i, by simp, rfl⟩
 
 def dummy : Candidate n m := ⟨∅, ∅, 0⟩
 def candidateScore (c : Candidate n m) : ℚ :=
@@ -70,31 +84,33 @@ theorem select_mem (remaining : Voters n) :
   have h := (E.menu remaining).maximize_mem candidateScore
   rcases List.mem_cons.mp h with h | h
   · exact Or.inl h
-  · exact Or.inr ((E.candidate_mem remaining _).mp h)
+  · exact Or.inr (E.candidate_sound remaining _ h)
 
 theorem select_eligible (remaining : Voters n) (hne : remaining.Nonempty) :
     E.Eligible remaining (E.select remaining) := by
   rcases E.select_mem remaining with h | h
-  · let zero : Candidate n m := ⟨remaining, ∅, 0⟩
-    have hz : E.Eligible remaining zero := by
-      exact ⟨Finset.Subset.refl _, hne, by simp [zero], fun _ _ => Nat.zero_le _⟩
-    have bound := (E.menu remaining).maximize_optimal candidateScore zero
-      (List.mem_cons_of_mem _ ((E.candidate_mem remaining zero).mpr hz))
-    change candidateScore zero ≤ candidateScore (E.select remaining) at bound
+  · obtain ⟨d, hd, _⟩ := E.candidate_cover remaining ⟨remaining, ∅, 0⟩
+      ⟨Finset.Subset.refl _, hne, by simp, fun _ _ => Nat.zero_le _⟩
+    have ed := E.candidate_sound remaining d hd
+    have bound := (E.menu remaining).maximize_optimal candidateScore d (List.mem_cons_of_mem _ hd)
+    change candidateScore d ≤ candidateScore (E.select remaining) at bound
     rw [h] at bound
-    simp [candidateScore, dummy, zero, hne] at bound
-    norm_num at bound
+    simp [candidateScore, dummy, ed.2.1] at bound
+    have positive : (0 : ℚ) ≤ d.level := Nat.cast_nonneg _
+    linarith
   · exact h
 
 theorem select_maximal (remaining : Voters n) (c : Candidate n m)
     (hc : E.Eligible remaining c) : c.level ≤ (E.select remaining).level := by
-  have nonempty : remaining.Nonempty := hc.2.1.mono hc.1
-  have hs := E.select_eligible remaining nonempty
-  have bound := (E.menu remaining).maximize_optimal candidateScore c
-    (List.mem_cons_of_mem _ ((E.candidate_mem remaining c).mpr hc))
-  change candidateScore c ≤ candidateScore (E.select remaining) at bound
-  simp only [candidateScore, if_pos hc.2.1, if_pos hs.2.1] at bound
-  exact_mod_cast (by linarith : (c.level : ℚ) ≤ (E.select remaining).level)
+  obtain ⟨d, hd, dominate⟩ := E.candidate_cover remaining c hc
+  have hs := E.select_eligible remaining (hc.2.1.mono hc.1)
+  have ed := E.candidate_sound remaining d hd
+  have bound := (E.menu remaining).maximize_optimal candidateScore d (List.mem_cons_of_mem _ hd)
+  change candidateScore d ≤ candidateScore (E.select remaining) at bound
+  simp only [candidateScore, if_pos ed.2.1, if_pos hs.2.1] at bound
+  have level : d.level ≤ (E.select remaining).level := by
+    exact_mod_cast (by linarith : (d.level : ℚ) ≤ (E.select remaining).level)
+  exact dominate.trans level
 
 
 /-- At most one nonempty voter group is removed in each round. -/
@@ -189,21 +205,33 @@ theorem fill_spec (todo : List (Fin m)) (W : Projects m) (feasible : E.Feasible 
             (E.expense_mono (Finset.insert_subset_insert q next.1))
         · exact next.2.2 q member absent
 
-def allocate : Projects m := E.fill (List.finRange m) (E.greedy n Finset.univ)
+/-- Approval ballots use the polynomial residual-budget construction. Arbitrary
+integer scores use exact bundle search. The empty electorate is handled safely. -/
+def allocationCore : Projects m :=
+  if 0 < n ∧ E.IsApproval then E.residualAllocate else E.greedy n Finset.univ
+
+def allocate : Projects m := E.fill (List.finRange m) E.allocationCore
+
+theorem allocationCore_spec (population : 0 < n) :
+    E.Feasible E.allocationCore ∧ E.FJR E.allocationCore := by
+  by_cases approval : E.IsApproval
+  · simpa [allocationCore, population, approval] using E.residualAllocate_spec approval population
+  · simp only [allocationCore, approval, and_false, ↓reduceIte]
+    have core := E.greedy_spec n Finset.univ (by simp)
+    refine ⟨?_, ?_⟩
+    · have bound := core.1
+      simp only [Finset.card_univ, Fintype.card_fin] at bound
+      unfold Feasible
+      nlinarith
+    · intro S T beta cohesive
+      exact core.2 S T beta (Finset.subset_univ S) cohesive
 
 theorem allocation_meets (population : 0 < n) : E.Meets E.allocate := by
-  have core := E.greedy_spec n Finset.univ (by simp)
-  have budget : E.Feasible (E.greedy n Finset.univ) := by
-    have bound := core.1
-    simp only [Finset.card_univ, Fintype.card_fin] at bound
-    unfold Feasible
-    nlinarith
-  have filled := E.fill_spec (List.finRange m) (E.greedy n Finset.univ) budget
-  refine ⟨filled.2.1, E.fjr_mono filled.1 ?_, ?_⟩
-  · intro S T beta coh
-    exact core.2 S T beta (Finset.subset_univ S) coh
-  · intro p hp
-    exact filled.2.2 p (by simp) hp
+  have core := E.allocationCore_spec population
+  have filled := E.fill_spec (List.finRange m) E.allocationCore core.1
+  refine ⟨filled.2.1, E.fjr_mono filled.1 core.2, ?_⟩
+  intro p hp
+  exact filled.2.2 p (by simp) hp
 
 end Election
 

@@ -3,6 +3,7 @@
 These finite checks supplement the symbolic Lean proofs; they are not external
 review or evidence of strategic truthfulness.
 """
+from fractions import Fraction
 from itertools import product
 import json
 from pathlib import Path
@@ -26,29 +27,68 @@ def tables(case):
     return n, m, costs, values
 
 
-def reference(case):
+def score_reference(case):
     n, m, costs, values = tables(case)
     remaining, chosen = (1 << n) - 1, 0
     while remaining:
-        # Compute each bundle's minimum directly, instead of Lean's enumeration
-        # of every beta. Keep the first maximum in the fixed public subset order.
         best = (-1, 0, 0)
-        for S in range(1, 1 << n):
-            if S & remaining != S:
-                continue
-            voters = members(S, n)
-            for T in range(1 << m):
-                if n * costs[T] <= len(voters) * case['budget']:
-                    level = min(values[i][T] for i in voters)
-                    if level > best[0]:
-                        best = level, S, T
-        assert best[1]
+        for T in range(1 << m):
+            for pivot in range(n):
+                level = values[pivot][T]
+                voters = [i for i in members(remaining, n) if level <= values[i][T]]
+                if voters and n * costs[T] <= len(voters) * case['budget'] and level > best[0]:
+                    best = level, sum(1 << i for i in voters), T
+        # An independent exhaustive coalition search checks global maximality;
+        # it imposes no expectation about which equally good coalition is used.
+        optimum = max(min(values[i][T] for i in members(S, n))
+                      for S in range(1, 1 << n) if S & remaining == S
+                      for T in range(1 << m)
+                      if n * costs[T] <= S.bit_count() * case['budget'])
+        assert best[0] == optimum
         chosen |= best[2]
         remaining &= ~best[1]
-    for p in range(m):
-        if costs[chosen | (1 << p)] <= case['budget']:
-            chosen |= 1 << p
+    return complete(case, chosen)
+
+
+def complete(case, chosen):
+    for p, _ in enumerate(case['costs']):
+        proposed = chosen | (1 << p)
+        if sum(c for q, c in enumerate(case['costs']) if proposed & (1 << q)) <= case['budget']:
+            chosen = proposed
     return chosen
+
+
+def approval_reference(case):
+    n, m = len(case['scores']), len(case['costs'])
+    balance, utility, chosen = [Fraction(case['budget'])]*n, [0]*n, 0
+    for level in range(m, 0, -1):
+        while True:
+            for p, cost in enumerate(case['costs']):
+                if chosen & (1 << p):
+                    continue
+                cap = [balance[i] / (level-utility[i])
+                       if row[p] and utility[i] < level else Fraction(0)
+                       for i, row in enumerate(case['scores'])]
+                price = n*cost
+                if sum(cap) < price:
+                    continue
+                for i in range(n):
+                    charged = min(cap[i], price)
+                    balance[i] -= charged
+                    price -= charged
+                    utility[i] += case['scores'][i][p]
+                assert price == 0
+                chosen |= 1 << p
+                break
+            else:
+                break
+    return complete(case, chosen)
+
+
+def reference(case):
+    if all(v <= 1 for row in case['scores'] for v in row):
+        return approval_reference(case)
+    return score_reference(case)
 
 
 def violations(case, chosen):
@@ -94,6 +134,10 @@ class BudgetingTests(unittest.TestCase):
                          for b in range(4))
         rng = random.Random(20260922)
         for _ in range(120):
+            n, m = rng.randrange(1, 6), rng.randrange(0, 7)
+            cases.append(dict(budget=rng.randrange(12), costs=[rng.randrange(6) for _ in range(m)],
+                              scores=[[rng.randrange(2) for _ in range(m)] for _ in range(n)]))
+        for _ in range(120):
             n, m = rng.randrange(1, 5), rng.randrange(0, 5)
             cases.append(dict(budget=rng.randrange(10), costs=[rng.randrange(5) for _ in range(m)],
                               scores=[[rng.randrange(4) for _ in range(m)] for _ in range(n)]))
@@ -108,6 +152,16 @@ class BudgetingTests(unittest.TestCase):
             self.assertEqual(actual['retry_accepted'], [False]*len(case['costs']))
             self.assertEqual(actual['calls'], len(case['costs'])+1)
         print(f'Cross-checked {len(cases)} compiled elections, all coalition/bundle pairs, and settlement ledgers')
+
+    def test_large_domains_do_not_enumerate_coalitions_or_approval_bundles(self):
+        # 2^80 bundles and 2^160 coalitions are deliberately infeasible to enumerate.
+        # The identical ballots give an independently known exact outcome.
+        cases = [dict(budget=12, costs=[1]*80, scores=[[1]*80 for _ in range(160)]),
+                 dict(budget=3, costs=[1]*6, scores=[[10**15]*6 for _ in range(100)])]
+        for case, actual in zip(cases, run_cases(cases)):
+            self.assertEqual(actual['selected'], list(range(case['budget'])))
+            self.assertEqual(actual['paid'], actual['selected'])
+            self.assertEqual(actual['cash'], 0)
 
     def test_faulty_majority_rule_is_rejected(self):
         self.assertIn(('FJR', 4, 8, 1), list(violations(MAJORITY, 7)))

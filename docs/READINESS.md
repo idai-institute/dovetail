@@ -157,15 +157,17 @@ research candidate, not a claim that a recognized open problem has been resolved
 
 [Participatory budgeting](research/PARTICIPATORY_BUDGETING.md) starts with published
 Full Justified Representation requirements committed before implementation. The
-executable Greedy Cohesive Rule and completion pass are proved budget-feasible,
+executable approval Residual-Budget Greedy rule, general-score Greedy Cohesive
+Rule and completion pass are proved budget-feasible,
 FJR and exhaustive for arbitrary finite populations and integer costs/scores.
 The dependent-reply service has universal adaptive-client safety, actual credit
 conservation, delayed replay rejection and a proved `m+1`-call settlement script.
 
-This is a requirements-to-certified-protocol exercise using a known allocation
-rule. It is not a novel voting algorithm, an autonomous synthesis evaluation or
-an externally reviewed deployment. Exhaustive search is expensive; eligibility
-and accepted ballots are fixed inputs, durable atomic treasury operations are the
+This is a requirements-to-certified-protocol exercise using published allocation
+rules. It is not a novel voting algorithm, an autonomous synthesis evaluation or
+an externally reviewed deployment. Approval ballots use polynomial project
+search. General scores still enumerate project bundles, but no longer voter
+coalitions or numeric score ranges. Eligibility and accepted ballots are fixed inputs, durable atomic treasury operations are the
 modeled substrate, and an explicit profitable-reporting witness disproves
 strategyproofness. These boundaries are documented and included in the certificate.
 

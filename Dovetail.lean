@@ -249,6 +249,9 @@ import Dovetail.Mechanisms.MultiUnit.Bundled
 import Dovetail.Mechanisms.MultiUnit.AsymptoticBarrier
 import Dovetail.Mechanisms.MultiUnit.Normalization
 import Dovetail.Institutions.ParticipatoryBudgeting.Model
+import Dovetail.Institutions.ParticipatoryBudgeting.ResidualPayments
+import Dovetail.Institutions.ParticipatoryBudgeting.ResidualBudget
+import Dovetail.Institutions.ParticipatoryBudgeting.ResidualFairness
 import Dovetail.Institutions.ParticipatoryBudgeting.Allocation
 import Dovetail.Protocol.Invariant
 import Dovetail.Institutions.ParticipatoryBudgeting.Protocol

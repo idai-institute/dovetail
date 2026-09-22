@@ -1,5 +1,18 @@
 # Unreleased
 
+## 2026-09-22 — faster exact public-budget allocation
+
+- Added project-cost Residual-Budget Greedy for approval ballots, with direct Lean
+  proofs of the original exact FJR requirement and feasibility, including free
+  projects and a zero treasury; integrated it into the actual settlement handler.
+- Removed voter-subset and numeric-score enumeration from general-score GCR;
+  proved observed-utility supporter groups cover every eligible coalition.
+- Used concrete virtual-balance arrays and a materialized capped-payment traversal,
+  with a refinement proof connecting the traversal to the payment specification.
+- Checked 502 small elections against independent references and exhaustive FJR
+  checks, plus large voter/project counts and scores of 10^15. Tie outcomes may
+  change; strategic truthfulness is still disproved by the existing witness.
+
 ## 2026-09-22 — participatory budgeting from published fairness requirements
 
 - Fixed a public-literature-derived challenge before implementing the protocol.
