@@ -1,0 +1,12 @@
+{
+  "nodes": [{"entry": "proposer", "args": [42]}, {"entry": "acceptor", "args": [1]},
+            {"entry": "acceptor", "args": [2]}, {"entry": "acceptor", "args": [3]}],
+  "channels": {
+    "1": {"senders": [0], "receivers": [1], "capacity": 3},
+    "2": {"senders": [0], "receivers": [2], "capacity": 3},
+    "3": {"senders": [0], "receivers": [3], "capacity": 3},
+    "11": {"senders": [1], "receivers": [0], "capacity": 3},
+    "12": {"senders": [2], "receivers": [0], "capacity": 3},
+    "13": {"senders": [3], "receivers": [0], "capacity": 3}
+  }
+}

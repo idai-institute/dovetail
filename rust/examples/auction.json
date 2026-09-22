@@ -1,0 +1,15 @@
+{
+  "nodes": [{"entry": "auction", "args": [0]},
+            {"entry": "bidder", "args": [0, 3]}, {"entry": "bidder", "args": [1, 1]},
+            {"entry": "bidder", "args": [2, 2]}, {"entry": "bidder", "args": [3, 0]}],
+  "channels": {
+    "0": {"senders": [1], "receivers": [0], "capacity": 1},
+    "1": {"senders": [2], "receivers": [0], "capacity": 1},
+    "2": {"senders": [3], "receivers": [0], "capacity": 1},
+    "3": {"senders": [4], "receivers": [0], "capacity": 1},
+    "10": {"senders": [0], "receivers": [1], "capacity": 1},
+    "11": {"senders": [0], "receivers": [2], "capacity": 1},
+    "12": {"senders": [0], "receivers": [3], "capacity": 1},
+    "13": {"senders": [0], "receivers": [4], "capacity": 1}
+  }
+}

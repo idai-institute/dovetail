@@ -12,6 +12,13 @@ Start with the [documentation hub](docs/README.md), the
 [technical introduction PDF](presentations/dovetail-introduction.pdf).
 The [original formalization](docs/ORIGINAL_FORMALIZATION.md) is the design reference.
 
+The [Rust channel-machine prototype](rust/README.md) compiles an expressive async
+Rust subset into executable nodes. Lean checks structured-source lowering, object
+execution, global semantic-context preservation and explicit protocol claims.
+A separate pinned Rust extraction proves native instruction interpretation;
+source export, task scheduling, transport and code generation remain proof boundaries.
+The guide records the supported subset and unfinished compiler obligations.
+
 ## Build and check
 
 The repository pins Lean **4.19.0**, mathlib and Duper through

@@ -1,0 +1,12 @@
+[
+  {
+    "name": "waiting-does-not-invent-a-message",
+    "statement": "∀ (s : State) (r : Request) (d n : Nat), s.status = .waiting r d n → step Generated.echoSource s .tick = s",
+    "proof": "by intro s r d n h; exact waiting_tick _ s r d n h"
+  },
+  {
+    "name": "cancellation-at-receive",
+    "statement": "∀ (s : State) (r : Request) (d n : Nat), s.status = .waiting r d n → (step Generated.echoSource s .cancel).status = .cancelled",
+    "proof": "by intro s r d n h; exact cancel_waiting _ s r d n h"
+  }
+]

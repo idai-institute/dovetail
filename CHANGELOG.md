@@ -1,5 +1,21 @@
 # Unreleased
 
+## 2026-09-22 — executable Rust subset and checked lowering
+
+- Added a pinned, type-checked Rust protocol subset with records, enums, bounded
+  arrays, helpers, explicit async effects and runnable native node processes.
+- Added checked structured-source lowering, object execution, trace/progress and
+  global controller/deviation correspondence, plus compiled auction reporting-game
+  settlement, equilibrium and individual-rationality proofs.
+- Added immutable evidence/replay, exact claim-type and axiom auditing, automatic
+  decidable refutations, native TCP demonstrations and compiler regressions in CI.
+- Proved all 13 native arithmetic operations over all `u64` inputs, recursive
+  expression/operand evaluation, all 15 instruction opcodes and finite interpreter-call
+  sequences through Hax/Aeneas extraction and Lean bridges. Extended compiler
+  context preservation to pooled, arbitrary-memory coalitions with joint actions.
+- Source normalization, native executor/transport correspondence and the remaining
+  distributed protocol obligations are unfinished; see `rust/README.md`.
+
 ## 2026-09-22 — faster exact public-budget allocation
 
 - Added project-cost Residual-Budget Greedy for approval ballots, with direct Lean
