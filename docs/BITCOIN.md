@@ -310,7 +310,8 @@ The proofs cover unsigned magnitude roundtrips, exact numeric-reader acceptance,
 length enforcement, signed-magnitude bounds (including the four-byte operand
 range), and negative zero at arbitrary lengths. Boundary regressions check sign
 extension, minimality, timelock-sized numbers and deferred overflow. General
-signed-encoding roundtrips and full instruction execution remain further work.
+signed-encoding roundtrips remain further work; instruction execution and its
+proof boundary are described below.
 
 [`ScriptHash`](../Dovetail/Consensus/Bitcoin/ScriptHash.lean) supplies executable
 SHA-1, RIPEMD-160 and HASH160, the last defined as RIPEMD-160 of SHA-256. It proves
@@ -322,10 +323,8 @@ comparisons are finite evidence, not all-input algorithm equivalence proofs.
 No hash-hardness claim or signature authorization follows from these operations.
 They are used by the concrete Script interpreter described below.
 
-The secp256k1 primality attempts in `experiments/bitcoin-secp/` are explicitly
-unverified, excluded from the library and its proof counts. Unbounded builds of
-those experiments coincided with terminal OOM failures. Use the
-[resource-limited runner](DEVELOPMENT.md#build-resource-limits) for proof work.
+Both secp256k1 moduli have kernel-checked primality proofs, described below.
+Use the [resource-limited runner](DEVELOPMENT.md#build-resource-limits) for proof work.
 
 
 ### Concrete spending and its proof boundary

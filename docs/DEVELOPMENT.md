@@ -31,7 +31,8 @@ artifacts. Retain `lake-manifest.json`; do not run `lake update` as a routine se
 because dependency changes should be intentional and reviewed. If only the proof
 library is needed, `lake build` suffices after cache installation. The full validator
 also checks umbrella coverage and catalog regeneration, then runs exploration, certificate
-comparison, the library axiom audit, the reference catalog, and audited semantic regressions.
+comparison, the library axiom audit, the reference catalog, audited semantic and boundary
+regressions, and both checked tutorials.
 It stops on the first failure and overwrites the three root-level `*-output.txt` logs and `protocol-output.json`
 when their corresponding stages run. A successful build alone does not run the audit
 or catalog, and does not check that generated sources match their inputs.
@@ -70,14 +71,15 @@ Documentation has a separate, inexpensive validation path:
 
 ```sh
 python3 scripts/documentation.py --check
-lake env lean docs/examples/Quota.lean
-lake env lean docs/examples/RetryPayment.lean
+python3 scripts/resource_limited_run.py -- lake env lean docs/examples/Quota.lean
+python3 scripts/resource_limited_run.py -- lake env lean docs/examples/RetryPayment.lean
 ```
 
 Run `python3 scripts/documentation.py` to regenerate the module index and complete
 protocol catalog. The catalog refuses a stale Lean-input fingerprint; when proofs
 change, refresh the full validation reports first. The tutorials are outside the
-production umbrella and are checked separately, including their printed axiom dependencies.
+production umbrella. Full validation checks both, including their printed axiom
+dependencies; the focused commands above are useful while editing them.
 The [presentation build instructions](../presentations/README.md) describe the
 pinned Typst compiler, PDF source, notes and rendering checks.
 
@@ -111,6 +113,13 @@ against the committed files before elaborating the references. Review `git diff`
 results, write `node stress/suite.js > stress/results.json`, inspect the changes, then
 regenerate the catalog and run full validation. Never accept changed results solely
 because regeneration succeeded.
+
+Current complete workflow and independent kernel logs live at
+`review/validation.txt` and `review/kernel.txt`; see
+[review records](../review/README.md) for reproduction commands and Git archives.
+Superseded experiments and intermediate logs should remain in Git history rather
+than accumulate alongside current evidence. Preserve useful boundary witnesses
+as maintained regressions before removing their old audit copies.
 
 ## Source checksums
 
@@ -210,7 +219,7 @@ The full validator builds this executable and runs `tests/test_auction_demo.py`,
 `tests/AuctionRegressions.lean`. CLI rejection tests temporarily create and then remove
 `Dovetail/CliRejectionFixture.lean`; they check forged and unfinished assurance records
 as well as certificates. V2 manifests require a typed `assurance` declaration. Its data
-summary is reduced by Lean, parsed as literal data by Python, and reported independently
+summary is structurally decoded by the audit backend and reported independently
 of author-written assumption descriptions. Read [AUCTION_PIPELINE.md](AUCTION_PIPELINE.md)
 for contract semantics and the five remaining physical-platform obligations.
 

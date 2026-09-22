@@ -1,7 +1,0 @@
-'SemanticReview.empty_environments_certify_everything' depends on axioms: [propext, Classical.choice, Quot.sound]
-'SemanticReview.query_erases_work_tape' does not depend on any axioms
-'SemanticReview.agreement_allows_changed_decisions' depends on axioms: [propext]
-'SemanticReview.atomicity_allows_effects_after_abort' does not depend on any axioms
-'SemanticReview.accountability_without_published_blame' depends on axioms: [propext, Quot.sound]
-'SemanticReview.arbitrary_interim_can_certify_bad_policy' depends on axioms: [propext, Classical.choice, Quot.sound]
-'SemanticReview.tied_timestamps_allow_reordering' depends on axioms: [propext, Quot.sound]

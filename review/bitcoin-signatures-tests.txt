@@ -1,2 +1,0 @@
-Build limits: 2048 MiB total, no swap, 200% CPU; LEAN_NUM_THREADS=1
-Signature checks passed: 500 Core sighashes, 19 BIP340 vectors, 48 OpenSSL ECDSA checks, 2 BIP143 examples, and 7 BIP341 sighashes.

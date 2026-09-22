@@ -1,5 +1,0 @@
-Build limits: 2048 MiB total, no swap, 200% CPU; LEAN_NUM_THREADS=1
-'Dovetail.Consensus.Bitcoin.Script.runFuel_iff' depends on axioms: [propext, Quot.sound]
-'Dovetail.Consensus.Bitcoin.Script.verify_unspendable' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Dovetail.Consensus.Bitcoin.Concrete.every_program_supply' depends on axioms: [propext, Classical.choice, Quot.sound]
-Bitcoin concrete execution regression audit passed for 14 declarations.

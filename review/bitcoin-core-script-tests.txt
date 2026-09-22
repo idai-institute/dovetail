@@ -1,2 +1,0 @@
-Build limits: 2048 MiB total, no swap, 200% CPU; LEAN_NUM_THREADS=1
-Core Script acceptance tests passed: all 1212 scenarios, including generated Taproot paths.

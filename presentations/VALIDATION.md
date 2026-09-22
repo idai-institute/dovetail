@@ -1,24 +1,19 @@
 # Documentation and presentation validation
 
-Checked on **2026-09-21** using Lean 4.19.0, Typst 0.15.1 and DejaVu 2.37.
+The visual review below was performed on **2026-09-21** using Lean 4.19.0,
+Typst 0.15.1 and DejaVu 2.37. PDF byte-for-byte reproduction, layout bounds,
+documentation freshness and local links were rechecked on **2026-09-22**. Both
+teaching examples also pass in the current full repository workflow.
 
 ## Scope and proof baseline
 
-This documentation task adds no production Lean modules or changes to the
-original formalization. The production baseline remains commit `900b58d`:
-197 modules, 21 manifests, 302 named requirements and 7,850 audited safe
-declarations. The full prior validation and independent kernel audit are recorded
-in [VALIDATION.md](../VALIDATION.md). They were not rerun for documentation changes.
-
-The current production Lean input fingerprint still matches all recorded
-certificate reports:
-
-```text
-df632c8ee135326a6bd667cd5600c7b5a0ad7db5ac47ebe02ab9c8774e978073
-```
+The deck was authored against commit `900b58d` on 2026-09-21. That historical
+snapshot is not the current production baseline. See the repository's
+[validation record](../VALIDATION.md) for current module, manifest and audit counts.
+The documentation generator checks current report and manifest fingerprints.
 
 Both teaching examples are outside the production umbrella and have separate
-Lean checks. The original [quota tutorial](../docs/examples/Quota.lean) remains
+Lean checks in the full validator. The original [quota tutorial](../docs/examples/Quota.lean) remains
 unchanged. The revised deck uses [RetryPayment.lean](../docs/examples/RetryPayment.lean),
 whose complete source was elaborated successfully after the definitions and
 proofs were written. Its printed dependency results are:
@@ -35,7 +30,7 @@ These dependency closures cover the operation-preservation and recorded-key
 preservation lemmas used by the displayed/top-level results. No unfinished proof
 or additional logical axiom supplies conservation or duplicate suppression.
 
-## Checks performed
+## Recorded checks at authoring
 
 | Check | Result |
 | --- | --- |
@@ -65,8 +60,8 @@ fixed-type versus ex-ante coalition distinctions.
 
 ```sh
 python3 scripts/documentation.py --check
-lake env lean docs/examples/Quota.lean
-lake env lean docs/examples/RetryPayment.lean
+python3 scripts/resource_limited_run.py -- lake env lean docs/examples/Quota.lean
+python3 scripts/resource_limited_run.py -- lake env lean docs/examples/RetryPayment.lean
 python3 scripts/build_presentation.py --check --render /tmp/dovetail-slides
 sha256sum -c source-manifest.sha256
 ```

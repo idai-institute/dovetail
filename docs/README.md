@@ -52,9 +52,9 @@ navigation aids; theorem statements remain the authoritative mathematical claims
   module index. [Extensions](EXTENSIONS.md) and [theory extensions](THEORY_EXTENSIONS.md)
   explain additional reusable foundations.
 - **Reviewer:** compare [the original design](ORIGINAL_FORMALIZATION.md),
-  [semantic review](SEMANTIC_REVIEW.md), [deep audit](DEEP_AUDIT_2026-09-20.md),
+  [verification and semantic boundaries](VERIFICATION.md),
   [readiness assessment](READINESS.md) and [validation evidence](../VALIDATION.md).
-  The [exploration log](EXPLORATION_LOG.md) records choices and failed candidates.
+  Superseded reports and experiments are recoverable from Git; see [review records](../review/README.md).
 
 ## Repository map
 

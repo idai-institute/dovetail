@@ -1,5 +1,5 @@
 Build limits: 2048 MiB total, no swap, 200% CPU; LEAN_NUM_THREADS=1
-Passed: umbrella covers all 237 library modules
+Passed: umbrella covers all 243 library modules
 Catalog: 20 examples, 138 named proofs/boundaries.
 Passed: catalog regeneration matches
 Passed: /usr/bin/python3 stress/generate_certificates.py
@@ -9,6 +9,7 @@ Passed: lake build
 Passed: lake env lean Audit.lean
 Passed: lake env lean Catalog.lean
 Passed: lake env lean tests/SemanticRegressions.lean
+Passed: lake env lean tests/BoundaryRegressions.lean
 Passed: lake env lean tests/Automation.lean
 Passed: lake env lean tests/PipelineRegressions.lean
 Passed: lake env lean tests/AuctionRegressions.lean
@@ -18,9 +19,12 @@ Passed: lake env lean tests/ReliableBroadcastRegressions.lean
 Passed: lake env lean tests/FrontierRegressions.lean
 Passed: lake env lean tests/CostSharingRegressions.lean
 Passed: lake env lean tests/FragmentFundingRegressions.lean
+Passed: lake env lean tests/MultiUnitRegressions.lean
 Passed: lake env lean tests/BitcoinRegressions.lean
 Passed: lake env lean tests/BitcoinScriptRegressions.lean
 Passed: lake env lean tests/BitcoinExecutionRegressions.lean
+Passed: lake env lean docs/examples/Quota.lean
+Passed: lake env lean docs/examples/RetryPayment.lean
 Passed: lake build auction-demo
 Passed: /usr/bin/python3 tests/test_auction_demo.py
 Passed: lake build use-cases-demo
@@ -66,5 +70,5 @@ Passed: /usr/bin/python3 scripts/dovetail.py check protocols/use-cases/quorum-co
 Passed: /usr/bin/python3 scripts/dovetail.py check protocols/use-cases/randomized-response.json --json
 Passed: /usr/bin/python3 scripts/dovetail.py check protocols/use-cases/sponsored-search.json --json
 Passed: all 23 discovered protocol manifests, 385 named requirements
-Axiom audit passed for 10070 safe Dovetail declarations.
+Axiom audit passed for 10276 safe Dovetail declarations.
 All 20 topics, finite certificate regeneration, named references, semantic/pipeline/CLI regressions, automation, build and axiom audit passed.

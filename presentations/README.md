@@ -24,11 +24,11 @@ baseline and visual review.
   combinatorial allocation, private selection and shared infrastructure results.
 - Certificate checking, model premises and the scope of each theorem.
 
-The proof baseline is commit `900b58d`, recorded on 2026-09-21. The presentation
-uses the current Lean input fingerprint checked by the documentation generator.
+The deck was authored against commit `900b58d` on 2026-09-21; current production
+validation is recorded in [the repository validation record](../VALIDATION.md).
 It summarizes existing results and does not introduce additional production
 protocol claims. [RetryPayment.lean](../docs/examples/RetryPayment.lean) is a
-separately checked teaching example; the deck imports its definitions and complete
+teaching example checked by the full validator; the deck imports its definitions and complete
 proofs directly. The [walkthrough](../docs/RETRY_PAYMENT_WALKTHROUGH.md) gives the
 same example in prose, mathematics and source references. The shorter
 [quota tutorial](../docs/examples/Quota.lean) remains available in the repository.
@@ -51,7 +51,7 @@ From the repository root:
 
 ```sh
 python3 scripts/documentation.py --check
-lake env lean docs/examples/RetryPayment.lean
+python3 scripts/resource_limited_run.py -- lake env lean docs/examples/RetryPayment.lean
 python3 scripts/build_presentation.py
 python3 scripts/build_presentation.py --check
 python3 scripts/build_presentation.py --render /tmp/dovetail-slides

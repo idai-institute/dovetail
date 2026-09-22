@@ -3,7 +3,6 @@
 Finite executable correspondence tests; no unforgeability conclusion is implied.
 """
 import csv
-import hashlib
 import json
 from pathlib import Path
 import subprocess

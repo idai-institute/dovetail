@@ -1,10 +1,13 @@
-import Dovetail
+import Dovetail.Examples.TheoreticalAssumptions
+import Dovetail.Protocol.Network
+import Dovetail.Primitives.Hardware
+import Dovetail.Properties.Privacy
 
-/-! Audit witnesses for the model at commit 1978a86. These demonstrate limits of
-the supplied abstractions, not contradictions of the existing theorems.
-Run: lake env lean review/DeepAuditWitnesses.lean -/
+/-! Checked boundaries of the integrity/sealing primitives and the basic
+stateless network arena. Stateful asynchronous scheduling is provided separately
+by Protocol.Async; these witnesses prevent stronger claims about this interface. -/
 noncomputable section
-namespace DovetailDeepAudit
+namespace BoundaryRegressions
 open Dovetail
 
 namespace Hardware
@@ -97,7 +100,7 @@ theorem unselected_port_counts_a_global_step :
     Function.comp_def]
 end Scheduling
 
-end DovetailDeepAudit
+end BoundaryRegressions
 
 open Lean in
 run_cmd do
@@ -105,11 +108,11 @@ run_cmd do
   let mut count := 0
   let mut state : Lean.CollectAxioms.State := {}
   for (name, info) in env.constants.toList do
-    if name.getRoot == `DovetailDeepAudit && !info.isUnsafe then
+    if name.getRoot == `BoundaryRegressions && !info.isUnsafe then
       let (_, next) := ((Lean.CollectAxioms.collect name).run env).run state
       state := next
       for ax in state.axioms do
         unless #[`propext, `Classical.choice, `Quot.sound].contains ax do
           throwError "Unexpected axiom {ax} in {name}"
       count := count + 1
-  logInfo m!"Deep-audit witness dependency check passed for {count} safe declarations."
+  logInfo m!"Boundary regression dependency check passed for {count} safe declarations."
