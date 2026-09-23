@@ -1,30 +1,34 @@
 # Rust compiler validation
 
-Checked on 2026-09-22 with Rust `nightly-2026-08-18`, Lean 4.19.0 for Dovetail,
+Checked on 2026-09-22–23 with Rust `nightly-2026-08-18`, Lean 4.19.0 for Dovetail,
 and the separately pinned Lean 4.31 toolchain for native Rust extraction.
 
 - Rust interpreter unit tests passed, covering arithmetic failure,
-  short-circuiting, pending receives, cancellation and late replies.
-- A fresh Hax/Charon/Aeneas extraction of the actual native arithmetic and
-  `runtime::Expr::eval` implementation passed the universal Lean 4.31 proofs.
-  They cover every `u64` operand, all 13 operators, every finite expression and
-  register slice, bounds failures, enum dispatch, short-circuiting and modeled
-  termination. The independent compiled auditor accepted `ExpressionProof.eval_correct`
-  with only `propext`, `Classical.choice` and `Quot.sound`.
-- All **19 integration test methods passed** with real Lean checking after the
-  native enum/arithmetic refactor (477.374 seconds), including aggregate helpers, dynamic aggregate indexing,
-  direct async calls, automatic decidable refutation/replay and transport framing.
-  They rejected altered control-flow edges, false claims, `sorry`, substituted
-  theorem types, forged runtime guarantees and modified source/report contents.
-- The new native-runtime auditor separately rejected a deliberately admitted
-  expression theorem with `Unexpected axiom: sorryAx`; this negative check used
-  only a scratch copy. The checked-in proof and retained positive bundle are complete.
+  short-circuiting, pending receives, cancellation, late replies and malformed operands.
+- A fresh Hax/Charon/Aeneas extraction of the actual native arithmetic,
+  expression evaluator and `runtime::step` passed the universal Lean 4.31 proofs.
+  They cover every `u64` operand, all 13 operators, finite expressions and operand
+  lists, all 15 instruction opcodes, and finite interpreter-call sequences for
+  decoded code and representable states. The independent compiled auditor accepted
+  `ExpressionProof.eval_correct`, `RuntimeProof.step_success` and
+  `RuntimeProof.run_correct` with only `propext`, `Classical.choice` and `Quot.sound`.
+  The retained bundle's source hashes were rechecked on September 23.
+- All **19 integration test methods passed** with real Lean checking on the
+  rebased branch (469.567 seconds), including aggregate helpers, dynamic aggregate
+  indexing, direct async calls, automatic decidable refutation/replay and transport
+  framing. They rejected altered control-flow edges, false claims, `sorry`,
+  substituted theorem types, forged runtime guarantees and modified source/report
+  contents.
+- The native-runtime auditor separately rejected a deliberately admitted
+  finite-execution theorem with `Unexpected axiom: sorryAx`; this negative check
+  used only a scratch copy. The checked-in proof and positive bundle are complete.
 - Requested propositions are elaborated separately from supplied proof code;
   replay checks exact claim types and fixed report guarantees. The two focused
   audit-hardening regressions also passed independently (91.138 seconds).
 - All five new production modules compiled. The independent recursive axiom audit
-  passed for **1,114 safe declarations**, including private helpers and the pooled
-  coalition extension, accepting only
+  passed for **1,904 safe declarations** in the imported production modules and
+  their Dovetail dependencies. The Rust semantic regression audit separately passed
+  for **1,114 declarations**, including the pooled coalition extension, accepting only
   `propext`, `Classical.choice` and `Quot.sound`.
 - Structured-source lowering preserves steps, finite traces and eventual
   observations on infinite input schedules. Controller refinement preserves
@@ -41,13 +45,17 @@ and the separately pinned Lean 4.31 toolchain for native Rust extraction.
   over loopback TCP without faults. Echo and Paxos emitted 42; the five-process
   auction emitted 2 (bidder 0 wins, price 2).
   Invalid bids were also tested: every bidder receives the abort outcome 16.
-- All 244 production modules are explicitly imported by `Dovetail.lean`.
+- All 260 production modules are explicitly imported by `Dovetail.lean`.
   `docs/ORIGINAL_FORMALIZATION.md` is byte-for-byte unchanged.
 
-The full pre-existing repository validator was started, then stopped while
-building the cold Duper native dependency cache. **It did not complete.** The
-focused checks above do not replace a successful full validation or a hosted CI
-run. Partitioning two large finite Vickrey/auction proofs kept their statements
+The full repository validator hit the 2 GiB process-tree memory limit while
+building the cold Duper native dependency cache. A sequential staging attempt on
+September 23 also hit that cap in `Auto.Embedding.LamPrep`, after completing the
+Duper preprocessing, saturation and proof-reconstruction modules. **Full validation
+did not complete.** The resource limit was not increased. The focused checks above do not replace a successful full validation or a hosted CI
+run. The root validation record and protocol reports retain their upstream
+baseline status; they are not fresh full-workflow results for this branch.
+Partitioning two large finite Vickrey/auction proofs kept their statements
 unchanged and allowed kernel checking within the same memory budget.
 
 All proof invocations used `scripts/resource_limited_run.py`: 2 GiB memory,
@@ -60,11 +68,11 @@ Git. Current retained snapshots are:
 
 | Evidence directory | Scope |
 | --- | --- |
-| `runtime-20260922-v1` | Fresh native arithmetic/expression extraction, universal correspondence/termination proofs and independent axiom audit |
-| `auction-20260922-v4` | Source/object certificates and all three reporting-game claims proved |
-| `searched-20260922-v3` | Automatic positive proof and negative proof of the respective overflow claims |
-| `echo-20260922-v3`, `paxos-20260922-v3`, `auction-native-20260922-v1` | Compiled native binaries used for the new TCP runs; these bundles were not proof-checked |
-| Sibling `*-tcp.json` files | Concrete TCP transcripts for those snapshots |
+| `runtime-20260922-v3` | Fresh native interpreter extraction, universal correspondence/termination proofs and independent axiom audit |
+| `auction-20260922-v5` | Source/object certificates and all three reporting-game claims proved |
+| `searched-20260922-v4` | Automatic positive proof and negative proof of the respective overflow claims |
+| `echo-20260922-v4`, `paxos-20260922-v4` | Compiled native binaries used for TCP runs; these two bundles were not proof-checked |
+| Sibling `*-20260922-final-tcp.json` files | Concrete TCP transcripts, using the checked auction snapshot above |
 
 Older snapshots intentionally fail replay after compiler/library changes;
 regenerate them with the commands in [the guide](README.md). Transcripts belong
@@ -72,9 +80,9 @@ outside immutable evidence directories, because replay checks their exact file
 inventories. No stale evidence directory is a claim about the current source.
 
 The full accepted compiler plan remains unfinished. Typed source normalization
-and the native state machine/executor are still trust boundaries. The extracted
-arithmetic/expression proof does not certify JSON decoding, native code generation
-or concrete stack/allocation limits. Distributed Paxos agreement
+and the native task executor are still trust boundaries. The extracted interpreter
+proof does not certify task initialization/scheduling, JSON decoding, native code
+generation or concrete stack/allocation limits. Distributed Paxos agreement
 and liveness, unrestricted auction network deviations, physical environment
 contracts and deployment assurance remain outstanding; see
 [the remaining obligations](README.md#checks-and-remaining-plan).

@@ -1,5 +1,9 @@
 # Validation record
 
+This is the upstream validation record before the Rust compiler addition.
+See [Rust compiler validation](rust/VALIDATION.md) for the current branch's
+checks and remaining full-workflow validation gap.
+
 The [2026-10-01 semantic audit follow-up](review/audit-followup-2026-10-01.md)
 records the newer 268-module build, strengthened properties, requester-bound
 verification, and scoped regression/replay evidence. The full-workflow snapshot
