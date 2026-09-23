@@ -1,5 +1,9 @@
 # Dovetail technical introduction
 
+For the Bitcoin-specific mathematical companion, see
+[Bitcoin in Dovetail](bitcoin-mathematical-guide.pdf) and its
+[scope, source, and build guide](../docs/BITCOIN_GUIDE.md).
+
 Open [dovetail-introduction.pdf](dovetail-introduction.pdf).
 
 The presentation targets technically literate protocol designers, assumes no

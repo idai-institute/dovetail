@@ -66,6 +66,10 @@ link production modules and every certified requirement.
 | [Bitcoin](docs/BITCOIN.md) | UTXO/supply safety, wire and Script execution, fork choice and a separate IID mining-race bound; network consensus incomplete |
 | [Thirteen use cases](docs/USE_CASES.md) and [twenty stress tests](docs/STRESS_TESTS.md) | Smaller mechanisms, primitives, semantic boundaries and checked counterexamples |
 
+The [Bitcoin mathematical guide](docs/BITCOIN_GUIDE.md) develops its notation,
+properties, assumptions, primitives, and worked examples in a
+[37-page PDF](presentations/bitcoin-mathematical-guide.pdf).
+
 A property definition, a reusable proof rule and a theorem about a particular
 protocol are different artifacts. The exact proposition determines what is proved;
 a theorem name or an executable fixture does not establish a stronger claim.

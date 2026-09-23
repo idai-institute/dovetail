@@ -1,5 +1,9 @@
 # Bitcoin consensus formalization
 
+For a mathematical introduction with worked examples, read
+[Bitcoin in Dovetail](BITCOIN_GUIDE.md), available as a
+[37-page PDF](../presentations/bitcoin-mathematical-guide.pdf).
+
 This is an executable, partially realized Bitcoin consensus model with Lean
 proofs. It is **not a verified Bitcoin Core implementation or a production node**.
 The reference is Bitcoin Core v30.0, commit

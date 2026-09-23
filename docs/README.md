@@ -24,6 +24,11 @@ path with a complete [transfer protocol and proof walkthrough](RETRY_PAYMENT_WAL
 then surveys four larger developments. Its [source and build instructions](../presentations/README.md)
 and [speaker notes](../presentations/NOTES.md) are included.
 
+The [Bitcoin mathematical guide](BITCOIN_GUIDE.md) provides a
+[PDF companion](../presentations/bitcoin-mathematical-guide.pdf) with definitions,
+worked executions, assumption and primitive comparisons, and the distinction
+between validation safety and network settlement.
+
 ## Choose an example
 
 | Goal | Guide | Main distinction |
