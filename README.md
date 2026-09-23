@@ -17,7 +17,12 @@ Rust subset into executable nodes. Lean checks structured-source lowering, objec
 execution, global semantic-context preservation and explicit protocol claims.
 A separate pinned Rust extraction proves native instruction interpretation;
 source export, task scheduling, transport and code generation remain proof boundaries.
-The guide records the supported subset and unfinished compiler obligations.
+The [team guide](docs/RUST_CHANNEL_MACHINE.md) explains the machine state, adapter,
+proof boundaries and source-to-runtime-to-Lean walkthrough with end-to-end tests.
+The Rust reference records the supported subset and unfinished compiler obligations.
+For an interactive auction with native Rust nodes and a replayable TCP trace, run
+`python3 scripts/auction_web.py`; see the [web demo guide](rust/README.md#interactive-auction-demo).
+For GitHub Pages, use the [frontend-only WebAssembly build](rust/README.md#frontend-only--github-pages).
 
 ## Build and check
 

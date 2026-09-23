@@ -5,7 +5,71 @@ verified Rust compiler**. It compiles a small async Rust fragment into runnable
 channel machines and emits Lean certificates for structured-source lowering,
 object encoding, traces, and progress preservation. Read the proof boundary below before using the evidence.
 
+Start with the [team guide and checked walkthrough](../docs/RUST_CHANNEL_MACHINE.md)
+for the machine state, adapter, mathematical model, examples, tests and tradeoffs.
+
 ## Run
+
+### Interactive auction demo
+
+From the Dovetail directory, run:
+
+```sh
+python3 scripts/auction_web.py
+```
+
+Open the printed URL, normally `http://127.0.0.1:8765`. The launcher compiles
+`rust/examples/auction.rs` into a temporary directory with the pinned Rust tools.
+Each browser request starts five native Rust processes communicating over
+loopback TCP. No Lean build, JavaScript package installation or WebAssembly
+toolchain is needed. Use `--port 0` to select a free port. Ctrl+C stops the server
+and removes its temporary build.
+
+Set each bidder's private value and submitted bid, or try the truthful, tie,
+costly-overbid and invalid-bid scenarios. The UI displays the returned outcome,
+computes utilities from the entered private values, and replays the actual
+recorded message trace. It also exports the trace as JSON. Private values are
+used only by the payoff display; only bids are passed to the Rust nodes.
+Bid 4 intentionally exercises the abort path and is outside the proved bid range.
+
+This is a web interface to native execution, not an in-browser Wasm build.
+The existing compiled-model theorems remain scoped to their declared service
+contract; they do not certify the web server, transport or real payments.
+
+The demo separates the HTTP adapter (`scripts/auction_web.py`), browser assets
+(`rust/web/`), and existing protocol runner (`scripts/run_rust_machine.py`). New
+demos should reuse the runner and keep presentation outside the protocol code.
+Run `python3 tests/test_auction_web.py -v` to build the actual auction and test all
+256 valid bid profiles over TCP, abort/deviation scenarios and HTTP boundaries.
+
+### Frontend-only / GitHub Pages
+
+The same UI also has a static WebAssembly backend. It imports the existing Rust
+interpreter, embeds a freshly compiled auction object, and runs five machine
+states with bounded FIFO queues in the browser. It requires no API server.
+This simulates communication; it does not use TCP or isolate network parties.
+The Wasm adapter and 32-bit target are outside the native extraction proof.
+
+```sh
+rustup target add wasm32-unknown-unknown --toolchain nightly-2026-08-18
+python3 scripts/build_auction_site.py --out /tmp/auction-site
+node tests/test_auction_wasm.mjs /tmp/auction-site
+python3 -m http.server 8080 --bind 127.0.0.1 --directory /tmp/auction-site
+```
+
+The output directory must be new. It contains prebuilt HTML, CSS, JavaScript,
+`auction.wasm`, the Rust source, model claims, object JSON and a hash manifest.
+Copy the complete output into a static site. All asset paths are relative, so
+GitHub Pages project paths work. Serve over HTTP/HTTPS rather than `file://`.
+No npm, JavaScript framework, Wasm glue generator or external CDN is used.
+
+`rust/web/auction.js` owns presentation; `execution.js` implements native HTTP
+execution and `wasm-execution.js` implements static browser execution. The site
+builder selects the latter under the same module name. `rust/wasm/` contains
+only the browser scheduler, bounded queues and result adapter; protocol
+instructions still execute through `dovetail_machine::runtime::step`.
+
+### Command-line execution
 
 From the Dovetail directory, with the pinned Rust nightly, Lean dependencies and
 Cargo dependencies installed:

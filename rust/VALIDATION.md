@@ -3,6 +3,21 @@
 Checked on 2026-09-22–23 with Rust `nightly-2026-08-18`, Lean 4.19.0 for Dovetail,
 and the separately pinned Lean 4.31 toolchain for native Rust extraction.
 
+The web demo added on September 23 passed four integration tests in 7.955 seconds:
+all 256 valid bid profiles executed in five native Rust processes over loopback
+TCP, plus an unprofitable overbid, invalid-bid abort, HTTP input/origin boundaries
+and static-asset routing. JavaScript syntax checking passed. Browser automation
+was unavailable in this session, so visual rendering and browser interaction
+were not verified. These execution tests do not add a theorem about the web UI.
+
+The frontend-only Wasm build additionally passed 625 executions (all bids 0–4),
+including all 256 valid profiles and 369 invalid-bid aborts. Its actual JavaScript
+adapter passed validation and repeated-call tests. The generated Wasm module has
+no host imports; shipped file hashes and relative asset paths were checked.
+The native web suite passed again after separating the execution adapters
+(7.295 seconds). The Wasm adapter, scheduler and 32-bit compilation remain outside
+the existing native correspondence proof.
+
 - Rust interpreter unit tests passed, covering arithmetic failure,
   short-circuiting, pending receives, cancellation, late replies and malformed operands.
 - A fresh Hax/Charon/Aeneas extraction of the actual native arithmetic,

@@ -38,7 +38,7 @@ jobs:
       - name: Validate proofs, regressions, catalog and certificates
         run: python3 -u scripts/validate.py
       - name: Install pinned Rust compiler and development libraries
-        run: rustup toolchain install nightly-2026-08-18 --profile minimal --component rustc-dev --component rust-src
+        run: rustup toolchain install nightly-2026-08-18 --profile minimal --component rustc-dev --component rust-src --target wasm32-unknown-unknown
       - name: Fetch locked compiler dependencies
         run: cargo +nightly-2026-08-18 fetch --locked --manifest-path rust/Cargo.toml
       - name: Check Rust compiler, native nodes, lowering certificates and protocol claims
@@ -49,6 +49,10 @@ jobs:
         run: |
           cargo +nightly-2026-08-18 test --locked --offline --manifest-path rust/Cargo.toml --lib --bins
           python3 tests/test_rust_machine.py -v
+          python3 tests/test_rust_channel_walkthrough.py -v
+          python3 tests/test_auction_web.py -v
+          python3 scripts/build_auction_site.py --out "$RUNNER_TEMP/auction-site"
+          node tests/test_auction_wasm.mjs "$RUNNER_TEMP/auction-site"
       - uses: actions/cache/save@v4
         if: always() && steps.compiled.outputs.cache-hit != 'true'
         with:

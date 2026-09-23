@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dovetail — Auction lab</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./auction.js"></script>
+</head>
+<body>
+  <header><a class="brand" href="./">◈ DOVETAIL <span>/ PROTOCOL LAB</span></a><span class="runtime"><i></i><span id="runtime-label">RUST PROTOCOL DEMO</span></span></header>
+  <main>
+    <section class="intro"><div><p class="eyebrow">01 / THE SECOND-PRICE AUCTION</p><h1>Make your bid.<br>Watch the protocol.</h1><p class="lede">Four bidders. One item. The highest bid wins, and the winner pays the second-highest bid. Explore what happens when a bidder changes their strategy.</p></div><aside class="rule"><span>THE RULE</span><strong>Highest bid wins.<br>Second bid sets the price.</strong><p>Ties go to the lowest bidder ID.<br>Allowed bids: 0–3 credits.</p></aside></section>
+    <form id="auction-form">
+      <div class="section-heading"><h2><span>01</span> Set the strategies</h2><button id="truthful" type="button" class="quiet">Match bids to values ↗</button></div>
+      <p class="hint">A private value is what the item is worth to a bidder. Only their bid is sent to the auction.</p>
+      <fieldset id="strategies"><legend class="sr-only">Bidder strategies</legend><div id="bidders" class="bidders"></div></fieldset>
+      <div class="controls"><div class="presets"><span>TRY A SCENARIO</span><button type="button" data-preset="truthful">Truthful bids</button><button type="button" data-preset="tie">A tie</button><button type="button" data-preset="overbid">Costly overbid</button><button type="button" data-preset="invalid">Invalid bid</button></div><button id="run" type="submit" class="primary">Run auction <span>→</span></button></div>
+    </form>
+    <p id="error" role="alert" hidden></p>
+    <section class="execution" aria-labelledby="execution-title">
+      <div class="section-heading"><h2 id="execution-title"><span>02</span> Follow the messages</h2><span id="run-status" role="status">Ready to run</span></div>
+      <p id="execution-hint" class="hint"></p>
+      <div id="network" class="network"><div class="auction-node" data-node="0"><span>AUCTIONEER</span><strong>Rust auction</strong><small id="auction-state">Awaiting bids</small></div><div class="connections" aria-hidden="true"></div><div id="network-bidders" class="network-bidders"></div></div>
+      <div class="playback"><button id="play" type="button" disabled>Pause replay</button><button id="step" type="button" disabled>Next event</button><button id="replay" type="button" disabled>Replay</button><span id="event-count">0 events</span><button id="download" type="button" class="quiet" disabled>Download trace ↓</button></div>
+      <ol id="events" class="events" aria-label="Recorded protocol events"></ol>
+    </section>
+    <section id="result" class="result" aria-live="polite"><div><p class="eyebrow">03 / THE OUTCOME</p><h2 id="outcome-title">A settlement starts with a bid.</h2><p id="outcome-detail">Run a scenario to see who wins, what they pay, and each bidder’s utility.</p></div><div id="utilities" class="utilities"></div></section>
+    <section class="proof"><div><p class="eyebrow">WHAT IS PROVED?</p><h2>A small auction.<br>An explicit contract.</h2></div><div><p>The compiled auction model has Lean-checked settlement for all <strong>256 valid bid profiles</strong>, truthful Nash equilibrium, and nonnegative utility when everyone bids truthfully.</p><p id="proof-boundary">Those claims assume authenticated, binding bids and completed communication. This live demo exercises native execution; it does not prove the web server, TCP transport, or real payments. The invalid-bid scenario exercises a runtime abort outside the 256-profile theorem.</p><div class="links"><a href="./auction.rs" target="_blank" rel="noopener">Read the Rust source ↗</a><a href="./claims.json" target="_blank" rel="noopener">Read the Lean claims ↗</a></div></div></section>
+  </main>
+  <footer><span>◈ DOVETAIL</span><span>Protocol execution, made inspectable.</span><span>LOCAL DEVELOPMENT DEMO</span></footer>
+</body>
+</html>

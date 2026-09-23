@@ -1,0 +1,4 @@
+{
+  "nodes": [{"entry": "increment", "args": []}, {"entry": "sender", "args": [41]}],
+  "channels": {"0": {"senders": [1], "receivers": [0], "capacity": 1}}
+}
