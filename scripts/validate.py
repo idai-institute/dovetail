@@ -50,6 +50,7 @@ if actual != expected:
 command(['lake','build','Duper'])
 command(['lake','build'], 'build-output.txt')
 command(['lake','env','lean','Audit.lean'], 'audit-output.txt')
+command(['lake','build','dovetail-audit'])
 command(['lake','env','lean','Catalog.lean'], 'catalog-output.txt')
 command(['lake','env','lean','tests/SemanticRegressions.lean'])
 command(['lake','env','lean','tests/BoundaryRegressions.lean'])
@@ -64,6 +65,7 @@ command(['lake','env','lean','tests/CostSharingRegressions.lean'])
 command(['lake','env','lean','tests/FragmentFundingRegressions.lean'])
 command(['lake','env','lean','tests/MultiUnitRegressions.lean'])
 command(['lake','env','lean','tests/ParticipatoryBudgetingRegressions.lean'])
+command(['lake','env','lean','tests/StablecoinRegressions.lean'])
 command(['lake','env','lean','tests/BitcoinRegressions.lean'])
 command(['lake','env','lean','tests/BitcoinScriptRegressions.lean'])
 command(['lake','env','lean','tests/BitcoinExecutionRegressions.lean'])
@@ -93,6 +95,22 @@ command([sys.executable, 'tests/test_bitcoin_signatures.py'])
 command([sys.executable, 'tests/test_bitcoin_script.py'])
 command([sys.executable, 'tests/test_bitcoin_transaction_scripts.py'])
 command([sys.executable, 'tests/test_bitcoin_concrete.py'])
+# Recheck every production proof body once. Manifest inspection below is then
+# joined to this source-identical library result instead of repeating large
+# dependency closures for every certificate.
+dovetail_spec = importlib.util.spec_from_file_location('dovetail_cli', ROOT/'scripts/dovetail.py')
+dovetail_cli = importlib.util.module_from_spec(dovetail_spec)
+dovetail_spec.loader.exec_module(dovetail_cli)
+replay_source_digest = dovetail_cli.input_digest()
+kernel_output = command([sys.executable, 'scripts/kernel_replay.py'], 'review/kernel.txt')
+try:
+    library_replay = json.loads(kernel_output.strip().splitlines()[-1])
+except (IndexError, json.JSONDecodeError) as error:
+    raise SystemExit(f'Invalid whole-library kernel-replay report: {error}')
+if library_replay.get('status') != 'verified':
+    raise SystemExit(f'Whole-library kernel replay failed: {library_replay}')
+if dovetail_cli.input_digest() != replay_source_digest:
+    raise SystemExit('Source changed during whole-library kernel replay.')
 # Discover every checked protocol, not just the original auction fixture.
 protocols = sorted((ROOT/'protocols').rglob('*.json'))
 if not protocols:
@@ -100,12 +118,24 @@ if not protocols:
 checked_requirements = 0
 protocol_reports = []
 for manifest in protocols:
-    report = json.loads(command([sys.executable, 'scripts/dovetail.py', 'check',
+    report = json.loads(command([sys.executable, 'scripts/dovetail.py', 'inspect',
                                  str(manifest.relative_to(ROOT)), '--json']))
+    if report.get('status') != 'inspected' or report.get('source_sha256') != replay_source_digest:
+        raise SystemExit(f'Protocol inspection does not match the library replay: {manifest}')
+    inspection_evidence = report['evidence']
+    report.update({
+        'status': 'verified',
+        'proof_body_status': 'kernel-replayed-by-whole-library-audit',
+        'kernel_replay_scope': 'all-production-modules',
+        'kernel_checked_declarations': library_replay['unique_declaration_names'],
+        'library_kernel_replay': library_replay,
+        'inspection_evidence': inspection_evidence,
+        'evidence': (f"Whole-library kernel replay covered all "
+                     f"{library_replay['unique_declaration_names']} production declaration names "
+                     f"for source {replay_source_digest}.\n" + inspection_evidence),
+    })
     checked_requirements += report['requirement_count']
     protocol_reports.append({'manifest': str(manifest.relative_to(ROOT)), **report})
-    if report.get('status') != 'verified':
-        raise SystemExit(f'Protocol verification failed: {manifest}')
 (ROOT/'protocol-output.json').write_text(json.dumps(protocol_reports, indent=2) + '\n')
 print(f'Passed: all {len(protocols)} discovered protocol manifests, {checked_requirements} named requirements')
 print((ROOT/'audit-output.txt').read_text().splitlines()[-1])

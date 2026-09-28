@@ -13,6 +13,7 @@ cli = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(cli)
 packaged = json.loads((ROOT/'protocols/sealed-auction.json').read_text())
 theoretical = json.loads((ROOT/'protocols/theoretical-assumptions.json').read_text())
+plurality = json.loads((ROOT/'protocols/use-cases/plurality.json').read_text())
 base = {key: value for key, value in packaged.items() if key != 'assumption_audit'}
 base['schema'] = 'dovetail-verification-v2'
 checks = 0
@@ -46,23 +47,31 @@ with tempfile.TemporaryDirectory() as directory:
         else:
             raise AssertionError(f'Invalid manifest accepted: {candidate}')
 
-    def check(data, accepted, diagnostic='', flags=()):
+    def check(data, accepted, diagnostic='', flags=(), command='inspect', auction=True):
         global checks
         manifest.write_text(json.dumps(data))
-        result = subprocess.run([sys.executable, str(ROOT/'scripts/dovetail.py'), 'check', str(manifest), '--json', *flags],
+        result = subprocess.run([sys.executable, str(ROOT/'scripts/dovetail.py'), command, str(manifest), '--json', *flags],
                                 cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         report = json.loads(result.stdout)
         assert (result.returncode == 0) == accepted, (result.stdout, result.stderr)
-        assert report['status'] == ('verified' if accepted else 'failed'), report
+        expected_status = ('verified' if command == 'check' else 'inspected') if accepted else 'failed'
+        assert report['status'] == expected_status, report
         if diagnostic:
             assert diagnostic in report.get('error', ''), report
         if accepted:
             assert len(report['source_sha256']) == 64
             assert len(report['manifest_sha256']) == 64
-            assert report['requirement_count'] == 33
-            assert len(report['requirements']) == 33
-            assert 'privacy/adaptive-coalitions-before-release' in report['requirements']
-            assert 'privacy/adaptive-coalitions-before-release' in report['evidence']
+            if command == 'check':
+                assert report['kernel_checked_declarations'] > 0
+                assert report['proof_body_status'] == 'kernel-replayed'
+            else:
+                assert report['kernel_checked_declarations'] is None
+                assert report['proof_body_status'] == 'not-replayed'
+            if auction:
+                assert report['requirement_count'] == 33
+                assert len(report['requirements']) == 33
+                assert 'privacy/adaptive-coalitions-before-release' in report['requirements']
+                assert 'privacy/adaptive-coalitions-before-release' in report['evidence']
             if data['schema'] in ('dovetail-verification-v2', 'dovetail-verification-v3'):
                 assurance = report['assurance']
                 assert len(assurance['external_contracts']) == 5
@@ -74,6 +83,8 @@ with tempfile.TemporaryDirectory() as directory:
                     'atomic-durable-storage', 'bounded-service-windows']
         checks += 1
 
+    # One small, genuine certificate exercises the public proof-body replay path.
+    check(plurality, True, command='check', auction=False)
     check(base, True)
     check(packaged, True, flags=['--strict-assumptions'])
     check(packaged, True, flags=['--allow-package', 'funded-settlement', '--claim', 'deployment/escrow-conservation'])
@@ -150,4 +161,33 @@ end Dovetail.CliRejectionFixture
     finally:
         fixture.unlink()
 
-print(f'Passed: {checks} CLI checks, including real rejection of added axioms, unfinished proofs, wrong certificate types, and invalid assurance proofs.')
+    # A malformed helper with no added axiom must be rejected when the public
+    # command replays a dependent certificate.
+    fixture = ROOT/'Dovetail/KernelReplayRejectionFixture.lean'
+    with fixture.open('x') as handle:
+        handle.write(r'''import Dovetail.Examples.UseCases.Plurality
+open Lean Elab Command Meta
+namespace Dovetail.KernelReplayRejectionFixture
+open Dovetail.Examples.UseCases
+noncomputable def impossibleBundle : Dovetail.Verification.Bundle 3 :=
+  ⟨Plurality.bundle.model, [⟨"impossible/false", False⟩], by simp, by simp⟩
+set_option debug.skipKernelTC true in
+run_cmd liftTermElabM do
+  addDecl (.thmDecl {
+    name := `Dovetail.KernelReplayRejectionFixture.uncheckedFalse
+    levelParams := []
+    type := mkConst ``False
+    value := mkConst ``True.intro })
+theorem indirectCertificate : Dovetail.Verification.Certificate impossibleBundle :=
+  False.elim uncheckedFalse
+end Dovetail.KernelReplayRejectionFixture
+''')
+    try:
+        check({**plurality, 'module': 'Dovetail.KernelReplayRejectionFixture',
+               'bundle': 'Dovetail.KernelReplayRejectionFixture.impossibleBundle',
+               'certificate': 'Dovetail.KernelReplayRejectionFixture.indirectCertificate'},
+              False, 'Kernel replay rejected', command='check', auction=False)
+    finally:
+        fixture.unlink()
+
+print(f'Passed: {checks} CLI checks, including rejection of added axioms, unfinished proofs, wrong types, invalid assurance proofs, and unchecked proof bodies.')

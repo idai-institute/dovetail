@@ -42,6 +42,7 @@ between validation safety and network settlement.
 | Study truthful multi-unit auctions with value-query limits | [Open multi-unit problem](research/MULTI_UNIT_AUCTIONS.md) | Unresolved target; proved fixed-range lower bound and tight two-bidder baseline |
 | Allocate a public budget with proportional representation | [Participatory budgeting](research/PARTICIPATORY_BUDGETING.md) | Exact FJR, polynomial approval search, score-search bounds and replay-safe settlement; manipulation boundary |
 | Validate proof-of-work branches and UTXOs | [Bitcoin consensus](BITCOIN.md) | Supply and valid fork choice versus conditional mining risk; incomplete Core realization |
+| Analyze stablecoin crashes and capital requirements | [Stablecoins](STABLECOINS.md) | Rational Terra run, reserve safety, endogenous demand risk and minimum collateral |
 | Compare smaller economic and consensus models | [Thirteen use cases](USE_CASES.md) | Different incentive concepts and explicit failure witnesses |
 | Explore primitives and semantic edge cases | [Twenty stress tests](STRESS_TESTS.md) | Positive proofs and counterexamples in bounded and symbolic models |
 
@@ -69,7 +70,7 @@ navigation aids; theorem statements remain the authoritative mathematical claims
 | `Dovetail.lean`, `Dovetail/` | Audited umbrella and production theory, DSL, mechanisms and examples |
 | `protocols/` | JSON manifests selecting Lean bundles, certificates and assumption audits |
 | `scripts/dovetail.py` | Manifest checker; it does not generate a protocol or proof |
-| `tests/`, `Audit.lean`, `Catalog.lean` | Semantic regressions, dependency audit and checked reference catalog |
+| `tests/`, `Audit.lean`, `scripts/kernel_replay.py`, `Catalog.lean` | Semantic regressions, axiom audit, proof-body replay and checked reference catalog |
 | `stress/` | Exploration tools, finite certificates and coverage metadata |
 | `*Demo.lean` | Executable reference demonstrations, separate from physical deployment |
 | `scripts/validate.py` | Full proof, regression, demo and manifest validation |

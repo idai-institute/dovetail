@@ -1,0 +1,222 @@
+import Dovetail.Finance.Stablecoin.Terra
+import Dovetail.GameTheory
+
+/-! Source-informed Terra settlement and a conditional market-wide run bound.
+
+The integer settlement below captures the gross/net/oracle-reward split in
+Terra Core v0.5.18. Quotes and fees are INPUTS here: this is not a refinement
+proof of the Go implementation. Virtual-pool formulas are ideal real arithmetic,
+not SDK fixed-point operations. Historical observations are not Lean axioms.
+See docs/TERRA_HISTORY.md for the exact boundary and source pins. -/
+namespace Dovetail.Finance.Stablecoin.Historical
+open scoped BigOperators
+
+def traderCoins (scale gross fee : ℕ) : ℕ := (gross - fee) / scale
+def oracleCoins (scale gross fee : ℕ) : ℕ :=
+  (fee + (gross - fee) % scale) / scale
+
+/-- Net fractional dust is assigned to the fee before both are truncated.
+Consequently fees change the recipient, not the total integer mint. -/
+theorem total_mint (scale gross fee : ℕ) (hs : 0 < scale) (hf : fee ≤ gross) :
+    traderCoins scale gross fee + oracleCoins scale gross fee = gross / scale := by
+  have decomp := Nat.mod_add_div (gross - fee) scale
+  have hg : gross = scale * ((gross - fee) / scale) +
+      (fee + (gross - fee) % scale) := by omega
+  unfold traderCoins oracleCoins
+  conv_rhs => rw [hg]
+  exact (Nat.mul_add_div hs _ _).symm
+
+structure Ledger where
+  ustSupply : ℕ
+  lunaSupply : ℕ
+  walletUST : ℕ
+  walletLUNA : ℕ
+  oracleLUNA : ℕ
+  anchorUST : ℕ
+  externalCash : ℕ
+  deriving DecidableEq
+
+def Ledger.Valid (s : Ledger) : Prop :=
+  s.walletUST + s.anchorUST ≤ s.ustSupply ∧
+  s.walletLUNA + s.oracleLUNA ≤ s.lunaSupply
+
+/-- A projection of UST->LUNA settlement. It omits ante/gas charges; atomicity
+only concerns these balances. The fork flag rejects zero net output. -/
+def redeem (s : Ledger) (scale face gross fee : ℕ) (rejectZero : Bool) : Ledger × Bool :=
+  if 0 < scale ∧ face ≤ s.walletUST ∧ face ≤ s.ustSupply ∧ fee ≤ gross ∧
+      (rejectZero = false ∨ 0 < traderCoins scale gross fee) then
+    ( { s with ustSupply := s.ustSupply - face, walletUST := s.walletUST - face,
+        lunaSupply := s.lunaSupply + traderCoins scale gross fee + oracleCoins scale gross fee,
+        walletLUNA := s.walletLUNA + traderCoins scale gross fee,
+        oracleLUNA := s.oracleLUNA + oracleCoins scale gross fee }, true)
+  else (s, false)
+
+theorem redeem_valid (s : Ledger) (h : s.Valid) (scale face gross fee : ℕ)
+    (rejectZero : Bool) : (redeem s scale face gross fee rejectZero).1.Valid := by
+  unfold redeem
+  split <;> simp_all [Ledger.Valid] <;> omega
+
+theorem redeem_mints_gross (s : Ledger) (scale face gross fee : ℕ) (rejectZero : Bool)
+    (accepted : (redeem s scale face gross fee rejectZero).2 = true) :
+    (redeem s scale face gross fee rejectZero).1.lunaSupply = s.lunaSupply + gross / scale := by
+  unfold redeem at accepted ⊢
+  split
+  · rename_i h
+    change s.lunaSupply + traderCoins scale gross fee + oracleCoins scale gross fee = _
+    rw [Nat.add_assoc, total_mint scale gross fee h.1 h.2.2.2.1]
+  · rename_i h
+    simp [h] at accepted
+
+theorem redeem_adds_no_cash (s : Ledger) (scale face gross fee : ℕ) (rejectZero : Bool) :
+    (redeem s scale face gross fee rejectZero).1.externalCash = s.externalCash := by
+  unfold redeem; split <;> rfl
+
+theorem rejected_atomic (s : Ledger) (scale face gross fee : ℕ) (rejectZero : Bool)
+    (rejected : (redeem s scale face gross fee rejectZero).2 = false) :
+    (redeem s scale face gross fee rejectZero).1 = s := by
+  unfold redeem at rejected ⊢
+  split at rejected <;> simp_all
+
+theorem disabled_zero_output (s : Ledger) (scale face gross : ℕ) :
+    redeem s scale face gross gross true = (s, false) := by
+  simp [redeem, traderCoins]
+
+def withdrawAnchor (s : Ledger) (amount : ℕ) : Ledger :=
+  if amount ≤ s.anchorUST then
+    {s with walletUST := s.walletUST + amount, anchorUST := s.anchorUST - amount}
+  else s
+
+theorem anchor_withdraw_is_not_burn_or_sale (s : Ledger) (amount : ℕ) :
+    (withdrawAnchor s amount).ustSupply = s.ustSupply ∧
+    (withdrawAnchor s amount).lunaSupply = s.lunaSupply ∧
+    (withdrawAnchor s amount).externalCash = s.externalCash := by
+  unfold withdrawAnchor; split <;> exact ⟨rfl, rfl, rfl⟩
+
+theorem anchor_withdraw_valid (s : Ledger) (h : s.Valid) (amount : ℕ) :
+    (withdrawAnchor s amount).Valid := by
+  unfold withdrawAnchor; split <;> simp_all [Ledger.Valid] <;> omega
+
+noncomputable section
+
+/-- UST->LUNA virtual quote in SDR before the minimum spread, using an
+imbalanced Terra pool T=B+delta. These pools do not contain external dollars. -/
+def virtualAsk (base delta offer : ℝ) : ℝ :=
+  base ^ 2 / (base + delta) - base ^ 2 / (base + delta + offer)
+
+theorem virtual_ask_formula {base delta offer : ℝ}
+    (ht : base + delta ≠ 0) (hu : base + delta + offer ≠ 0) :
+    virtualAsk base delta offer =
+      base ^ 2 * offer / ((base + delta) * (base + delta + offer)) := by
+  unfold virtualAsk
+  field_simp
+  <;> ring
+
+/-- Accumulated redemption imbalance weakens the next virtual quote even
+before external-market slippage or a stale oracle is considered. -/
+theorem imbalance_reduces_quote {base low high offer : ℝ}
+    (hb : 0 < base) (hl : 0 ≤ low) (hh : low ≤ high) (hq : 0 < offer) :
+    virtualAsk base high offer ≤ virtualAsk base low offer := by
+  have tl : 0 < base + low := by linarith
+  have th : 0 < base + high := by linarith
+  have ul : 0 < base + low + offer := by linarith
+  have uh : 0 < base + high + offer := by linarith
+  rw [virtual_ask_formula (ne_of_gt th) (ne_of_gt uh),
+    virtual_ask_formula (ne_of_gt tl) (ne_of_gt ul)]
+  exact div_le_div_of_nonneg_left (mul_nonneg (sq_nonneg base) hq.le)
+    (mul_pos tl ul) (mul_le_mul (by linarith) (by linarith) ul.le th.le)
+
+/-- A market execution may route through an arbitrageur, an exchange, or a
+defender. Its price is REALIZED dollars per UST claim, not an oracle quote.
+Count final holder payouts once: intermediaries' turnover is not new cash. -/
+structure Fill where
+  quantity : ℝ
+  price : ℝ
+
+def volume (fills : List Fill) : ℝ := (fills.map Fill.quantity).sum
+def paid (fills : List Fill) : ℝ := (fills.map (fun f => f.quantity * f.price)).sum
+
+theorem floor_requires_cash (fills : List Fill) (floor : ℝ)
+    (quantities : ∀ f ∈ fills, 0 ≤ f.quantity)
+    (prices : ∀ f ∈ fills, floor ≤ f.price) :
+    floor * volume fills ≤ paid fills := by
+  induction fills with
+  | nil => simp [volume, paid]
+  | cons f rest ih =>
+      have hq := quantities f (by simp)
+      have hp := prices f (by simp)
+      have tail := ih (fun g hg => quantities g (by simp [hg]))
+        (fun g hg => prices g (by simp [hg]))
+      simp only [volume, paid, List.map_cons, List.sum_cons] at *
+      nlinarith [mul_nonneg hq (sub_nonneg.mpr hp)]
+
+/-- With insufficient total executable outside purchasing power, every
+clearing schedule either leaves exits unfilled or executes below the target
+floor. This does not assert a quoted exchange price when trading has halted. -/
+theorem inevitable_impairment (fills : List Fill) (requested pending floor capacity : ℝ)
+    (quantities : ∀ f ∈ fills, 0 ≤ f.quantity) (pending_nonneg : 0 ≤ pending)
+    (accounting : requested = volume fills + pending)
+    (budget : paid fills ≤ capacity) (short : capacity < floor * requested) :
+    0 < pending ∨ ∃ f ∈ fills, f.price < floor := by
+  by_contra h
+  push_neg at h
+  have hz : pending = 0 := by linarith [h.1]
+  have hp : ∀ f ∈ fills, floor ≤ f.price := h.2
+  have bound := floor_requires_cash fills floor quantities hp
+  rw [hz, add_zero] at accounting
+  rw [accounting] at short
+  linarith
+
+/-- A holder's outside-option advantage may depend on every other action.
+Strict positivity models a belief-dependent preference to exit, NOT greed
+alone and NOT a statistic supplied by the historical dataset. -/
+def exitGame (n : ℕ) (waitValue advantage : (Fin n → Bool) → Fin n → ℝ) :
+    Dovetail.StrategicGame (Fin n) where
+  Strategy _ := Bool
+  payoff a i := waitValue (Function.update a i false) i +
+    if a i then advantage (Function.update a i false) i else 0
+
+theorem all_exit_equilibrium (n : ℕ)
+    (waitValue advantage : (Fin n → Bool) → Fin n → ℝ)
+    (incentives : ∀ a i, 0 < advantage a i) :
+    (exitGame n waitValue advantage).Nash (fun _ => true) := by
+  intro i deviation
+  cases deviation <;>
+    simp [exitGame, Dovetail.StrategicGame.change, Function.update_update] <;>
+    linarith [incentives (Function.update (fun _ => true) i false) i]
+
+theorem rational_exits (n : ℕ) (waitValue advantage : (Fin n → Bool) → Fin n → ℝ)
+    (incentives : ∀ a i, 0 < advantage a i)
+    (actions : (exitGame n waitValue advantage).Profile)
+    (equilibrium : (exitGame n waitValue advantage).Nash actions) :
+    ∀ i, actions i = true := by
+  intro i
+  by_contra hi
+  have hf : actions i = false := by cases h : actions i <;> simp_all
+  have profitable := equilibrium i true
+  simp [exitGame, Dovetail.StrategicGame.change, Function.update_update, hf] at profitable
+  have positive := incentives (Function.update actions i false) i
+  linarith
+
+/-- Combined conditional inevitability for any number of self-interested
+holders and any execution venue. Capacity includes ALL net new buying money
+and defender funding over the horizon. A sufficient shock reduces this below
+floor times exit demand. Neither that bound nor preferences are inferred from
+price history, and this theorem does not identify a unique historical cause. -/
+theorem rational_run_impairs_exit
+    (n : ℕ) (waitValue advantage : (Fin n → Bool) → Fin n → ℝ)
+    (incentives : ∀ a i, 0 < advantage a i)
+    (actions : (exitGame n waitValue advantage).Profile)
+    (equilibrium : (exitGame n waitValue advantage).Nash actions)
+    (holdings : Fin n → ℝ) (fills : List Fill) (pending floor capacity : ℝ)
+    (quantities : ∀ f ∈ fills, 0 ≤ f.quantity) (pending_nonneg : 0 ≤ pending)
+    (accounting : (∑ i, if actions i then holdings i else 0) = volume fills + pending)
+    (budget : paid fills ≤ capacity)
+    (shock : capacity < floor * ∑ i, holdings i) :
+    (∀ i, actions i = true) ∧ (0 < pending ∨ ∃ f ∈ fills, f.price < floor) := by
+  have exits := rational_exits n waitValue advantage incentives actions equilibrium
+  refine ⟨exits, inevitable_impairment fills (∑ i, holdings i) pending floor capacity
+    quantities pending_nonneg ?_ budget shock⟩
+  simpa [exits] using accounting
+
+end
+end Dovetail.Finance.Stablecoin.Historical

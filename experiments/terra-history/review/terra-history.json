@@ -1,0 +1,157 @@
+{
+  "schema": 1,
+  "kind": "historical_accounting_diagnostic",
+  "dataset_sha256": "c93dc664f88bcce947ce300049990b70e249837d51313a371765b0a8b7bbf4b3",
+  "scope": "UTC days [2022-05-06, 2022-05-14); UST->LUNA events only",
+  "cautions": [
+    "Observed prices, withdrawals and supply are inputs, not predictions.",
+    "Supply is reconstructed from broader native-swap logs; not an independent validation target.",
+    "Mark P&L uses same-minute FTX prices, not executed sales; no slippage, gas or latency.",
+    "Zero event counts mean no rows in the extract, not certified absence of chain activity.",
+    "No full oracle, virtual-delta, parameter-activation or order-book history is shipped.",
+    "Floating-point research extracts cannot certify integer-microcoin chain replay."
+  ],
+  "daily": [
+    {
+      "date": "2022-05-06",
+      "native_swaps": 0,
+      "ust_burned": 0.0,
+      "luna_minted_in_ust_swaps": 0.0,
+      "oracle_rewards_fraction": null,
+      "anchor_deposits_last_ust": 14038709179.10286,
+      "ust_ftx_usd_low": null,
+      "luna_ftx_usd_low": null,
+      "luna_supply_last_reconstructed": 748660741.4661114,
+      "hypothetical_mark_pnl_usd": 0.0,
+      "positive_mark_swap_fraction": null
+    },
+    {
+      "date": "2022-05-07",
+      "native_swaps": 2310,
+      "ust_burned": 15208634.221849,
+      "luna_minted_in_ust_swaps": 217467.172713,
+      "oracle_rewards_fraction": 0.006122709250270236,
+      "anchor_deposits_last_ust": 12718673438.733183,
+      "ust_ftx_usd_low": 0.9841,
+      "luna_ftx_usd_low": 63.58,
+      "luna_supply_last_reconstructed": 748255767.3570814,
+      "hypothetical_mark_pnl_usd": 27484.095315813724,
+      "positive_mark_swap_fraction": 0.25249457700650757
+    },
+    {
+      "date": "2022-05-08",
+      "native_swaps": 8580,
+      "ust_burned": 71547740.62321301,
+      "luna_minted_in_ust_swaps": 1112644.768641,
+      "oracle_rewards_fraction": 0.007379858838530495,
+      "anchor_deposits_last_ust": 11161761638.299852,
+      "ust_ftx_usd_low": 0.9878,
+      "luna_ftx_usd_low": 59.42,
+      "luna_supply_last_reconstructed": 749185655.3164394,
+      "hypothetical_mark_pnl_usd": 53650.20989923072,
+      "positive_mark_swap_fraction": 0.5027972027972027
+    },
+    {
+      "date": "2022-05-09",
+      "native_swaps": 8693,
+      "ust_burned": 181726475.897986,
+      "luna_minted_in_ust_swaps": 3761031.0732899997,
+      "oracle_rewards_fraction": 0.04407250276026076,
+      "anchor_deposits_last_ust": 7787864763.738349,
+      "ust_ftx_usd_low": 0.756,
+      "luna_ftx_usd_low": 30.05,
+      "luna_supply_last_reconstructed": 752133705.7234433,
+      "hypothetical_mark_pnl_usd": 3539501.0883959047,
+      "positive_mark_swap_fraction": 0.6971126193489015
+    },
+    {
+      "date": "2022-05-10",
+      "native_swaps": 44169,
+      "ust_burned": 1229941974.236131,
+      "luna_minted_in_ust_swaps": 47445574.457737,
+      "oracle_rewards_fraction": 0.1335083965273403,
+      "anchor_deposits_last_ust": 5699812972.876405,
+      "ust_ftx_usd_low": 0.6178,
+      "luna_ftx_usd_low": 13.49,
+      "luna_supply_last_reconstructed": 799076267.7001143,
+      "hypothetical_mark_pnl_usd": 40354939.6114027,
+      "positive_mark_swap_fraction": 0.9503950734678168
+    },
+    {
+      "date": "2022-05-11",
+      "native_swaps": 87110,
+      "ust_burned": 4138416857.246587,
+      "luna_minted_in_ust_swaps": 1825264018.835805,
+      "oracle_rewards_fraction": 0.34373398266680094,
+      "anchor_deposits_last_ust": 3055647432.513389,
+      "ust_ftx_usd_low": 0.1999,
+      "luna_ftx_usd_low": 0.59,
+      "luna_supply_last_reconstructed": 2624608996.727431,
+      "hypothetical_mark_pnl_usd": 180371569.42850336,
+      "positive_mark_swap_fraction": 0.9209620020663529
+    },
+    {
+      "date": "2022-05-12",
+      "native_swaps": 77481,
+      "ust_burned": 1786018925.220428,
+      "luna_minted_in_ust_swaps": 197024885781.59412,
+      "oracle_rewards_fraction": 0.1685077426616828,
+      "anchor_deposits_last_ust": 1882900953.4719613,
+      "ust_ftx_usd_low": 0.2389,
+      "luna_ftx_usd_low": 0.000145,
+      "luna_supply_last_reconstructed": 198770095354.31424,
+      "hypothetical_mark_pnl_usd": 188566988.6369702,
+      "positive_mark_swap_fraction": 0.9298279578219176
+    },
+    {
+      "date": "2022-05-13",
+      "native_swaps": 7367,
+      "ust_burned": 67810872.942747,
+      "luna_minted_in_ust_swaps": 6673200280774.68,
+      "oracle_rewards_fraction": 0.04948076127413541,
+      "anchor_deposits_last_ust": 1533299915.4020178,
+      "ust_ftx_usd_low": 0.0412,
+      "luna_ftx_usd_low": 1e-06,
+      "luna_supply_last_reconstructed": 6800423504721.432,
+      "hypothetical_mark_pnl_usd": 14092012.626106448,
+      "positive_mark_swap_fraction": 0.9081037057146736
+    }
+  ],
+  "cohorts": {
+    "no_positive_prerun": {
+      "accounts": 9125,
+      "deposit_ust": 151847592.338761,
+      "net_withdraw_ust": 750468295.2672902,
+      "prerun_aust": 0.0,
+      "withdraw_ust": 902315887.6060512
+    },
+    "ranks_101_1000": {
+      "accounts": 900,
+      "deposit_ust": 576647780.406783,
+      "net_withdraw_ust": 2698642343.8248687,
+      "prerun_aust": 2419965105.693107,
+      "withdraw_ust": 3275290124.231652
+    },
+    "ranks_11_100": {
+      "accounts": 90,
+      "deposit_ust": 329659822.319623,
+      "net_withdraw_ust": 2465890065.548243,
+      "prerun_aust": 2702763141.467428,
+      "withdraw_ust": 2795549887.867866
+    },
+    "remaining_prerun": {
+      "accounts": 233386,
+      "deposit_ust": 1310592698.699095,
+      "net_withdraw_ust": 4054531569.689348,
+      "prerun_aust": 3749410636.682495,
+      "withdraw_ust": 5365124268.388443
+    },
+    "top_10": {
+      "accounts": 10,
+      "deposit_ust": 355778758.729747,
+      "net_withdraw_ust": 1705660874.6787453,
+      "prerun_aust": 2401041707.5426702,
+      "withdraw_ust": 2061439633.4084923
+    }
+  }
+}

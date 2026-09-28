@@ -64,6 +64,7 @@ link production modules and every certified requirement.
 | [Multi-unit auctions](docs/research/MULTI_UNIT_AUCTIONS.md) | Fixed-range lower bound and a tight baseline; unrestricted research target unresolved |
 | [Public budgeting](docs/research/PARTICIPATORY_BUDGETING.md) | Exact FJR, bounded approval search, exhaustive allocation and replay-safe settlement; strategic manipulation is possible |
 | [Bitcoin](docs/BITCOIN.md) | UTXO/supply safety, wire and Script execution, fork choice and a separate IID mining-race bound; network consensus incomplete |
+| [Stablecoins](docs/STABLECOINS.md) | Rational Terra run, reserve-backed redemption, conditional endogenous design and a sharp collateral minimum |
 | [Thirteen use cases](docs/USE_CASES.md) and [twenty stress tests](docs/STRESS_TESTS.md) | Smaller mechanisms, primitives, semantic boundaries and checked counterexamples |
 
 The [Bitcoin mathematical guide](docs/BITCOIN_GUIDE.md) develops its notation,
@@ -77,7 +78,9 @@ a theorem name or an executable fixture does not establish a stronger claim.
 ## Verification and maintenance
 
 The production audit follows dependencies of every safe library declaration,
-including private helpers. It permits only Lean's standard `propext`,
+including private helpers. The compiled checker also replays their complete
+dependencies into a fresh kernel environment to check the proof bodies.
+It permits only Lean's standard `propext`,
 `Classical.choice` and `Quot.sound` axioms. Domain assumptions are explicit
 premises, while choices built into the model still require semantic review.
 

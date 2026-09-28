@@ -197,11 +197,14 @@ The existing mathlib dependency includes `omega`, `linarith`, `nlinarith`, `aeso
 `python3 scripts/dovetail.py check protocols/sealed-auction.json --json` writes its report
 to standard output. Verification builds the selected module and the precompiled
 `dovetail-audit` backend. The backend loads the selected `.olean` as data with persistent
-extensions disabled, checks declaration types and transitive axioms, and structurally
-decodes normalized metadata. It does not elaborate target-controlled audit source or run
-target module initializers. CLI regression tests briefly create a deliberately invalid
-fixture module, confirm rejection, and verify that module-defined command macros and
-delaborators cannot forge output or hide a banned dependency, then remove the source.
+extensions disabled, checks declaration types and transitive axioms, structurally
+decodes normalized metadata, and kernel-replays the selected declarations and their
+Dovetail dependencies. It does not elaborate target-controlled audit source or run
+target module initializers. `inspect` omits proof-body replay, reports `inspected`
+rather than `verified`, and is used by the full validator only after a source-identical
+whole-library replay. CLI regression tests briefly create deliberately invalid fixture
+modules, confirm rejection, and verify that module-defined command macros and
+delaborators cannot forge output or hide a banned dependency, then remove the sources.
 Lake artifacts stay in ignored `.lake`. The `model_assumptions` prose remains descriptive metadata; v3 additionally reports
 proof-connected packages and conditional-premise policy coverage. Review the
 exact Lean requirement statements and [pipeline guide](PROTOCOL_PIPELINE.md).
@@ -325,9 +328,13 @@ On a Linux host with a systemd user manager, run proof work through
 python3 scripts/resource_limited_run.py -- lake build
 python3 scripts/resource_limited_run.py -- python3 -u scripts/validate.py
 python3 scripts/resource_limited_run.py -- lake env lean -t0 -j1 Audit.lean
+python3 scripts/resource_limited_run.py -- lake build dovetail-audit
+python3 scripts/resource_limited_run.py -- python3 scripts/kernel_replay.py
 ```
 
 The default scope has `MemoryMax=2048M`, `MemorySwapMax=0`, and `CPUQuota=200%`.
+`Audit.lean` checks logical-axiom dependencies; `scripts/kernel_replay.py` also
+replays production declarations and their dependencies into fresh kernels.
 The wrapper sets `LEAN_NUM_THREADS=1` and preserves the calling environment and
 working directory. The memory budget covers the complete process tree, including
 Lake, Lean and any compiler subprocesses. Run one build invocation at a time.

@@ -6,21 +6,20 @@ proof validation. It refuses reports whose Lean input fingerprint is stale.
 """
 import argparse
 import hashlib
+import importlib.util
 import json
 import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
+_DOVETAIL_SPEC = importlib.util.spec_from_file_location('dovetail_cli', ROOT / 'scripts/dovetail.py')
+_DOVETAIL_CLI = importlib.util.module_from_spec(_DOVETAIL_SPEC)
+_DOVETAIL_SPEC.loader.exec_module(_DOVETAIL_CLI)
+
 
 def source_digest():
-    paths = sorted({*ROOT.glob('*.lean'), *ROOT.joinpath('Dovetail').rglob('*.lean'),
-                    *ROOT.joinpath('protocols').rglob('*.json'), ROOT / 'scripts/dovetail.py',
-                    ROOT / 'lean-toolchain', ROOT / 'lake-manifest.json'})
-    digest = hashlib.sha256()
-    for path in paths:
-        digest.update(str(path.relative_to(ROOT)).encode() + b'\0' + path.read_bytes() + b'\0')
-    return digest.hexdigest()
+    return _DOVETAIL_CLI.input_digest()
 
 
 def module_index():

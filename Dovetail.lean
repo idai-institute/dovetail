@@ -242,6 +242,7 @@ import Dovetail.Consensus.Bitcoin.Concrete
 import Dovetail.Consensus.Bitcoin.ModularCertificate
 import Dovetail.Consensus.Bitcoin.SecpPrimes
 import Dovetail.Protocol.AuditBackend
+import Dovetail.Protocol.KernelReplay
 import Dovetail.Query
 import Dovetail.Mechanisms.MultiUnit.Model
 import Dovetail.Mechanisms.MultiUnit.RangeBarrier
@@ -260,3 +261,9 @@ import Dovetail.Institutions.ParticipatoryBudgeting.Progress
 import Dovetail.Institutions.ParticipatoryBudgeting.Scenarios
 import Dovetail.Examples.ParticipatoryBudgeting
 import Dovetail.Examples.ParticipatoryBudgetingAssumptions
+import Dovetail.Finance.Stablecoin.Terra
+import Dovetail.Finance.Stablecoin.Run
+import Dovetail.Finance.Stablecoin.Reserve
+import Dovetail.Finance.Stablecoin.Collateral
+import Dovetail.Finance.Stablecoin.Endogenous
+import Dovetail.Examples.Stablecoin

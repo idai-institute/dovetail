@@ -112,6 +112,7 @@ def lean_sources():
 def input_digest():
     paths = {*lean_sources(),
                     *ROOT.joinpath('protocols').rglob('*.json'), ROOT/'scripts/dovetail.py',
+                    ROOT/'scripts/kernel_replay.py',
                     ROOT/'lean-toolchain', ROOT/'lake-manifest.json'}
     if (ROOT/'lakefile.toml').is_file():
         paths.add(ROOT/'lakefile.toml')
@@ -123,7 +124,7 @@ def input_digest():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command', choices=['check'])
+    parser.add_argument('command', choices=['check', 'inspect'])
     parser.add_argument('manifest', type=Path)
     parser.add_argument('--json', action='store_true', help='Emit a machine-readable verification report')
     for flag in ('allow-assumption', 'allow-package', 'ban-assumption', 'ban-package', 'claim'):
@@ -151,8 +152,6 @@ def main():
                 or len(set(requirements)) != len(requirements)):
             raise RuntimeError('Lean produced an invalid requirement-name report.')
         axioms = backend['axioms']
-        evidence = (f"'{data['certificate']}' depends on axioms: [{', '.join(axioms)}]\n" +
-                    json.dumps(requirements) + '\nDovetail certificate dependency audit passed.\n')
         assurance = None
         if data['schema'] in ('dovetail-verification-v2', 'dovetail-verification-v3'):
             external, established, arguments, dependencies = backend['assurance']
@@ -169,6 +168,24 @@ def main():
         if data['schema'] == 'dovetail-verification-v3':
             packages = backend['packages']
         policy = check_assumption_policy(assurance, packages, args)
+        replay = None
+        if args.command == 'check':
+            replay_roots = [data['bundle'], data['certificate']]
+            if data.get('assurance'):
+                replay_roots.append(data['assurance'])
+            if data.get('assumption_audit'):
+                replay_roots.append(data['assumption_audit'])
+            replay = json.loads(run(['lake', 'env', './.lake/build/bin/dovetail-audit',
+                                     '--replay', data['module'], *replay_roots]))
+            if replay.get('status') != 'verified':
+                raise RuntimeError('Kernel replay did not produce a verified report.')
+        if replay is None:
+            evidence = (f"Declared dependency scan for '{data['certificate']}' reported axioms: "
+                        f"[{', '.join(axioms)}]\n{json.dumps(requirements)}\n"
+                        'Metadata, type and assumption-policy inspection passed; proof bodies were not replayed.\n')
+        else:
+            evidence = (f"'{data['certificate']}' depends on axioms: [{', '.join(axioms)}]\n" +
+                        json.dumps(requirements) + '\nDovetail certificate dependency and kernel-replay audit passed.\n')
         if input_digest() != source_digest:
             raise RuntimeError('Source or dependency lock changed during verification; run the check again.')
         if hashlib.sha256(manifest_path.read_bytes()).hexdigest() != manifest_sha256:
@@ -177,12 +194,14 @@ def main():
             'source_sha256': source_digest,
             'manifest_sha256': manifest_sha256,
             'lean_toolchain': (ROOT/'lean-toolchain').read_text().strip(),
-            'status': 'verified',
+            'status': 'verified' if replay is not None else 'inspected',
             'module': data['module'],
             'bundle': data['bundle'],
             'certificate': data['certificate'],
             'requirements': requirements,
             'requirement_count': len(requirements),
+            'kernel_checked_declarations': None if replay is None else replay['kernel_checked_declarations'],
+            'proof_body_status': 'kernel-replayed' if replay is not None else 'not-replayed',
             'model_assumptions': data['assumptions'],
             'assumption_scope': 'Descriptions supplied by the author; external implementation realization is not inferred.',
             'evidence': evidence,
@@ -197,8 +216,11 @@ def main():
         if args.json:
             print(json.dumps(report, indent=2))
         else:
-            print(f"Verified {data['certificate']}")
+            verb = 'Verified' if replay is not None else 'Inspected'
+            print(f"{verb} {data['certificate']}")
             print(evidence.rstrip())
+            if replay is None:
+                print('Proof bodies were not replayed; this is not a verification result.')
             print('Assumption policy: ' + policy['status'])
             if packages is not None:
                 for name, description, members in packages:

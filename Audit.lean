@@ -1,5 +1,11 @@
 import Dovetail
 
+#print axioms Dovetail.Examples.Stablecoin.certificate
+#print axioms Dovetail.Finance.Stablecoin.Run.reasonable_crash
+#print axioms Dovetail.Finance.Stablecoin.Reserve.no_redemption_default
+#print axioms Dovetail.Finance.Stablecoin.Collateral.frontier_funds_liquidation
+#print axioms Dovetail.Finance.Stablecoin.Endogenous.conditional_no_default
+
 #print axioms Dovetail.Arena.run_invariant
 #print axioms Dovetail.Arena.invariant_all_paths
 #print axioms Dovetail.Temporal.rank_termination

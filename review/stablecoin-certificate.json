@@ -1,0 +1,51 @@
+{
+  "source_sha256": "de825326f822f7da45889235ff2990bbb7f9523903562711a85f2fa50155967f",
+  "manifest_sha256": "b82fb7d16acf31486c36874ba1fb0f7b2c161ea08551ce3ca557af7bcc567455",
+  "lean_toolchain": "leanprover/lean4:v4.19.0",
+  "status": "verified",
+  "module": "Dovetail.Examples.Stablecoin",
+  "bundle": "Dovetail.Examples.Stablecoin.bundle",
+  "certificate": "Dovetail.Examples.Stablecoin.certificate",
+  "requirements": [
+    "terra/fresh-oracle-redemption-shortfall",
+    "terra/finite-liquidity-bounds-arbitrary-sales",
+    "terra/lower-oracle-increases-issuance",
+    "terra/rational-run",
+    "terra/unique-run-equilibrium",
+    "terra/executed-crash-witness",
+    "reserve/arbitrary-adaptive-client-solvency-and-conservation",
+    "reserve/every-owned-redemption-pays-par",
+    "reserve/full-run-any-covering-order",
+    "reserve/all-strategy-arena-safety",
+    "collateral/sharp-minimum",
+    "collateral/cash-needs-100-percent-without-buyers",
+    "collateral/constructive-full-liquidation",
+    "endogenous/conditional-no-default",
+    "boundary/endogenous-demand-collapse",
+    "boundary/arbitrary-collateral-loss",
+    "price/no-arbitrage-band"
+  ],
+  "requirement_count": 17,
+  "kernel_checked_declarations": 256,
+  "proof_body_status": "kernel-replayed",
+  "model_assumptions": [
+    "Terra is an economic abstraction of mint/burn conversion, oracle pricing, spread and external cash liquidity. It is not Terra Core verification or a calibrated historical replay. External constant-product liquidity is separate from Terra's virtual pool.",
+    "The two-holder run uses one dollar of external buyer cash against two UST claims, fresh oracle updates, zero spread, no new buyer or rescue inflows, fair ordering for simultaneous exits, cash-linear utility and continuation benefit below 1/12. Crash means a LUNA spot decline and realized UST liquidation loss, not a proved UST exchange-price path. No dishonest validators or manipulative attacker are required.",
+    "The cash-reserve protocol has atomic durable settlement, authentic accounts, stable external numeraire cash and no custody loss. It issues coins only against actual deposits. Safety covers arbitrary adaptive randomized client programs and all strategy prefixes; timely inclusion, physical custody and deployed implementation are not established.",
+    "The collateral frontier assumes all specified net liquidation value and additional buyer cash are executable in the redemption horizon and not double counted. Retention includes fees, slippage, collateral-price loss and settlement costs. Below 100 percent cash backing requires guaranteed outside buying support; zero retention and zero support cannot sustain positive claims.",
+    "The uncollateralized demand-capped equity-auction algorithm holds no collateral. Its dollar guarantee requires unescrowed buyer demand to remain sufficient for outstanding claims. Demand actions are unrestricted; a checked zero-demand trace causes actual redemption refusal. Locking or guaranteeing this budget would introduce external backing or credit risk.",
+    "A secondary-market price band additionally requires executable mint and redeem arbitrage and no positive arbitrage profit beyond specified friction. Solvency alone does not set exchange prices. No unconditional never-crashes claim, investment recommendation or novelty claim is made.",
+    "This v1 manifest audits the stated propositions and their logical dependencies. It does not claim a v3 typed deployment assumption-package audit. See docs/STABLECOINS.md for sources, equations, examples and proof boundaries."
+  ],
+  "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+  "evidence": "'Dovetail.Examples.Stablecoin.certificate' depends on axioms: [propext, Quot.sound, Classical.choice]\n[\"terra/fresh-oracle-redemption-shortfall\", \"terra/finite-liquidity-bounds-arbitrary-sales\", \"terra/lower-oracle-increases-issuance\", \"terra/rational-run\", \"terra/unique-run-equilibrium\", \"terra/executed-crash-witness\", \"reserve/arbitrary-adaptive-client-solvency-and-conservation\", \"reserve/every-owned-redemption-pays-par\", \"reserve/full-run-any-covering-order\", \"reserve/all-strategy-arena-safety\", \"collateral/sharp-minimum\", \"collateral/cash-needs-100-percent-without-buyers\", \"collateral/constructive-full-liquidation\", \"endogenous/conditional-no-default\", \"boundary/endogenous-demand-collapse\", \"boundary/arbitrary-collateral-loss\", \"price/no-arbitrage-band\"]\nDovetail certificate dependency and kernel-replay audit passed.\n",
+  "build": "\u26a0 [4536/4736] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':\n  [MeasurableSingletonClass Y]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [MeasurableSingletonClass Y] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [4537/4736] Replayed Dovetail.InfiniteBridge\nwarning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':\n  [Countable H]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [Countable H] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\nBuild completed successfully.\n",
+  "assurance": null,
+  "assumption_packages": null,
+  "assumption_policy": {
+    "status": "not-audited",
+    "scope": "No package policy was checked."
+  },
+  "banned_logical_axioms": [],
+  "deployment_status": "not-assessed"
+}

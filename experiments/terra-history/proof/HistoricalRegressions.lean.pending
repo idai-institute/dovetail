@@ -1,0 +1,42 @@
+import Dovetail.Finance.Stablecoin.Historical
+
+namespace HistoricalRegressions
+open Dovetail.Finance.Stablecoin.Historical
+
+/-- Truncating fee and net separately would wrongly mint one coin, not two. -/
+example : traderCoins 10 22 4 = 1 ∧ oracleCoins 10 22 4 = 1 := by decide
+
+def exampleLedger : Ledger := ⟨100, 100, 80, 90, 10, 20, 30⟩
+
+example : exampleLedger.Valid := by decide
+example : (withdrawAnchor exampleLedger 20).walletUST = 100 ∧
+    (withdrawAnchor exampleLedger 20).ustSupply = 100 := by decide
+
+example :
+    (redeem exampleLedger 10 1 22 4 false).1.lunaSupply = 102 ∧
+    (redeem exampleLedger 10 1 22 4 false).1.oracleLUNA = 11 ∧
+    (redeem exampleLedger 10 1 22 4 false).1.walletLUNA = 91 := by decide
+
+example : redeem exampleLedger 10 1 20 20 true = (exampleLedger, false) := by decide
+
+/-- A disabled swap is not a successful par exit. Before the zero-return
+check, this abstract 100%-fee input burns the offer and mints only to rewards. -/
+example : (redeem exampleLedger 10 1 20 20 false).1.ustSupply = 99 ∧
+    (redeem exampleLedger 10 1 20 20 false).1.walletLUNA = 90 ∧
+    (redeem exampleLedger 10 1 20 20 false).1.oracleLUNA = 12 := by decide
+
+noncomputable section
+
+example : virtualAsk 100 100 10 < virtualAsk 100 0 10 := by
+  norm_num [virtualAsk]
+
+/-- A constructive witness for the price-loss branch of the general bound. -/
+example : ∃ f ∈ ([⟨100, 4 / 5⟩] : List Fill), f.price < 9 / 10 := by
+  exact ⟨⟨100, 4 / 5⟩, by simp, by norm_num⟩
+
+/-- The halt branch is different from a theorem about a market quote. -/
+example : (0 : ℝ) < 100 ∨ ∃ f ∈ ([] : List Fill), f.price < 9 / 10 := by
+  left; norm_num
+
+end
+end HistoricalRegressions

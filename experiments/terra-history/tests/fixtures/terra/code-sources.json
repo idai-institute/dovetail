@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "sources": [
+    {
+      "url": "https://raw.githubusercontent.com/classic-terra/core/61f08cb3c38854103eab39be37fbcd9b6f3be91a/x/market/keeper/swap.go",
+      "sha256": "59500b4781056cee0254b717a039be2e768cedeb80f319212b4c3151cb965664"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/classic-terra/core/61f08cb3c38854103eab39be37fbcd9b6f3be91a/x/market/keeper/msg_server.go",
+      "sha256": "285cf24d592ea27bdda4c417da77a527cd2357390c81e2ce89a7aed691820f73"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/classic-terra/core/61f08cb3c38854103eab39be37fbcd9b6f3be91a/x/market/keeper/keeper.go",
+      "sha256": "af50ba8d42a620a778631cafd5c8acd4c473fdea3519bb7c9bdd42d25bcd26a0"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/classic-terra/core/61f08cb3c38854103eab39be37fbcd9b6f3be91a/go.mod",
+      "sha256": "c77f023e54726daadaca401af479c6abfe91a739f0b5582bd11a6ba9c44c1f5d"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/terra-money/cosmos-sdk/v0.44.5-terra.2/types/decimal.go",
+      "sha256": "014ad0e3ad31291d1ca684feec13a4133f0351de0deedbd0be3dac84b6e8c4f0"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/terra-money/cosmos-sdk/v0.44.5-terra.2/types/int.go",
+      "sha256": "4e5ed4cfd2134c18573a77648d113e81582cdebaaace23f681a2d88a08bca9b5"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/classic-terra/core/1302858e753f7985ff8ed73afcd951e111af5155/app/app.go",
+      "sha256": "3afb063a88bc7f75ca4456efc1257606d2133ef72c0ccd556d5644c6aa500dce"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/classic-terra/core/1302858e753f7985ff8ed73afcd951e111af5155/types/fork/height.go",
+      "sha256": "7ca37060e0abb71f9bbadec3e3b6a397131f8a0646653794e23b12fb89df799b"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/classic-terra/core/1302858e753f7985ff8ed73afcd951e111af5155/x/market/keeper/msg_server.go",
+      "sha256": "a7c9c4dbc5fe4e204b3a1385f9d7c83931350ce17cb3abef97d477aa155c1e0e"
+    }
+  ]
+}

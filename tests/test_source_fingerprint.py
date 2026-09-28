@@ -25,6 +25,7 @@ class SourceFingerprintTests(unittest.TestCase):
             'lean-toolchain': 'leanprover/lean4:v4.19.0\n',
             'lake-manifest.json': '{}\n',
             'scripts/dovetail.py': '# verifier input\n',
+            'scripts/kernel_replay.py': '# proof-body replay input\n',
             'Auxiliary/Protocol.lean': 'import Auxiliary.Helpers\n',
             'Auxiliary/Helpers.lean': 'def statement : Prop := True\n',
         }.items():
@@ -62,6 +63,9 @@ class SourceFingerprintTests(unittest.TestCase):
         self.write('.git/Unrelated.lean', '-- repository metadata\n')
         self.assertEqual(before, cli.input_digest())
         self.write('lake-manifest.json', '{"revision": "changed"}\n')
+        self.assertNotEqual(before, cli.input_digest())
+        before = cli.input_digest()
+        self.write('scripts/kernel_replay.py', '# changed replay input\n')
         self.assertNotEqual(before, cli.input_digest())
         before = cli.input_digest()
         self.write('lakefile.toml', 'name = "fixture"\n')

@@ -162,6 +162,8 @@ See [validation evidence](../../VALIDATION.md) for recorded commands and results
 python3 scripts/resource_limited_run.py -- lake build
 python3 scripts/resource_limited_run.py -- lake env lean tests/MultiUnitRegressions.lean
 python3 scripts/resource_limited_run.py -- lake env lean -t0 -j1 Audit.lean
+python3 scripts/resource_limited_run.py -- lake build dovetail-audit
+python3 scripts/resource_limited_run.py -- python3 scripts/kernel_replay.py
 ```
 
 The regressions reject an arbitrary purported small-query fixed-range program,

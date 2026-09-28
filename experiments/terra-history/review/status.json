@@ -1,0 +1,12 @@
+{
+  "status": "experimental-python-tested-lean-unverified",
+  "python_tests": 16,
+  "production_source_fingerprint_unchanged": true,
+  "production_source_sha256": "de825326f822f7da45889235ff2990bbb7f9523903562711a85f2fa50155967f",
+  "reason_lean_not_checked": "Existing whole-library validation; one local proof invocation at a time.",
+  "dataset_native_swap_rows": 235710,
+  "dataset_hourly_buckets": 192,
+  "production_theorems_added": 0,
+  "dataset_reproduced_byte_identically": true,
+  "dataset_derivative_sha256": "d5c4a9a6b59b33cba41bb1981339bda0ef303f75e00d70f6b6ef7714f18b3699"
+}

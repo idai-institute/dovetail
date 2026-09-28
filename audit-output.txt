@@ -1,3 +1,10 @@
+'Dovetail.Examples.Stablecoin.certificate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Finance.Stablecoin.Run.reasonable_crash' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Finance.Stablecoin.Reserve.no_redemption_default' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Finance.Stablecoin.Collateral.frontier_funds_liquidation' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Dovetail.Finance.Stablecoin.Endogenous.conditional_no_default' depends on axioms: [propext]
 'Dovetail.Arena.run_invariant' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Dovetail.Arena.invariant_all_paths' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Dovetail.Temporal.rank_termination' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -130,4 +137,4 @@
 'Dovetail.Institutions.ParticipatoryBudgeting.single_voter_fjr_optimal' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
-Axiom audit passed for 10763 safe Dovetail declarations.
+Axiom audit passed for 11332 safe Dovetail declarations.

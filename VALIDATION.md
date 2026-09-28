@@ -3,8 +3,10 @@
 The complete workflow passed locally on **2026-09-22**, including participatory
 budgeting with exact approval RBG and optimized score search, their certified
 search bounds, the maintained boundary regressions and both teaching examples.
-The independent kernel audit and the checks below passed under the same resource
-limits.
+The checks below passed under the same resource limits. The September 28 audit
+found that the earlier `-t0 Audit.lean` command checked axiom dependencies but did
+not independently replay imported proof bodies. The compiled replacement passed all
+256 production modules; see the [current audit](docs/AUDIT_2026_09_28.md).
 
 The local environment is Linux ARM64 with official Lean 4.19.0 (commit
 `6caaee842e94`), Lake 5.0.0, Python 3.13.5 and Node.js 22.22.1.
@@ -18,8 +20,9 @@ See the [full workflow log](review/validation.txt) and
 
 | Check | Result |
 |---|---|
-| `lake build` | Passed; all 255 library modules are in the umbrella |
+| `lake build` | Passed; all 256 library modules are in the umbrella |
 | `lake env lean Audit.lean` | Passed; 10,763 safe library declarations, including private declarations by defining module |
+| `python3 scripts/kernel_replay.py` | Passed; all 256 modules, 10,838 stored declaration entries, 10,783 unique names and 37,162 dependency checks with overlap |
 | `lake env lean Catalog.lean` | Passed; 138 named proof/boundary references |
 | `lake env lean tests/SemanticRegressions.lean` | Passed; 17 theorems, 55 safe regression declarations audited |
 | `lake build Duper` and `tests/Automation.lean` | Passed; installed pinned Duper/lean-auto and audited a reconstructed proof |
@@ -28,7 +31,7 @@ See the [full workflow log](review/validation.txt) and
 | `tests/PipelineRegressions.lean` | Passed; disabled-service, malformed-action and off-path sequential-rationality regressions, with dependency audit |
 | `scripts/dovetail.py check protocols/sealed-auction.json` | Passed; all 33 named requirements, typed assurance record and dependency closures checked |
 | All discovered protocol manifests | Passed; 24 manifests, 405 named requirement checks (33 auction, 163 cross-domain, 8 concurrent, 2 protected-register, 24 reliable-broadcast, 9 broadcast integration, 23 combinatorial allocation, 11 private selection, 29 shared infrastructure, 24 fragment funding, 20 participatory budgeting, 59 Bitcoin), recorded in `protocol-output.json` |
-| `tests/test_pipeline_cli.py` | Passed; 31 checks, including v1/v2 compatibility, allow/ban policies, strict legacy rejection, dependency-key collision protection, hostile target syntax, and forged/unfinished/wrong-typed certificates, assurance and package records |
+| `tests/test_pipeline_cli.py` | Passed; 33 checks, including v1/v2 compatibility, allow/ban policies, strict legacy rejection, hostile target syntax, forged/unfinished/wrong-typed records, and rejection of an unchecked proof body through a dependent theorem |
 | `tests/AuctionRegressions.lean` | Passed; 12 theorem regressions, 28 safe declarations audited, including crashes, cache recovery, activation and platform-contract failures |
 | `lake build auction-demo` and `tests/test_auction_demo.py` | Passed; 8 compiled executable checks covering settlement, ties, budget limits and invalid input |
 | `lake build use-cases-demo` and `tests/test_use_cases_demo.py` | Passed; 13 compiled cross-domain protocol traces, including strategic manipulation and consensus forks |
@@ -51,7 +54,7 @@ See the [full workflow log](review/validation.txt) and
 | `tests/BitcoinScriptRegressions.lean` | Passed; 28 decoder/counting/context/primitive theorems and all 42 safe regression declarations audited |
 | `lake build bitcoin-demo` and `tests/test_bitcoin.py` | Passed; independent SHA256/genesis vectors, mature conflicting spends and reorganization, two policy acceptances and two banned-premise rejections |
 | `lake build bitcoin-wire-demo` and `tests/test_bitcoin_wire.py` | Passed; 120 Core transaction fixtures, 10 testnet block fixtures, independent hash/txid/witness checks and 14 malformed inputs |
-| `lake env lean -t0 -j1 Audit.lean` | Passed; all 10,763 safe declarations with imported-proof trust disabled; see [kernel log](review/kernel.txt) |
+| `lake env lean -t0 -j1 Audit.lean` | Historical axiom-audit pass; this command alone does not recheck imported proof bodies |
 | `tests/test_bitcoin_script_primitives.py` | Passed; 25 independent hash-library vectors and 454 signed-magnitude number cases |
 | `tests/BitcoinExecutionRegressions.lean` | Passed; 10 named execution/pruning/budget/SINGLE regressions and recursive axiom audit |
 | `tests/test_bitcoin_signatures.py` | Passed; 500 Core legacy sighashes, 19 BIP340 vectors, 48 OpenSSL ECDSA checks, 2 BIP143 examples and 7 BIP341 sighashes |

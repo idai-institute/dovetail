@@ -1,4 +1,5 @@
 import Dovetail.Protocol.Metadata
+import Dovetail.Protocol.KernelReplay
 import Lean
 
 /-! Isolated verifier backend. The target module is loaded as data after this
@@ -67,9 +68,32 @@ private def checkAxioms (env : Environment) (roots banned : Array Name) : IO (Ar
   pure state.axioms
 
 private def usage : String :=
-  "usage: dovetail-audit SCHEMA MODULE BUNDLE CERTIFICATE ASSURANCE|- AUDIT|- [BANNED_AXIOM ...]"
+  "usage: dovetail-audit --module MODULE | --replay MODULE ROOT ... | SCHEMA MODULE BUNDLE CERTIFICATE ASSURANCE|- AUDIT|- [BANNED_AXIOM ...]"
+
+private def replayRoots (moduleName : Name) (rootTexts : List String) : IO UInt32 := do
+  initSearchPath (← findSysroot)
+  let checked ← KernelReplay.check
+    #[{ module := `Dovetail.Protocol.Metadata }, { module := moduleName }]
+    moduleName
+    (rootTexts.toArray.map String.toName)
+  IO.println <| (Json.mkObj [("status", .str "verified"),
+    ("kernel_checked_declarations", toJson checked)]).compress
+  pure 0
 
 def run (args : List String) : IO UInt32 := do
+  if let ["--module", moduleText] := args then
+    initSearchPath (← findSysroot)
+    let moduleName := moduleText.toName
+    let (roots, checked) ← KernelReplay.checkModule moduleName
+    IO.println <| (Json.mkObj [("status", .str "verified"),
+      ("module", .str moduleName.toString),
+      ("module_roots", toJson roots.size),
+      ("kernel_checked_declarations", toJson checked),
+      ("roots", toJson (roots.map Name.toString))]).compress
+    return 0
+  if let "--replay" :: moduleText :: roots := args then
+    unless !roots.isEmpty do throw <| IO.userError usage
+    return ← replayRoots moduleText.toName roots
   let schemaText :: moduleText :: bundleText :: certificateText :: assuranceText :: auditText :: bannedTexts := args
     | throw <| IO.userError usage
   let schema := schemaText.toName
@@ -77,7 +101,8 @@ def run (args : List String) : IO UInt32 := do
     throw <| IO.userError usage
   initSearchPath (← findSysroot)
   let moduleName := moduleText.toName
-  let env ← importModules (loadExts := false) #[{ module := moduleName }] {} 0
+  let env ← importModules (loadExts := false)
+    #[{ module := `Dovetail.Protocol.Metadata }, { module := moduleName }] {} 0
   let bundleName := bundleText.toName
   let certificateName := certificateText.toName
   let assuranceName := if assuranceText == "-" then none else some assuranceText.toName

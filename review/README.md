@@ -1,5 +1,8 @@
 # Current verification evidence
 
+- [stablecoin-validation.md](stablecoin-validation.md): scoped Terra/stablecoin
+  validation, full-library axiom audit, and replay of all six new modules.
+
 - [validation.txt](validation.txt): complete resource-limited validation workflow.
 - [kernel.txt](kernel.txt): production dependency audit with imported-proof
   trust disabled (`lean -t0 -j1 Audit.lean`).
