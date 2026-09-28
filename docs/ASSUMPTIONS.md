@@ -109,7 +109,7 @@ The same distinction holds between the reference auction and its platform contra
 
 The review covered the current manifests, corresponding model definitions and shared
 execution bridges. It found no need for a new logical axiom. The principal semantic
-boundaries are recorded below; **the eight v3 manifests have package policy coverage**.
+boundaries are recorded below; **the ten v3 manifests have package policy coverage**.
 
 | Models | Material assumptions and boundaries |
 |---|---|

@@ -128,9 +128,10 @@ theorem ordinary_high_s_still_rejected :
 theorem malformed_der_still_rejected :
     Secp256k1.parseDER [0x30, 6, 2, 1, 1, 2, 2, 1] = none := by decide
 
-theorem low_s_overflow_signature_does_not_verify (message : Bytes) :
-    Secp256k1.verifyECDSA [] message overflowSignature.dropLast = false := by
-  simp [Secp256k1.verifyECDSA, Secp256k1.parsePublicKey]
+theorem low_s_overflow_signature_does_not_verify (publicKey message : Bytes) :
+    Secp256k1.verifyECDSA publicKey message overflowSignature.dropLast = false := by
+  simp only [Secp256k1.verifyECDSA, overflowing_scalar_is_parsed_as_zero.2.1]
+  cases Secp256k1.parsePublicKey publicKey <;> simp
 
 #print axioms Script.tapscript_signature_checked
 #print axioms Script.runFuel_iff
