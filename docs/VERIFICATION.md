@@ -51,12 +51,16 @@ proof of uniqueness rather than an opaque equality-based computation.
 and unexpanders, unfinished and wrong-typed proofs, wrong-bundle attachments,
 forged metadata and axiom output, and allow/ban policy decisions. All 14 v1
 manifests are still active; their package-policy status is `not-audited`, while
-their logical dependencies are audited. The nine v3 manifests have typed policies.
+their logical dependencies are audited. The ten v3 manifests have typed policies.
 
-Report fingerprints include root and production Lean sources, every protocol
-manifest, `scripts/dovetail.py`, the toolchain and the dependency lockfile in a
-stable order. Each report also records the exact manifest hash. The CLI checks
-the manifest bytes again after verification; documentation generation checks both
+Report fingerprints include all local Lean source files, including custom nested
+libraries, plus every protocol manifest, `scripts/dovetail.py`, the toolchain,
+dependency lockfile and optional `lakefile.toml`, in a stable order. Directory
+aliases are followed with cycle detection; `.git` and `.lake` are excluded.
+Dependency contents are represented by the lockfile, so this is not an
+attestation of mutable dependency checkouts or installed compiler binaries.
+Each report also records the exact manifest hash. The CLI rechecks sources and
+manifest bytes after verification; documentation generation checks both
 fingerprints before accepting reports as current.
 
 Compiling arbitrary Lean code can execute metaprogram I/O with the caller's

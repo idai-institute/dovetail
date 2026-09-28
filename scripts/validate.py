@@ -27,6 +27,7 @@ missing = modules - imports
 if missing:
     raise SystemExit('Unaudited library modules: ' + ', '.join(sorted(missing)))
 print(f'Passed: umbrella covers all {len(modules)} library modules')
+command([sys.executable, 'tests/test_source_fingerprint.py'])
 
 spec = importlib.util.spec_from_file_location('catalog_generator', ROOT/'scripts/make_catalog.py')
 generator = importlib.util.module_from_spec(spec)

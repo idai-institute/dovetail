@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -84,12 +85,38 @@ def run(args):
     return result.stdout
 
 
+def lean_sources():
+    """Include custom local libraries, following directory aliases without cycles.
+
+    Lake dependencies and build products are represented by the lockfile, not
+    by mutable contents of .lake. The digest is source provenance, not an OS
+    sandbox or an attestation of the compiler and installed dependency binaries.
+    """
+    seen = set()
+
+    def unreadable(error):
+        raise error
+
+    for directory, subdirectories, files in os.walk(ROOT, followlinks=True, onerror=unreadable):
+        physical = Path(directory).resolve()
+        if physical in seen:
+            subdirectories.clear()
+            continue
+        seen.add(physical)
+        subdirectories[:] = sorted(name for name in subdirectories if name not in {'.git', '.lake'})
+        for name in sorted(files):
+            if name.endswith('.lean'):
+                yield Path(directory)/name
+
+
 def input_digest():
-    paths = sorted({*ROOT.glob('*.lean'), *ROOT.joinpath('Dovetail').rglob('*.lean'),
+    paths = {*lean_sources(),
                     *ROOT.joinpath('protocols').rglob('*.json'), ROOT/'scripts/dovetail.py',
-                    ROOT/'lean-toolchain', ROOT/'lake-manifest.json'})
+                    ROOT/'lean-toolchain', ROOT/'lake-manifest.json'}
+    if (ROOT/'lakefile.toml').is_file():
+        paths.add(ROOT/'lakefile.toml')
     digest = hashlib.sha256()
-    for path in paths:
+    for path in sorted(paths):
         digest.update(str(path.relative_to(ROOT)).encode() + b'\0' + path.read_bytes() + b'\0')
     return digest.hexdigest()
 
