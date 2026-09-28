@@ -89,7 +89,7 @@ any input has a nonempty witness. The parser's superfluous-witness rejection
 must be handled before constructing the normalized transaction. -/
 def serializeTransaction (withWitness : Bool) (tx : Transaction) : Bytes :=
   let witness := withWitness && tx.inputs.any (fun i => !i.witness.isEmpty)
-  littleEndian 4 tx.version.toUInt32.toNat ++ (if witness then [0, 1] else []) ++
+  littleEndian 4 tx.version.toNat ++ (if witness then [0, 1] else []) ++
   compactSize tx.inputs.length ++ tx.inputs.flatMap serializeInput ++
   compactSize tx.outputs.length ++ tx.outputs.flatMap serializeOutput ++
   (if witness then tx.inputs.flatMap serializeWitness else []) ++ littleEndian 4 tx.lockTime.toNat

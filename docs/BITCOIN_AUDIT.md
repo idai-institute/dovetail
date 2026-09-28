@@ -8,6 +8,9 @@ This review distinguishes correctness **inside the Lean model**, tested
 correspondence of concrete algorithms, and unfinished correspondence to Bitcoin.
 It is not an independent external security assessment.
 
+The [28 September audit](AUDIT_2026_09_28.md) records later findings and fixes,
+including unsigned transaction versions in BIP68 and CSV.
+
 ## Proof statements and assumptions
 
 The bundle contains 59 named requirements. Its certificate and established

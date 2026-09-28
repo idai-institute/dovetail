@@ -75,7 +75,7 @@ def legacyPreimage (tx : Transaction) (index : ℕ) (code : Bytes) (hashType : U
           if j = index then serializeOutput (tx.outputs[j]?.getD ⟨0, []⟩)
           else littleEndian 8 18446744073709551615 ++ [0]
       else tx.outputs.map serializeOutput
-    return littleEndian 4 tx.version.toUInt32.toNat ++ compactSize inputs.length ++ inputs.flatten ++
+    return littleEndian 4 tx.version.toNat ++ compactSize inputs.length ++ inputs.flatten ++
       compactSize outputs.length ++ outputs.flatten ++ littleEndian 4 tx.lockTime.toNat ++
       littleEndian 4 hashType.toNat
 
@@ -96,7 +96,7 @@ def witnessV0Preimage (tx : Transaction) (index : ℕ) (code : Bytes) (amount : 
   let outputs := if baseType hashType ≠ 2 ∧ baseType hashType ≠ 3 then sha256d (tx.outputs.flatMap serializeOutput)
     else if baseType hashType = 3 then (tx.outputs[index]?.map (sha256d ∘ serializeOutput)).getD zeroHash
     else zeroHash
-  return littleEndian 4 tx.version.toUInt32.toNat ++ prevouts ++ sequences ++ outpoint input ++
+  return littleEndian 4 tx.version.toNat ++ prevouts ++ sequences ++ outpoint input ++
     serializeBytes code ++ littleEndian 8 amount ++ sequence input ++ outputs ++
     littleEndian 4 tx.lockTime.toNat ++ littleEndian 4 hashType.toNat
 
@@ -136,7 +136,7 @@ def tapPreimage (tx : Transaction) (index : ℕ) (spent : List Output)
   let single ← if outputType = 3 then (tx.outputs[index]?).map (sha256 ∘ serializeOutput) else some []
   let extension := context.leaf.map (fun leaf => leaf ++ [0] ++ littleEndian 4 context.codeSeparator.toNat) |>.getD []
   let spendType : UInt8 := (if context.leaf.isSome then 2 else 0) + (if context.annex.isSome then 1 else 0)
-  return [0, hashType] ++ littleEndian 4 tx.version.toUInt32.toNat ++ littleEndian 4 tx.lockTime.toNat ++
+  return [0, hashType] ++ littleEndian 4 tx.version.toNat ++ littleEndian 4 tx.lockTime.toNat ++
     global ++ outputs ++ [spendType] ++ specific ++ annex ++ single ++ extension
 
 def taproot (tx : Transaction) (index : ℕ) (spent : List Output)

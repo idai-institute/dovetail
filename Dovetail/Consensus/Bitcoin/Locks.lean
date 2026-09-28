@@ -23,7 +23,7 @@ theorem relative_time_exact (height time coinTime : ℕ) (sequence : UInt32) (co
   simp only [relativeLock, if_neg enabled, if_pos byTime, decide_eq_true_eq]
 
 def sequenceValid (height time : ℕ) (coinTime : ℕ → ℕ) (tx : Transaction) (u : UTXO) : Bool :=
-  if height < 419328 ∨ tx.version.toInt < 2 then true
+  if height < 419328 ∨ tx.version.toNat < 2 then true
   else tx.inputs.all fun i =>
     match takeCoin i.previous u with
     | none => false

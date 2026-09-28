@@ -1,4 +1,5 @@
 import Dovetail.Consensus.Bitcoin.Concrete
+import Dovetail.Consensus.Bitcoin.WireRoundtrip
 import Lean.Util.CollectAxioms
 
 /-! Concrete Script semantics regressions. Small computations use kernel
@@ -46,6 +47,65 @@ theorem single_exception_has_constant_digest_without_message (tx : Transaction) 
     SigHash.legacyPreimage tx index code 3 = none :=
   ⟨SigHash.legacy_single_bug tx index code 3 hi (by decide) ho,
     SigHash.legacy_single_no_message tx index code 3 (by decide) ho⟩
+
+/-- Serialized versions with the high bit set are unsigned transaction versions,
+unlike block-header versions. These cases were absent from Core's Script fixtures. -/
+def lockOutpoint : OutPoint := (⟨1, by decide⟩, 0)
+def lockCoin : Coin := ⟨⟨100, [0x51]⟩, 419328, false⟩
+def lockUTXO : UTXO := [(lockOutpoint, lockCoin)]
+def lockTransaction (version sequence : UInt32) : Transaction :=
+  ⟨version, [⟨lockOutpoint, [], sequence, []⟩], [⟨90, [0x51]⟩], 0⟩
+def lockContext (version sequence : UInt32) : Context :=
+  ⟨lockTransaction version sequence, 0, [lockCoin.output], {}, .base, {}⟩
+
+theorem high_bit_versions_enforce_height_locks :
+    sequenceValid 419328 0 (fun _ => 0) (lockTransaction 0x80000000 1) lockUTXO = false ∧
+    sequenceValid 419328 0 (fun _ => 0) (lockTransaction 0xffffffff 1) lockUTXO = false ∧
+    sequenceValid 419329 0 (fun _ => 0) (lockTransaction 0x80000000 1) lockUTXO = true := by decide
+
+theorem high_bit_versions_enforce_time_locks :
+    sequenceValid 419328 611 (fun _ => 100) (lockTransaction 0xffffffff 0x400001) lockUTXO = false ∧
+    sequenceValid 419328 612 (fun _ => 100) (lockTransaction 0xffffffff 0x400001) lockUTXO = true := by decide
+
+theorem sequence_activation_and_old_versions :
+    sequenceValid 419327 0 (fun _ => 0) (lockTransaction 0x80000000 1) lockUTXO = true ∧
+    sequenceValid 419328 0 (fun _ => 0) (lockTransaction 0 1) lockUTXO = true ∧
+    sequenceValid 419328 0 (fun _ => 0) (lockTransaction 1 1) lockUTXO = true ∧
+    sequenceValid 419328 0 (fun _ => 0) (lockTransaction 2 1) lockUTXO = false ∧
+    sequenceValid 419328 0 (fun _ => 0) (lockTransaction 0xffffffff 0x80000001) lockUTXO = true := by decide
+
+theorem csv_unsigned_version_and_sequence_checks :
+    checkSequence (lockContext 0x80000000 1) 1 = true ∧
+    checkSequence (lockContext 0xffffffff 1) 1 = true ∧
+    checkSequence (lockContext 1 1) 1 = false ∧
+    checkSequence (lockContext 0x80000000 1) 2 = false ∧
+    checkSequence (lockContext 0x80000000 0x400001) 1 = false ∧
+    checkSequence (lockContext 0x80000000 0x80000001) 1 = false := by decide
+
+theorem csv_script_accepts_high_bit_version :
+    verify (lockContext 0x80000000 1) [] [0x51, 0xb2, 0x75, 0x51] [] = true ∧
+    verify (lockContext 1 1) [] [0x51, 0xb2, 0x75, 0x51] [] = false := by decide
+
+theorem high_bit_wire_roundtrip :
+    Wire.decodeTransaction (Encoding.serializeTransaction true (lockTransaction 0x80000000 1)) =
+      some (lockTransaction 0x80000000 1) ∧
+    (Encoding.serializeTransaction true (lockTransaction 0x80000000 1)).take 4 = [0, 0, 0, 128] ∧
+    Wire.decodeTransaction (Encoding.serializeTransaction true (lockTransaction 0xffffffff 1)) =
+      some (lockTransaction 0xffffffff 1) := by decide
+
+theorem block_header_versions_remain_signed :
+    versionValid 419328 (0x80000000 : Int32) = false := by decide
+
+/-- Exercise the actual block transaction path without allocating a list of
+419328 headers. Rejection holds for every Script/hash implementation and clock. -/
+theorem block_execution_rejects_premature_high_version (p : Primitives) (s : ChainState)
+    (height : s.headers.length = 419328) (time : ℕ) (hash : Digest) :
+    executeTransactions p s time hash [lockTransaction 0x80000000 1] lockUTXO = none := by
+  have rejected : sequenceValid s.headers.length (medianTime s.headers) (coinMedianTime s)
+      (lockTransaction 0x80000000 1) lockUTXO = false := by
+    rw [height]
+    rfl
+  simp only [executeTransactions, rejected, Bool.not_false, Bool.true_eq, if_true]
 
 #print axioms Script.tapscript_signature_checked
 #print axioms Script.runFuel_iff

@@ -81,7 +81,7 @@ def transaction : Parser Transaction := do
     else pure (first, ← vector output, false)
   let inputs ← if witness then witnesses inputs else pure inputs
   if witness && !(inputs.any fun i => !i.witness.isEmpty) then failure
-  else return ⟨version.toInt32, inputs, outputs, ← word⟩
+  else return ⟨version, inputs, outputs, ← word⟩
 
 def header : Parser Header := do
   let version ← word

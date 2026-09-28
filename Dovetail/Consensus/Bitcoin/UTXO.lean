@@ -25,7 +25,9 @@ structure Input where
   deriving Repr, DecidableEq
 
 structure Transaction where
-  version : Int32 := 2
+  /-- Core's transaction version is unsigned; high-bit versions still enable
+  BIP68/CSV. The distinct block-header version remains signed. -/
+  version : UInt32 := 2
   inputs : List Input
   outputs : List Output
   lockTime : UInt32 := 0

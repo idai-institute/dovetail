@@ -82,7 +82,7 @@ def checkSequence (c : Context) (value : ℤ) : Bool :=
   else if value.toNat / 2^31 % 2 = 1 then true
   else match c.transaction.inputs[c.inputIndex]? with
     | none => false
-    | some i => decide (2 ≤ c.transaction.version.toInt ∧ i.sequence.toNat / 2^31 % 2 = 0 ∧
+    | some i => decide (2 ≤ c.transaction.version.toNat ∧ i.sequence.toNat / 2^31 % 2 = 0 ∧
         value.toNat / 2^22 % 2 = i.sequence.toNat / 2^22 % 2 ∧
         value.toNat % 65536 ≤ i.sequence.toNat % 65536)
 
