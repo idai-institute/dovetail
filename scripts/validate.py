@@ -91,6 +91,7 @@ command([sys.executable, 'tests/test_bitcoin_wire.py'])
 command([sys.executable, 'tests/test_bitcoin_script_primitives.py'])
 command([sys.executable, 'tests/test_bitcoin_signatures.py'])
 command([sys.executable, 'tests/test_bitcoin_script.py'])
+command([sys.executable, 'tests/test_bitcoin_transaction_scripts.py'])
 command([sys.executable, 'tests/test_bitcoin_concrete.py'])
 # Discover every checked protocol, not just the original auction fixture.
 protocols = sorted((ROOT/'protocols').rglob('*.json'))
