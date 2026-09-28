@@ -28,7 +28,7 @@ theorem auction_randomized_truthful (v : Vickrey.Bid) (reports : Vickrey.Bids) (
       (Vickrey.utility v (Function.update reports i v) i : ℝ) := by
   apply FiniteUtility.upper
   intro d
-  exact_mod_cast Vickrey.dominant_truthful v reports i d
+  exact Rat.cast_le.mpr (Vickrey.dominant_truthful v reports i d)
 
 set_option maxRecDepth 16384
 set_option maxHeartbeats 0
