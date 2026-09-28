@@ -8,6 +8,7 @@ import argparse
 import os
 import shutil
 import subprocess
+import sys
 import uuid
 
 
@@ -30,7 +31,7 @@ def main():
     env = os.environ.copy()
     env['LEAN_NUM_THREADS'] = '1'
     print(f'Build limits: {args.memory_mib} MiB total, no swap, '
-          f'{args.cpu_percent}% CPU; LEAN_NUM_THREADS=1', flush=True)
+          f'{args.cpu_percent}% CPU; LEAN_NUM_THREADS=1', file=sys.stderr, flush=True)
     result = subprocess.call([
         runner, '--user', '--scope', '--quiet',
         f'--unit=dovetail-build-{uuid.uuid4().hex}',
