@@ -79,8 +79,8 @@ def parsePublicKey (bytes : Bytes) : Point :=
       else none
   | _ => none
 
-/-- DER integer lengths use Core's historical lax parser. The eight-byte size
-limit matches the pinned 64-bit implementation, independently of machine Nat. -/
+/-- DER integer lengths use the historical lax parser in pinned Core's
+pubkey.cpp: fewer than four significant length bytes, regardless of host size. -/
 def derLength : Bytes → Option (ℕ × Bytes)
   | [] => none
   | size :: rest =>
@@ -89,25 +89,29 @@ def derLength : Bytes → Option (ℕ × Bytes)
         let width := size.toNat - 128
         if width ≤ rest.length then
           let digits := (rest.take width).dropWhile (· == 0)
-          if digits.length < 8 then some (readBE digits, rest.drop width) else none
+          if digits.length < 4 then some (readBE digits, rest.drop width) else none
         else none
 
+/-- Overwide integers are syntactically accepted. The curve order is an
+overflow sentinel; parseDER resets both scalars, as Core's parser does. -/
 def derInteger : Bytes → Option (ℕ × Bytes)
   | 2 :: rest => do
       let (size, rest) ← derLength rest
       if size ≤ rest.length then
         let digits := (rest.take size).dropWhile (· == 0)
-        if digits.length ≤ 32 then some (readBE digits, rest.drop size) else none
+        some (if digits.length ≤ 32 then readBE digits else n, rest.drop size)
       else none
   | _ => none
 
+/-- A scalar overflow is a parsed invalid signature, not a DER parse failure.
+This distinction matters for LOW_S followed by a negated signature check. -/
 def parseDER : Bytes → Option (ℕ × ℕ)
   | 0x30 :: size :: rest => do
       let width := if size.toNat < 128 then 0 else size.toNat - 128
       if width ≤ rest.length then
         let (r, rest) ← derInteger (rest.drop width)
         let (s, _) ← derInteger rest
-        return (r,s)
+        return if r < n ∧ s < n then (r,s) else (0,0)
       else none
   | _ => none
 

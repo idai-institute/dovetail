@@ -1,0 +1,891 @@
+{
+  "core_commit": "d0f6d9953a15d7c7111d46dcb76ab2bb18e5dee3",
+  "pubkey_sha256": "a1d03ed5f2daeae947c6afd23e6e9a2fe3b3ff33c38273c78fb2d3da32a2cbfa",
+  "interpreter_sha256": "84be207ff57e0124624aaa267fadb0d0c9dda163f899ceb86f43c84fd6532ff1",
+  "cases": [
+    {
+      "name": "scalar-0-0",
+      "der": "3006020100020100",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-0-1",
+      "der": "3006020100020101",
+      "parsed": [
+        0,
+        1
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-0-2",
+      "der": "302502010002207fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a0",
+      "parsed": [
+        0,
+        57896044618658097711785492504343953926418782139537452191302581570759080747168
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-0-3",
+      "der": "302502010002207fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a1",
+      "parsed": [
+        0,
+        57896044618658097711785492504343953926418782139537452191302581570759080747169
+      ],
+      "low_s": false,
+      "strict": true
+    },
+    {
+      "name": "scalar-0-4",
+      "der": "3026020100022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364140",
+      "parsed": [
+        0,
+        115792089237316195423570985008687907852837564279074904382605163141518161494336
+      ],
+      "low_s": false,
+      "strict": true
+    },
+    {
+      "name": "scalar-0-5",
+      "der": "3026020100022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-0-6",
+      "der": "3026020100022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364142",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-0-7",
+      "der": "3026020100022100ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-0-8",
+      "der": "30260201000221010000000000000000000000000000000000000000000000000000000000000000",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-1-0",
+      "der": "3006020101020100",
+      "parsed": [
+        1,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-1-1",
+      "der": "3006020101020101",
+      "parsed": [
+        1,
+        1
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-1-2",
+      "der": "302502010102207fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a0",
+      "parsed": [
+        1,
+        57896044618658097711785492504343953926418782139537452191302581570759080747168
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-1-3",
+      "der": "302502010102207fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a1",
+      "parsed": [
+        1,
+        57896044618658097711785492504343953926418782139537452191302581570759080747169
+      ],
+      "low_s": false,
+      "strict": true
+    },
+    {
+      "name": "scalar-1-4",
+      "der": "3026020101022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364140",
+      "parsed": [
+        1,
+        115792089237316195423570985008687907852837564279074904382605163141518161494336
+      ],
+      "low_s": false,
+      "strict": true
+    },
+    {
+      "name": "scalar-1-5",
+      "der": "3026020101022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-1-6",
+      "der": "3026020101022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364142",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-1-7",
+      "der": "3026020101022100ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-1-8",
+      "der": "30260201010221010000000000000000000000000000000000000000000000000000000000000000",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-2-0",
+      "der": "302502207fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a0020100",
+      "parsed": [
+        57896044618658097711785492504343953926418782139537452191302581570759080747168,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-2-1",
+      "der": "302502207fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a0020101",
+      "parsed": [
+        57896044618658097711785492504343953926418782139537452191302581570759080747168,
+        1
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-2-2",
+      "der": "304402207fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a002207fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a0",
+      "parsed": [
+        57896044618658097711785492504343953926418782139537452191302581570759080747168,
+        57896044618658097711785492504343953926418782139537452191302581570759080747168
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-2-3",
+      "der": "304402207fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a002207fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a1",
+      "parsed": [
+        57896044618658097711785492504343953926418782139537452191302581570759080747168,
+        57896044618658097711785492504343953926418782139537452191302581570759080747169
+      ],
+      "low_s": false,
+      "strict": true
+    },
+    {
+      "name": "scalar-2-4",
+      "der": "304502207fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a0022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364140",
+      "parsed": [
+        57896044618658097711785492504343953926418782139537452191302581570759080747168,
+        115792089237316195423570985008687907852837564279074904382605163141518161494336
+      ],
+      "low_s": false,
+      "strict": true
+    },
+    {
+      "name": "scalar-2-5",
+      "der": "304502207fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a0022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-2-6",
+      "der": "304502207fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a0022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364142",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-2-7",
+      "der": "304502207fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a0022100ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-2-8",
+      "der": "304502207fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a00221010000000000000000000000000000000000000000000000000000000000000000",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-3-0",
+      "der": "302502207fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a1020100",
+      "parsed": [
+        57896044618658097711785492504343953926418782139537452191302581570759080747169,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-3-1",
+      "der": "302502207fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a1020101",
+      "parsed": [
+        57896044618658097711785492504343953926418782139537452191302581570759080747169,
+        1
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-3-2",
+      "der": "304402207fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a102207fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a0",
+      "parsed": [
+        57896044618658097711785492504343953926418782139537452191302581570759080747169,
+        57896044618658097711785492504343953926418782139537452191302581570759080747168
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-3-3",
+      "der": "304402207fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a102207fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a1",
+      "parsed": [
+        57896044618658097711785492504343953926418782139537452191302581570759080747169,
+        57896044618658097711785492504343953926418782139537452191302581570759080747169
+      ],
+      "low_s": false,
+      "strict": true
+    },
+    {
+      "name": "scalar-3-4",
+      "der": "304502207fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a1022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364140",
+      "parsed": [
+        57896044618658097711785492504343953926418782139537452191302581570759080747169,
+        115792089237316195423570985008687907852837564279074904382605163141518161494336
+      ],
+      "low_s": false,
+      "strict": true
+    },
+    {
+      "name": "scalar-3-5",
+      "der": "304502207fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a1022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-3-6",
+      "der": "304502207fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a1022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364142",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-3-7",
+      "der": "304502207fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a1022100ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-3-8",
+      "der": "304502207fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a10221010000000000000000000000000000000000000000000000000000000000000000",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-4-0",
+      "der": "3026022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364140020100",
+      "parsed": [
+        115792089237316195423570985008687907852837564279074904382605163141518161494336,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-4-1",
+      "der": "3026022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364140020101",
+      "parsed": [
+        115792089237316195423570985008687907852837564279074904382605163141518161494336,
+        1
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-4-2",
+      "der": "3045022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd036414002207fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a0",
+      "parsed": [
+        115792089237316195423570985008687907852837564279074904382605163141518161494336,
+        57896044618658097711785492504343953926418782139537452191302581570759080747168
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-4-3",
+      "der": "3045022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd036414002207fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a1",
+      "parsed": [
+        115792089237316195423570985008687907852837564279074904382605163141518161494336,
+        57896044618658097711785492504343953926418782139537452191302581570759080747169
+      ],
+      "low_s": false,
+      "strict": true
+    },
+    {
+      "name": "scalar-4-4",
+      "der": "3046022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364140022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364140",
+      "parsed": [
+        115792089237316195423570985008687907852837564279074904382605163141518161494336,
+        115792089237316195423570985008687907852837564279074904382605163141518161494336
+      ],
+      "low_s": false,
+      "strict": true
+    },
+    {
+      "name": "scalar-4-5",
+      "der": "3046022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364140022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-4-6",
+      "der": "3046022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364140022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364142",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-4-7",
+      "der": "3046022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364140022100ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-4-8",
+      "der": "3046022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd03641400221010000000000000000000000000000000000000000000000000000000000000000",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-5-0",
+      "der": "3026022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141020100",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-5-1",
+      "der": "3026022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141020101",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-5-2",
+      "der": "3045022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd036414102207fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a0",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-5-3",
+      "der": "3045022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd036414102207fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a1",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-5-4",
+      "der": "3046022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364140",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-5-5",
+      "der": "3046022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-5-6",
+      "der": "3046022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364142",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-5-7",
+      "der": "3046022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141022100ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-5-8",
+      "der": "3046022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd03641410221010000000000000000000000000000000000000000000000000000000000000000",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-6-0",
+      "der": "3026022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364142020100",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-6-1",
+      "der": "3026022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364142020101",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-6-2",
+      "der": "3045022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd036414202207fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a0",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-6-3",
+      "der": "3045022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd036414202207fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a1",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-6-4",
+      "der": "3046022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364142022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364140",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-6-5",
+      "der": "3046022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364142022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-6-6",
+      "der": "3046022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364142022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364142",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-6-7",
+      "der": "3046022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364142022100ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-6-8",
+      "der": "3046022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd03641420221010000000000000000000000000000000000000000000000000000000000000000",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-7-0",
+      "der": "3026022100ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff020100",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-7-1",
+      "der": "3026022100ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff020101",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-7-2",
+      "der": "3045022100ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff02207fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a0",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-7-3",
+      "der": "3045022100ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff02207fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a1",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-7-4",
+      "der": "3046022100ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364140",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-7-5",
+      "der": "3046022100ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-7-6",
+      "der": "3046022100ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364142",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-7-7",
+      "der": "3046022100ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff022100ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-7-8",
+      "der": "3046022100ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0221010000000000000000000000000000000000000000000000000000000000000000",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-8-0",
+      "der": "30260221010000000000000000000000000000000000000000000000000000000000000000020100",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-8-1",
+      "der": "30260221010000000000000000000000000000000000000000000000000000000000000000020101",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-8-2",
+      "der": "3045022101000000000000000000000000000000000000000000000000000000000000000002207fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a0",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-8-3",
+      "der": "3045022101000000000000000000000000000000000000000000000000000000000000000002207fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a1",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-8-4",
+      "der": "30460221010000000000000000000000000000000000000000000000000000000000000000022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364140",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-8-5",
+      "der": "30460221010000000000000000000000000000000000000000000000000000000000000000022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-8-6",
+      "der": "30460221010000000000000000000000000000000000000000000000000000000000000000022100fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364142",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-8-7",
+      "der": "30460221010000000000000000000000000000000000000000000000000000000000000000022100ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "scalar-8-8",
+      "der": "304602210100000000000000000000000000000000000000000000000000000000000000000221010000000000000000000000000000000000000000000000000000000000000000",
+      "parsed": [
+        0,
+        0
+      ],
+      "low_s": true,
+      "strict": true
+    },
+    {
+      "name": "trailing-garbage",
+      "der": "3006020101020101ffff",
+      "parsed": [
+        1,
+        1
+      ],
+      "low_s": true,
+      "strict": false
+    },
+    {
+      "name": "sequence-length-ignored",
+      "der": "3000020101020101",
+      "parsed": [
+        1,
+        1
+      ],
+      "low_s": true,
+      "strict": false
+    },
+    {
+      "name": "negative-integer",
+      "der": "3006020180020101",
+      "parsed": [
+        128,
+        1
+      ],
+      "low_s": true,
+      "strict": false
+    },
+    {
+      "name": "padded-integer",
+      "der": "300702020001020101",
+      "parsed": [
+        1,
+        1
+      ],
+      "low_s": true,
+      "strict": false
+    },
+    {
+      "name": "long-length",
+      "der": "300702810101020101",
+      "parsed": [
+        1,
+        1
+      ],
+      "low_s": true,
+      "strict": false
+    },
+    {
+      "name": "indefinite-integer-length",
+      "der": "30050280020101",
+      "parsed": [
+        0,
+        1
+      ],
+      "low_s": true,
+      "strict": false
+    },
+    {
+      "name": "missing-integer-byte",
+      "der": "3006020101020201",
+      "parsed": null,
+      "low_s": false,
+      "strict": false
+    },
+    {
+      "name": "wrong-tag",
+      "der": "3106020101020101",
+      "parsed": null,
+      "low_s": false,
+      "strict": false
+    }
+  ]
+}

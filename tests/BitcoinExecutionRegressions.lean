@@ -107,6 +107,31 @@ theorem block_execution_rejects_premature_high_version (p : Primitives) (s : Cha
     rfl
   simp only [executeTransactions, rejected, Bool.not_false, Bool.true_eq, if_true]
 
+def overflowSignature : Bytes :=
+  [0x30, 38, 2, 1, 1, 2, 33, 0] ++ Secp256k1.bytes32 Secp256k1.n ++ [1]
+
+theorem overflowing_scalar_is_parsed_as_zero :
+    Secp256k1.strictDER overflowSignature = true ∧
+    Secp256k1.parseDER overflowSignature.dropLast = some (0, 0) ∧
+    signatureEncoding {context with flags := {lowS := true}} overflowSignature [] = true := by decide
+
+theorem overwide_scalar_is_parsed_as_zero :
+    Secp256k1.parseDER ([0x30, 38, 2, 33, 1] ++ List.replicate 32 0 ++ [2, 1, 1]) =
+      some (0, 0) := by decide
+
+theorem ordinary_high_s_still_rejected :
+    let signature := [0x30, 37, 2, 1, 1, 2, 32] ++
+      Secp256k1.bytes32 (Secp256k1.n / 2 + 1) ++ [1]
+    Secp256k1.strictDER signature = true ∧
+    signatureEncoding {context with flags := {lowS := true}} signature [] = false := by decide
+
+theorem malformed_der_still_rejected :
+    Secp256k1.parseDER [0x30, 6, 2, 1, 1, 2, 2, 1] = none := by decide
+
+theorem low_s_overflow_signature_does_not_verify (message : Bytes) :
+    Secp256k1.verifyECDSA [] message overflowSignature.dropLast = false := by
+  simp [Secp256k1.verifyECDSA, Secp256k1.parsePublicKey]
+
 #print axioms Script.tapscript_signature_checked
 #print axioms Script.runFuel_iff
 #print axioms Script.verify_unspendable

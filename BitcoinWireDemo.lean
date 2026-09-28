@@ -81,6 +81,9 @@ def inspect (request : Lean.Json) : Lean.Json := Id.run do
       let coin ← spent[index]?
       return Lean.toJson (Script.verify ⟨tx,index,spent,requestFlags request,.base,{}⟩
         input.scriptSig coin.script input.witness)
+    else if kind == "ecdsa-der" then some (Lean.Json.mkObj [
+      ("parsed", Lean.toJson (Secp256k1.parseDER raw)),
+      ("strict", Lean.toJson (Secp256k1.strictDER (raw ++ [1])))])
     else if kind == "schnorr" || kind == "ecdsa" then do
       let key ← requestBytes request "public_key"
       let signature ← requestBytes request "signature"

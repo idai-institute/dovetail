@@ -56,3 +56,22 @@ deferred arithmetic overflow. These are supplied-UTXO integration fixtures, not
 historical block fixtures. The optional generator needs cryptography; normal tests
 read the frozen data with Python's standard library. Generated repository fixtures
 are licensed with this repository.
+
+`der-edges.json` contains 89 cases generated on 2026-09-28 by compiling the lax
+DER parser from pinned Core's `src/pubkey.cpp`, the strict encoding predicate
+from `src/script/interpreter.cpp`, and the same checkout's secp256k1 library.
+It covers scalar boundaries (including overflow), overwide integers, and lax or
+malformed encodings. Expected parser results and LOW_S classifications come from
+that independent C++ execution. The Script test also runs each case through
+`CHECKSIG NOT` with an empty pubkey under LOW_S, LOW_S+NULLFAIL, and DERSIG.
+Those Script expectations are derived from the recorded encoding result and the
+invalid pubkey; they are not additional upstream `script_tests.json` cases.
+
+To regenerate with CMake and a C/C++ compiler installed:
+
+```sh
+python3 scripts/resource_limited_run.py -- python3 tests/fixtures/bitcoin/generate_der_edges.py /path/to/pinned-bitcoin-core /tmp/dovetail-der-fixtures
+```
+
+The generator verifies hashes of the two extracted Core source files. Normal
+validation reads the frozen fixture and needs no Core checkout or C++ oracle.

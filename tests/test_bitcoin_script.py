@@ -9,7 +9,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-from bitcoin_script_fixture_support import FIXTURES, assemble, spending_transaction
+from bitcoin_script_fixture_support import FIXTURES, assemble, push, spending_transaction
 
 ROOT = Path(__file__).resolve().parents[1]
 auto = json.loads((FIXTURES/'script-taproot-generated.json').read_text())
@@ -41,6 +41,24 @@ for index, row in enumerate(tests):
     expected.append(row[start+3] == 'OK')
     labels.append((index,row[start+3],row[start+4:] or row[start:start+2]))
 
+core_fixture_count = len(expected)
+edges = json.loads((FIXTURES/'der-edges.json').read_text())['cases']
+for edge in edges:
+    raw = bytes.fromhex(edge['der'])
+    requests.append({'kind': 'ecdsa-der', 'hex': edge['der']})
+    expected.append({'parsed': edge['parsed'], 'strict': edge['strict']})
+    labels.append(('DER parser', edge['name']))
+    # An empty pubkey makes ECDSA false. CHECKSIG NOT succeeds only if encoding
+    # checks permit reaching that result. NULLFAIL forbids this nonempty signature.
+    sig, pub = push(raw + b'\x01'), b'\x00\xac\x91'
+    for flags in [['LOW_S'], ['LOW_S', 'NULLFAIL'], ['DERSIG']]:
+        requests.append({'kind': 'verify-script',
+                         'hex': spending_transaction(sig, pub, [], 0).hex(),
+                         'spent': [{'value': 0, 'script': pub.hex()}], 'index': 0, 'flags': flags})
+        expected.append(edge['strict'] and ('LOW_S' not in flags or edge['low_s'])
+                        and 'NULLFAIL' not in flags)
+        labels.append(('DER Script path', edge['name'], flags))
+
 with tempfile.TemporaryDirectory() as directory:
     path=Path(directory)/'requests.json';path.write_text(json.dumps(requests))
     result=subprocess.run(['lake','exe','bitcoin-wire-demo',str(path)],cwd=ROOT,capture_output=True,text=True)
@@ -50,4 +68,5 @@ with tempfile.TemporaryDirectory() as directory:
 assert len(actual)==len(expected)
 failures=[(label,got,want) for label,got,want in zip(labels,actual,expected) if got!=want]
 assert not failures, f'{len(failures)} mismatches: {failures[:20]}'
-print(f'Core Script acceptance tests passed: all {len(expected)} scenarios, including generated Taproot paths.')
+print(f'Passed: {core_fixture_count} pinned Core Script scenarios and '
+      f'{len(edges)} independent DER edge fixtures (parser plus three Script flag combinations).')
