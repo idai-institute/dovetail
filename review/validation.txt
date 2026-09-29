@@ -52,3 +52,32 @@ Passed: /usr/bin/python3 tests/test_bitcoin_signatures.py
 Passed: /usr/bin/python3 tests/test_bitcoin_script.py
 Passed: /usr/bin/python3 tests/test_bitcoin_transaction_scripts.py
 Passed: /usr/bin/python3 tests/test_bitcoin_concrete.py
+Passed: /usr/bin/python3 scripts/kernel_replay.py
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/bitcoin-consensus.json --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/combinatorial-auction.json --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/concurrent-mailbox.json --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/fragment-funding.json --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/participatory-budgeting.json --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/private-selection.json --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/reliable-broadcast-integration.json --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/reliable-broadcast.json --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/sealed-auction.json --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/shared-infrastructure.json --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/stablecoin.json --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/theoretical-assumptions.json --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/use-cases/bandwidth-market.json --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/use-cases/bilateral-trade.json --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/use-cases/committee-handover.json --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/use-cases/congestion-routing.json --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/use-cases/facility-location.json --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/use-cases/housing.json --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/use-cases/peer-prediction.json --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/use-cases/plurality.json --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/use-cases/procurement.json --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/use-cases/public-project.json --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/use-cases/quorum-commit.json --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/use-cases/randomized-response.json --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/use-cases/sponsored-search.json --json
+Passed: all 25 discovered protocol manifests, 422 named requirements
+Axiom audit passed for 11332 safe Dovetail declarations.
+All 20 topics, finite certificate regeneration, named references, semantic/pipeline/CLI regressions, automation, build and axiom audit passed.

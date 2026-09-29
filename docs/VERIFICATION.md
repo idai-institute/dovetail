@@ -46,7 +46,8 @@ with persistent extensions disabled. It resolves the exact bundle, certificate,
 assurance and assumption-audit declarations, checks their types and definitional
 attachments, recursively audits their logical dependencies, and replays those
 declarations into a fresh kernel environment before reporting success. The
-canonical metadata module is imported independently of the target. A public `check` report includes the number of replayed declarations, including
+canonical metadata module is imported independently of the target. A public
+`check` report includes the number of replayed declarations, including
 imported dependencies, and cannot report `verified` without that replay. The
 `inspect` subcommand performs only type, metadata, axiom-name and assumption-policy
 inspection; it reports `inspected` and `proof_body_status: not-replayed`. The full
