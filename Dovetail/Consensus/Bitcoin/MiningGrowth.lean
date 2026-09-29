@@ -182,10 +182,12 @@ theorem quarter_rate (p : Primitives) (now : ℕ)
   have he : AdaptiveMining.factor (1 / 2) (1 / 2) = (3 / 4 : ℝ≥0∞) := by
     simp only [AdaptiveMining.factor, ← h2, ← h4, ← ENNReal.coe_one,
       ← ENNReal.coe_sub, ← ENNReal.coe_mul, ← ENNReal.coe_add, ENNReal.coe_inj]
-    norm_num
+    apply NNReal.coe_injective
+    norm_num [NNReal.coe_sub (by norm_num : (1 / 2 : ℝ≥0) ≤ 1)]
   have hc : (3 / 4 : ℝ≥0∞) ^ 4 / (1 / 2) = 81 / 128 := by
     rw [← h2, ← h4, ← h128, ← ENNReal.coe_pow,
       ← ENNReal.coe_div (by norm_num : (1 / 2 : ℝ≥0) ≠ 0), ENNReal.coe_inj]
+    apply NNReal.coe_injective
     norm_num
   rw [he, pow_mul, div_eq_mul_inv, ENNReal.inv_pow, ← mul_pow,
     ← div_eq_mul_inv, hc] at h

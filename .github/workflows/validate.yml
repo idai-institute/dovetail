@@ -29,6 +29,7 @@ jobs:
         env:
           LEAN_NUM_THREADS: '1'
         run: |
+          set -euo pipefail
           mkdir -p /tmp/bitcoin-mining-validation
           lake build Dovetail.Consensus.Bitcoin.MiningGrowth Dovetail.Consensus.Bitcoin.Scenarios
           lake env lean -t0 -j1 tests/BitcoinMiningRegressions.lean 2>&1 | tee /tmp/bitcoin-mining-validation/regressions.txt

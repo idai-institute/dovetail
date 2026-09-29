@@ -36,7 +36,8 @@ but that is not an implementation-level bound on hash computations.
 
 Let `W₀` be the minimum initial work among the nodes, and let
 `w = minimumBlockWork = blockWork powLimit`. The proof establishes `w > 0`.
-Every accepted block contributes at least `w`; replaying the extended branch
+The deterministic bridge permits changing difficulty: admitted targets remain
+bounded by `powLimit`. Every accepted block contributes at least `w`; replaying the extended branch
 reconstructs the accepted state. Delivering a valid branch makes a recipient's
 selected work at least that branch's work, even if it keeps a different branch.
 
