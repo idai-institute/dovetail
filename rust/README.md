@@ -135,7 +135,8 @@ Input is a `.rs` file or a simple library crate whose only dependency is this
 binding types and resolved effect definitions before coroutine lowering. The
 syntax exporter checks these records when producing structured source commands.
 Inferred types are checked too: an unannotated `i32` local is rejected rather than
-interpreted as `u64`. Install the pinned `rustc-dev` component to build this driver.
+interpreted as `u64`. Install the pinned `rustc-dev` and `llvm-tools` components
+to build this driver; `llvm-tools` provides the `libLLVM` library it links against.
 The MIR dump is retained as evidence; it is not the extraction input.
 
 The implemented frontend accepts safe, nongeneric `async fn` definitions with

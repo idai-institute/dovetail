@@ -38,7 +38,7 @@ jobs:
       - name: Validate proofs, regressions, catalog and certificates
         run: python3 -u scripts/validate.py
       - name: Install pinned Rust compiler and development libraries
-        run: rustup toolchain install nightly-2026-08-18 --profile minimal --component rustc-dev --component rust-src --target wasm32-unknown-unknown
+        run: rustup toolchain install nightly-2026-08-18 --profile minimal --component rustc-dev --component llvm-tools --component rust-src --target wasm32-unknown-unknown
       - name: Fetch locked compiler dependencies
         run: cargo +nightly-2026-08-18 fetch --locked --manifest-path rust/Cargo.toml
       - name: Check Rust compiler, native nodes, lowering certificates and protocol claims
