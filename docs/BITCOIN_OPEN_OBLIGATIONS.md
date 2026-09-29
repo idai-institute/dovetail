@@ -28,15 +28,32 @@ Lucas/Pratt certificates. Curve cardinality, the generator's order and the
 correspondence between executable operations and the mathematical group remain
 open. The concrete verifier does not depend on a primality axiom.
 
-Then state authorization for particular output policies and connect successful
-spending to the relevant signature predicates. An adversary's inability to produce
-a fresh valid signature needs an explicit cryptographic experiment and security
-assumptions or reduction. Some valid policies deliberately allow anyone to spend,
+`transaction_checked_input` in
+[`TransactionAuthorization`](../Dovetail/Consensus/Bitcoin/TransactionAuthorization.lean)
+now connects every input
+of a successful transaction to a mature coin in its original UTXO and the
+successful checker call at that input's actual index. With a unique UTXO, active
+witness/Taproot flags, a native 32-byte witness-v1 program and a key-path witness,
+`Script.transaction_keyPath_authorized` extracts the concrete Schnorr predicate
+on the signature hash of that same transaction and its ordered spent outputs.
+It covers both an absent annex and a marked annex, and proves the unlocking
+script is empty. The signature's hash type controls which fields are committed;
+the theorem does not assert that every hash type commits every field.
+
+Authorization extraction for other output policies remains open. An adversary's
+inability to produce a fresh valid signature needs an explicit cryptographic
+experiment and security assumptions or reduction. Some valid policies
+deliberately allow anyone to spend,
 and future Taproot key/leaf versions have specified upgrade behavior. No universal
 single-owner property can be inferred from a general Script checker.
 
-Full signed-number roundtrips and all-input hash-standard correspondence also
-remain open. Runtime acceptance/rejection tests do not prove exact Core error-code
+`ScriptNumberRoundtrip` now proves both signed-number roundtrip directions:
+decoding an encoded arbitrary integer recovers its value, and re-encoding a
+decoded minimal byte string recovers its bytes. It also proves encoder
+injectivity, minimality, uniqueness of minimal representations, and that a
+fresh encoding passes the numeric reader exactly when it fits the length limit.
+All-input hash-standard correspondence remains open. Runtime acceptance/rejection
+tests do not prove exact Core error-code
 classification, performance bounds, or resistance to implementation side channels.
 
 ## Algorithm and serialization correspondence
@@ -161,4 +178,4 @@ system still has to establish conformance.
 The finite-endpoint package does not export the infinite-event theorem for an
 external process. Endpoint marginals alone do not determine a joint path law or
 prove absorption. Nor does either package close the missing network-to-race
-connection or establish Bitcoin Script authorization.
+connection or establish cryptographic unforgeability for Bitcoin Script.

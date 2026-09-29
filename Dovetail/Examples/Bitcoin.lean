@@ -6,6 +6,8 @@ import Dovetail.Consensus.Bitcoin.WireRoundtrip
 import Dovetail.Consensus.Bitcoin.Concrete
 import Dovetail.Consensus.Bitcoin.SecpArithmetic
 import Dovetail.Consensus.Bitcoin.SecpPrimes
+import Dovetail.Consensus.Bitcoin.ScriptNumberRoundtrip
+import Dovetail.Consensus.Bitcoin.TransactionAuthorization
 import Dovetail.Protocol.CertificateBuilders
 
 noncomputable section
@@ -16,6 +18,26 @@ open scoped ENNReal
 def model := Network.model 2 Scenarios.primitives Scenarios.now
 
 def requirements : List (Requirement model) := [
+  ⟨"script/signed-number-roundtrip", ∀ n, Script.decodeNumber (Script.encodeNumber n) = n⟩,
+  ⟨"script/minimal-byte-roundtrip", ∀ bytes, Script.minimallyEncoded bytes = true →
+    Script.encodeNumber (Script.decodeNumber bytes) = bytes⟩,
+  ⟨"script/encoded-numbers-minimal", ∀ n, Script.minimallyEncoded (Script.encodeNumber n) = true⟩,
+  ⟨"script/encoded-number-length-boundary", ∀ limit minimal n,
+    Script.number limit minimal (Script.encodeNumber n) = some n ↔
+      (Script.encodeNumber n).length ≤ limit⟩,
+  ⟨"utxo/every-accepted-input-checked", ∀ identify verify height time tx u final fee,
+    applyTransaction identify verify height time tx u = some (final, fee) →
+    ∀ index input, tx.inputs[index]? = some input →
+      ∃ coin, (input.previous, coin) ∈ u ∧ mature height coin = true ∧ verify tx index coin = true⟩,
+  ⟨"authorization/taproot-key-path-transaction-signature",
+    ∀ (identify : Transaction → Digest) (flags : Script.VerifyFlags) height time
+      (tx : Transaction) (u final : UTXO) fee index (input : Input) (coin : Coin) key signature annex,
+    unique u → flags.witness = true → flags.taproot = true →
+    tx.inputs[index]? = some input → (input.previous, coin) ∈ u →
+    key.length = 32 → coin.output.script = [0x51, 0x20] ++ key →
+    Script.KeyPathWitness input.witness signature annex →
+    applyTransaction identify (Script.checker flags u) height time tx u = some (final, fee) →
+    input.scriptSig = [] ∧ Script.KeyPathAuthorized tx index u key signature annex⟩,
   ⟨"signature/field-modulus-prime", Nat.Prime Secp256k1.p⟩,
   ⟨"signature/scalar-modulus-prime", Nat.Prime Secp256k1.n⟩,
   ⟨"script/tapscript-recognized-key-verification-and-budget", ∀ (c : Script.Context) script state next sig key valid,
@@ -153,6 +175,12 @@ def bundle : Bundle 2 where
   unique_names := by decide
 
 theorem certificate : Certificate bundle := by
+  apply certify_cons Script.decodeNumber_encodeNumber
+  apply certify_cons Script.encodeNumber_decodeNumber
+  apply certify_cons Script.encodeNumber_minimal
+  apply certify_cons Script.number_encodeNumber_iff
+  apply certify_cons transaction_checked_input
+  apply certify_cons Script.transaction_keyPath_authorized
   apply certify_cons Secp256k1.p_prime
   apply certify_cons Secp256k1.n_prime
   apply certify_cons Script.tapscript_signature_checked

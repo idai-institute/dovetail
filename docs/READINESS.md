@@ -242,7 +242,7 @@ example and a record of both guarantees and failures under a reviewed threat mod
 
 ## Bitcoin consensus extension
 
-[Bitcoin](BITCOIN.md) adds a partial executable mainnet-shaped verifier and 59
+[Bitcoin](BITCOIN.md) adds a partial executable mainnet-shaped verifier and 65
 certified requirements. It proves amount conservation, the rounded subsidy schedule,
 a global supply cap, validated most-work selection, delivery-order agreement on
 maximum work, and safety of every validating node under arbitrary submissions.

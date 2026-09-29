@@ -146,7 +146,7 @@ UTXO with Bob's. The long concrete trace is runtime-tested, while the generic
 supply/validation proofs apply to every such execution. This trace uses synthetic
 hashes and permissive scripts; the genesis calculation uses actual SHA256d.
 
-The [59-requirement bundle](../Dovetail/Examples/Bitcoin.lean) and
+The [65-requirement bundle](../Dovetail/Examples/Bitcoin.lean) and
 [typed audit](../Dovetail/Examples/BitcoinAssumptions.lean) expose two independently
 bannable packages:
 
@@ -162,6 +162,10 @@ premises jointly satisfiable. External conformance remains a deployment obligati
 the closed model certificate has **zero external-premise dependencies**.
 
 ## Reference and validation
+
+The [29 September proof increment](../review/bitcoin-proof-validation.md) records
+the additional six requirements and their scoped checks. Earlier full-workflow
+reports describe their recorded source snapshot.
 
 Primary reference functions: [pow.cpp](https://github.com/bitcoin/bitcoin/blob/d0f6d9953a15d7c7111d46dcb76ab2bb18e5dee3/src/pow.cpp),
 [arith_uint256.cpp](https://github.com/bitcoin/bitcoin/blob/d0f6d9953a15d7c7111d46dcb76ab2bb18e5dee3/src/arith_uint256.cpp),
@@ -310,12 +314,15 @@ numeric limit. Arithmetic results may occupy more bytes than a subsequent
 numeric opcode accepts. Lean integers are unbounded here; this is not a proof
 of C++ `int64_t` behavior for arbitrary inputs outside consensus operand bounds.
 
-The proofs cover unsigned magnitude roundtrips, exact numeric-reader acceptance,
-length enforcement, signed-magnitude bounds (including the four-byte operand
-range), and negative zero at arbitrary lengths. Boundary regressions check sign
-extension, minimality, timelock-sized numbers and deferred overflow. General
-signed-encoding roundtrips remain further work; instruction execution and its
-proof boundary are described below.
+[`ScriptNumberRoundtrip`](../Dovetail/Consensus/Bitcoin/ScriptNumberRoundtrip.lean)
+proves signed encoding/decoding roundtrips for every integer, and the reverse
+roundtrip for every minimal byte string. The encoder is injective and always
+minimal; minimal representations of the same value are equal. Numeric parsing
+of an encoded integer succeeds exactly when its byte length fits the selected
+limit, with either minimality flag. Existing proofs cover signed-magnitude bounds
+(including the four-byte operand range) and negative zero at arbitrary lengths.
+Boundary regressions check sign extension, minimality, timelock-sized numbers,
+deferred overflow and normalization of nonminimal negative zero.
 
 [`ScriptHash`](../Dovetail/Consensus/Bitcoin/ScriptHash.lean) supplies executable
 SHA-1, RIPEMD-160 and HASH160, the last defined as RIPEMD-160 of SHA-256. It proves
@@ -362,6 +369,18 @@ shows they still pay the budget even though their signatures have upgrade semant
 `Concrete.every_program_supply` specializes monetary safety to every adaptive
 byte-level DSL client of the concrete realization.
 
+[`TransactionAuthorization`](../Dovetail/Consensus/Bitcoin/TransactionAuthorization.lean)
+proves that every input of an accepted transaction was checked against a mature
+coin in the pre-spend UTXO at its actual input index. For a native 32-byte
+Taproot output, a key-path witness and active witness/Taproot flags, acceptance
+entails an empty unlocking script and the concrete Schnorr predicate on the
+actual transaction's signature hash and ordered spent outputs. The UTXO must
+have unique outpoints; both optional-annex cases are covered. The signature hash
+uses the signature's selected hash type, so this does not assert commitment to
+every field for every hash type. See [BIP341's key-path rules](https://github.com/bitcoin/bips/blob/master/bip-0341.mediawiki#script-validation-rules).
+This proves enforcement of the implemented predicate. Unforgeability and
+all-input correspondence with the cryptographic specifications remain open.
+
 Independent tests compare 500 Core legacy sighashes, 19 BIP340 vectors, 48 frozen
 OpenSSL ECDSA checks, two BIP143 examples, seven BIP341 sighashes and all 1,212 Core
 Script acceptance/rejection scenarios. Additional independently signed legacy,
@@ -392,7 +411,7 @@ it has no fallback that constructs enormous ordinary powers.
 Lucas/Pratt certificates for the actual `Secp256k1.p` and `Secp256k1.n` constants.
 These close primality of both moduli. Their certificate data is attributed to the
 Apache-2.0 source recorded in the module and third-party notice; no native-decision
-proof or primality axiom is imported. The bundle now includes 59 requirements.
+proof or primality axiom is imported. The bundle now includes 65 requirements.
 
 Primality of `n` alone is not a proof that the curve or generator has order `n`.
 Curve cardinality, group-operation correspondence and cryptographic unforgeability

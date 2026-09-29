@@ -232,11 +232,13 @@ import Dovetail.Consensus.Bitcoin.Sigops
 import Dovetail.Consensus.Bitcoin.WireRoundtrip
 import Dovetail.Consensus.Bitcoin.ScriptHash
 import Dovetail.Consensus.Bitcoin.ScriptNumbers
+import Dovetail.Consensus.Bitcoin.ScriptNumberRoundtrip
 import Dovetail.Consensus.Bitcoin.SigHash
 import Dovetail.Consensus.Bitcoin.Secp256k1
 import Dovetail.Consensus.Bitcoin.SecpArithmetic
 import Dovetail.Consensus.Bitcoin.ScriptMachine
 import Dovetail.Consensus.Bitcoin.ScriptVerify
+import Dovetail.Consensus.Bitcoin.TransactionAuthorization
 import Dovetail.Consensus.Bitcoin.ScriptSemantics
 import Dovetail.Consensus.Bitcoin.Concrete
 import Dovetail.Consensus.Bitcoin.ModularCertificate

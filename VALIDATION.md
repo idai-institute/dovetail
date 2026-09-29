@@ -1,5 +1,9 @@
 # Validation record
 
+The subsequent Bitcoin proof increment has a separate
+[29 September validation record](review/bitcoin-proof-validation.md). The full
+workflow snapshot below predates those six additional Bitcoin requirements.
+
 The expanded workflow passed locally on **2026-09-28**, including participatory
 budgeting, the stablecoin models, maintained boundary regressions and both teaching
 examples. The checks below passed under the same resource limits. The September 28

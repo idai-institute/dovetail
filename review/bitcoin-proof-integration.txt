@@ -1,0 +1,36 @@
+$ lake env lean -t0 -j1 tests/BitcoinRegressions.lean
+'Dovetail.Consensus.Bitcoin.Wire.header_append' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Consensus.Bitcoin.Wire.every_program_supply_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Probability.infinite_ever_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Consensus.Bitcoin.MiningRace.ever_catchup_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Consensus.Bitcoin.MiningRace.ever_catchup_lower_bound' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Dovetail.Consensus.Bitcoin.Wire.transaction_append' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Consensus.Bitcoin.Wire.block_append' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Consensus.Bitcoin.Wire.decodeTransaction_roundtrip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Consensus.Bitcoin.Wire.decodeBlock_roundtrip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Consensus.Bitcoin.Wire.transaction_encoding_injective' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Dovetail.Consensus.Bitcoin.Wire.block_encoding_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Consensus.Bitcoin.transaction_conservation' depends on axioms: [propext, Quot.sound]
+'Dovetail.Consensus.Bitcoin.replay_monetary' depends on axioms: [propext, Quot.sound]
+'Dovetail.Consensus.Bitcoin.every_program_monetary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Consensus.Bitcoin.MiningRace.catchup_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Consensus.Bitcoin.MiningRace.finite_margin_risk' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Consensus.Bitcoin.replay_supply_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Consensus.Bitcoin.Network.all_nodes_supply_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Consensus.Bitcoin.Encoding.genesis_hash' depends on axioms: [propext, Quot.sound]
+'Dovetail.Consensus.Bitcoin.Scenarios.valid_reorganization' depends on axioms: [propext]
+Bitcoin regression audit passed for 69 declarations.
+
+$ lake env lean -t0 -j1 tests/BitcoinScriptRegressions.lean
+'Dovetail.Consensus.Bitcoin.Sigops.count_specification' depends on axioms: [propext, Quot.sound]
+'Dovetail.Consensus.Bitcoin.execution_sigops' depends on axioms: [propext, Quot.sound]
+'Dovetail.Consensus.Bitcoin.connect_sigop_limit' depends on axioms: [propext]
+Bitcoin Script regression audit passed for 42 declarations.
+
+$ python3 tests/test_bitcoin.py
+Passed: SHA256 padding and genesis vectors, 100-block maturity, conflicting spends and reorganization
+Passed: independent node and mining assumption policies accept their package and reject a banned premise

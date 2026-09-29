@@ -10,10 +10,12 @@ It is not an independent external security assessment.
 
 The [28 September audit](AUDIT_2026_09_28.md) records later findings and fixes,
 including unsigned transaction versions in BIP68 and CSV.
+The [29 September proof increment](../review/bitcoin-proof-validation.md) adds
+signed-number roundtrips and transaction-level Taproot key-path extraction.
 
 ## Proof statements and assumptions
 
-The bundle contains 59 named requirements. Its certificate and established
+The bundle contains 65 named requirements. Its certificate and established
 supply fact use zero external-premise dependencies. The deployment audit has
 two separately bannable predicates on raw execution laws. Neither predicate
 asserts the desired supply inequality or catch-up probability bound.
@@ -27,8 +29,11 @@ does not establish either premise for a deployed application.
 The closed proofs do not depend on SHA collision resistance, honest majority,
 fair network delivery or correct signatures for **amount safety**. Arbitrarily
 permissive scripts can authorize theft in the model, but they cannot bypass the
-UTXO amount and coinbase checks. An end-to-end cryptographic ownership guarantee is not certified; the bundle
-does prove the recognized-key tapscript verification and budget predicate.
+UTXO amount and coinbase checks. The bundle proves the recognized-key tapscript
+verification/budget predicate and now extracts the concrete signature check from
+an accepted native Taproot key-path transaction input. This is conditional on
+active witness/Taproot flags and a unique UTXO. Cryptographic unforgeability is
+not certified.
 
 ## Semantic checks
 
@@ -111,6 +116,8 @@ or partial implementation is used.
 | Script execution | The fuel-free `Evaluation` relation requires actual decoding and actual instruction transitions. Decoder progress supplies sufficient fuel. The stack-bound theorem requires the initial bound. | These theorems relate two descriptions of the Lean evaluator, not every C++ execution. |
 | Upgrade behavior | OP_SUCCESS scanning precedes initial stack limits. Future key types retain their consensus upgrade behavior but pay the signature budget. | A claim that every accepted witness obeys ordinary execution stack limits would be false for upgrade paths; no such claim is made. |
 | Recognized tapscript keys | A successful nonempty check with a 32-byte key entails the concrete Schnorr check and an exact 50-unit budget cost. The theorem is symbolic in the transaction, script, key and state. | It does not make a fresh valid signature impossible. Empty signatures and future key types have different specified behavior. |
+| Taproot key-path transactions | Every accepted input has a successful checker call on a mature original coin. For a unique UTXO, native 32-byte v1 output and active witness/Taproot flags, a key-path spend entails the concrete Schnorr check on that transaction's sighash and ordered spent outputs, with or without a marked annex. | Other policies need their own extraction proofs. Hash-type semantics, cryptographic correspondence and unforgeability remain separate. Pre-activation and wrapped v1 upgrade paths are excluded. |
+| Script numbers | Both signed-number roundtrip directions, encoder minimality/injectivity, uniqueness of minimal representations and exact encoded-operand length acceptance are proved for arbitrary integers/byte strings in the stated domain. | The reverse direction requires minimal bytes. Unbounded Lean integers are not arbitrary C++ machine integers; consensus operand limits remain explicit. |
 | UTXO pruning | `verify_unspendable` rejects any unlocking data for leading-OP_RETURN or oversized locking scripts. The transaction accounting already separates pruned value from fees. | Retained outputs need not be satisfiable; pruning is not a general satisfiability decision procedure. |
 | Legacy SINGLE API | The main signature-hash wrapper already returned constant one correctly. The exposed preimage helper previously constructed an artificial message for the exceptional case. It now returns `none`; a regression connects this to the unchanged constant digest. | This does not claim constant one is outside SHA256d's mathematical image. The algorithm simply hashes no message in this branch. |
 | Signature arithmetic | The verifier uses explicit residues, public-key/range/curve checks and concrete ECDSA/Schnorr operations. Binary modular exponentiation is proved equal to mathematical modular exponentiation for every modulus. | Group laws, executable group correspondence, unforgeability and side-channel properties are not established by these results. The later bounded-certificate increment separately proves primality of both moduli. |

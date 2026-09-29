@@ -26,6 +26,9 @@ targets without presenting them as completed proofs.
 
 ## Scope and source baseline
 
+The later [Bitcoin proof increment](../review/bitcoin-proof-validation.md) raises
+the current certificate to 65 requirements. The PDF retains the baseline below.
+
 The proof baseline is Dovetail commit `d5ff077`. The Bitcoin certificate contains
 59 named requirements; the twelve property families group existing requirements
 and related lemmas, rather than adding new protocol claims. Only two assumption

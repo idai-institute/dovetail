@@ -1,5 +1,7 @@
 import Dovetail.Consensus.Bitcoin.Concrete
 import Dovetail.Consensus.Bitcoin.WireRoundtrip
+import Dovetail.Consensus.Bitcoin.ScriptNumberRoundtrip
+import Dovetail.Consensus.Bitcoin.TransactionAuthorization
 import Lean.Util.CollectAxioms
 
 /-! Concrete Script semantics regressions. Small computations use kernel
@@ -128,6 +130,54 @@ theorem ordinary_high_s_still_rejected :
 theorem malformed_der_still_rejected :
     Secp256k1.parseDER [0x30, 6, 2, 1, 1, 2, 2, 1] = none := by decide
 
+/-- The theorem covers signed values outside all consensus operand limits. -/
+theorem large_signed_roundtrip :
+    decodeNumber (encodeNumber (-(2 ^ 255 : ℤ))) = -(2 ^ 255 : ℤ) :=
+  decodeNumber_encodeNumber _
+
+theorem negative_sign_extension_roundtrip :
+    encodeNumber (decodeNumber [0x80, 0x80]) = [0x80, 0x80] :=
+  encodeNumber_decodeNumber _ (by decide)
+
+theorem nonminimal_negative_zero_normalizes :
+    minimallyEncoded [0, 0x80] = false ∧
+    encodeNumber (decodeNumber [0, 0x80]) = [] := by
+  constructor
+  · decide
+  · rw [show decodeNumber [0, 0x80] = 0 by decide]
+    simp [encodeNumber, magnitude]
+
+theorem negative_overflow_still_roundtrips_but_is_not_an_operand :
+    decodeNumber (encodeNumber (-2147483648)) = -2147483648 ∧
+    number 4 true [0, 0, 0, 0x80, 0x80] = none :=
+  ⟨decodeNumber_encodeNumber _, by decide⟩
+
+/-- Activation is essential: pre-Taproot witness-v1 spends are unencumbered. -/
+theorem key_path_activation_boundary :
+    verifyWitness {context with flags.taproot := false} 1 (List.replicate 32 1) false [] = true ∧
+    verifyWitness context 1 (List.replicate 32 1) false [] = false := by decide
+
+theorem wrapped_v1_is_outside_key_path_authorization :
+    verifyWitness context 1 (List.replicate 32 1) true [] = true := by decide
+
+theorem key_path_rejects_short_signature_with_annex :
+    verifyWitness context 1 (List.replicate 32 1) false [[1], [0x50]] = false := by decide
+
+theorem unmarked_second_item_is_not_an_annex (signature : Bytes) :
+    ¬ KeyPathWitness [signature, [0x51]] signature (some [0x51]) := by
+  intro h
+  cases h with
+  | withAnnex _ _ marked => contradiction
+
+theorem native_witness_rejects_nonempty_scriptSig (c : Context) (scriptSig key : Bytes)
+    (witness : List Bytes) (hw : c.flags.witness = true) (hk : key.length = 32)
+    (hs : scriptSig ≠ []) : verify c scriptSig ([0x51, 0x20] ++ key) witness = false := by
+  cases h : verify c scriptSig ([0x51, 0x20] ++ key) witness with
+  | false => rfl
+  | true =>
+      exact False.elim (hs (native_witness_checked c scriptSig _ witness 1 key hw
+        (by simp [witnessProgram, hk]) h).1)
+
 theorem low_s_overflow_signature_does_not_verify (publicKey message : Bytes) :
     Secp256k1.verifyECDSA publicKey message overflowSignature.dropLast = false := by
   simp only [Secp256k1.verifyECDSA, overflowing_scalar_is_parsed_as_zero.2.1]
@@ -137,6 +187,8 @@ theorem low_s_overflow_signature_does_not_verify (publicKey message : Bytes) :
 #print axioms Script.runFuel_iff
 #print axioms Script.verify_unspendable
 #print axioms Concrete.every_program_supply
+#print axioms Script.encodeNumber_decodeNumber
+#print axioms Script.transaction_keyPath_authorized
 end Dovetail.Tests.BitcoinExecution
 
 open Lean in
