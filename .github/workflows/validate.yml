@@ -7,7 +7,7 @@ permissions:
 jobs:
   lean:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -23,6 +23,14 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Fetch pinned dependencies and mathlib cache
         run: lake exe cache get
+      - uses: actions/cache/restore@v4
+        id: compiled
+        with:
+          path: |
+            .lake/build
+            .lake/packages/*/.lake/build/ir
+          key: ${{ runner.os }}-dovetail-compiled-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.sha }}
+          restore-keys: ${{ runner.os }}-dovetail-compiled-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
       - name: Check source snapshot
         run: sha256sum -c source-manifest.sha256
       - name: Check mining modules and regressions
@@ -38,7 +46,8 @@ jobs:
           LEAN_NUM_THREADS: '1'
         run: |
           set -euo pipefail
-          lake build Dovetail.Examples.BitcoinAssumptions dovetail-audit bitcoin-demo
+          lake build Dovetail.Examples.BitcoinAssumptions
+          lake build dovetail-audit bitcoin-demo
           python3 tests/test_bitcoin.py 2>&1 | tee /tmp/bitcoin-mining-validation/bitcoin.txt
           for module in MiningExecution AdaptiveMining MiningGrowth; do
             lake env ./.lake/build/bin/dovetail-audit --module "Dovetail.Consensus.Bitcoin.$module" > "/tmp/bitcoin-mining-validation/$module.json"
@@ -56,3 +65,10 @@ jobs:
         with:
           name: bitcoin-mining-validation
           path: /tmp/bitcoin-mining-validation/
+      - uses: actions/cache/save@v4
+        if: always() && steps.compiled.outputs.cache-hit != 'true'
+        with:
+          path: |
+            .lake/build
+            .lake/packages/*/.lake/build/ir
+          key: ${{ steps.compiled.outputs.cache-primary-key }}

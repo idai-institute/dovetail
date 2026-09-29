@@ -209,11 +209,21 @@ def bundle : Bundle 2 where
   unique_names := by decide
 
 theorem certificate : Certificate bundle := by
-  apply certify_cons (fun _ _ _ _ _ => Mining.experiment_invariant)
-  apply certify_cons (fun _ _ _ _ _ => Mining.experiment_growth)
-  apply certify_cons (fun _ _ _ _ _ => Mining.chainwork_lower_tail)
-  apply certify_cons (fun _ _ _ _ _ => Mining.quarter_rate)
-  apply certify_cons (fun _ _ _ _ _ => Mining.experiment_supply)
+  refine certify_cons ?_ ?_
+  · intro nodes Seed Memory _ _
+    exact Mining.experiment_invariant
+  refine certify_cons ?_ ?_
+  · intro nodes Seed Memory _ _
+    exact Mining.experiment_growth
+  refine certify_cons ?_ ?_
+  · intro nodes Seed Memory _ _
+    exact Mining.chainwork_lower_tail
+  refine certify_cons ?_ ?_
+  · intro nodes Seed Memory _ _
+    exact Mining.quarter_rate
+  refine certify_cons ?_ ?_
+  · intro nodes Seed Memory _ _
+    exact Mining.experiment_supply
   apply certify_cons Script.decodeNumber_encodeNumber
   apply certify_cons Script.encodeNumber_decodeNumber
   apply certify_cons Script.encodeNumber_minimal
