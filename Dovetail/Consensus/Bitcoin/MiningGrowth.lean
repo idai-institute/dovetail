@@ -173,10 +173,19 @@ theorem quarter_rate (p : Primitives) (now : ℕ)
       (81 / 128 : ℝ≥0∞) ^ r := by
   have h := chainwork_lower_tail p now controller (4 * r) r s hs
     (1 / 2) (1 / 2) (by norm_num) (by norm_num) coverage
+  have h2 : ((1 / 2 : ℝ≥0) : ℝ≥0∞) = 1 / 2 := ENNReal.coe_div (by norm_num)
+  have h4 : ((3 / 4 : ℝ≥0) : ℝ≥0∞) = 3 / 4 := ENNReal.coe_div (by norm_num)
+  have h128 : ((81 / 128 : ℝ≥0) : ℝ≥0∞) = 81 / 128 := ENNReal.coe_div (by norm_num)
   have he : AdaptiveMining.factor (1 / 2) (1 / 2) = (3 / 4 : ℝ≥0∞) := by
-    norm_num [AdaptiveMining.factor]
-  rw [he, pow_mul, ← div_pow] at h
-  norm_num at h
+    simp only [AdaptiveMining.factor, ← h2, ← h4, ← ENNReal.coe_one,
+      ← ENNReal.coe_sub, ← ENNReal.coe_mul, ← ENNReal.coe_add, ENNReal.coe_inj]
+    norm_num
+  have hc : (3 / 4 : ℝ≥0∞) ^ 4 / (1 / 2) = 81 / 128 := by
+    rw [← h2, ← h4, ← h128, ← ENNReal.coe_pow,
+      ← ENNReal.coe_div (by norm_num : (1 / 2 : ℝ≥0) ≠ 0), ENNReal.coe_inj]
+    norm_num
+  rw [he, pow_mul, div_eq_mul_inv, ENNReal.inv_pow, ← mul_pow,
+    ← div_eq_mul_inv, hc] at h
   exact h
 
 end Dovetail.Consensus.Bitcoin.Mining

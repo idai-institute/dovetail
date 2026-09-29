@@ -57,6 +57,12 @@ theorem failure_fraction (step : S → Seed → S × Bool) (s : S) :
       (Sampling.count (fun seed => (step s seed).2) false : ℝ≥0∞) / Fintype.card Seed :=
   Sampling.law_apply _ _
 
+theorem failure_eq_zero (step : S → Seed → S × Bool) (s : S)
+    (h : ∀ seed, (step s seed).2 = true) : failure step s = 0 := by
+  classical
+  rw [failure_fraction]
+  simp [Sampling.count, h]
+
 /-- One seed is sampled per attempt. Future plans may adapt to the updated
 state, including previous samples stored in its memory. -/
 def run (step : S → Seed → S × Bool) : ℕ → S → PMF (S × ℕ)
