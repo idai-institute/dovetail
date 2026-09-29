@@ -8,6 +8,7 @@ import Dovetail.Consensus.Bitcoin.SecpArithmetic
 import Dovetail.Consensus.Bitcoin.SecpPrimes
 import Dovetail.Consensus.Bitcoin.ScriptNumberRoundtrip
 import Dovetail.Consensus.Bitcoin.TransactionAuthorization
+import Dovetail.Consensus.Bitcoin.MiningGrowth
 import Dovetail.Protocol.CertificateBuilders
 
 noncomputable section
@@ -18,6 +19,39 @@ open scoped ENNReal
 def model := Network.model 2 Scenarios.primitives Scenarios.now
 
 def requirements : List (Requirement model) := [
+  ⟨"mining/finite-experiment-validity", ∀ (nodes : ℕ) (Seed Memory : Type)
+    [Fintype Seed] [Nonempty Seed] p now
+    (controller : Mining.Session nodes Memory → Mining.Plan nodes Seed Memory) trials s,
+    Mining.ValidSession p now s →
+    ∀ out ∈ (Mining.experiment p now controller trials s).support,
+      Mining.ValidSession p now out.1 ∧ out.2 ≤ trials⟩,
+  ⟨"mining/delivered-work-per-accepted-discovery", ∀ (nodes : ℕ) (Seed Memory : Type)
+    [Fintype Seed] [Nonempty Seed] p now
+    (controller : Mining.Session nodes Memory → Mining.Plan nodes Seed Memory) trials s,
+    Mining.ValidSession p now s →
+    ∀ out ∈ (Mining.experiment p now controller trials s).support, ∀ i,
+      Mining.workFloor s.views + minimumBlockWork * out.2 ≤ (out.1.views i).state.work⟩,
+  ⟨"mining/finite-query-chainwork-lower-tail", ∀ (nodes : ℕ) (Seed Memory : Type)
+    [Fintype Seed] [Nonempty Seed] p now
+    (controller : Mining.Session nodes Memory → Mining.Plan nodes Seed Memory) trials k s,
+    Mining.ValidSession p now s → ∀ δ z : ℝ≥0∞, z ≠ 0 → z ≤ 1 →
+    Mining.QueryCoverage p now controller δ trials s →
+    (Mining.experiment p now controller trials s).toOuterMeasure
+      {out | ∃ i, (out.1.views i).state.work < Mining.workFloor s.views + minimumBlockWork * k} ≤
+      AdaptiveMining.factor δ z ^ trials / z ^ k⟩,
+  ⟨"mining/half-coverage-quarter-rate", ∀ (nodes : ℕ) (Seed Memory : Type)
+    [Fintype Seed] [Nonempty Seed] p now
+    (controller : Mining.Session nodes Memory → Mining.Plan nodes Seed Memory) r s,
+    Mining.ValidSession p now s → Mining.QueryCoverage p now controller (1 / 2) (4 * r) s →
+    (Mining.experiment p now controller (4 * r) s).toOuterMeasure
+      {out | ∃ i, (out.1.views i).state.work < Mining.workFloor s.views + minimumBlockWork * r} ≤
+      (81 / 128 : ℝ≥0∞) ^ r⟩,
+  ⟨"mining/every-outcome-supply-cap", ∀ (nodes : ℕ) (Seed Memory : Type)
+    [Fintype Seed] [Nonempty Seed] p now
+    (controller : Mining.Session nodes Memory → Mining.Plan nodes Seed Memory) trials s,
+    Mining.ValidSession p now s →
+    ∀ out ∈ (Mining.experiment p now controller trials s).support, ∀ i,
+      balance (out.1.views i).state.utxo + initialSubsidy ≤ scheduledSupply⟩,
   ⟨"script/signed-number-roundtrip", ∀ n, Script.decodeNumber (Script.encodeNumber n) = n⟩,
   ⟨"script/minimal-byte-roundtrip", ∀ bytes, Script.minimallyEncoded bytes = true →
     Script.encodeNumber (Script.decodeNumber bytes) = bytes⟩,
@@ -175,6 +209,11 @@ def bundle : Bundle 2 where
   unique_names := by decide
 
 theorem certificate : Certificate bundle := by
+  apply certify_cons (fun _ _ _ _ _ => Mining.experiment_invariant)
+  apply certify_cons (fun _ _ _ _ _ => Mining.experiment_growth)
+  apply certify_cons (fun _ _ _ _ _ => Mining.chainwork_lower_tail)
+  apply certify_cons (fun _ _ _ _ _ => Mining.quarter_rate)
+  apply certify_cons (fun _ _ _ _ _ => Mining.experiment_supply)
   apply certify_cons Script.decodeNumber_encodeNumber
   apply certify_cons Script.encodeNumber_decodeNumber
   apply certify_cons Script.encodeNumber_minimal

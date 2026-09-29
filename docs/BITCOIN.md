@@ -128,6 +128,16 @@ The IID race is currently a **separate experiment**, not a proved abstraction of
 that network. Unconditional permanent finality and agreement under an indefinite
 partition would be false targets, rather than missing Lean tactics.
 
+## Connected finite mining growth
+
+[`MiningGrowth`](../Dovetail/Consensus/Bitcoin/MiningGrowth.lean) now connects
+sampled block candidates to `connect`, branch replay and actual network delivery.
+Given complete dissemination between attempts and finite-horizon candidate
+coverage, it proves an exponential lower-tail bound on delivered chain work at
+every node. It also preserves validation and the supply cap for every supported
+outcome. See the [model, exact theorem and limitations](BITCOIN_MINING.md).
+This does not yet connect the isolated catch-up race to network settlement.
+
 ## End-to-end example and assumptions
 
 [Scenarios](../Dovetail/Consensus/Bitcoin/Scenarios.lean) supplies an explicitly
@@ -146,7 +156,7 @@ UTXO with Bob's. The long concrete trace is runtime-tested, while the generic
 supply/validation proofs apply to every such execution. This trace uses synthetic
 hashes and permissive scripts; the genesis calculation uses actual SHA256d.
 
-The [65-requirement bundle](../Dovetail/Examples/Bitcoin.lean) and
+The [70-requirement bundle](../Dovetail/Examples/Bitcoin.lean) and
 [typed audit](../Dovetail/Examples/BitcoinAssumptions.lean) expose two independently
 bannable packages:
 
@@ -411,7 +421,7 @@ it has no fallback that constructs enormous ordinary powers.
 Lucas/Pratt certificates for the actual `Secp256k1.p` and `Secp256k1.n` constants.
 These close primality of both moduli. Their certificate data is attributed to the
 Apache-2.0 source recorded in the module and third-party notice; no native-decision
-proof or primality axiom is imported. The bundle now includes 65 requirements.
+proof or primality axiom is imported. The bundle now includes 70 requirements.
 
 Primality of `n` alone is not a proof that the curve or generator has order `n`.
 Curve cardinality, group-operation correspondence and cryptographic unforgeability

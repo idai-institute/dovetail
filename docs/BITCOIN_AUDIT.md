@@ -12,10 +12,13 @@ The [28 September audit](AUDIT_2026_09_28.md) records later findings and fixes,
 including unsigned transaction versions in BIP68 and CSV.
 The [29 September proof increment](../review/bitcoin-proof-validation.md) adds
 signed-number roundtrips and transaction-level Taproot key-path extraction.
+The subsequent [mining increment](BITCOIN_MINING.md) connects finite candidate
+trials to delivered chain-work growth under explicit finite coverage and complete
+dissemination assumptions; common prefix and settlement remain open.
 
 ## Proof statements and assumptions
 
-The bundle contains 65 named requirements. Its certificate and established
+The bundle contains 70 named requirements. Its certificate and established
 supply fact use zero external-premise dependencies. The deployment audit has
 two separately bannable predicates on raw execution laws. Neither predicate
 asserts the desired supply inequality or catch-up probability bound.
@@ -54,7 +57,8 @@ not certified.
 | Fork choice | Entire branches replay from the anchor before work comparison. Invalid candidates cannot replace a tip. Most-work selection and delivery-order agreement on the maximum work are proved; tie agreement on a branch is not claimed. |
 | Reorganization | Replaying a competing branch never starts from the orphaned tip's UTXO. The long demo spends a mature output on two different branches, rejects both spends together, and shows that the stronger branch removes the earlier payment. |
 | Network | Any finite population of validating full nodes; arbitrary candidate delivery, suppression, reordering and duplication. The environment does not bypass the node verifier. Arbitrary memory corruption of those nodes is outside this model. |
-| Probability | Every finite-horizon recurrence is derived from a normalized PMF of independently sampled winners. The bound follows from a harmonic function. A proved prefix/measure bridge extends it to the actual infinite hitting event; a separate positive lower bound prevents a false deterministic-finality interpretation. |
+| Connected mining growth | Actual candidate validation and network delivery imply work growth per successful discovery; a fresh finite-seed experiment derives a lower-tail bound under local finite-horizon coverage. Complete dissemination separates attempts. No adversarial hash-budget or concurrent bounded-delay refinement is claimed. |
+| Isolated race probability | Every finite-horizon recurrence is derived from a normalized PMF of independently sampled winners. The bound follows from a harmonic function. A proved prefix/measure bridge extends it to the actual infinite hitting event; a separate positive lower bound prevents a false deterministic-finality interpretation. |
 
 ## Explicit incompleteness
 

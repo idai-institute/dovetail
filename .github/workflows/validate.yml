@@ -25,9 +25,21 @@ jobs:
         run: lake exe cache get
       - name: Check source snapshot
         run: sha256sum -c source-manifest.sha256
-      - name: Check draft mining proofs on isolated runner
+      - name: Check connected mining proofs and certificate
         env:
           LEAN_NUM_THREADS: '1'
         run: |
-          lake build Dovetail.Consensus.Bitcoin.MiningGrowth Dovetail.Consensus.Bitcoin.Scenarios
-          lake env lean -t0 -j1 tests/BitcoinMiningRegressions.lean
+          mkdir -p /tmp/bitcoin-mining-validation
+          lake build 2>&1 | tee /tmp/bitcoin-mining-validation/build.txt
+          lake build dovetail-audit
+          lake env lean -t0 -j1 Audit.lean 2>&1 | tee /tmp/bitcoin-mining-validation/audit.txt
+          lake env lean -t0 -j1 tests/BitcoinMiningRegressions.lean 2>&1 | tee /tmp/bitcoin-mining-validation/regressions.txt
+          for module in MiningExecution AdaptiveMining MiningGrowth; do
+            lake env ./.lake/build/bin/dovetail-audit --module "Dovetail.Consensus.Bitcoin.$module" > "/tmp/bitcoin-mining-validation/$module.json"
+          done
+          python3 scripts/dovetail.py check protocols/bitcoin-consensus.json --json --strict-assumptions > /tmp/bitcoin-mining-validation/certificate.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bitcoin-mining-validation
+          path: /tmp/bitcoin-mining-validation/

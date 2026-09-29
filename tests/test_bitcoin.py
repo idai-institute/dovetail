@@ -42,7 +42,7 @@ for claim, package, premise in [
      'mining/isolated-iid-fixed-difficulty-race')]:
     accepted = policy('--claim', claim, '--allow-package', package)
     assert accepted.returncode == 0, accepted.stdout + accepted.stderr
-    assert json.loads(accepted.stdout)['requirement_count'] == 65
+    assert json.loads(accepted.stdout)['requirement_count'] == 70
     rejected = policy('--claim', claim, '--ban-assumption', premise)
     assert rejected.returncode != 0, rejected.stdout
     assert premise in rejected.stdout + rejected.stderr

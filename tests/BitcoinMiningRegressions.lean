@@ -4,6 +4,8 @@ import Lean.Util.CollectAxioms
 
 /-! Positive finite coverage and failures of stronger claims. The network
 fixtures use the explicitly synthetic Scenarios backend, not actual SHA mining. -/
+set_option maxRecDepth 16384
+set_option maxHeartbeats 0
 namespace Dovetail.Tests.BitcoinMining
 open Consensus.Bitcoin Mining
 open scoped ENNReal

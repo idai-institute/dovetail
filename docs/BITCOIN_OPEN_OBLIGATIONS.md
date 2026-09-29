@@ -94,11 +94,16 @@ not a complete historical-mainnet validator or a verified C++ implementation.
 
 ## Mining, network behavior and settlement
 
-Two developments exist, with no proved refinement connecting them:
+Three developments exist. The connected growth result below does not yet refine the isolated catch-up race:
 
 - Validating nodes accept delivered branches only after replay and select greater
   cumulative work. Monetary safety holds under arbitrary candidate delivery,
   suppression, reordering and duplication.
+- A connected finite experiment samples candidates on actual node tips, calls
+  `connect`, and delivers discovered branches using the existing network transition.
+  Under complete dissemination between attempts and a finite local candidate-coverage
+  premise, it proves a lower-tail bound for delivered chain work at every node.
+  The [mining growth guide](BITCOIN_MINING.md) states the model and bound precisely.
 - An isolated mining experiment independently samples each block winner, with
   aggregate attacker share `q`, fixed difficulty and a common honest branch.
   From actual deficit `z`, zero is absorbing and reaching a tie counts as success.
@@ -114,9 +119,12 @@ This is a theorem about an actual infinite path measure. The finite-prefix law,
 absorption and transfer to the infinite hitting event are already proved. The
 remaining gap is its relationship to mining and network execution.
 
-A connected experiment must include bounded hash queries, honest mining,
-adaptive coalition strategies, private block trees and message delivery. It must
-derive the relevant probabilistic behavior from those definitions. Merely adding
+The connected experiment permits adaptive memory, candidate construction and
+rushing branch deliveries, but it does not charge adversarial messages to a
+hash-query budget or implement a consistent random oracle. Complete dissemination
+between attempts is stronger than bounded-delay concurrent mining. Those refinements,
+private block-tree reachability and hash-resource constraints remain to be defined
+and connected to common-prefix and settlement arguments. Merely adding
 an assumption that the desired common-prefix or settlement bound holds would
 leave the main task unproved.
 
@@ -131,8 +139,10 @@ The main missing network properties are:
 - **Common prefix:** after removing a specified number of recent blocks, an
   honest node's earlier chain is a prefix of another honest node's later chain,
   except with a bounded failure probability.
-- **Chain growth:** honest chains gain a specified amount of length or work over
-  an interval, under explicit resource and delivery assumptions.
+- **Chain growth:** a finite, fully disseminated epoch model now has a delivered
+  work lower-tail theorem. Growth over real time with concurrent mining, bounded
+  message delays and concrete hash-resource assumptions remains open. It does
+  not imply a chain-length rate without a per-block upper work bound.
 - **Chain quality:** sufficiently long chain segments have a proved bound on
   adversarial contributions under the selected model.
 

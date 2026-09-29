@@ -13,7 +13,7 @@ between trials; a bounded-delay concurrent-mining refinement, adversarial hash
 budgets, common prefix and chain quality remain separate obligations. -/
 noncomputable section
 namespace Dovetail.Consensus.Bitcoin.Mining
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 variable {nodes : ℕ} {Seed Memory : Type}
 
