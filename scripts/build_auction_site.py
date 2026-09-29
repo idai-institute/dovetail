@@ -41,9 +41,12 @@ def build_site(out):
                              (ROOT / 'rust/examples/auction-claims.json', 'claims.json'),
                              (native / 'object.json', 'object.json')]:
             shutil.copyfile(source, site / name)
-        inputs = [ROOT / 'rust/src/runtime.rs', ROOT / 'rust/src/arithmetic.rs',
+        inputs = [ROOT / 'rust/examples/auction.rs', ROOT / 'rust/examples/auction-claims.json',
+                  ROOT / 'rust/src/runtime.rs', ROOT / 'rust/src/arithmetic.rs',
                   ROOT / 'rust/wasm/src/lib.rs', ROOT / 'rust/wasm/Cargo.toml',
-                  ROOT / 'rust/wasm/Cargo.lock', ROOT / 'scripts/build_auction_site.py']
+                  ROOT / 'rust/wasm/Cargo.lock', ROOT / 'scripts/build_auction_site.py',
+                  *(ROOT / 'rust/web' / name for name in
+                    ('index.html', 'style.css', 'auction.js', 'wasm-execution.js'))]
         manifest = {'backend': 'wasm32-unknown-unknown', 'rust_toolchain': TOOLCHAIN,
             'proof_scope': 'Existing compiled auction model claims; Wasm compilation and FIFO adapter are not proved.',
             'source_inputs': {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs},

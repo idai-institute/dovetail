@@ -16,6 +16,24 @@ import socket
 import subprocess
 import time
 
+WORD_LIMIT = 2 ** 64
+# Arity of each effect this broker realizes; other effect codes are answered with fault 8.
+BROKER_ARITY = {4: 2, 5: 1, 6: 2, 7: 1, 8: 1, 14: 1}
+
+
+def is_word(value):
+    return type(value) is int and 0 <= value < WORD_LIMIT
+
+
+def well_formed(request):
+    """A request whose shape the broker can interpret without guessing."""
+    if not isinstance(request, dict):
+        return False
+    effect, args = request.get('effect'), request.get('arguments')
+    if not is_word(effect) or not isinstance(args, list) or not all(map(is_word, args)):
+        return False
+    return effect not in BROKER_ARITY or len(args) == BROKER_ARITY[effect]
+
 
 class Environment:
     def __init__(self, spec, send):
@@ -27,6 +45,7 @@ class Environment:
             self.channels[int(name)] = {**channel, 'queue': deque()}
         self.send = send
         self.pending = {}
+        self.completed = set()
         self.events = []
         self.random = random.Random(spec.get('seed', 0))
         self.clock = 0
@@ -37,19 +56,35 @@ class Environment:
         self.pending.pop(key, None)
 
     def accept(self, node, message):
+        if not isinstance(message, dict):
+            raise ValueError('node frame is not a JSON object')
         if message.get('node') != node:
             raise ValueError('node tried to change its connection identity')
-        kind = message['kind']
-        if kind in ('hello', 'complete'):
+        kind = message.get('kind')
+        if kind == 'hello':
             self.events.append(message)
             return
-        key = (node, message['task'], message['sequence'])
+        task, sequence = message.get('task'), message.get('sequence')
+        if not is_word(task):
+            raise ValueError('node frame has an invalid task')
+        if kind == 'complete':
+            self.events.append(message)
+            self.completed.add((node, task))
+            return
+        if not is_word(sequence):
+            raise ValueError('node frame has an invalid sequence')
+        key = (node, task, sequence)
         if kind == 'cancel':
             self.pending.pop(key, None)
             return
         if kind != 'request' or key in self.pending:
             raise ValueError('invalid or duplicate request')
-        request = message['request']
+        request = message.get('request')
+        if not well_formed(request):
+            # Malformed effect: the requesting task observes invalid-instruction fault 2.
+            self.events.append({'kind': 'rejected', 'node': node, 'task': task, 'sequence': sequence})
+            self.reply(key, error=2)
+            return
         self.pending[key] = request
         self.advance()
 
@@ -115,13 +150,17 @@ def run(binary, spec, tcp=False, timeout=10):
         address = '-'
         if tcp:
             listener = socket.socket()
-            listener.bind(('127.0.0.1', 0)); listener.listen(); listener.settimeout(timeout)
+            listener.bind(('127.0.0.1', 0)); listener.listen()
             address = '127.0.0.1:' + str(listener.getsockname()[1])
         for node, config in enumerate(nodes):
             argv = [str(Path(binary).resolve()), config['entry'], str(node), address, *map(str, config.get('args', []))]
             process = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
             processes.append(process)
             if tcp:
+                remaining = timeout - (time.monotonic() - started)
+                if remaining <= 0:
+                    raise TimeoutError('nodes did not connect within the test limit')
+                listener.settimeout(remaining)
                 stream, _ = listener.accept(); sockets.append(stream)
                 readers.append(stream); writers.append(stream)
             else:
@@ -144,6 +183,8 @@ def run(binary, spec, tcp=False, timeout=10):
                     code = processes[node].wait(timeout=1)
                     if code:
                         raise RuntimeError(processes[node].stderr.read().decode())
+                    if (node, 0) not in environment.completed:
+                        raise RuntimeError(f'node {node} exited without reporting completion')
                     completed.add(node)
                     continue
                 buffers[node].extend(data)

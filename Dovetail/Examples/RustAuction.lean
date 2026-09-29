@@ -37,6 +37,10 @@ def outcomeUtility (value : Bid) (outcome : Status) (i : Fin 4) : ℚ :=
 
 theorem price_bound : ∀ bids : Bids, price bids < 4 := by decide +kernel
 
+theorem allocated_iff_winner : ∀ (bids : Bids) (i : Fin 4),
+    allocated bids i = true ↔ winner bids = i := by
+  decide +kernel
+
 theorem settlement_utility (value : Bid) (bids : Bids) (i : Fin 4) :
     outcomeUtility value (.returned (settlement bids)) i = utility value bids i := by
   have bound := price_bound bids
@@ -44,7 +48,12 @@ theorem settlement_utility (value : Bid) (bids : Bids) (i : Fin 4) :
   have div : ((winner bids).val * 4 + price bids) / 4 = (winner bids).val := by omega
   have mod : ((winner bids).val * 4 + price bids) % 4 = price bids := by omega
   rw [div, mod]
-  simp only [Fin.ext_iff]
+  by_cases h : winner bids = i
+  · subst h
+    simp [(allocated_iff_winner bids (winner bids)).2 rfl, price]
+  · have hv : (winner bids).val ≠ i.val := fun e => h (Fin.ext e)
+    have ha : allocated bids i ≠ true := fun e => h ((allocated_iff_winner bids i).1 e)
+    simp [hv, ha]
 
 def game (code : List Instruction) (initial : State) (fuel : Nat) (values : Bids) :
     RationalGame (Fin 4) where

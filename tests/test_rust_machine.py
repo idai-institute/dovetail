@@ -198,6 +198,30 @@ class RustMachineTests(unittest.TestCase):
         request(0, 3, 4, [0, 30])
         self.assertEqual(list(environment.channels[0]['queue']), [(0, 30)])
 
+    def test_malformed_requests_fault_instead_of_crashing(self):
+        responses = []
+        environment = runner.Environment({'channels': {'0': {'senders': [0], 'receivers': [0], 'capacity': 1}}},
+                                         lambda n, r: responses.append(r))
+        malformed = [{'effect': 4, 'arguments': []}, {'effect': 6, 'arguments': [0]},
+                     {'effect': 4, 'arguments': [0, -1]}, {'effect': 5, 'arguments': ['0']},
+                     {'effect': 8, 'arguments': [2 ** 64]}, {'effect': 4}, [4, 0, 1]]
+        for seq, request in enumerate(malformed):
+            environment.accept(0, {'kind': 'request', 'node': 0, 'task': 0, 'sequence': seq, 'request': request})
+        self.assertEqual([r['error'] for r in responses], [2] * len(malformed))
+        self.assertEqual(environment.pending, {})
+        self.assertEqual(list(environment.channels[0]['queue']), [])
+        for frame in [[], {'kind': 'request', 'node': 0, 'sequence': 1}, {'kind': 'complete', 'node': 0}]:
+            with self.assertRaises(ValueError):
+                environment.accept(0, frame)
+
+    def test_exit_without_completion_is_not_success(self):
+        fake = self.directory / 'silent-node'
+        output = json.dumps({'kind': 'hello', 'node': 0}) + '\n'
+        fake.write_text('#!' + sys.executable + '\nimport sys\nsys.stdout.write(' + repr(output) + ')\n')
+        fake.chmod(0o700)
+        with self.assertRaisesRegex(RuntimeError, 'without reporting completion'):
+            runner.run(fake, {'nodes': [{'entry': 'ignored'}]}, timeout=3)
+
     @unittest.skipUnless(os.environ.get('DOVETAIL_RUST_LEAN') == '1', 'opt-in Lean integration')
     def test_extended_source_certificates(self):
         for example in ('records', 'messages', 'buffer', 'tasks'):
