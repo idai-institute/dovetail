@@ -137,4 +137,4 @@
 'Dovetail.Institutions.ParticipatoryBudgeting.single_voter_fjr_optimal' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
-Axiom audit passed for 11332 safe Dovetail declarations.
+Axiom audit passed for 11404 safe Dovetail declarations.

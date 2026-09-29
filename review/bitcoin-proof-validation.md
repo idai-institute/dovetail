@@ -52,8 +52,8 @@ theorem counts. Axiom auditing and independent proof-body replay are separate
 checks, both performed here.
 
 The preceding full repository workflow passed for its 262-module, 422-requirement
-snapshot and was recorded in commit `dd7a467`. Its global reports and the older
-generated protocol catalog retain their recorded snapshots. This increment uses
-the scoped evidence above; it does not claim another complete `validate.py` run
-or silently relabel older protocol reports with the new source fingerprint.
-The production module index and current Bitcoin guides have been updated.
+snapshot and was recorded in commit `dd7a467`. After this focused increment, the
+complete workflow was run again against the expanded tree: all 264 modules passed
+raw kernel replay, all 25 manifests passed with 428 named requirements, and the
+recursive axiom audit accepted 11,404 safe declarations. The current global reports,
+catalog and validation record contain that source-matched result.

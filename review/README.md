@@ -2,10 +2,12 @@
 
 - [stablecoin-validation.md](stablecoin-validation.md): scoped Terra/stablecoin
   validation, full-library axiom audit, and replay of all six new modules.
+- [bitcoin-proof-validation.md](bitcoin-proof-validation.md): focused validation
+  of Script-number roundtrips and transaction-level Taproot authorization.
 
 - [validation.txt](validation.txt): complete resource-limited validation workflow.
-- [kernel.txt](kernel.txt): production dependency audit with imported-proof
-  trust disabled (`lean -t0 -j1 Audit.lean`).
+- [kernel.txt](kernel.txt): module-by-module reconstruction of every production
+  declaration in fresh kernel environments.
 
 The [validation record](../VALIDATION.md) states the checked revision's scope,
 counts and limits. [Verification and semantic boundaries](../docs/VERIFICATION.md)
@@ -34,7 +36,7 @@ Refresh the current logs from the repository root, running one command at a time
 
 ```sh
 python3 scripts/resource_limited_run.py -- python3 -u scripts/validate.py > review/validation.txt 2>&1
-python3 scripts/resource_limited_run.py -- lake env lean -t0 -j1 Audit.lean > review/kernel.txt 2>&1
+python3 scripts/resource_limited_run.py -- python3 scripts/kernel_replay.py > review/kernel.txt 2>&1
 ```
 
 A log is evidence only if its command completed successfully. Failed or partial
