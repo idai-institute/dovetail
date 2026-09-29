@@ -90,9 +90,11 @@ def fairTrial (n : ℕ) (seed : Bool) : ℕ × Bool :=
 
 theorem fair_trial_failure_fraction (n : ℕ) : AdaptiveMining.failure fairTrial n = 1 / 2 := by
   rw [AdaptiveMining.failure_fraction]
-  have hc : Sampling.count (fun seed => (fairTrial n seed).2) false = 1 := by decide
+  have hc : Sampling.count (fun seed => (fairTrial n seed).2) false = 1 := by
+    change Sampling.count (fun seed : Bool => seed) false = 1
+    decide
   rw [hc]
-  rfl
+  norm_num
 
 theorem fair_trial_finite_coverage (t n : ℕ) :
     AdaptiveMining.FailureBound fairTrial (1 / 2) t n := by
