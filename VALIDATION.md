@@ -1,15 +1,19 @@
 # Validation record
 
-The subsequent Bitcoin proof increment has a separate
-[29 September validation record](review/bitcoin-proof-validation.md). The full
-workflow snapshot below predates those six additional Bitcoin requirements.
+This full-workflow record covers the 264-module snapshot before the connected
+mining increment. Its subsequent [scoped validation](review/bitcoin-mining-validation.md)
+covers 267 modules in the library audit and the expanded 70-requirement Bitcoin
+certificate. The counts and fingerprint below retain the recorded full-workflow
+snapshot.
 
-The expanded workflow passed locally on **2026-09-28**, including participatory
-budgeting, the stablecoin models, maintained boundary regressions and both teaching
-examples. The checks below passed under the same resource limits. The September 28
+The expanded workflow passed locally on **2026-09-29**, including participatory
+budgeting, the stablecoin models, the six-requirement Bitcoin proof increment,
+maintained boundary regressions and both teaching examples. The Bitcoin increment
+also has a [focused validation record](review/bitcoin-proof-validation.md). The checks
+below passed under the same resource limits. The September 28
 audit found that the earlier `-t0 Audit.lean` command checked axiom dependencies but
 did not independently replay imported proof bodies. The compiled replacement passed
-all 262 production modules; see the [current audit](docs/AUDIT_2026_09_28.md).
+all 264 production modules; see the [current audit](docs/AUDIT_2026_09_28.md).
 
 The local environment is Linux ARM64 with official Lean 4.19.0 (commit
 `6caaee842e94`), Lake 5.0.0, Python 3.13.5 and Node.js 22.22.1.
@@ -23,9 +27,9 @@ See the [full workflow log](review/validation.txt) and
 
 | Check | Result |
 |---|---|
-| `lake build` | Passed; all 262 library modules are in the umbrella |
-| `lake env lean Audit.lean` | Passed; 11,332 safe library declarations, including private declarations by defining module |
-| `python3 scripts/kernel_replay.py` | Passed; all 262 modules, 11,303 stored declaration entries, 11,247 unique names and 37,970 dependency checks with overlap |
+| `lake build` | Passed; all 264 library modules are in the umbrella |
+| `lake env lean Audit.lean` | Passed; 11,404 safe library declarations, including private declarations by defining module |
+| `python3 scripts/kernel_replay.py` | Passed; all 264 modules, 11,375 stored declaration entries, 11,319 unique names and 38,500 dependency checks with overlap |
 | `lake env lean Catalog.lean` | Passed; 138 named proof/boundary references |
 | `lake env lean tests/SemanticRegressions.lean` | Passed; 17 theorems, 55 safe regression declarations audited |
 | `lake build Duper` and `tests/Automation.lean` | Passed; installed pinned Duper/lean-auto and audited a reconstructed proof |
@@ -33,7 +37,7 @@ See the [full workflow log](review/validation.txt) and
 | Checked tutorials | Passed; `docs/examples/Quota.lean` and `docs/examples/RetryPayment.lean`, including printed axiom dependencies |
 | `tests/PipelineRegressions.lean` | Passed; disabled-service, malformed-action and off-path sequential-rationality regressions, with dependency audit |
 | `scripts/dovetail.py check protocols/sealed-auction.json` | Passed; all 33 named requirements, typed assurance record and dependency closures checked |
-| All discovered protocol manifests | Passed; 25 manifests, 422 named requirement checks (33 auction, 163 cross-domain, 8 concurrent, 2 protected-register, 24 reliable-broadcast, 9 broadcast integration, 23 combinatorial allocation, 11 private selection, 29 shared infrastructure, 24 fragment funding, 20 participatory budgeting, 17 stablecoin and 59 Bitcoin), recorded in `protocol-output.json` |
+| All discovered protocol manifests | Passed; 25 manifests, 428 named requirement checks (33 auction, 163 cross-domain, 8 concurrent, 2 protected-register, 24 reliable-broadcast, 9 broadcast integration, 23 combinatorial allocation, 11 private selection, 29 shared infrastructure, 24 fragment funding, 20 participatory budgeting, 17 stablecoin and 65 Bitcoin), recorded in `protocol-output.json` |
 | `tests/test_pipeline_cli.py` | Passed; 33 checks, including v1/v2 compatibility, allow/ban policies, strict legacy rejection, hostile target syntax, forged/unfinished/wrong-typed records, and rejection of an unchecked proof body through a dependent theorem |
 | `tests/AuctionRegressions.lean` | Passed; 12 theorem regressions, 28 safe declarations audited, including crashes, cache recovery, activation and platform-contract failures |
 | `lake build auction-demo` and `tests/test_auction_demo.py` | Passed; 8 compiled executable checks covering settlement, ties, budget limits and invalid input |
@@ -61,7 +65,7 @@ See the [full workflow log](review/validation.txt) and
 | `lake build bitcoin-wire-demo` and `tests/test_bitcoin_wire.py` | Passed; 120 Core transaction fixtures, 10 testnet block fixtures, independent hash/txid/witness checks and 14 malformed inputs |
 | `lake env lean -t0 -j1 Audit.lean` | Historical axiom-audit pass; this command alone does not recheck imported proof bodies |
 | `tests/test_bitcoin_script_primitives.py` | Passed; 25 independent hash-library vectors and 454 signed-magnitude number cases |
-| `tests/BitcoinExecutionRegressions.lean` | Passed; 10 named execution/pruning/budget/SINGLE regressions and recursive axiom audit |
+| `tests/BitcoinExecutionRegressions.lean` | Passed; 19 named execution/pruning/budget/SINGLE/authorization/number regressions and all 44 safe declarations audited |
 | `tests/test_bitcoin_signatures.py` | Passed; 500 Core legacy sighashes, 19 BIP340 vectors, 48 OpenSSL ECDSA checks, 2 BIP143 examples and 7 BIP341 sighashes |
 | `tests/test_bitcoin_script.py` | Passed; all 1,212 pinned Core Script acceptance/rejection scenarios; exact error codes are not compared |
 | `tests/test_bitcoin_concrete.py` | Passed; 15 independently generated transaction cases through concrete Script/UTXO execution |
@@ -74,8 +78,8 @@ See the [full workflow log](review/validation.txt) and
 | Unfinished proofs / additional logical axioms | None in audited declarations or dependencies |
 
 
-The 422 requirement checks include common requirements instantiated in multiple
-models; they are not 422 distinct abstract property definitions. The generated
+The 428 requirement checks include common requirements instantiated in multiple
+models; they are not 428 distinct abstract property definitions. The generated
 [protocol catalog](docs/PROTOCOL_CATALOG.md) names them all. Typed assumption
 policies are checked for ten v3 manifests. Fifteen manifests report
 `not-audited` package coverage; their logical proof dependencies are still audited.

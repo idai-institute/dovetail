@@ -174,10 +174,11 @@ the closed model certificate has **zero external-premise dependencies**.
 ## Reference and validation
 
 The [29 September proof increment](../review/bitcoin-proof-validation.md) records
-the additional six requirements and their scoped checks. The subsequent
-[mining validation](../review/bitcoin-mining-validation.md) records five more
-requirements and fresh kernel replay of all three mining modules. Earlier full-workflow
-reports describe their recorded source snapshot.
+the additional six requirements and their focused checks. The
+[full-workflow record](../VALIDATION.md) covers that 264-module snapshot. The
+subsequent [mining validation](../review/bitcoin-mining-validation.md) records
+five more requirements, the 267-module library audit and fresh kernel replay of
+all three new mining modules. Each report states its own source fingerprint.
 
 Primary reference functions: [pow.cpp](https://github.com/bitcoin/bitcoin/blob/d0f6d9953a15d7c7111d46dcb76ab2bb18e5dee3/src/pow.cpp),
 [arith_uint256.cpp](https://github.com/bitcoin/bitcoin/blob/d0f6d9953a15d7c7111d46dcb76ab2bb18e5dee3/src/arith_uint256.cpp),

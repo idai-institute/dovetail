@@ -98,7 +98,7 @@ than absent proofs of true unconditional statements.
 ## Validation evidence
 
 Focused build, 54 named base Bitcoin regressions (69 safe declarations), 28 Script
-primitive/counting regressions and ten concrete execution regressions, SHA256
+primitive/counting regressions and 19 concrete execution regressions, SHA256
 padding vectors against Python hashlib, the actual genesis header, and the
 100-block maturity/conflicting-spend demo pass. Both deployment policies accept
 their matching package and reject the independently banned premise.

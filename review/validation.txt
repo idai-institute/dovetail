@@ -1,4 +1,4 @@
-Passed: umbrella covers all 262 library modules
+Passed: umbrella covers all 264 library modules
 Passed: /usr/bin/python3 tests/test_source_fingerprint.py
 Catalog: 20 examples, 138 named proofs/boundaries.
 Passed: catalog regeneration matches
@@ -78,6 +78,6 @@ Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/use-cases/public-
 Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/use-cases/quorum-commit.json --json
 Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/use-cases/randomized-response.json --json
 Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/use-cases/sponsored-search.json --json
-Passed: all 25 discovered protocol manifests, 422 named requirements
-Axiom audit passed for 11332 safe Dovetail declarations.
+Passed: all 25 discovered protocol manifests, 428 named requirements
+Axiom audit passed for 11404 safe Dovetail declarations.
 All 20 topics, finite certificate regeneration, named references, semantic/pipeline/CLI regressions, automation, build and axiom audit passed.
