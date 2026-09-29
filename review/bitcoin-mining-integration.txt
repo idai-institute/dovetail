@@ -1,0 +1,2 @@
+Passed: SHA256 padding and genesis vectors, 100-block maturity, conflicting spends and reorganization
+Passed: independent node and mining assumption policies accept their package and reject a banned premise

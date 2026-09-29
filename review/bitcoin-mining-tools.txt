@@ -1,0 +1,14 @@
+⚠ [4699/4747] Replayed Dovetail.KernelArena
+warning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':
+  [MeasurableSingletonClass Y]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [MeasurableSingletonClass Y] in theorem ...
+note: this linter can be disabled with `set_option linter.unusedSectionVars false`
+⚠ [4700/4747] Replayed Dovetail.InfiniteBridge
+warning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':
+  [Countable H]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [Countable H] in theorem ...
+note: this linter can be disabled with `set_option linter.unusedSectionVars false`
+✔ [4747/4747] Built «bitcoin-demo»
+Build completed successfully.

@@ -7,7 +7,9 @@ permissions:
 jobs:
   lean:
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 180
+    env:
+      LEAN_NUM_THREADS: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -33,38 +35,8 @@ jobs:
           restore-keys: ${{ runner.os }}-dovetail-compiled-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
       - name: Check source snapshot
         run: sha256sum -c source-manifest.sha256
-      - name: Check mining modules and regressions
-        env:
-          LEAN_NUM_THREADS: '1'
-        run: |
-          set -euo pipefail
-          mkdir -p /tmp/bitcoin-mining-validation
-          lake build Dovetail.Consensus.Bitcoin.MiningGrowth Dovetail.Consensus.Bitcoin.Scenarios
-          lake env lean -t0 -j1 tests/BitcoinMiningRegressions.lean 2>&1 | tee /tmp/bitcoin-mining-validation/regressions.txt
-      - name: Check Bitcoin integration and replay proof bodies
-        env:
-          LEAN_NUM_THREADS: '1'
-        run: |
-          set -euo pipefail
-          lake build Dovetail.Examples.BitcoinAssumptions
-          lake build dovetail-audit bitcoin-demo
-          python3 tests/test_bitcoin.py 2>&1 | tee /tmp/bitcoin-mining-validation/bitcoin.txt
-          for module in MiningExecution AdaptiveMining MiningGrowth; do
-            lake env ./.lake/build/bin/dovetail-audit --module "Dovetail.Consensus.Bitcoin.$module" > "/tmp/bitcoin-mining-validation/$module.json"
-          done
-          python3 scripts/dovetail.py check protocols/bitcoin-consensus.json --json --strict-assumptions > /tmp/bitcoin-mining-validation/certificate.json
-      - name: Build complete library and audit axioms
-        env:
-          LEAN_NUM_THREADS: '1'
-        run: |
-          set -euo pipefail
-          lake build 2>&1 | tee /tmp/bitcoin-mining-validation/build.txt
-          lake env lean -t0 -j1 Audit.lean 2>&1 | tee /tmp/bitcoin-mining-validation/audit.txt
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: bitcoin-mining-validation
-          path: /tmp/bitcoin-mining-validation/
+      - name: Validate proofs, regressions, catalog and certificates
+        run: python3 -u scripts/validate.py
       - uses: actions/cache/save@v4
         if: always() && steps.compiled.outputs.cache-hit != 'true'
         with:
