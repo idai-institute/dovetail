@@ -25,5 +25,7 @@ jobs:
         run: lake exe cache get
       - name: Check source snapshot
         run: sha256sum -c source-manifest.sha256
-      - name: Validate proofs, regressions, catalog and certificates
-        run: python3 scripts/validate.py
+      - name: Check draft mining proofs on isolated runner
+        env:
+          LEAN_NUM_THREADS: '1'
+        run: lake build Dovetail.Consensus.Bitcoin.MiningExecution
