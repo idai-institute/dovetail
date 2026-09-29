@@ -34,7 +34,9 @@ but that is not an implementation-level bound on hash computations.
 
 ## Deterministic result
 
-Let `W₀` be the minimum initial work among the nodes, and let
+Work here is the verifier's cumulative integer score; the theorem does not
+measure actual hashing cost or energy. Let `W₀` be the minimum initial work
+among the nodes, and let
 `w = minimumBlockWork = blockWork powLimit`. The proof establishes `w > 0`.
 The deterministic bridge permits changing difficulty: admitted targets remain
 bounded by `powLimit`. Every accepted block contributes at least `w`; replaying the extended branch

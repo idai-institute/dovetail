@@ -180,8 +180,9 @@ theorem quarter_rate (p : Primitives) (now : ℕ)
   have h4 : ((3 / 4 : ℝ≥0) : ℝ≥0∞) = 3 / 4 := ENNReal.coe_div (by norm_num)
   have h128 : ((81 / 128 : ℝ≥0) : ℝ≥0∞) = 81 / 128 := ENNReal.coe_div (by norm_num)
   have he : AdaptiveMining.factor (1 / 2) (1 / 2) = (3 / 4 : ℝ≥0∞) := by
-    simp only [AdaptiveMining.factor, ← h2, ← h4, ← ENNReal.coe_one,
-      ← ENNReal.coe_sub, ← ENNReal.coe_mul, ← ENNReal.coe_add, ENNReal.coe_inj]
+    unfold AdaptiveMining.factor
+    rw [← h2, ← h4, ← ENNReal.coe_one, ← ENNReal.coe_sub,
+      ← ENNReal.coe_mul, ← ENNReal.coe_add, ENNReal.coe_inj]
     apply NNReal.coe_injective
     norm_num [NNReal.coe_sub (by norm_num : (1 / 2 : ℝ≥0) ≤ 1)]
   have hc : (3 / 4 : ℝ≥0∞) ^ 4 / (1 / 2) = 81 / 128 := by
