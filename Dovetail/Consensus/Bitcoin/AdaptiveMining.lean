@@ -17,7 +17,11 @@ def weighted {X : Type} (p : PMF X) (f : X → ℝ≥0∞) : ℝ≥0∞ := ∑' 
 theorem weighted_pure {X : Type} (x : X) (f : X → ℝ≥0∞) :
     weighted (PMF.pure x) f = f x := by
   classical
-  simp [weighted, PMF.pure_apply, ite_mul]
+  unfold weighted
+  rw [tsum_eq_single x]
+  · simp
+  · intro y hy
+    simp [PMF.pure_apply, hy]
 
 theorem weighted_bind {X Y : Type} (p : PMF X) (q : X → PMF Y) (f : Y → ℝ≥0∞) :
     weighted (p.bind q) f = weighted p (fun x => weighted (q x) f) := by
@@ -115,8 +119,10 @@ theorem one_trial_moment (step : S → Seed → S × Bool) (s : S)
   have hp : p false ≤ δ := hf
   have he : weighted (PMF.uniformOfFintype Seed)
       (fun seed => z ^ indicator (step s seed).2) = p false + z * p true := by
-    rw [← weighted_map (PMF.uniformOfFintype Seed) (fun seed => (step s seed).2)]
-    simp [weighted, Sampling.law, p, tsum_fintype, Fintype.sum_bool, indicator, mul_comm]
+    rw [← weighted_map (PMF.uniformOfFintype Seed) (fun seed => (step s seed).2)
+      (fun b : Bool => z ^ indicator b)]
+    change weighted p (fun b => z ^ indicator b) = p false + z * p true
+    simp [weighted, tsum_fintype, Fintype.sum_bool, indicator, mul_comm, add_comm]
   rw [he]
   calc
     p false + z * p true = ((1 - z) + z) * p false + z * p true := by
@@ -125,12 +131,17 @@ theorem one_trial_moment (step : S → Seed → S × Bool) (s : S)
     _ = z + (1 - z) * p false := by rw [hsum, mul_one, add_comm]
     _ ≤ factor δ z := add_le_add_left (mul_le_mul_left' hp _) _
 
+/-- A finite-horizon premise on local query outcomes at every reachable state.
+It does not require a positive success rate after the requested horizon. -/
+def FailureBound (step : S → Seed → S × Bool) (δ : ℝ≥0∞) : ℕ → S → Prop
+  | 0, _ => True
+  | t + 1, s => failure step s ≤ δ ∧ ∀ seed, FailureBound step δ t (step s seed).1
+
 /-- Independence is needed only for the fresh seeds. Outcomes can be correlated
 through arbitrary adaptive state, provided the local failure bound holds. -/
-theorem run_moment (step : S → Seed → S × Bool) (P : S → Prop)
-    (preserved : ∀ s, P s → ∀ seed, P (step s seed).1)
-    (δ z : ℝ≥0∞) (hz : z ≤ 1) (hf : ∀ s, P s → failure step s ≤ δ)
-    (t : ℕ) (s : S) (hs : P s) :
+theorem run_moment (step : S → Seed → S × Bool)
+    (δ z : ℝ≥0∞) (hz : z ≤ 1)
+    (t : ℕ) (s : S) (bound : FailureBound step δ t s) :
     weighted (run step t s) (fun out => z ^ out.2) ≤ factor δ z ^ t := by
   induction t generalizing s with
   | zero => simp [run, weighted_pure]
@@ -143,42 +154,39 @@ theorem run_moment (step : S → Seed → S × Bool) (P : S → Prop)
           simp only [run, weighted_bind, weighted_map, pow_add, weighted_scale]
         _ ≤ weighted (PMF.uniformOfFintype Seed) (fun seed =>
               z ^ indicator (step s seed).2 * factor δ z ^ t) :=
-          weighted_mono _ _ _ fun seed => mul_le_mul_left' (ih _ (preserved s hs seed)) _
+          weighted_mono _ _ _ fun seed => mul_le_mul_left' (ih _ (bound.2 seed)) _
         _ = factor δ z ^ t * weighted (PMF.uniformOfFintype Seed)
               (fun seed => z ^ indicator (step s seed).2) := by
           simp only [mul_comm (z ^ _) (factor δ z ^ t), weighted_scale]
         _ ≤ factor δ z ^ t * factor δ z :=
-          mul_le_mul_left' (one_trial_moment step s δ z hz (hf s hs)) _
+          mul_le_mul_left' (one_trial_moment step s δ z hz bound.1) _
         _ = factor δ z ^ (t + 1) := (pow_succ _ _).symm
 
-theorem count_lower_tail_weighted (step : S → Seed → S × Bool) (P : S → Prop)
-    (preserved : ∀ s, P s → ∀ seed, P (step s seed).1)
-    (δ z : ℝ≥0∞) (hz : z ≤ 1) (hf : ∀ s, P s → failure step s ≤ δ)
-    (t k : ℕ) (s : S) (hs : P s) :
+theorem count_lower_tail_weighted (step : S → Seed → S × Bool)
+    (δ z : ℝ≥0∞) (hz : z ≤ 1)
+    (t k : ℕ) (s : S) (bound : FailureBound step δ t s) :
     z ^ k * (run step t s).toOuterMeasure {out | out.2 ≤ k} ≤ factor δ z ^ t := by
   classical
-  apply le_trans ?_ (run_moment step P preserved δ z hz hf t s hs)
+  apply le_trans ?_ (run_moment step δ z hz t s bound)
   rw [PMF.toOuterMeasure_apply, ← ENNReal.tsum_mul_left]
   apply ENNReal.tsum_le_tsum
   intro out
   by_cases h : out.2 ≤ k
-  · simp only [Set.mem_setOf_eq, h, if_true]
+  · simp only [Set.indicator, Set.mem_setOf_eq, h, if_true]
     rw [mul_comm (z ^ k)]
     exact mul_le_mul_left' (pow_le_pow_right_of_le_one' hz h) _
-  · simp [h]
+  · simp [Set.indicator, h]
 
 /-- Explicit finite-horizon lower-tail bound for the number of successful
 trials. Choosing a positive z below one yields exponential bounds. -/
-theorem count_lower_tail (step : S → Seed → S × Bool) (P : S → Prop)
-    (preserved : ∀ s, P s → ∀ seed, P (step s seed).1)
+theorem count_lower_tail (step : S → Seed → S × Bool)
     (δ z : ℝ≥0∞) (hz0 : z ≠ 0) (hz : z ≤ 1)
-    (hf : ∀ s, P s → failure step s ≤ δ)
-    (t k : ℕ) (s : S) (hs : P s) :
+    (t k : ℕ) (s : S) (bound : FailureBound step δ t s) :
     (run step t s).toOuterMeasure {out | out.2 ≤ k} ≤ factor δ z ^ t / z ^ k := by
   have hzt : z ≠ ⊤ := ne_top_of_le_ne_top (by simp) hz
   apply (ENNReal.le_div_iff_mul_le (Or.inl (pow_ne_zero _ hz0))
     (Or.inl (ENNReal.pow_ne_top hzt))).mpr
-  simpa only [mul_comm] using count_lower_tail_weighted step P preserved δ z hz hf t k s hs
+  simpa only [mul_comm] using count_lower_tail_weighted step δ z hz t k s bound
 
 /-- Transfer the count bound to a progress observable whose increment was
 proved from the transition, rather than assumed as a probability inequality. -/
@@ -187,11 +195,10 @@ theorem progress_lower_tail (step : S → Seed → S × Bool) (P : S → Prop) (
     (progress : ∀ s, P s → ∀ seed,
       rank s + unit * indicator (step s seed).2 ≤ rank (step s seed).1)
     (δ z : ℝ≥0∞) (hz0 : z ≠ 0) (hz : z ≤ 1)
-    (hf : ∀ s, P s → failure step s ≤ δ)
-    (t k : ℕ) (s : S) (hs : P s) :
+    (t k : ℕ) (s : S) (hs : P s) (bound : FailureBound step δ t s) :
     (run step t s).toOuterMeasure {out | rank out.1 < rank s + unit * k} ≤
       factor δ z ^ t / z ^ k := by
-  apply le_trans ?_ (count_lower_tail step P preserved δ z hz0 hz hf t k s hs)
+  apply le_trans ?_ (count_lower_tail step δ z hz0 hz t k s bound)
   apply PMF.toOuterMeasure_mono
   intro out h
   have hg := run_progress step P rank unit preserved progress t s hs out h.2

@@ -223,6 +223,7 @@ import Dovetail.Consensus.Bitcoin.HashVectors
 import Dovetail.Consensus.Bitcoin.Network
 import Dovetail.Consensus.Bitcoin.MiningExecution
 import Dovetail.Consensus.Bitcoin.AdaptiveMining
+import Dovetail.Consensus.Bitcoin.MiningGrowth
 import Dovetail.Consensus.Bitcoin.Scenarios
 import Dovetail.Examples.Bitcoin
 import Dovetail.Examples.BitcoinAssumptions
