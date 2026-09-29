@@ -28,4 +28,4 @@ jobs:
       - name: Check draft mining proofs on isolated runner
         env:
           LEAN_NUM_THREADS: '1'
-        run: lake build Dovetail.Consensus.Bitcoin.MiningExecution
+        run: lake build Dovetail.Consensus.Bitcoin.MiningExecution Dovetail.Consensus.Bitcoin.AdaptiveMining

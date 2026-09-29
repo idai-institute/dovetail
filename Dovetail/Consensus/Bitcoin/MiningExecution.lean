@@ -54,8 +54,7 @@ theorem replay_append_block (p : Primitives) (now : ℕ) (n : Node) (b : Block)
     (next : ChainState) (hn : Validated p now n) (h : connect p now n.state b = some next) :
     replay p now (n.chain ++ [b]) = some next := by
   unfold Validated replay at hn
-  simp only [replay, replayFrom_append, hn, Option.bind_some, replayFrom, h]
-  rfl
+  simp [replay, replayFrom_append, hn, replayFrom, h, Option.bind]
 
 namespace Mining
 
@@ -73,8 +72,9 @@ theorem discover_validated (p : Primitives) (now : ℕ) (parent : Node) (candida
   cases e : connect p now parent.state candidate with
   | none => simp [e] at h
   | some next =>
-      simp only [e, Option.map_some, Option.some.injEq] at h
-      subst child
+      rw [e] at h
+      change some (⟨parent.chain ++ [candidate], next⟩ : Node) = some child at h
+      cases h
       exact replay_append_block p now parent candidate next hp e
 
 theorem discover_work (p : Primitives) (now : ℕ) (parent : Node) (candidate : Block)
@@ -84,8 +84,9 @@ theorem discover_work (p : Primitives) (now : ℕ) (parent : Node) (candidate : 
   cases e : connect p now parent.state candidate with
   | none => simp [e] at h
   | some next =>
-      simp only [e, Option.map_some, Option.some.injEq] at h
-      subst child
+      rw [e] at h
+      change some (⟨parent.chain ++ [candidate], next⟩ : Node) = some child at h
+      cases h
       exact connect_work_lower p now parent.state next candidate e
 
 /-- A concrete schedule of existing delivery steps, including duplicate and
@@ -131,7 +132,10 @@ theorem delivered_candidate_work {nodes : ℕ} (p : Primitives) (now : ℕ)
       · subst message
         have h := submit_dominates_candidate p now candidate (s i) state hc
         have hd := deliveries_work_monotone p now rest (Network.deliver p now (some (i, candidate)) s) i
-        simpa [deliveries, Network.deliver] using h.trans hd
+        have hd' : (submit p now candidate (s i)).1.state.work ≤
+            (deliveries p now rest (Network.deliver p now (some (i, candidate)) s) i).state.work := by
+          simpa [Network.deliver] using hd
+        exact h.trans hd'
       · exact ih _ hm
 
 /-- Complete dissemination is an explicit delivery condition, not a work-growth
