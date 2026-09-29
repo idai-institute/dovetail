@@ -30,10 +30,12 @@ jobs:
           LEAN_NUM_THREADS: '1'
         run: |
           mkdir -p /tmp/bitcoin-mining-validation
-          lake build 2>&1 | tee /tmp/bitcoin-mining-validation/build.txt
-          lake build dovetail-audit
-          lake env lean -t0 -j1 Audit.lean 2>&1 | tee /tmp/bitcoin-mining-validation/audit.txt
+          lake build Dovetail.Consensus.Bitcoin.MiningGrowth Dovetail.Consensus.Bitcoin.Scenarios
           lake env lean -t0 -j1 tests/BitcoinMiningRegressions.lean 2>&1 | tee /tmp/bitcoin-mining-validation/regressions.txt
+          lake build 2>&1 | tee /tmp/bitcoin-mining-validation/build.txt
+          lake build dovetail-audit bitcoin-demo
+          lake env lean -t0 -j1 Audit.lean 2>&1 | tee /tmp/bitcoin-mining-validation/audit.txt
+          python3 tests/test_bitcoin.py 2>&1 | tee /tmp/bitcoin-mining-validation/bitcoin.txt
           for module in MiningExecution AdaptiveMining MiningGrowth; do
             lake env ./.lake/build/bin/dovetail-audit --module "Dovetail.Consensus.Bitcoin.$module" > "/tmp/bitcoin-mining-validation/$module.json"
           done

@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
-"""Kernel-replay every production Dovetail module in its own bounded process."""
+"""Kernel-replay every production Dovetail module in a separate process.
+
+On the shared Linux host, invoke this script through resource_limited_run.py.
+Children inherit that process-tree limit; CI needs no nested systemd user scope.
+"""
 import json
 from pathlib import Path
 import subprocess
-import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -19,8 +22,7 @@ def main():
     all_roots = set()
     declaration_entries = 0
     for index, module in enumerate(modules):
-        command = [sys.executable, 'scripts/resource_limited_run.py', '--',
-                   'lake', 'env', './.lake/build/bin/dovetail-audit',
+        command = ['lake', 'env', './.lake/build/bin/dovetail-audit',
                    '--module', module]
         result = subprocess.run(command, cwd=ROOT, text=True,
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE)

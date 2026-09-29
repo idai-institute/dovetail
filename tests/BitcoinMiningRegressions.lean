@@ -79,8 +79,11 @@ theorem complete_delivery_does_not_force_tip_agreement :
     (out.views 1).chain = [Scenarios.blockB] ∧
     (out.views 0).chain ≠ (out.views 1).chain := by decide
 
-theorem no_delivery_no_recipient_growth :
-    (deliveries Scenarios.primitives Scenarios.now [] start.views 1).state.work = initialState.work := rfl
+/-- A valid mined branch delivered only to its miner does not grow its peer. -/
+theorem selective_delivery_misses_peer :
+    let out := deliveries Scenarios.primitives Scenarios.now [(0, [Scenarios.blockA])] start.views
+    (out 0).chain = [Scenarios.blockA] ∧ initialState.work < (out 0).state.work ∧
+      (out 1).chain = [] ∧ (out 1).state.work = initialState.work := by decide
 
 def fairTrial (n : ℕ) (seed : Bool) : ℕ × Bool :=
   (n + AdaptiveMining.indicator seed, seed)

@@ -108,7 +108,7 @@ Three developments exist. The connected growth result below does not yet refine 
   aggregate attacker share `q`, fixed difficulty and a common honest branch.
   From actual deficit `z`, zero is absorbing and reaching a tie counts as success.
 
-For `q < 1/2`, the second development proves
+For `q < 1/2`, the isolated race proves
 
 \[
   \Pr[\exists t,\; Z_t=0]

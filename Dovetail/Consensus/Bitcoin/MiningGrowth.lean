@@ -50,6 +50,9 @@ def initialSession (nodes : ℕ) (memory : Memory) : Session nodes Memory :=
 def ValidSession (p : Primitives) (now : ℕ) (s : Session nodes Memory) : Prop :=
   ∀ i, Validated p now (s.views i)
 
+theorem initialSession_validated (p : Primitives) (now nodes : ℕ) (memory : Memory) :
+    ValidSession p now (initialSession nodes memory) := fun _ => rfl
+
 def workFloor (s : Nodes (nodes + 1)) : ℕ :=
   Finset.univ.inf' Finset.univ_nonempty (fun i => (s i).state.work)
 

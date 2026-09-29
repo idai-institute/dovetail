@@ -311,7 +311,8 @@ fixtures and independently constructed malformed encodings. Fixture provenance
 and the upstream MIT license are in `tests/fixtures/bitcoin/`.
 
 `tests/BitcoinRegressions.lean` checks 54 named boundary cases and recursively
-audits all 69 safe regression declarations. The bundle checks 65 properties.
+audits all 69 safe regression declarations. The bundle checks 70 properties. The additional mining regressions check finite
+query coverage, rejected candidates, selective delivery and competing tied tips.
 Both Bitcoin demos, the wire/node suites, and `tests/test_bitcoin_script_primitives.py`
 are part of `scripts/validate.py`. The latter checks Script hash and number
 operations; it does not claim complete Script validation.
@@ -335,6 +336,8 @@ python3 scripts/resource_limited_run.py -- python3 scripts/kernel_replay.py
 The default scope has `MemoryMax=2048M`, `MemorySwapMax=0`, and `CPUQuota=200%`.
 `Audit.lean` checks logical-axiom dependencies; `scripts/kernel_replay.py` also
 replays production declarations and their dependencies into fresh kernels.
+Replay children inherit the outer process-tree limit; the portable replay script
+does not create nested systemd scopes on CI runners.
 The wrapper sets `LEAN_NUM_THREADS=1` and preserves the calling environment and
 working directory. The memory budget covers the complete process tree, including
 Lake, Lean and any compiler subprocesses. Run one build invocation at a time.

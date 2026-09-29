@@ -95,8 +95,8 @@ that always constructs invalid blocks does not satisfy positive coverage.
 
 [`BitcoinMiningRegressions`](../tests/BitcoinMiningRegressions.lean) checks a
 four-attempt positive-coverage witness with the explicitly synthetic `Scenarios`
-backend. It also checks rejection of an overpaid coinbase, unchanged recipients
-without delivery, a finite fair-sample example, and two different tied tips after
+backend. It also checks rejection of an overpaid coinbase, an unchanged peer
+under selective delivery, a finite fair-sample example, and two different tied tips after
 complete publication. That last witness rules out inferring branch agreement
 from this work-growth theorem. These are regression fixtures, not concrete SHA
 mining claims.
