@@ -131,6 +131,7 @@ end RepairModel
     evidence-availability or efficient-computation claim. -/
 def CounterfactualAccountability {Player S : Type} (M : RepairModel Player S)
     (blamed : Trace S → Set (Finset Player)) : Prop :=
+  (∀ actual, M.violation (M.execute actual) → (blamed (M.execute actual)).Nonempty) ∧
   ∀ actual C, C ∈ blamed (M.execute actual) ↔ M.MinimalRepair actual C
 
 def EquivocationResistance (accepts : S → Player → Key → Value → Prop)
