@@ -72,13 +72,14 @@ proof of uniqueness rather than an opaque equality-based computation.
 [`test_pipeline_cli.py`](../tests/test_pipeline_cli.py) exercises hostile macros
 and unexpanders, unfinished and wrong-typed proofs, wrong-bundle attachments,
 forged metadata and axiom output, unchecked direct and helper proof bodies, and
-allow/ban policy decisions. All 14 v1
+allow/ban policy decisions. All 15 v1
 manifests are still active; their package-policy status is `not-audited`, while
 their logical dependencies are audited. The ten v3 manifests have typed policies.
 
 Report fingerprints include all local Lean source files, including custom nested
 libraries, plus every protocol manifest, `scripts/dovetail.py`, `scripts/kernel_replay.py`,
-the toolchain, dependency lockfile and optional `lakefile.toml`, in a stable order. Directory
+`scripts/specification.py`, the toolchain, dependency lockfile and Lake configuration,
+in a stable order. Directory
 aliases are followed with cycle detection; `.git` and `.lake` are excluded.
 Dependency contents are represented by the lockfile, so this is not an
 attestation of mutable dependency checkouts or installed compiler binaries.
@@ -141,3 +142,166 @@ and counterexamples to overly weak specifications.
 These distinctions concern the meaning and scope of propositions. Passing the
 kernel and axiom checks establishes the stated formal claims, not stronger
 informal interpretations or physical implementation conformance.
+
+## Requester-owned specifications
+
+`Verification.Specification n` supplies a requirement family indexed by the
+candidate model. Its `bundle` constructor instantiates the family. A requester
+reviews and seals this declaration **before** handing the task to a proposer:
+
+```sh
+python3 scripts/resource_limited_run.py -- python3 scripts/specification.py \
+  Dovetail.MyRequest Dovetail.MyRequest.specification /tmp/request.json
+# Keep the printed SHA-256 in the caller's task state, outside candidate control.
+python3 scripts/resource_limited_run.py -- python3 scripts/dovetail.py check-request \
+  protocols/candidate.json --specification /tmp/request.json \
+  --specification-sha256 REQUESTER_SUPPLIED_SHA256 --model-only
+```
+
+The sealer kernel-replays the specification and records its actual imported local
+source/compiled-module closure, Lean toolchain, dependency lock and Lake configuration.
+The candidate must be in the kernel-replayed `Dovetail` library and import the
+sealed specification module. A different declaration with the same name does not
+suffice. Actual compiled-module paths are checked too: a local module outside
+the replayed library is rejected, including an orphan object without source.
+The checker compares the exact requirement list with the specification
+applied to the candidate model, checks these pins before/after verification, and includes the
+specification in proof replay. Changing a label to say “safety” cannot substitute
+`True` for the required proposition. Candidate source remains outside the sealed
+closure, so protocol and proof revisions are allowed. A changed foundation needs
+a newly reviewed seal; the checker never silently refreshes it.
+
+The synthesis loop should invoke `check-request`, which fails if the independent
+request/digest is missing, and require `request_satisfied: true`. This flag is
+never true for metadata inspection or a self-declared certificate check.
+Reports without a request say `specification_status: self-declared`. `verified`
+still means that the certificate's proof was checked. A `verified` report with
+`matched` additionally establishes that it meets the independently supplied formal
+request; `inspect` still does not replay proof bodies. The digest must come
+from the requester, not from a candidate-controlled manifest. This assumes a
+trusted verifier and installed dependency binaries, as does the existing audit;
+it is not an operating-system sandbox or compiler reproducibility attestation.
+
+Sealing prevents specification substitution. It cannot establish that the
+specification expresses the desired application. In particular, a request must
+constrain admissible models and their relationship to the intended interface.
+A property stated relative to an arbitrary candidate-chosen utility, observer or
+transition system can still describe the wrong problem. Review those definitions
+before sealing. The threat-context work below would make that review easier.
+
+## Proposed shared threat context (audit issue 4)
+
+The current `OperationalContext` fixes environments, horizon and utilities, but
+separate properties still select their fault sets, activation and observers.
+A useful extension would make these part of the request's model interface:
+
+- An interface fixes participant roles, actions, public outputs and observer ports.
+- A threat context fixes permitted coalitions, the corruption budget, activation,
+  idle behavior, environment knowledge, and whether scheduling is simultaneous or
+  rushing. All properties in a bundle use this same context.
+- Different threat variants get distinct named contexts. A theorem can move from
+  one context to another only through a proved inclusion/simulation of behaviors.
+
+For example, `Incentive`, `Byzantine` and `Confidentiality` should not independently
+choose whether an attacker ever receives a turn. The default private-memory
+incentive property now always enables the attacker; the wider API still needs
+this consolidation. Nonempty environments alone cannot establish fair activation.
+Fairness and delivery guarantees must be explicit, feasible context conditions.
+
+Adaptive corruption needs more than a changing set argument. Extend the execution
+state with corruption history and adversary memory; define which keys, local
+memory and erased data corruption reveals, whether control is permanent, and how
+the budget is charged. A rushing semantics needs staged rounds: honest/environment
+moves become part of the attacker's observation before its response. These are new
+operational semantics with embeddings of the current simultaneous, fixed-coalition
+semantics. Tests should distinguish them with an attack that succeeds only when
+rushing, and one that requires corruption after an earlier secret observation.
+
+## Proposed refinement extensions (audit issue 5)
+
+Existing `ServiceRefinement` and `Realization` theorems establish exact finite
+execution laws for their declared interfaces. Extend them in two independent ways:
+
+1. **Interface and information preservation.** Supply explicit concrete and
+   abstract interfaces, an implementation of calls, and a simulation of every
+   permitted concrete adversary/environment. Prove observation preservation for
+   the complete transcript, including faults, timing, retries and retained
+   adversary state when those are observable. A concrete debug port exposing a
+   secret must invalidate a privacy refinement. Defining concrete observations by
+   projecting abstract state does not establish that a deployment has no other ports.
+2. **Progress and infinite executions.** Allow several concrete steps per
+   abstract step, but require a rank/progress argument or an explicit fairness
+   premise that rules out infinite internal stuttering. Prove lifting of fair
+   concrete infinite runs to abstract runs. For probability-one/expected-time
+   properties, use measurable kernels and the infinite-path law, rather than only
+   universal support paths. Derive preservation from the corresponding path-law
+   coupling or equality. Exact finite-prefix laws can support a countable-path
+   measure extension; arbitrary stuttering needs additional progress evidence.
+
+A disk-backed service is a useful test: several write/retry steps implement one
+abstract commit; crashes preserve safety; termination additionally needs eventual
+recovery and service. A concrete loop that retries forever should pass an
+appropriate safety simulation and fail a liveness-preserving refinement. A
+separate cost relation must account for retries, local work and bytes. Existing
+per-call meters alone cannot establish those costs.
+
+## Non-computational specifications (audit issue 6)
+
+The pre-change inventory contained 267 production modules: 114 with a
+`noncomputable section`, 47 with an explicitly `noncomputable def`, and 160 with
+at least one of those markers (one module had both). All 25 protocol manifests
+certify models in the PMF-based semantic framework. These are source counts, not
+a count of algorithms that intrinsically require noncomputable operations:
+`noncomputable section` permits definitions that do not compile, but also contains
+ordinary computable definitions and proof-only declarations.
+
+Specifications are commonly predicates with universal quantification; they need
+not be executable decision procedures. Here, probability laws, expectations,
+infinite traces and arbitrary deviations are intentionally mathematical objects.
+Several implementations already have executable cores, including finite
+allocation routines and Bitcoin validation code, with proofs connecting them to
+semantics. The gap is the absence of a general extraction guarantee for the whole
+protocol DSL. The existing [`Resources`](../Dovetail/Resources.lean) bit-tape
+machine and [`Computational`](../Dovetail/Computational.lean) experiments already
+provide finite adversary programs and proved polynomial work budgets. The missing
+connection is general compilation/refinement from protocol DSL components into
+that kind of executable, costed representation. An arbitrary PMF or Lean
+continuation can describe behavior without an executable sampler or a faithful
+work bound. To close that gap, add a checked
+executable fragment with explicit random-bit sampling and local computation,
+prove its interpreter refines the semantic DSL, and separately prove machine-cost
+bounds. An executable marker alone would not establish any of these facts.
+
+## Proposed privacy specification packages (audit issue 8)
+
+Privacy needs a reviewed choice of **what varies, what stays public, and what is
+observed**. Package those choices in the trusted request, rather than selecting
+independent relations and projections for each theorem:
+
+- For indistinguishability, derive public equivalence from a declared public
+  release function, fix attacker-owned inputs, and name the protected secrets.
+- For ordinary differential privacy, use a named symmetric adjacency relation
+  such as replacement/addition/removal of one participant's record. Require its
+  symmetry theorem and meaningful neighboring-input witnesses for the advertised
+  domain. Keep explicitly directed privacy available under a distinct name when
+  that is the intended guarantee.
+- Derive observations from the declared attacker ports and corruption semantics.
+  Include the entire adaptive transcript and retained memory. A release policy
+  states the horizon and the information intentionally disclosed afterward.
+- For computational indistinguishability, instantiate the distinguisher class
+  using the existing `Resources.Adversary` and `Resources.experiment`, with fixed
+  observation encodings, input-length bounds, allowed oracle ports and proved
+  polynomial work bounds. Prove that the encoded experiment is the actual
+  protocol observation experiment. Nonempty distinguishers or closure under
+  complement alone would still allow an inadequate attacker class. Random-bit
+  and cryptographic oracle contracts, including their costs, remain explicit.
+
+For a sealed auction, publish the fixed roster and auction parameters, vary
+honest bids while fixing coalition-owned bids, and compare the coalition's full
+pre-release transcript. After settlement, the winner/price become permitted
+public information. A proof for a projection that erases the submitted bids is
+insufficient if the actual service also logs them on an attacker-visible port.
+Tests should include a constant observation that passes a narrow statement and
+a fuller observation that detects the leak, plus a one-way adjacency example
+where the reverse DP inequality fails. Such tests explain the boundary; semantic
+review must still decide whether the selected privacy promise is appropriate.

@@ -247,7 +247,7 @@ workload. No premise asserts the incentive conclusion.
 ```sh
 python3 scripts/resource_limited_run.py -- lake build fragment-funding-demo
 .lake/build/bin/fragment-funding-demo
-python3 scripts/resource_limited_run.py -- python3 scripts/dovetail.py check protocols/fragment-funding.json
+python3 scripts/resource_limited_run.py -- python3 scripts/dovetail.py check protocols/fragment-funding.json --model-only
 python3 scripts/resource_limited_run.py -- lake env lean tests/FragmentFundingRegressions.lean
 python3 scripts/resource_limited_run.py -- python3 tests/test_fragment_funding.py
 python3 scripts/resource_limited_run.py -- python3 -u scripts/validate.py

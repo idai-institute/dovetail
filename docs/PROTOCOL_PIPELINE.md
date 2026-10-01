@@ -2,15 +2,15 @@
 
 Dovetail now checks an agent-authored protocol model, its chosen properties, and a
 certificate proving every property on that list. The agent writes both the protocol
-and the proofs. Dovetail supplies executable mathematical semantics, reusable proof
+and the proofs. Dovetail supplies mathematical execution semantics, reusable proof
 rules, and a verification command. It does not generate protocols or proofs itself.
 
 ```sh
 lake exe cache get
 lake build Duper
-python3 scripts/dovetail.py check protocols/sealed-auction.json
+python3 scripts/dovetail.py check protocols/sealed-auction.json --model-only
 # For a machine-readable report:
-python3 scripts/dovetail.py check protocols/sealed-auction.json --json
+python3 scripts/dovetail.py check protocols/sealed-auction.json --model-only --json
 ```
 
 The command builds the named module, checks that the supplied theorem has the exact
@@ -20,6 +20,14 @@ The report records the pinned toolchain, a hash of project Lean sources and depe
 lock, the certified requirement names, and author-supplied assumption descriptions.
 A source change during checking invalidates the report. A report verifies the Lean
 statements; it does not certify the accuracy of English descriptions or an external deployment.
+
+`--model-only` checks the certificate without selecting conditional deployment
+claims. Domain assumptions are denied by default; select a claim and explicitly
+allow its premises or packages to check those claims. For protocol synthesis,
+first seal a requester-owned specification, then use `check-request` with its
+independently retained digest. A self-declared bundle alone does not establish
+that the candidate met an external request. See the
+[verification workflow](VERIFICATION.md#requester-owned-specifications).
 
 ## Authoring path
 

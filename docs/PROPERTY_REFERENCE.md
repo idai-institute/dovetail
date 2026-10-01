@@ -25,9 +25,12 @@ Definitions: [`Temporal`](../Dovetail/Temporal.lean),
 Availability and censorship resistance instantiate `LeadsTo` for each identified
 request. A request identifier prevents an unrelated later request from witnessing
 progress. Fairness needs a precise enabled/taken predicate or an asynchronous
-event contract. Fairness alone does not imply `Within k` for a fixed $k$.
+event contract. `AvailabilityOn` and `CensorshipResistanceOn` additionally require
+nonempty run families and a reachable trigger for every advertised request.
+The per-trace predicates remain conditional: no request need occur on a quiet trace.
+Fairness alone does not imply `Within k` for a fixed $k$.
 
-A contract is satisfied when
+A contract is satisfied only if some execution in $R$ satisfies its assumptions, and
 $\forall\rho\in R,\ \operatorname{assumptions}(\rho)\Rightarrow
 \operatorname{guarantees}(\rho)$. For finite arena safety,
 [`Model.Safety`](../Dovetail/Protocol/Verification.lean) instead quantifies over
@@ -99,7 +102,14 @@ These are distinct predicates in [`Properties.Trace`](../Dovetail/Properties/Tra
 - **Accountability:** the execution family is nonempty, every available piece of
   blaming evidence accuses only faulty identities, and a violation eventually
   yields available evidence blaming someone. This does not automatically prove
-  counterfactual causality, which has a separate interface.
+  counterfactual causality. `RepairModel` supplies a specific honest-baseline
+  correction semantics: rerun with selected participants' behavior replaced by
+  the fixed honest behavior. `MinimalRepair` requires an actual violation,
+  successful repair, and failure of every proper subset. `CounterfactualAccountability`
+  requires every violation to yield a nonempty blame result identifying exactly
+  these minimal sets. A violation with no finite repair cannot silently receive
+  an empty answer. This does not itself provide evidence availability or efficient
+  blame computation.
 
 Event-based properties require flattening simultaneous event lists into an
 explicit event order. Resource bounds measure a declared cost projection; they
@@ -164,9 +174,13 @@ u_i(\theta_i,M(b_i',b_{-i})).$$
 Individual rationality compares the relevant truthful/equilibrium payoff to the
 explicit outside option, often zero. Quasilinear mechanisms typically use
 $u_i=v_i(\text{allocation})-p_i$; fees, delays and externalities change the claim.
-`Model.Incentive` is the finite-horizon view-strategy `RobustNash` adapter.
-More powerful private-memory deviations need the corresponding controller or
-coalition theorem, as supplied by several sealed-service examples.
+`Model.Incentive idle ε` quantifies over randomized unilateral attacks with
+arbitrary private memory, active at every round. Honest and attacked payoffs use
+the same context's environment, horizon and utility; every attack must have a
+summable payoff. `Model.SupportedIncentive` restricts types to the prior's support.
+`Model.ViewIncentive` is the explicitly weaker current-view `RobustNash` adapter.
+The sealed auction and shared sealed-mechanism proofs now instantiate the generic
+memory property rather than restating its quantifiers locally.
 
 ## Coalition resistance: three different targets
 
@@ -220,3 +234,30 @@ quantified private inputs, deviations and schedules; the utility or cost; the
 premises; and the exact horizon. Then locate the theorem through the
 [protocol catalog](PROTOCOL_CATALOG.md). Requirements named `boundary/...` or
 `mutation/...` often certify counterexamples, not successful protocol guarantees.
+
+`ComplexityBound` requires a nonempty run family at every size beyond its
+asymptotic threshold. `ByzantineResistance` requires a nonempty execution family
+for every permitted fault set. These witnesses prevent empty-model proofs; they
+do not establish that the modeled runs include every real attack.
+
+## Continuation and counterfactual semantics
+
+[`RankedGame.SubgamePerfect`](../Dovetail/PerfectInformation.lean) applies to
+terminating deterministic games with public states and pure contingent policies.
+A decreasing rank proves the evaluator reaches a terminal state. For every
+state $s$, define $U_i^s(σ)$ by executing the actual transitions to termination.
+The property is
+
+$$\forall s,i,τ_i,\quad U_i^s(σ[i\leftarrow τ_i])\le U_i^s(σ).$$
+
+States off the candidate's path are included. Chance and imperfect information
+use the separate `FiniteExtensive` assessment semantics. The assurance example
+now proves that its compact continuation payoff tables equal execution-derived
+utilities and instantiates this operational subgame property. Its funding and
+all-decline counterexample results remain proved.
+
+`ContinuationNash` is an algebraic helper over a family of games; it makes no
+assertion that those games are actual subgames. The former unconstrained
+`KTResilient` name is replaced by `Schemas.KTIncentiveBound`, an explicit relative
+payoff schema. It has no production protocol proof, and should not be reported as
+an implemented operational guarantee against joint rational/Byzantine behavior.

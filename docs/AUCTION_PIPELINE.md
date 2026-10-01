@@ -6,7 +6,7 @@ author or agent. Dovetail interprets their programs, checks the proofs and repor
 explicit deployment obligations.
 
 ```sh
-python3 scripts/dovetail.py check protocols/sealed-auction.json --json
+python3 scripts/dovetail.py check protocols/sealed-auction.json --model-only --json
 lake exe auction-demo 3 2 0 0
 ```
 

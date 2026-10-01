@@ -67,11 +67,19 @@ python3 scripts/dovetail.py check protocols/sealed-auction.json \
 ```
 
 The middle command is expected to fail. Repeat `--allow-assumption`, `--allow-package`,
-`--ban-assumption`, `--ban-package` and `--claim` as needed. Any explicit allow flag starts
-a whitelist; otherwise all declared atoms are allowed. Bans override allowances. Without
+`--ban-assumption`, `--ban-package` and `--claim` as needed. No domain assumption
+is permitted by default. Allow flags explicitly populate the whitelist. Bans
+override allowances. Without
 `--claim`, policy checks all conditional arguments. With it, policy checks the selected
 arguments and always the certificate's declared dependencies; the ordinary model
-certificate and full assurance record are still kernel-checked. Unknown names fail.
+certificate and full assurance record are still kernel-checked. `--model-only`
+selects no external conditional claims and still checks the certificate's own
+premise dependencies. It cannot be combined with `--claim`. Unknown names fail.
+
+This policy does not try to recognize circular reasoning by comparing strings or
+formula shapes. Reviewers must inspect whether a premise merely restates the
+conclusion, whether a dependency is physically justified, and whether important
+assumptions are hidden in the model. A valid implication can still be uninformative.
 
 V1 and v2 compatibility remains available. Their package-policy status is `not-audited`;
 requesting a policy or `--strict-assumptions` rejects them. Strict mode requires typed

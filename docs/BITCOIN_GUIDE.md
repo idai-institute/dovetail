@@ -72,7 +72,7 @@ proof command at a time:
 
 ```sh
 python3 scripts/resource_limited_run.py -- \
-  python3 scripts/dovetail.py check protocols/bitcoin-consensus.json
+  python3 scripts/dovetail.py check protocols/bitcoin-consensus.json --model-only
 
 python3 scripts/resource_limited_run.py -- \
   python3 scripts/dovetail.py check protocols/bitcoin-consensus.json \

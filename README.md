@@ -23,9 +23,14 @@ On this shared Linux host, run proof commands through the checked-in limiter:
 
 ```sh
 python3 scripts/resource_limited_run.py -- lake build
-python3 scripts/resource_limited_run.py -- python3 scripts/dovetail.py check protocols/sealed-auction.json
+python3 scripts/resource_limited_run.py -- python3 scripts/dovetail.py check protocols/sealed-auction.json --model-only
 python3 scripts/resource_limited_run.py -- python3 -u scripts/validate.py
 ```
+
+`--model-only` checks the mathematical certificate. Conditional deployment claims
+require explicitly allowed assumptions or packages. To check a generated protocol
+against a requester-owned specification, use
+[`check-request`](docs/VERIFICATION.md#requester-owned-specifications).
 
 The limiter gives the process tree 2 GiB RAM, no swap, two cores' CPU quota and
 one Lean worker. Run one build or check at a time. Other environments can run

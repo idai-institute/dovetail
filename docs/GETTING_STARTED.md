@@ -8,7 +8,7 @@ From the repository root, with [elan](https://github.com/leanprover/elan) instal
 lake exe cache get
 lake build Duper
 lake build
-python3 scripts/dovetail.py check protocols/shared-infrastructure.json
+python3 scripts/dovetail.py check protocols/shared-infrastructure.json --model-only
 lake exe cost-sharing-demo
 ```
 

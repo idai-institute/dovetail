@@ -10,7 +10,7 @@ for all local proof builds and checks, including Python commands that invoke Lea
 python3 scripts/resource_limited_run.py -- lake build
 python3 scripts/resource_limited_run.py -- lake env lean -t0 -j1 Audit.lean
 python3 scripts/resource_limited_run.py -- python3 -u scripts/validate.py
-python3 scripts/resource_limited_run.py -- python3 scripts/dovetail.py check protocols/bitcoin-consensus.json
+python3 scripts/resource_limited_run.py -- python3 scripts/dovetail.py check protocols/bitcoin-consensus.json --model-only
 ```
 
 Run one build/check invocation at a time. Do not automatically increase the 2 GiB

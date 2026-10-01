@@ -118,6 +118,10 @@ such as `Model.Safety` tie it to actual runs, but the extensible requirement typ
 does not itself force every proposition to concern the chosen model. Reviewing
 the formalization remains necessary. The CLI verifies the exact certificate
 type and audits its proof dependencies; names and prose are not proof evidence.
+For synthesis, seal a requester-owned `Verification.Specification` before the
+candidate is authored and pass its independently retained digest to the CLI.
+The checker then also matches the exact requirements against that request. See
+[request binding and its trust boundary](VERIFICATION.md#requester-owned-specifications).
 
 ## Three different kinds of trust
 

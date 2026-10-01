@@ -13,7 +13,7 @@ lectures](https://www.timroughgarden.org/f13/f13.html).
 
 ```sh
 lake exe frontier-demo
-python3 scripts/dovetail.py check protocols/combinatorial-auction.json --strict-assumptions
+python3 scripts/dovetail.py check protocols/combinatorial-auction.json --model-only --strict-assumptions
 lake env lean tests/FrontierRegressions.lean
 ```
 

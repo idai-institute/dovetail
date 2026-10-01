@@ -268,7 +268,7 @@ See [Scenarios.lean](../../Dovetail/Institutions/ParticipatoryBudgeting/Scenario
 
 ```sh
 python3 scripts/resource_limited_run.py -- lake build participatory-budgeting-demo
-python3 scripts/resource_limited_run.py -- python3 scripts/dovetail.py check protocols/participatory-budgeting.json
+python3 scripts/resource_limited_run.py -- python3 scripts/dovetail.py check protocols/participatory-budgeting.json --model-only
 python3 scripts/resource_limited_run.py -- python3 tests/test_participatory_budgeting.py
 ```
 

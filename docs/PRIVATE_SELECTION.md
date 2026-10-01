@@ -12,7 +12,7 @@ methods, not a claim of a new privacy algorithm. Background:
 
 ```sh
 lake exe frontier-demo
-python3 scripts/dovetail.py check protocols/private-selection.json --strict-assumptions
+python3 scripts/dovetail.py check protocols/private-selection.json --model-only --strict-assumptions
 lake env lean tests/FrontierRegressions.lean
 ```
 

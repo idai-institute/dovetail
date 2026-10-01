@@ -201,7 +201,7 @@ lake build Dovetail.Consensus.Bitcoin.ForkChoice Dovetail.Consensus.Bitcoin.Mini
 lake env lean tests/BitcoinRegressions.lean
 lake build bitcoin-demo
 python3 tests/test_bitcoin.py
-python3 scripts/dovetail.py check protocols/bitcoin-consensus.json
+python3 scripts/dovetail.py check protocols/bitcoin-consensus.json --model-only
 python3 scripts/dovetail.py check protocols/bitcoin-consensus.json \
   --strict-assumptions --claim deployment/conditional-catchup-bound \
   --allow-package isolated-minority-mining-model

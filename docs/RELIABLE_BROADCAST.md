@@ -25,7 +25,7 @@ network optimizations.
 
 ```sh
 lake exe reliable-broadcast-demo
-python3 scripts/dovetail.py check protocols/reliable-broadcast.json --strict-assumptions
+python3 scripts/dovetail.py check protocols/reliable-broadcast.json --model-only --strict-assumptions
 python3 scripts/validate.py
 ```
 
@@ -297,7 +297,7 @@ The additional [integration bundle](../Dovetail/Examples/ReliableBroadcastIntegr
 checks nine generic requirements:
 
 ```sh
-python3 scripts/dovetail.py check protocols/reliable-broadcast-integration.json --strict-assumptions
+python3 scripts/dovetail.py check protocols/reliable-broadcast-integration.json --model-only --strict-assumptions
 ```
 
 `Programs.lean` separates the public parameters from the fault configuration. An honest

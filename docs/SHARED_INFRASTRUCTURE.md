@@ -23,7 +23,7 @@ sharing and the efficiency tradeoff, see
 
 ```sh
 lake exe cost-sharing-demo
-python3 scripts/dovetail.py check protocols/shared-infrastructure.json --strict-assumptions
+python3 scripts/dovetail.py check protocols/shared-infrastructure.json --model-only --strict-assumptions
 lake env lean tests/CostSharingRegressions.lean
 ```
 

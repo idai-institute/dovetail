@@ -194,7 +194,7 @@ and audits a generated proof. No external SMT solver is required for the supplie
 The existing mathlib dependency includes `omega`, `linarith`, `nlinarith`, `aesop`,
 `simp`, finite enumeration, probability kernels and disintegration libraries.
 
-`python3 scripts/dovetail.py check protocols/sealed-auction.json --json` writes its report
+`python3 scripts/dovetail.py check protocols/sealed-auction.json --model-only --json` writes its report
 to standard output. Verification builds the selected module and the precompiled
 `dovetail-audit` backend. The backend loads the selected `.olean` as data with persistent
 extensions disabled, checks declaration types and transitive axioms, structurally
