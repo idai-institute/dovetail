@@ -6,7 +6,18 @@ involves two steps:
 1. Check the theory.
 2. Check the implementation.
 
-This is a big endeavor.
+This is a big endeavor, so we need to divide the work. It's like this:
+
+- Pick the formalization (everyone checks that).
+- Pick 5 properties.
+- Pick 2 primitives.
+- Audit them.
+
+Remember to put your name next to the property/primitive so we know who picked
+what.
+
+Note: there are 5 people x 5 properties each = 25 > 20 properties. This is
+because some properties can be audited by multiple people.
 
 Some ways you can audit:
 
@@ -15,6 +26,46 @@ Some ways you can audit:
 - Ask the agent to find potential issues in a specific formalization.
 - Try to prove something impossible, or find something known that cannot be
   proven.
+
+Besides this, I (Sam) am also running a series of red-teams to find broader
+issues with the formalization or the engine.
+
+## What counts as an issue?
+
+For this audit, an issue is any defect that changes what a theorem means, which
+executions it covers, or whether its proof supports the stated claim.
+
+- The formal property does not match the intended real-world property,
+  including a wrong notion of safety, privacy, fairness, incentives, or
+  adversarial success.
+- A necessary quantifier is missing or too weak: for example, the result covers
+  one honest profile, schedule, horizon, observer, fault set, or coalition when
+  the claim requires all of them.
+- The model excludes a relevant behavior by construction, such as malformed
+  inputs, equivocation, message loss, reordering, adaptive choices, correlated
+  deviations, retained adversarial memory, or strategic abstention.
+- The conclusion, or something equivalent to it, appears as an axiom, premise,
+  transition invariant, oracle guarantee, or assumption package instead of
+  being derived.
+- The theorem is vacuous because its premises are inconsistent, its execution
+  or environment class is empty, its trigger is unreachable, or its protected
+  observations reveal nothing relevant.
+- An assumption is hidden, mislabeled, unaudited, stronger than the
+  documentation says, or inappropriate for the intended deployment.
+- The probability law, observation function, utility, outside option,
+  adjacency relation, scheduler, or time model does not represent the quantity
+  discussed by the claim.
+- An abstract proof is presented as an implementation result without a sound
+  refinement, realization, compilation, or wire-level connection.
+- The DSL, executable model, verification bundle, certificate, or documentation
+  has drifted from the theorem that is actually checked.
+- The Lean trust boundary contains an unintended axiom, `sorry`, unsafe
+  shortcut, opaque generated claim, unapproved dependency, or a proof
+  declaration different from the one advertised.
+
+An explicit and accurately documented limitation is not by itself a formal
+defect. It becomes an issue when the theorem or documentation claims more than
+the model proves, or when the limitation defeats the stated intended use.
 
 ## The Protocol Formalization and Its Components
 
