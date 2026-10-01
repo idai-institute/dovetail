@@ -37,11 +37,25 @@ private def checkTypes (schema bundleName certificateName : Name)
     unless ← isDefEq attached (← constant assuranceName) do
       throwError "assumption audit is attached to a different assurance record"
 
+private def checkSpecification (specificationName bundleName : Name) : MetaM Unit := do
+  let bundle ← constant bundleName
+  let model ← mkAppM ``Bundle.model #[bundle]
+  let requested ← mkAppM ``Specification.requirements #[← constant specificationName, model]
+  let supplied ← mkAppM ``Bundle.requirements #[bundle]
+  unless ← isDefEq supplied requested do
+    throwError "candidate requirements do not match the trusted specification"
+
+private def moduleFiles (env : Environment) : IO Json := do
+  let files ← env.header.moduleNames.mapM fun name => do
+    let path ← findOLean name
+    pure (name.toString, path.toString)
+  pure (toJson files)
+
 private def checkedReport (schema moduleName bundleName : Name)
     (assuranceName auditName : Option Name) : MetaM Json := do
   let requirements ← Metadata.requirementsJson bundleName
   let mut fields := [("module", Json.str moduleName.toString),
-    ("requirements", requirements)]
+    ("requirements", requirements), ("module_files", ← moduleFiles (← getEnv))]
   if schema == `v2 || schema == `v3 then
     let some assuranceName := assuranceName |
       throwError "structured assurance name is missing"
@@ -68,7 +82,7 @@ private def checkAxioms (env : Environment) (roots banned : Array Name) : IO (Ar
   pure state.axioms
 
 private def usage : String :=
-  "usage: dovetail-audit --module MODULE | --replay MODULE ROOT ... | SCHEMA MODULE BUNDLE CERTIFICATE ASSURANCE|- AUDIT|- [BANNED_AXIOM ...]"
+  "usage: dovetail-audit --module MODULE | --replay MODULE ROOT ... | --specification MODULE DECL | SCHEMA MODULE BUNDLE CERTIFICATE ASSURANCE|- AUDIT|- [--specification MODULE DECL] [BANNED_AXIOM ...]"
 
 private def replayRoots (moduleName : Name) (rootTexts : List String) : IO UInt32 := do
   initSearchPath (← findSysroot)
@@ -81,6 +95,20 @@ private def replayRoots (moduleName : Name) (rootTexts : List String) : IO UInt3
   pure 0
 
 def run (args : List String) : IO UInt32 := do
+  if let ["--specification", moduleText, specificationText] := args then
+    initSearchPath (← findSysroot)
+    let moduleName := moduleText.toName
+    let env ← importModules (loadExts := false)
+      #[{ module := `Dovetail.Protocol.Metadata }, { module := moduleName }] {} 0
+    let specificationName := specificationText.toName
+    let (_, _, _) ← (do
+      let type ← whnf (← inferType (← constant specificationName))
+      unless type.getAppFn.isConstOf ``Specification do
+        throwError "expected a Verification.Specification declaration"
+      : MetaM Unit).toIO { fileName := "<dovetail-specification>", fileMap := default } { env := env }
+    let _ ← checkAxioms env #[specificationName] #[]
+    IO.println <| (Json.mkObj [("module_files", ← moduleFiles env)]).compress
+    return 0
   if let ["--module", moduleText] := args then
     initSearchPath (← findSysroot)
     let moduleName := moduleText.toName
@@ -94,8 +122,14 @@ def run (args : List String) : IO UInt32 := do
   if let "--replay" :: moduleText :: roots := args then
     unless !roots.isEmpty do throw <| IO.userError usage
     return ← replayRoots moduleText.toName roots
-  let schemaText :: moduleText :: bundleText :: certificateText :: assuranceText :: auditText :: bannedTexts := args
+  let schemaText :: moduleText :: bundleText :: certificateText :: assuranceText :: auditText :: options := args
     | throw <| IO.userError usage
+  let (specification, bannedTexts) := match options with
+    | "--specification" :: module :: name :: rest => (some (module.toName, name.toName), rest)
+    | rest => (none, rest)
+  if options.head? == some "--specification" && specification.isNone then
+    throw <| IO.userError usage
+  let specificationName := specification.map Prod.snd
   let schema := schemaText.toName
   unless #[`v1, `v2, `v3].contains schema do
     throw <| IO.userError usage
@@ -103,13 +137,19 @@ def run (args : List String) : IO UInt32 := do
   let moduleName := moduleText.toName
   let env ← importModules (loadExts := false)
     #[{ module := `Dovetail.Protocol.Metadata }, { module := moduleName }] {} 0
+  if let some (requestModule, _) := specification then
+    unless env.header.moduleNames.contains requestModule do
+      throw <| IO.userError "candidate does not import the sealed specification module"
   let bundleName := bundleText.toName
   let certificateName := certificateText.toName
   let assuranceName := if assuranceText == "-" then none else some assuranceText.toName
   let auditName := if auditText == "-" then none else some auditText.toName
-  let roots := #[certificateName, bundleName] ++ assuranceName.toArray ++ auditName.toArray
+  let roots := #[certificateName, bundleName] ++ assuranceName.toArray ++ auditName.toArray ++ specificationName.toArray
   let (_, _, _) ← (checkTypes schema bundleName certificateName assuranceName auditName).toIO
     { fileName := "<dovetail-audit>", fileMap := default } { env := env }
+  if let some name := specificationName then
+    let (_, _, _) ← (checkSpecification name bundleName).toIO
+      { fileName := "<dovetail-specification>", fileMap := default } { env := env }
   let axioms ← checkAxioms env roots (bannedTexts.toArray.map String.toName)
   let (report, _, _) ← (checkedReport schema moduleName bundleName assuranceName auditName).toIO
     { fileName := "<dovetail-audit>", fileMap := default } { env := env }

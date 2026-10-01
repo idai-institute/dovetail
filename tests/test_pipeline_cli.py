@@ -23,7 +23,7 @@ from types import SimpleNamespace
 collision = {'external_contracts': [{'name': 'required'}],
              'conditional_arguments': [{'name': 'model-certificate', 'dependencies': []}],
              'certificate_dependencies': ['required']}
-policy = SimpleNamespace(allow_assumption=[], allow_package=[], ban_assumption=['required'],
+policy = SimpleNamespace(allow_assumption=['required'], allow_package=[], ban_assumption=['required'],
                          ban_package=[], claim=[], strict_assumptions=True)
 try:
     cli.check_assumption_policy(collision, [], policy)
@@ -86,12 +86,13 @@ with tempfile.TemporaryDirectory() as directory:
     # One small, genuine certificate exercises the public proof-body replay path.
     check(plurality, True, command='check', auction=False)
     check(base, True)
-    check(packaged, True, flags=['--strict-assumptions'])
+    check(packaged, False, 'Assumption policy rejected', flags=['--strict-assumptions'])
+    check(packaged, True, flags=['--strict-assumptions', '--model-only'])
     check(packaged, True, flags=['--allow-package', 'funded-settlement', '--claim', 'deployment/escrow-conservation'])
-    check(packaged, True, flags=['--ban-assumption', 'sealed-server-observations', '--claim', 'deployment/escrow-conservation'])
-    check(packaged, False, 'Assumption policy rejected', flags=['--ban-assumption', 'atomic-durable-storage'])
+    check(packaged, True, flags=['--allow-package', 'funded-settlement', '--ban-assumption', 'sealed-server-observations', '--claim', 'deployment/escrow-conservation'])
+    check(packaged, False, 'Assumption policy rejected', flags=['--allow-package', 'funded-settlement', '--claim', 'deployment/auction-transition', '--ban-assumption', 'atomic-durable-storage'])
     check(packaged, False, 'Assumption policy rejected', flags=['--allow-package', 'responsive-service'])
-    check(packaged, False, 'Assumption policy rejected', flags=['--allow-package', 'funded-settlement', '--ban-package', 'durable-state'])
+    check(packaged, False, 'Assumption policy rejected', flags=['--allow-package', 'funded-settlement', '--claim', 'deployment/auction-transition', '--ban-package', 'durable-state'])
     check(packaged, False, 'Unknown assumption', flags=['--ban-assumption', 'typo'])
     check(packaged, False, 'Unknown package', flags=['--allow-package', 'typo'])
     check(packaged, False, 'Unknown claim', flags=['--claim', 'typo'])
@@ -156,7 +157,7 @@ end Dovetail.CliRejectionFixture
         # made older source-generated verifiers accept this banned claim.
         check({**theoretical, 'module': 'Dovetail.CliRejectionFixture'}, False,
               'Assumption policy rejected', flags=[
-                  '--ban-assumption', 'hardware/no-rollback',
+                  '--allow-package', 'untampered-hardware', '--ban-assumption', 'hardware/no-rollback',
                   '--claim', 'register/version-advances'])
     finally:
         fixture.unlink()

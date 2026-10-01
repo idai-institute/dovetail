@@ -31,8 +31,11 @@ assert 'synthetic' in data['model_scope']
 print('Passed: SHA256 padding and genesis vectors, 100-block maturity, conflicting spends and reorganization')
 
 
+# This test checks policy metadata. Proof-body replay is exercised by the CLI
+# rejection suite and the whole-library validator; repeating Bitcoin's full
+# dependency replay for each policy previously exceeded this test's deadline.
 def policy(*args):
-    return subprocess.run([sys.executable, 'scripts/dovetail.py', 'check',
+    return subprocess.run([sys.executable, 'scripts/dovetail.py', 'inspect',
         'protocols/bitcoin-consensus.json', '--json', '--strict-assumptions', *args],
         cwd=ROOT, text=True, capture_output=True, timeout=120)
 
@@ -42,8 +45,11 @@ for claim, package, premise in [
      'mining/isolated-iid-fixed-difficulty-race')]:
     accepted = policy('--claim', claim, '--allow-package', package)
     assert accepted.returncode == 0, accepted.stdout + accepted.stderr
-    assert json.loads(accepted.stdout)['requirement_count'] == 70
-    rejected = policy('--claim', claim, '--ban-assumption', premise)
+    report = json.loads(accepted.stdout)
+    assert report['status'] == 'inspected'
+    assert report['proof_body_status'] == 'not-replayed'
+    assert report['requirement_count'] == 70
+    rejected = policy('--claim', claim, '--allow-package', package, '--ban-assumption', premise)
     assert rejected.returncode != 0, rejected.stdout
     assert premise in rejected.stdout + rejected.stderr
 print('Passed: independent node and mining assumption policies accept their package and reject a banned premise')

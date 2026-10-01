@@ -57,14 +57,14 @@ def check_assumption_policy(assurance, packages, args):
         unknown = set(names) - set(known)
         if unknown:
             raise ValueError(f'Unknown {kind}: {", ".join(sorted(unknown))}')
-    explicit_allow = bool(args.allow_assumption or args.allow_package)
-    allowed = set(args.allow_assumption) if explicit_allow else set(atoms)
+    allowed = set(args.allow_assumption)
     banned = set(args.ban_assumption)
     for name in args.allow_package:
         allowed.update(groups[name])
     for name in args.ban_package:
         banned.update(groups[name])
-    selected = list(dict.fromkeys(args.claim)) if args.claim else list(arguments)
+    selected = ([] if getattr(args, 'model_only', False) else
+                list(dict.fromkeys(args.claim)) if args.claim else list(arguments))
     dependencies = {'model-certificate': assurance['certificate_dependencies']}
     dependencies.update(('claim:' + name, arguments[name]) for name in selected)
     failures = {name: sorted(set(used) - allowed | set(used) & banned)
@@ -112,10 +112,11 @@ def lean_sources():
 def input_digest():
     paths = {*lean_sources(),
                     *ROOT.joinpath('protocols').rglob('*.json'), ROOT/'scripts/dovetail.py',
-                    ROOT/'scripts/kernel_replay.py',
+                    ROOT/'scripts/kernel_replay.py', ROOT/'scripts/specification.py',
                     ROOT/'lean-toolchain', ROOT/'lake-manifest.json'}
-    if (ROOT/'lakefile.toml').is_file():
-        paths.add(ROOT/'lakefile.toml')
+    for lakefile in ('lakefile.toml', 'lakefile.lean'):
+        if (ROOT/lakefile).is_file():
+            paths.add(ROOT/lakefile)
     digest = hashlib.sha256()
     for path in sorted(paths):
         digest.update(str(path.relative_to(ROOT)).encode() + b'\0' + path.read_bytes() + b'\0')
@@ -124,28 +125,50 @@ def input_digest():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command', choices=['check', 'inspect'])
+    parser.add_argument('command', choices=['check', 'check-request', 'inspect'])
     parser.add_argument('manifest', type=Path)
     parser.add_argument('--json', action='store_true', help='Emit a machine-readable verification report')
     for flag in ('allow-assumption', 'allow-package', 'ban-assumption', 'ban-package', 'claim'):
         parser.add_argument('--' + flag, action='append', default=[])
     parser.add_argument('--strict-assumptions', action='store_true', help='Require a typed v3 assumption audit')
+    parser.add_argument('--model-only', action='store_true', help='Check the model certificate without selecting external conditional claims')
+    parser.add_argument('--specification', type=Path, help='Requester-owned sealed specification JSON')
+    parser.add_argument('--specification-sha256', help='Digest supplied by the requester, independently of the candidate')
     parser.add_argument('--ban-logical-axiom', action='append', default=[],
                         choices=['propext', 'Classical.choice', 'Quot.sound'])
     args = parser.parse_args()
     try:
+        if args.model_only and args.claim:
+            raise ValueError('--model-only and --claim are mutually exclusive')
+        if bool(args.specification) != bool(args.specification_sha256):
+            raise ValueError('A trusted specification requires both --specification and --specification-sha256')
+        if args.command == 'check-request' and not args.specification:
+            raise ValueError('check-request requires a requester-owned specification and its independently supplied digest')
+        request = None
+        if args.specification:
+            from specification import load_request, verify_request, checked_local_modules
+            request = load_request(args.specification, args.specification_sha256)
+            verify_request(request, compiled=False)
         manifest_path = args.manifest.resolve()
         manifest_sha256 = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
         data = check_manifest(manifest_path)
+        if request and not data['module'].startswith('Dovetail.'):
+            raise ValueError('Request candidates must be under the kernel-replayed Dovetail library')
         source_digest = input_digest()
         build = run(['lake', 'build', 'dovetail-audit', data['module']])
+        if request:
+            verify_request(request)
         schema = {'dovetail-verification-v1': 'v1', 'dovetail-verification-v2': 'v2',
                   'dovetail-verification-v3': 'v3'}[data['schema']]
         backend_args = ['lake', 'env', './.lake/build/bin/dovetail-audit', schema,
                         data['module'], data['bundle'], data['certificate'],
-                        data.get('assurance', '-'), data.get('assumption_audit', '-'),
-                        *args.ban_logical_axiom]
+                        data.get('assurance', '-'), data.get('assumption_audit', '-')]
+        if request:
+            backend_args += ['--specification', request['module'], request['declaration']]
+        backend_args += args.ban_logical_axiom
         backend = json.loads(run(backend_args))
+        if request:
+            checked_local_modules(backend)
         requirements = backend['requirements']
         if (not isinstance(requirements, list) or not requirements
                 or not all(isinstance(name, str) for name in requirements)
@@ -169,12 +192,14 @@ def main():
             packages = backend['packages']
         policy = check_assumption_policy(assurance, packages, args)
         replay = None
-        if args.command == 'check':
+        if args.command in ('check', 'check-request'):
             replay_roots = [data['bundle'], data['certificate']]
             if data.get('assurance'):
                 replay_roots.append(data['assurance'])
             if data.get('assumption_audit'):
                 replay_roots.append(data['assumption_audit'])
+            if request:
+                replay_roots.append(request['declaration'])
             replay = json.loads(run(['lake', 'env', './.lake/build/bin/dovetail-audit',
                                      '--replay', data['module'], *replay_roots]))
             if replay.get('status') != 'verified':
@@ -190,6 +215,9 @@ def main():
             raise RuntimeError('Source or dependency lock changed during verification; run the check again.')
         if hashlib.sha256(manifest_path.read_bytes()).hexdigest() != manifest_sha256:
             raise RuntimeError('Manifest changed during verification; run the check again.')
+        if request:
+            load_request(args.specification, args.specification_sha256)
+            verify_request(request)
         report = {
             'source_sha256': source_digest,
             'manifest_sha256': manifest_sha256,
@@ -198,6 +226,10 @@ def main():
             'module': data['module'],
             'bundle': data['bundle'],
             'certificate': data['certificate'],
+            'specification_status': 'matched' if request else 'self-declared',
+            'request_satisfied': request is not None and replay is not None,
+            'specification_sha256': args.specification_sha256,
+            'specification': None if request is None else request['declaration'],
             'requirements': requirements,
             'requirement_count': len(requirements),
             'kernel_checked_declarations': None if replay is None else replay['kernel_checked_declarations'],
@@ -218,6 +250,8 @@ def main():
         else:
             verb = 'Verified' if replay is not None else 'Inspected'
             print(f"{verb} {data['certificate']}")
+            print('Specification: ' + ('matched requester-owned request' if request else
+                                       'self-declared requirements; no external request checked'))
             print(evidence.rstrip())
             if replay is None:
                 print('Proof bodies were not replayed; this is not a verification result.')

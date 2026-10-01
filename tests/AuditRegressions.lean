@@ -60,6 +60,46 @@ theorem unrepairable_violation_rejected {Player S : Type}
   obtain ⟨C, member⟩ := correct.1 actual bad
   exact ((correct.2 actual C).mp member).2.1 (unrepairable C)
 
+private def repairExample : Properties.RepairModel Unit Bool where
+  Behavior _ := Bool
+  honest _ := false
+  execute behavior _ := behavior ()
+  violation ρ := ρ 0 = true
+  honest_safe := by decide
+
+private def repairBlame (ρ : Trace Bool) : Set (Finset Unit) :=
+  {C | ρ 0 = true ∧ C = {()}}
+
+/-- A faulty Boolean publication has exactly the singleton honest-baseline repair. -/
+theorem repair_classifier_correct :
+    Properties.CounterfactualAccountability repairExample repairBlame := by
+  constructor
+  · intro actual bad
+    exact ⟨{()}, bad, rfl⟩
+  · intro actual C
+    constructor
+    · rintro ⟨bad, rfl⟩
+      refine ⟨bad, ?_, ?_⟩
+      · simp [repairExample, Properties.RepairModel.repair]
+      · intro D subset
+        have eq : D = ∅ := Finset.ssubset_singleton_iff.mp subset
+        subst D
+        simpa [repairExample, Properties.RepairModel.repair] using bad
+    · intro h
+      refine ⟨h.1, ?_⟩
+      apply Finset.Subset.antisymm
+      · intro i _
+        cases i
+        simp
+      · intro i _
+        cases i
+        by_contra missing
+        have eq : repairExample.repair actual C = actual := by
+          funext i
+          cases i
+          simp [Properties.RepairModel.repair, missing]
+        exact h.2.1 (by rw [eq]; exact h.1)
+
 end DovetailAuditTests
 
 open Lean in

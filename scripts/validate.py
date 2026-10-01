@@ -53,6 +53,7 @@ command(['lake','env','lean','Audit.lean'], 'audit-output.txt')
 command(['lake','build','dovetail-audit'])
 command(['lake','env','lean','Catalog.lean'], 'catalog-output.txt')
 command(['lake','env','lean','tests/SemanticRegressions.lean'])
+command(['lake','env','lean','tests/AuditRegressions.lean'])
 command(['lake','env','lean','tests/BoundaryRegressions.lean'])
 command(['lake','env','lean','tests/Automation.lean'])
 command(['lake','env','lean','tests/PipelineRegressions.lean'])
@@ -77,6 +78,7 @@ command([sys.executable, 'tests/test_auction_demo.py'])
 command(['lake', 'build', 'use-cases-demo'])
 command([sys.executable, 'tests/test_use_cases_demo.py'])
 command([sys.executable, 'tests/test_pipeline_cli.py'])
+command([sys.executable, 'tests/test_specification.py'])
 command(['lake', 'build', 'reliable-broadcast-demo'])
 command([sys.executable, 'tests/test_reliable_broadcast.py'])
 command(['lake', 'build', 'frontier-demo'])
@@ -120,7 +122,7 @@ checked_requirements = 0
 protocol_reports = []
 for manifest in protocols:
     report = json.loads(command([sys.executable, 'scripts/dovetail.py', 'inspect',
-                                 str(manifest.relative_to(ROOT)), '--json']))
+                                 str(manifest.relative_to(ROOT)), '--model-only', '--json']))
     if report.get('status') != 'inspected' or report.get('source_sha256') != replay_source_digest:
         raise SystemExit(f'Protocol inspection does not match the library replay: {manifest}')
     inspection_evidence = report['evidence']
