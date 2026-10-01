@@ -48,9 +48,16 @@ def ConfidentialUntil (releaseTime : ℕ) (coalition : Set (Fin n))
     (M.arena.runCoalition θ M.honest η attack active idle t).map (M.arena.coalitionView (C := coalition) θ) =
     (M.arena.runCoalition θ' M.honest η attack active idle t).map (M.arena.coalitionView (C := coalition) θ')
 
-/-- Finite-horizon view-based Nash, with actual execution-derived payoff. More general
-    controller/deviation games can be listed as separate, explicit obligations. -/
-def Incentive (epsilon : ℝ) : Prop := M.context.RobustNash M.honest epsilon
+/-- Finite-horizon Nash restricted to policies of the declared current view. -/
+def ViewIncentive (epsilon : ℝ) : Prop := M.context.RobustNash M.honest epsilon
+
+/-- The default incentive property permits randomized private-memory attacks. -/
+def Incentive (idle : (i : Fin n) → M.arena.Action i) (epsilon : ℝ) : Prop :=
+  M.context.MemoryNash M.honest idle epsilon
+
+/-- Support-restricted ex-post incentives are weaker than incentives at every type. -/
+def SupportedIncentive (idle : (i : Fin n) → M.arena.Action i) (epsilon : ℝ) : Prop :=
+  M.context.MemoryNashOn M.honest M.context.prior.support idle epsilon
 
 def FiniteProbability (event : M.arena.Hist → Prop) (time : ℕ) (atLeast : ℝ≥0∞) : Prop :=
   ∀ θ η, η ∈ M.context.environments →
@@ -80,6 +87,17 @@ structure Bundle (n : ℕ) where
   requirements : List (Requirement model)
   nonempty : requirements ≠ []
   unique_names : (requirements.map Requirement.name).Nodup
+
+/-- A requester selects this family before a candidate model is supplied.
+    Sealing its source/dependency closure prevents the proposer from changing the
+    requested propositions. Their adequacy still requires semantic review. -/
+structure Specification (n : ℕ) where
+  requirements : (M : Model n) → List (Requirement M)
+  nonempty : ∀ M, requirements M ≠ []
+  unique_names : ∀ M, ((requirements M).map Requirement.name).Nodup
+
+def Specification.bundle {n : ℕ} (S : Specification n) (M : Model n) : Bundle n :=
+  ⟨M, S.requirements M, S.nonempty M, S.unique_names M⟩
 
 /-- The CLI checks exactly this type, and audits dependencies of its proof. -/
 def Certificate {n : ℕ} (B : Bundle n) : Prop :=

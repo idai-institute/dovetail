@@ -7,16 +7,18 @@ noncomputable section
 namespace Dovetail.Examples.Auction
 open scoped Classical
 
-def MemoryIncentives : Prop := ∀ (values : arena.Types) (i : Player) (Memory : Type)
-    (attack : arena.CoalitionPolicy ({i} : Set Player) Memory),
-    arena.coalitionPayoff values honest service attack (fun _ => true) (fun _ => .silence) 3
-      (fun h => utility values h i)
-      (Probability.bounded_summable _ _ 3 (fun w => utility_bounded values w.1 i)) ≤
-      (context.game values service (by rfl)).payoff honest i
+def MemoryIncentives : Prop := verificationModel.Incentive (fun _ => .silence) 0
 
 theorem memory_incentives : MemoryIncentives := by
-  intro values i Memory attack
-  conv_rhs => rw [honest_payoff]
+  refine ⟨le_rfl, ⟨fun _ => (0 : Bid), Set.mem_univ _⟩, ?_⟩
+  intro values _ η hη i Memory attack
+  have env : η = service := hη
+  subst η
+  refine ⟨Probability.bounded_summable _ _ 3 (fun w => utility_bounded values w.1 i), ?_⟩
+  change arena.coalitionPayoff values honest service attack (fun _ => true)
+    (fun _ => .silence) 3 (fun h => utility values h i) _ ≤
+      (context.game values service (by rfl)).payoff honest i + 0
+  rw [honest_payoff, add_zero]
   exact arbitrary_memory_incentive values i Memory attack
 
 def AdversarialSettlement : Prop := ∀ (C : Set Player) (Memory : Type)
@@ -62,7 +64,7 @@ def bundle : Verification.Bundle 4 where
     ⟨"settlement/three-enabled-rounds-against-coalitions", AdversarialSettlement⟩,
     ⟨"settlement/finality", ∀ s, 3 ≤ s.clock → ∀ enabled a, transition s enabled a = s⟩,
     ⟨"admission/retry-and-abort-cannot-rewrite", ∀ id bid a, admit (some (id, bid)) a = some (id, bid)⟩,
-    ⟨"incentives/actual-execution-Nash", verificationModel.Incentive 0⟩,
+    ⟨"incentives/current-view-Nash", verificationModel.ViewIncentive 0⟩,
     ⟨"incentives/arbitrary-private-memory-deviation", MemoryIncentives⟩,
     ⟨"participation/ex-post-individual-rationality", ∀ values i, 0 ≤ (context.game values service (by rfl)).payoff honest i⟩,
     ⟨"semantics/program-interpreter-agreement", ∀ plans,

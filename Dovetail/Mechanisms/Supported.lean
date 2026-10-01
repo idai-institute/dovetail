@@ -13,17 +13,19 @@ def ReportNashAt (M : Sealed n) (values : M.arena.Types) : Prop := ∀ i alterna
     M.reportUtility values (M.honestReports values) i
 
 def Setup.SupportedMemoryIncentive (S : M.Setup) : Prop :=
-  ∀ values ∈ S.prior.support, ∀ (i : Fin n) (Memory : Type)
-    (attack : M.arena.CoalitionPolicy {i} Memory),
-    M.arena.coalitionPayoff values M.honest M.service attack (fun _ => true) (fun _ => .silence)
-      2 (fun h => (M.terminalUtility values (History.current h) i : ℝ))
-      (Probability.bounded_summable _ _ S.bound
-        (fun w => M.terminal_bounded S.bound S.bound_nonnegative S.utility_bounded values (History.current w.1) i)) ≤
-      (M.reportUtility values (M.honestReports values) i : ℝ)
+  S.model.SupportedIncentive (fun _ => .silence) 0
 
 theorem Setup.supported_memory_incentive (S : M.Setup)
     (equilibrium : ∀ values ∈ S.prior.support, M.ReportNashAt values) : S.SupportedMemoryIncentive := by
-  intro values supported i Memory attack
+  refine ⟨le_rfl, S.prior.support_nonempty, ?_⟩
+  intro values supported η hη i Memory attack
+  have env : η = M.service := hη
+  subst η
+  refine ⟨Probability.bounded_summable _ _ S.bound
+    (fun w => M.terminal_bounded S.bound S.bound_nonnegative S.utility_bounded values
+      (History.current w.1) i), ?_⟩
+  change _ ≤ (S.model.context.game values M.service (by rfl)).payoff M.honest i + 0
+  rw [S.honest_payoff, add_zero]
   apply Probability.expectation_upper
   intro w hw
   obtain ⟨closed, admitted⟩ := M.coalition_settled values attack w hw

@@ -31,4 +31,17 @@ theorem expectation_upper {X : Type} (p : PMF X) (u : X → ℝ)
       · simp [hx]
       · exact mul_le_mul_of_nonneg_left (upper x ((PMF.mem_support_iff p x).mpr hx)) ENNReal.toReal_nonneg
     _ = bound := by rw [tsum_mul_right, (pmf_weights p).tsum_eq, one_mul]
+
+theorem expectation_of_constant_support {X : Type} (p : PMF X) (u : X → ℝ)
+    (integrable : Summable (fun x => (p x).toReal * u x)) (value : ℝ)
+    (constant : ∀ x ∈ p.support, u x = value) : expectation p u integrable = value := by
+  unfold expectation
+  calc
+    _ = ∑' x, (p x).toReal * value := by
+      apply tsum_congr
+      intro x
+      by_cases hx : p x = 0
+      · simp [hx]
+      · rw [constant x ((PMF.mem_support_iff p x).mpr hx)]
+    _ = value := by rw [tsum_mul_right, (pmf_weights p).tsum_eq, one_mul]
 end Dovetail.Probability

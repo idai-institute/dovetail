@@ -258,16 +258,49 @@ variable {M}
 def model (S : M.Setup) : Verification.Model n :=
   M.model S.prior S.bound S.bound_nonnegative S.utility_bounded S.substrate
 
-def MemoryIncentive (S : M.Setup) : Prop := ∀ (values : M.arena.Types) (i : Fin n) (Memory : Type)
-    (attack : M.arena.CoalitionPolicy ({i} : Set (Fin n)) Memory),
-    M.arena.coalitionPayoff values M.honest M.service attack (fun _ => true) (fun _ => .silence) 2
-      (fun h => M.terminalUtility values (History.current h) i)
-      (Probability.bounded_summable _ _ S.bound
-        (fun w => M.terminal_bounded S.bound S.bound_nonnegative S.utility_bounded values (History.current w.1) i)) ≤
-      (M.reportUtility values (M.honestReports values) i : ℝ)
+/-- Honest payoff is derived from the same execution used by the generic property. -/
+theorem honest_payoff (S : M.Setup) (values : M.arena.Types) (i : Fin n) :
+    (S.model.context.game values M.service (by rfl)).payoff M.honest i =
+      (M.reportUtility values (M.honestReports values) i : ℝ) := by
+  apply Probability.expectation_of_constant_support _ _
+    (S.model.context.integrable values M.honest M.service (by rfl) i)
+  intro h hh
+  have member : (M.terminalUtility values (History.current h) i : ℝ) ∈
+      ((M.arena.run values M.honest M.service 2).map
+        (fun h => (M.terminalUtility values (History.current h) i : ℝ))).support :=
+    (PMF.mem_support_map_iff _ _ _).mpr ⟨h, hh, rfl⟩
+  rw [M.honest_utility_law values i] at member
+  exact (PMF.mem_support_pure_iff _ _).mp member
+
+def MemoryIncentive (S : M.Setup) : Prop := S.model.Incentive (fun _ => .silence) 0
+
+/-- Shared transport: a bound on each actual attack payoff establishes the
+    generic operational incentive property, including integrability. -/
+theorem memory_incentive_of_bound (S : M.Setup)
+    (bound : ∀ (values : M.arena.Types) (i : Fin n) (Memory : Type)
+      (attack : M.arena.CoalitionPolicy {i} Memory),
+      M.arena.coalitionPayoff values M.honest M.service attack (fun _ => true)
+        (fun _ => .silence) 2 (fun h => M.terminalUtility values (History.current h) i)
+        (Probability.bounded_summable _ _ S.bound
+          (fun w => M.terminal_bounded S.bound S.bound_nonnegative S.utility_bounded values
+            (History.current w.1) i)) ≤ (M.reportUtility values (M.honestReports values) i : ℝ)) :
+    S.MemoryIncentive := by
+  refine ⟨le_rfl, ?_, ?_⟩
+  · obtain ⟨θ, _⟩ := S.prior.support_nonempty
+    exact ⟨θ, Set.mem_univ _⟩
+  · intro values _ η hη i Memory attack
+    have env : η = M.service := hη
+    subst η
+    refine ⟨Probability.bounded_summable _ _ S.bound
+      (fun w => M.terminal_bounded S.bound S.bound_nonnegative S.utility_bounded values
+        (History.current w.1) i), ?_⟩
+    change _ ≤ (S.model.context.game values M.service (by rfl)).payoff M.honest i + 0
+    rw [S.honest_payoff, add_zero]
+    exact bound values i Memory attack
 
 theorem memory_incentive (S : M.Setup) (dominance : M.Dominant) : S.MemoryIncentive :=
-  M.memory_incentive dominance S.bound S.bound_nonnegative S.utility_bounded
+  S.memory_incentive_of_bound
+    (M.memory_incentive dominance S.bound S.bound_nonnegative S.utility_bounded)
 
 def core (S : M.Setup) : List (Verification.Requirement S.model) := [
   ⟨"admission/binding", ∀ report action, M.admit (some report) action = some report⟩,

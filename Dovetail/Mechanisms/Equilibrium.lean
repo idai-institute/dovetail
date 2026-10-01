@@ -30,6 +30,7 @@ theorem nash_settled_bound (equilibrium : M.ReportNash) (values : M.arena.Types)
   simpa [terminalUtility, outcome, closed, reportUtility] using bound
 
 theorem Setup.nash_memory_incentive {M : Sealed n} (S : M.Setup) (equilibrium : M.ReportNash) : S.MemoryIncentive := by
+  apply S.memory_incentive_of_bound
   intro values i Memory attack
   apply Probability.expectation_upper
   intro w hw

@@ -44,6 +44,24 @@ def bayesianContext (η : A.Environment) (hη : η ∈ C.environments)
 def RobustNash (honest : A.Profile) (ε : ℝ) : Prop :=
   ∀ θ η (hη : η ∈ C.environments), (C.game θ η hη).EpsilonNash ε honest
 
+/-- Ex-post unilateral incentives on an explicit nonempty type domain, against
+    randomized deviations with arbitrary private memory. Attackers can act at
+    every round. Integrability is an obligation, not an antecedent that can
+    silently exclude a profitable attack. The same environment, horizon and
+    utility evaluate honest play and deviation. -/
+def MemoryNashOn (honest : A.Profile) (types : Set A.Types)
+    (idle : (i : Fin n) → A.Action i) (ε : ℝ) : Prop :=
+  0 ≤ ε ∧ types.Nonempty ∧ ∀ θ ∈ types, ∀ η (hη : η ∈ C.environments),
+    ∀ (i : Fin n) (Memory : Type) (attack : A.CoalitionPolicy {i} Memory),
+    ∃ integrable : Summable (fun w =>
+        (A.runCoalition θ honest η attack (fun _ => true) (fun j => idle j.val) C.horizon w).toReal *
+          C.utility θ w.1 i),
+      A.coalitionPayoff θ honest η attack (fun _ => true) (fun j => idle j.val) C.horizon
+        (fun h => C.utility θ h i) integrable ≤ (C.game θ η hη).payoff honest i + ε
+
+def MemoryNash (honest : A.Profile) (idle : (i : Fin n) → A.Action i) (ε : ℝ) : Prop :=
+  C.MemoryNashOn honest Set.univ idle ε
+
 def ByzantineCorrect (honest : A.Profile) (k : ℕ)
     (correct : Finset (Fin n) → (ℕ → A.Hist) → Prop) : Prop :=
   A.ByzantineCorrect honest C.environments k correct

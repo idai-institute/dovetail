@@ -124,7 +124,7 @@ theorem honest_payoff (values : arena.Types) :
   rfl
 
 
-theorem robust_nash : verificationModel.Incentive 0 := by
+theorem robust_nash : verificationModel.ViewIncentive 0 := by
   intro values η hη
   have env : η = service := hη
   subst η
