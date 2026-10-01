@@ -151,6 +151,17 @@ cost model; arbitrary extensional Lean functions do not define polynomial time.
 The library's negligible bound is $|a(n)|\le1/(n+1)^c$ eventually, for every
 natural exponent $c$.
 
+For reviewed requests, prefer [`ReleasePolicy` and `Adjacency`](../Dovetail/Privacy/Specification.lean)
+with explicit public releases, meaningful alternatives and symmetric neighboring
+records. [`AdaptiveReleasePolicy`](../Dovetail/Privacy/AdaptiveSpecification.lean)
+uses the adaptive runtime's complete observation log and retained memory.
+[`Encoding.Indistinguishable`](../Dovetail/Privacy/Computational.lean) instantiates
+the entire finite polynomial-time machine class with a fixed random-bit oracle
+and injective bounded encoding; its adapter to the semantic definition is proved.
+[Negative examples](../Dovetail/Examples/AuditExtensions/Privacy.lean) distinguish
+narrow projections from complete observations and one-way bounds from symmetric
+DP. These packages make choices explicit without replacing semantic review.
+
 ## Individual incentives and participation
 
 Definitions: [`GameTheory`](../Dovetail/GameTheory.lean),

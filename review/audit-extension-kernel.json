@@ -1,0 +1,123 @@
+{
+  "status": "verified",
+  "scope": "19 new or modified extension modules; not a full-library replay",
+  "source_sha256": "711da665ab981e0a2476381301261fb8d767035cd518adec217f1072c9a37ffb",
+  "modules": 19,
+  "unique_declaration_names": 812,
+  "reports": [
+    {
+      "status": "verified",
+      "module_roots": 49,
+      "module": "Dovetail.Examples.AuditExtensions.Adaptive",
+      "kernel_checked_declarations": 108
+    },
+    {
+      "status": "verified",
+      "module_roots": 17,
+      "module": "Dovetail.Examples.AuditExtensions.Ports",
+      "kernel_checked_declarations": 52
+    },
+    {
+      "status": "verified",
+      "module_roots": 20,
+      "module": "Dovetail.Examples.AuditExtensions.Privacy",
+      "kernel_checked_declarations": 35
+    },
+    {
+      "status": "verified",
+      "module_roots": 19,
+      "module": "Dovetail.Examples.AuditExtensions.Retry",
+      "kernel_checked_declarations": 57
+    },
+    {
+      "status": "verified",
+      "module_roots": 25,
+      "module": "Dovetail.Privacy.AdaptiveSpecification",
+      "kernel_checked_declarations": 90
+    },
+    {
+      "status": "verified",
+      "module_roots": 59,
+      "module": "Dovetail.Privacy.Computational",
+      "kernel_checked_declarations": 141
+    },
+    {
+      "status": "verified",
+      "module_roots": 55,
+      "module": "Dovetail.Privacy.Specification",
+      "kernel_checked_declarations": 115
+    },
+    {
+      "status": "verified",
+      "module_roots": 163,
+      "module": "Dovetail.Protocol.AdaptiveThreat",
+      "kernel_checked_declarations": 167
+    },
+    {
+      "status": "verified",
+      "module_roots": 64,
+      "module": "Dovetail.Protocol.Executable",
+      "kernel_checked_declarations": 129
+    },
+    {
+      "status": "verified",
+      "module_roots": 45,
+      "module": "Dovetail.Protocol.Executable.Cost",
+      "kernel_checked_declarations": 140
+    },
+    {
+      "status": "verified",
+      "module_roots": 38,
+      "module": "Dovetail.Protocol.OpenRefinement",
+      "kernel_checked_declarations": 66
+    },
+    {
+      "status": "verified",
+      "module_roots": 29,
+      "module": "Dovetail.Protocol.StaticEmbedding",
+      "kernel_checked_declarations": 123
+    },
+    {
+      "status": "verified",
+      "module_roots": 13,
+      "module": "Dovetail.Refinement.FairService",
+      "kernel_checked_declarations": 27
+    },
+    {
+      "status": "verified",
+      "module_roots": 7,
+      "module": "Dovetail.Refinement.FairStuttering",
+      "kernel_checked_declarations": 28
+    },
+    {
+      "status": "verified",
+      "module_roots": 34,
+      "module": "Dovetail.Refinement.MeasuredStuttering",
+      "kernel_checked_declarations": 72
+    },
+    {
+      "status": "verified",
+      "module_roots": 29,
+      "module": "Dovetail.Refinement.PathLaw",
+      "kernel_checked_declarations": 53
+    },
+    {
+      "status": "verified",
+      "module_roots": 67,
+      "module": "Dovetail.Refinement.Stuttering",
+      "kernel_checked_declarations": 73
+    },
+    {
+      "status": "verified",
+      "module_roots": 10,
+      "module": "Dovetail.Requests.BinarySurvey",
+      "kernel_checked_declarations": 132
+    },
+    {
+      "status": "verified",
+      "module_roots": 71,
+      "module": "Dovetail.ThreatContext",
+      "kernel_checked_declarations": 154
+    }
+  ]
+}

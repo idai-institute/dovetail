@@ -28,6 +28,13 @@ Programs are terminating interaction trees with arbitrary Lean data and
 continuations. Infinite reply domains mean termination does not by itself give
 a uniform finite bound on the number of calls. The semantic language admits
 noncomputable laws; an executable sampler needs its own implementation.
+[`Protocol.Executable`](../Dovetail/Protocol/Executable.lean) now provides a
+checked finite bit-tape fragment with explicit random tapes and table queries.
+Its native interpreter and DSL lowering agree with the costed machine on the
+complete result configuration. [Work bounds](../Dovetail/Protocol/Executable/Cost.lean)
+include serialization/reply bytes; successful termination remains a separate
+obligation. This does not extract arbitrary shallow-DSL continuations. See the
+[runnable example](examples/ExecutableFragment.lean).
 
 The interpreter retains service state across calls:
 
@@ -59,6 +66,10 @@ honest client code alone cannot enforce them against arbitrary callers.
 | `Interface.sum` | Disjoint typed request ports |
 | `Service.parallel`, `parallel_preserves` | Product state, independent initialization, preservation under interleaved calls |
 | [`Protocol.Refinement`](../Dovetail/Protocol/Refinement.lean) | Relational proof rules for relating different services |
+| [`Protocol.OpenRefinement`](../Dovetail/Protocol/OpenRefinement.lean) | Simulate every concrete port across different interfaces; preserve full concrete call/reply traces and independently supplied observers |
+| [`Refinement.Stuttering`](../Dovetail/Refinement/Stuttering.lean) | Safety under internal steps; ranked progress produces infinite abstract executions |
+| [`Refinement.FairService`](../Dovetail/Refinement/FairService.lean) | Ranked service interspersed with unbounded finite fair pauses |
+| [`Refinement.PathLaw`](../Dovetail/Refinement/PathLaw.lean) | Infinite probability-law correspondence derived from local Markov simulations |
 | [`Protocol.Script`](../Dovetail/Protocol/Script.lean) | Deterministic command lists interpreted by the same `Program` semantics |
 | [`Protocol.Cost`](../Dovetail/Protocol/Cost.lean) | Explicit cost accounting and program bounds |
 
@@ -67,6 +78,11 @@ $\operatorname{run}(S,\operatorname{link}(p,c))=
 \operatorname{run}(\operatorname{implemented}(S,c),p)$.
 The state on both sides is the lower service's state. Disjoint service composition
 does not model shared storage unless that sharing is represented explicitly.
+
+The [threat/refinement guide](THREAT_PRIVACY_REFINEMENT.md) gives the precise
+contracts, counterexamples and measure/cost boundaries. Shared static threat
+contexts and the adaptive corruption/rushing runtime are separate explicit
+execution adapters; existing certificates keep their original stated scope.
 
 ## Local processes and private memory
 

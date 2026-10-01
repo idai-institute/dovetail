@@ -187,121 +187,104 @@ specification expresses the desired application. In particular, a request must
 constrain admissible models and their relationship to the intended interface.
 A property stated relative to an arbitrary candidate-chosen utility, observer or
 transition system can still describe the wrong problem. Review those definitions
-before sealing. The threat-context work below would make that review easier.
+before sealing. The fixed-interface and shared-threat adapters below make those choices explicit without replacing that review.
 
-## Proposed shared threat context (audit issue 4)
+## Shared threat contexts (audit issue 4)
 
-The current `OperationalContext` fixes environments, horizon and utilities, but
-separate properties still select their fault sets, activation and observers.
-A useful extension would make these part of the request's model interface:
+[`ThreatContext`](../Dovetail/ThreatContext.lean) now fixes admitted inputs,
+coalitions, activation and idle behavior for safety, Byzantine, confidentiality
+and incentive properties over the same operational context. The default
+`Incentive` keeps deviations enabled; explicitly scheduled payoff bounds have a
+separate name because disabling deviations does not establish equilibrium against
+an enabled honest benchmark. `FixedInterfaceRequest`
+fixes the arena/context/substrate while allowing candidate honest code to vary.
+The [`binary survey request`](../Dovetail/Requests/BinarySurvey.lean) demonstrates
+this adapter and derives privacy/accuracy from every satisfying candidate's
+actual output law. Existing lower-level certificate statements remain explicit;
+they are not automatically promoted to stronger threat contexts.
 
-- An interface fixes participant roles, actions, public outputs and observer ports.
-- A threat context fixes permitted coalitions, the corruption budget, activation,
-  idle behavior, environment knowledge, and whether scheduling is simultaneous or
-  rushing. All properties in a bundle use this same context.
-- Different threat variants get distinct named contexts. A theorem can move from
-  one context to another only through a proved inclusion/simulation of behaviors.
+[`AdaptiveThreat`](../Dovetail/Protocol/AdaptiveThreat.lean) adds operational
+permanent corruption, cumulative budget enforcement, declared local-state exposure,
+rushing signals, private memory and retained observation logs. Inactive rounds
+also retain their observations. The static always-enabled coalition semantics
+has an [exact embedding](../Dovetail/Protocol/StaticEmbedding.lean); code that
+ignores rushing signals preserves its physical/memory law across timings.
+[Examples](../Dovetail/Examples/AuditExtensions/Adaptive.lean) distinguish rushing,
+adaptive target selection, pre-exposure erasure and retained secrets.
 
-For example, `Incentive`, `Byzantine` and `Confidentiality` should not independently
-choose whether an attacker ever receives a turn. The default private-memory
-incentive property now always enables the attacker; the wider API still needs
-this consolidation. Nonempty environments alone cannot establish fair activation.
-Fairness and delivery guarantees must be explicit, feasible context conditions.
+See [the extension guide](THREAT_PRIVACY_REFINEMENT.md#adaptive-corruption-and-rushing)
+for the execution order and precise corruption/observer boundaries. Declaring
+ports still requires semantic review against the intended threat model.
 
-Adaptive corruption needs more than a changing set argument. Extend the execution
-state with corruption history and adversary memory; define which keys, local
-memory and erased data corruption reveals, whether control is permanent, and how
-the budget is charged. A rushing semantics needs staged rounds: honest/environment
-moves become part of the attacker's observation before its response. These are new
-operational semantics with embeddings of the current simultaneous, fixed-coalition
-semantics. Tests should distinguish them with an attack that succeeds only when
-rushing, and one that requires corruption after an earlier secret observation.
+## Refinement extensions (audit issue 5)
 
-## Proposed refinement extensions (audit issue 5)
+[`OpenRefinement`](../Dovetail/Protocol/OpenRefinement.lean) simulates every
+concrete call, including extra ports, over a possibly different abstract
+interface. The theorem covers arbitrary clients and their complete concrete
+call/reply traces. An independently supplied concrete observer needs a preservation
+proof. A [secret debug port](../Dovetail/Examples/AuditExtensions/Ports.lean)
+provably prevents refinement to an abstraction that lacks the secret.
 
-Existing `ServiceRefinement` and `Realization` theorems establish exact finite
-execution laws for their declared interfaces. Extend them in two independent ways:
+[`StutteringSimulation`](../Dovetail/Refinement/Stuttering.lean) distinguishes
+safety from progress and constructs infinite abstract executions from ranked
+progress. [`FairService`](../Dovetail/Refinement/FairService.lean) permits unbounded
+finite pauses under fair recurring service, with the rank proving eventual
+abstract advances. [Retry examples](../Dovetail/Examples/AuditExtensions/Retry.lean)
+prove cost bounds and fair completion, while a forever-retrying run preserves
+safety and fails progress.
 
-1. **Interface and information preservation.** Supply explicit concrete and
-   abstract interfaces, an implementation of calls, and a simulation of every
-   permitted concrete adversary/environment. Prove observation preservation for
-   the complete transcript, including faults, timing, retries and retained
-   adversary state when those are observable. A concrete debug port exposing a
-   secret must invalidate a privacy refinement. Defining concrete observations by
-   projecting abstract state does not establish that a deployment has no other ports.
-2. **Progress and infinite executions.** Allow several concrete steps per
-   abstract step, but require a rank/progress argument or an explicit fairness
-   premise that rules out infinite internal stuttering. Prove lifting of fair
-   concrete infinite runs to abstract runs. For probability-one/expected-time
-   properties, use measurable kernels and the infinite-path law, rather than only
-   universal support paths. Derive preservation from the corresponding path-law
-   coupling or equality. Exact finite-prefix laws can support a countable-path
-   measure extension; arbitrary stuttering needs additional progress evidence.
-
-A disk-backed service is a useful test: several write/retry steps implement one
-abstract commit; crashes preserve safety; termination additionally needs eventual
-recovery and service. A concrete loop that retries forever should pass an
-appropriate safety simulation and fail a liveness-preserving refinement. A
-separate cost relation must account for retries, local work and bytes. Existing
-per-call meters alone cannot establish those costs.
+[`MarkovRefinement`](../Dovetail/Refinement/PathLaw.lean) derives the actual infinite
+path-law equality from complete finite-prefix laws. [`PathTransport`](../Dovetail/Refinement/MeasuredStuttering.lean)
+transports measurable events, almost-sure properties and integrable expected
+costs through a proved measure correspondence; a fixed-clock stuttering
+construction supplies such a correspondence. Arbitrary random time changes
+still require their own measurable law proof. Physical work/bytes require a
+separate cost relation. See [the guide](THREAT_PRIVACY_REFINEMENT.md#refinement-progress-and-probability).
 
 ## Non-computational specifications (audit issue 6)
 
-The pre-change inventory contained 267 production modules: 114 with a
-`noncomputable section`, 47 with an explicitly `noncomputable def`, and 160 with
-at least one of those markers (one module had both). All 25 protocol manifests
-certify models in the PMF-based semantic framework. These are source counts, not
-a count of algorithms that intrinsically require noncomputable operations:
-`noncomputable section` permits definitions that do not compile, but also contains
-ordinary computable definitions and proof-only declarations.
+The earlier audit inventory, before the first round of fixes, contained 267 production modules: 114 with
+a `noncomputable section`, 47 with an explicitly `noncomputable def`, and 160 with
+at least one of those markers (one module had both). The 25 manifests at that
+point certified PMF-based semantic models. These are historical source counts,
+not counts of algorithms that intrinsically require noncomputable operations.
 
-Specifications are commonly predicates with universal quantification; they need
-not be executable decision procedures. Here, probability laws, expectations,
-infinite traces and arbitrary deviations are intentionally mathematical objects.
-Several implementations already have executable cores, including finite
-allocation routines and Bitcoin validation code, with proofs connecting them to
-semantics. The gap is the absence of a general extraction guarantee for the whole
-protocol DSL. The existing [`Resources`](../Dovetail/Resources.lean) bit-tape
-machine and [`Computational`](../Dovetail/Computational.lean) experiments already
-provide finite adversary programs and proved polynomial work budgets. The missing
-connection is general compilation/refinement from protocol DSL components into
-that kind of executable, costed representation. An arbitrary PMF or Lean
-continuation can describe behavior without an executable sampler or a faithful
-work bound. To close that gap, add a checked
-executable fragment with explicit random-bit sampling and local computation,
-prove its interpreter refines the semantic DSL, and separately prove machine-cost
-bounds. An executable marker alone would not establish any of these facts.
+Specifications, expectations, infinite traces and arbitrary deviations remain
+mathematical objects. The new [`Executable`](../Dovetail/Protocol/Executable.lean)
+fragment supplies finite bit-tape code, finite table services, an explicit random
+tape, a computable native interpreter and lowering into the protocol DSL.
+`tape_semantics` and `lower_machine` prove exact full-configuration agreement
+with the existing `Resources.execute` semantics. [`Cost`](../Dovetail/Protocol/Executable/Cost.lean)
+proves charged-work bounds on every seed and every supported semantic execution.
 
-## Proposed privacy specification packages (audit issue 8)
+Fuel exhaustion remains visible and does not prove termination. This fragment
+does not extract arbitrary Lean continuations or sample arbitrary PMFs, and
+oracle implementation CPU work remains separate. The [guide](THREAT_PRIVACY_REFINEMENT.md#executable-fragment-and-costs)
+spells out the cost formula, random-tape experiment and implementation boundary.
 
-Privacy needs a reviewed choice of **what varies, what stays public, and what is
-observed**. Package those choices in the trusted request, rather than selecting
-independent relations and projections for each theorem:
+## Reviewed privacy specification packages (audit issue 8)
 
-- For indistinguishability, derive public equivalence from a declared public
-  release function, fix attacker-owned inputs, and name the protected secrets.
-- For ordinary differential privacy, use a named symmetric adjacency relation
-  such as replacement/addition/removal of one participant's record. Require its
-  symmetry theorem and meaningful neighboring-input witnesses for the advertised
-  domain. Keep explicitly directed privacy available under a distinct name when
-  that is the intended guarantee.
-- Derive observations from the declared attacker ports and corruption semantics.
-  Include the entire adaptive transcript and retained memory. A release policy
-  states the horizon and the information intentionally disclosed afterward.
-- For computational indistinguishability, instantiate the distinguisher class
-  using the existing `Resources.Adversary` and `Resources.experiment`, with fixed
-  observation encodings, input-length bounds, allowed oracle ports and proved
-  polynomial work bounds. Prove that the encoded experiment is the actual
-  protocol observation experiment. Nonempty distinguishers or closure under
-  complement alone would still allow an inadequate attacker class. Random-bit
-  and cryptographic oracle contracts, including their costs, remain explicit.
+[`ReleasePolicy`](../Dovetail/Privacy/Specification.lean) fixes public release,
+protected secrets and advertised scopes, with meaningful input alternatives.
+It uses complete shared-context transcripts and retained memory.
+[`AdaptiveReleasePolicy`](../Dovetail/Privacy/AdaptiveSpecification.lean) fixes
+initial knowledge by actual initial observation laws and leaves subsequent
+corruptions inside the quantified runtime experiment.
 
-For a sealed auction, publish the fixed roster and auction parameters, vary
-honest bids while fixing coalition-owned bids, and compare the coalition's full
-pre-release transcript. After settlement, the winner/price become permitted
-public information. A proof for a projection that erases the submitted bids is
-insufficient if the actual service also logs them on an attacker-visible port.
-Tests should include a constant observation that passes a narrow statement and
-a fuller observation that detects the leak, plus a one-way adjacency example
-where the reverse DP inequality fails. Such tests explain the boundary; semantic
-review must still decide whether the selected privacy promise is appropriate.
+Reviewed `Adjacency` packages require symmetry, domain membership and distinct
+neighboring inputs. Named constructors cover replacement and addition/removal.
+`DirectedPrivacy` retains explicitly one-way promises. [Negative examples](../Dovetail/Examples/AuditExtensions/Privacy.lean)
+show a leaking complete observation behind a private projection, and a directed
+DP claim whose reverse fails.
+
+[`Encoding.Indistinguishable`](../Dovetail/Privacy/Computational.lean) fixes an
+injective polynomial-length encoding and the random-bit oracle, then quantifies
+over all finite uniform machine programs with proved polynomial successful work
+bounds. A proved adapter identifies the existing resource experiment and semantic
+computational-privacy definition. A nonconstant machine distinguishes an actually
+leaked bit, so this class cannot silently collapse to constant tests.
+
+These packages expose review obligations and exclude some vacuous claims. They
+do not decide whether the chosen application secrets, dataset domain, observer
+ports or cryptographic idealizations are appropriate. See [the guide](THREAT_PRIVACY_REFINEMENT.md#reviewed-privacy-and-computational-observers)
+and [validation record](AUDIT_EXTENSION_VALIDATION.md).
