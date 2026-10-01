@@ -1,5 +1,9 @@
 # Current verification evidence
 
+- [audit-followup-2026-10-01.md](audit-followup-2026-10-01.md): requester-owned
+  specifications, default-deny assumption policy, nonvacuity, private-memory
+  incentives, and operational continuation/counterfactual properties.
+
 - [bitcoin-mining-validation.md](bitcoin-mining-validation.md): connected finite
   mining growth, the 267-module library audit, replay of all three new modules,
   and the 70-requirement Bitcoin certificate. The full-workflow logs below retain

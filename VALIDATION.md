@@ -1,5 +1,10 @@
 # Validation record
 
+The [2026-10-01 semantic audit follow-up](review/audit-followup-2026-10-01.md)
+records the newer 268-module build, strengthened properties, requester-bound
+verification, and scoped regression/replay evidence. The full-workflow snapshot
+below remains historical.
+
 This full-workflow record covers the 264-module snapshot before the connected
 mining increment. Its subsequent [scoped validation](review/bitcoin-mining-validation.md)
 covers 267 modules in the library audit and the expanded 70-requirement Bitcoin

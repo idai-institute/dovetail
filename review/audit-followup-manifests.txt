@@ -1,0 +1,27 @@
+Build limits: 2048 MiB total, no swap, 200% CPU; LEAN_NUM_THREADS=1
+Inspected: protocols/bitcoin-consensus.json 70 requirements
+Inspected: protocols/combinatorial-auction.json 23 requirements
+Inspected: protocols/concurrent-mailbox.json 8 requirements
+Inspected: protocols/fragment-funding.json 24 requirements
+Inspected: protocols/participatory-budgeting.json 20 requirements
+Inspected: protocols/private-selection.json 11 requirements
+Inspected: protocols/reliable-broadcast-integration.json 9 requirements
+Inspected: protocols/reliable-broadcast.json 24 requirements
+Inspected: protocols/sealed-auction.json 33 requirements
+Inspected: protocols/shared-infrastructure.json 29 requirements
+Inspected: protocols/stablecoin.json 17 requirements
+Inspected: protocols/theoretical-assumptions.json 2 requirements
+Inspected: protocols/use-cases/bandwidth-market.json 15 requirements
+Inspected: protocols/use-cases/bilateral-trade.json 14 requirements
+Inspected: protocols/use-cases/committee-handover.json 10 requirements
+Inspected: protocols/use-cases/congestion-routing.json 15 requirements
+Inspected: protocols/use-cases/facility-location.json 12 requirements
+Inspected: protocols/use-cases/housing.json 12 requirements
+Inspected: protocols/use-cases/peer-prediction.json 14 requirements
+Inspected: protocols/use-cases/plurality.json 13 requirements
+Inspected: protocols/use-cases/procurement.json 13 requirements
+Inspected: protocols/use-cases/public-project.json 13 requirements
+Inspected: protocols/use-cases/quorum-commit.json 11 requirements
+Inspected: protocols/use-cases/randomized-response.json 7 requirements
+Inspected: protocols/use-cases/sponsored-search.json 14 requirements
+Inspected 25 manifests; 433 requirements. No whole-library replay claimed.

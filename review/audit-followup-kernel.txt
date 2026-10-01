@@ -1,0 +1,36 @@
+Build limits: 2048 MiB total, no swap, 200% CPU; LEAN_NUM_THREADS=1
+Replaying: Dovetail.GameTheory
+Passed: Dovetail.GameTheory 80 roots; 80 dependency declarations
+Replaying: Dovetail.Properties.Trace
+Passed: Dovetail.Properties.Trace 74 roots; 82 dependency declarations
+Replaying: Dovetail.PerfectInformation
+Passed: Dovetail.PerfectInformation 36 roots; 43 dependency declarations
+Replaying: Dovetail.Examples.Assurance
+Passed: Dovetail.Examples.Assurance 208 roots; 286 dependency declarations
+Replaying: Dovetail.BoundedUtility
+Passed: Dovetail.BoundedUtility 4 roots; 5 dependency declarations
+Replaying: Dovetail.OperationalContext
+Passed: Dovetail.OperationalContext 30 roots; 105 dependency declarations
+Replaying: Dovetail.Protocol.Verification
+Passed: Dovetail.Protocol.Verification 80 roots; 163 dependency declarations
+Replaying: Dovetail.Protocol.AuditBackend
+Passed: Dovetail.Protocol.AuditBackend 22 roots; 65 dependency declarations
+Replaying: Dovetail.Mechanisms.Sealed
+Passed: Dovetail.Mechanisms.Sealed 224 roots; 347 dependency declarations
+Replaying: Dovetail.Mechanisms.Equilibrium
+Passed: Dovetail.Mechanisms.Equilibrium 4 roots; 142 dependency declarations
+Replaying: Dovetail.Mechanisms.Supported
+Passed: Dovetail.Mechanisms.Supported 3 roots; 138 dependency declarations
+Replaying: Dovetail.Examples.AuctionIncentives
+Passed: Dovetail.Examples.AuctionIncentives 40 roots; 205 dependency declarations
+Replaying: Dovetail.Examples.SealedAuction
+Passed: Dovetail.Examples.SealedAuction 23 roots; 345 dependency declarations
+Checking: Catalog.lean
+Passed: Catalog.lean
+Checking: tests/Automation.lean
+Passed: tests/Automation.lean
+Checking: docs/examples/Quota.lean
+Passed: docs/examples/Quota.lean
+Checking: docs/examples/RetryPayment.lean
+Passed: docs/examples/RetryPayment.lean
+All changed-module replays and extra Lean checks passed.
