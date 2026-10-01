@@ -1,6 +1,7 @@
 import Dovetail.Core
 import Mathlib.Algebra.BigOperators.Fin
-import Dovetail.GameTheory
+import Dovetail.PerfectInformation
+import Dovetail.StrategyUpdate
 import Dovetail.Temporal
 import Dovetail.Properties.Trace
 
@@ -269,7 +270,7 @@ instance (k : Player) (σ : Choices) : Decidable (ContinuationSuccess k σ) :=
 noncomputable def continuation (k : Player) : StrategicGame Player where
   Strategy := fun _ => Bool
   payoff σ _ := if ContinuationSuccess k σ then 6 else 0
-def SPE (σ : Choices) : Prop := SubgamePerfect game continuation (fun _ σ => σ) σ
+def ContinuationOptimal (σ : Choices) : Prop := ContinuationNash game continuation (fun _ σ => σ) σ
 
 theorem all_decline_is_nash : game.Nash allDecline := by
   intro i b
@@ -297,7 +298,7 @@ theorem continuation_forces_join (σ : Choices) (k : Player)
   rw [if_pos hchange, if_neg hn] at hdev
   norm_num at hdev
 
-theorem spe_iff_all_join (σ : Choices) : SPE σ ↔ Success σ := by
+theorem continuation_optimal_iff (σ : Choices) : ContinuationOptimal σ ↔ Success σ := by
   constructor
   · intro h
     change ∀ k, (continuation k).Nash σ at h
@@ -325,6 +326,80 @@ theorem spe_iff_all_join (σ : Choices) : SPE σ ↔ Success σ := by
     have hk : ContinuationSuccess k σ := fun j _ => hs j
     rw [if_pos hk]
     split_ifs <;> norm_num
+
+/-- The actual escrow transition system, with one public decision node per player.
+    Timeout-free play is the strategic context; adversarial timeouts were handled
+    separately by the safety/termination theorems above. -/
+abbrev extensive : RankedGame Player where
+  State := State
+  Action := fun _ => Bool
+  initial := .open 0
+  turn s := match s with | .open k => k | _ => 0
+  terminal s := match s with | .open _ => false | _ => true
+  step s action := transition s false (fun _ => action)
+  rank := rank
+  decreases s action ongoing := rank_decreases s false (fun _ => action) (by
+    cases s <;> simp_all [done])
+  utility := terminalUtility
+
+def contingent (σ : Choices) : extensive.Profile := fun i _ => σ i
+def choicesAtNodes (σ : Player → State → Bool) : Choices := fun i => σ i (.open i)
+
+private theorem finish_open (σ : Player → State → Bool) (k : Player) (fuel : ℕ) :
+    extensive.finish σ (.open k) (fuel + 1) =
+      extensive.finish σ (transition (.open k) false (fun _ => σ k (.open k))) fuel := rfl
+private theorem finish_funded (σ : Player → State → Bool) (fuel : ℕ) :
+    extensive.finish σ .funded fuel = .funded := by cases fuel <;> rfl
+private theorem finish_aborted (σ : Player → State → Bool) (fuel : ℕ) :
+    extensive.finish σ .aborted fuel = .aborted := by cases fuel <;> rfl
+private theorem finish_zero (σ : Player → State → Bool) (s : State) :
+    extensive.finish σ s 0 = s := rfl
+
+/-- This calculation connects the old compact payoff table to real continuation
+    executions. The generic equilibrium definition no longer trusts that table. -/
+theorem continuation_payoff (σ : Player → State → Bool) (k i : Player) :
+    (extensive.gameAt (.open k)).payoff σ i =
+      (continuation k).payoff (choicesAtNodes σ) i := by
+  change terminalUtility (extensive.finish σ (.open k) (4 - k.val)) i =
+    if ContinuationSuccess k (choicesAtNodes σ) then 6 else 0
+  fin_cases k <;>
+    simp +contextual [finish_open, finish_funded, finish_aborted, finish_zero, transition,
+      terminalUtility, ContinuationSuccess, choicesAtNodes, apply_ite, ite_and,
+      Fin.forall_fin_succ, Fin.succ, Fin.reduceFinMk, Fin.val_ofNat'] <;> norm_num [Fin.val_ofNat']
+  all_goals
+    repeat intro _
+    rfl
+
+theorem choices_update (σ : Player → State → Bool) (i : Player) (d : State → Bool) :
+    choicesAtNodes (Function.update σ i d) =
+      Function.update (choicesAtNodes σ) i (d (.open i)) := by
+  funext j
+  by_cases h : j = i
+  · subst j; simp [choicesAtNodes]
+  · simp [choicesAtNodes, Function.update_of_ne h]
+
+/-- Quantifies over every public state and all contingent pure continuation
+    policies, including deviations from states never reached by the candidate. -/
+def SPE (σ : Choices) : Prop := extensive.SubgamePerfect (contingent σ)
+
+theorem spe_iff_continuation_optimal (σ : Choices) : SPE σ ↔ ContinuationOptimal σ := by
+  constructor
+  · intro h k i action
+    have bound := h (.open k) i (fun _ => action)
+    rw [StrategicGame.change_eq_update] at bound
+    rw [continuation_payoff, continuation_payoff, choices_update] at bound
+    simpa only [StrategicGame.change_eq_update] using bound
+  · intro h s i deviation
+    cases s with
+    | «open» k =>
+      rw [StrategicGame.change_eq_update]
+      rw [continuation_payoff, continuation_payoff, choices_update]
+      simpa only [StrategicGame.change_eq_update] using h k i (deviation (.open i))
+    | aborted => exact le_rfl
+    | funded => exact le_rfl
+
+theorem spe_iff_all_join (σ : Choices) : SPE σ ↔ Success σ :=
+  (spe_iff_continuation_optimal σ).trans (continuation_optimal_iff σ)
 
 theorem honest_spe : SPE allJoin := (spe_iff_all_join _).mpr (fun _ => rfl)
 theorem unique_spe_outcome (σ : Choices) (h : SPE σ) : pureRun σ 4 = .funded :=

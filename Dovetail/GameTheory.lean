@@ -129,14 +129,13 @@ def InterimParticipationInequality (interim : (i : Player) → B.PrivateType i �
   ∀ i t, supported i t → outside i t ≤ interim i t σ
 end BayesianGame
 
-/-- SPE is Nash optimality in every subgame, including ones off the proposed path.
-    `restrict` must be an actual continuation-strategy map of the extensive form.
-    This is appropriate for perfect-information subgames; it is not sequential
-    equilibrium at arbitrary imperfect-information information sets. -/
-def SubgamePerfect {Player History : Type} (G : StrategicGame Player)
-    (subgame : History → StrategicGame Player)
-    (restrict : (h : History) → G.Profile → (subgame h).Profile)
-    (σ : G.Profile) : Prop := ∀ h, (subgame h).Nash (restrict h σ)
+/-- A family of Nash inequalities. This algebraic helper does not establish
+    that the supplied games are subgames of one protocol. For a public-state
+    operational definition use `RankedGame.SubgamePerfect`. -/
+def ContinuationNash {Player History : Type} (G : StrategicGame Player)
+    (continuation : History → StrategicGame Player)
+    (restrict : (h : History) → G.Profile → (continuation h).Profile)
+    (σ : G.Profile) : Prop := ∀ h, (continuation h).Nash (restrict h σ)
 
 def BudgetBalanced {Player Outcome : Type} [Fintype Player]
     (payment : Outcome → Player → ℝ) (cost : Outcome → ℝ) (o : Outcome) : Prop :=
@@ -145,9 +144,10 @@ def NoDeficit {Player Outcome : Type} [Fintype Player]
     (payment : Outcome → Player → ℝ) (cost : Outcome → ℝ) (o : Outcome) : Prop :=
   cost o ≤ ∑ i, payment o i
 
-/-- A combined rational/Byzantine condition, with the Byzantine actors and their
-    behaviors explicitly indexing the game faced by rational players. -/
-def KTResilient {Player : Type} (k t : ℕ)
+/-- Relative algebraic bound over caller-supplied games and deviation payoffs.
+    This is not an operational (k,t)-resilience property: a use must separately
+    derive those games from executions with Byzantine and rational actors. -/
+def Schemas.KTIncentiveBound {Player : Type} (k t : ℕ)
     (ByzantineBehavior : Finset Player → Type)
     (G : (B : Finset Player) → ByzantineBehavior B → StrategicGame Player)
     (M : (B : Finset Player) → (b : ByzantineBehavior B) → CoalitionModel (G B b))

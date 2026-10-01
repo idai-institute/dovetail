@@ -10,7 +10,8 @@ structure Contract (S : Type*) where
   assumptions : TraceProperty S
   guarantees : TraceProperty S
 def Satisfies (runs : Set (Trace S)) (c : Contract S) : Prop :=
-  ∀ ρ ∈ runs, c.assumptions ρ → c.guarantees ρ
+  (∃ ρ ∈ runs, c.assumptions ρ) ∧
+    ∀ ρ ∈ runs, c.assumptions ρ → c.guarantees ρ
 
 def Safety (safe : S → Prop) : TraceProperty S := Always safe
 def Liveness (good : S → Prop) : TraceProperty S := Eventually good
@@ -32,6 +33,19 @@ def RequestFairness (request processed : Request → S → Prop) : TraceProperty
   Availability request processed
 def CensorshipResistance (validPending included : Request → S → Prop) : TraceProperty S :=
   Availability validPending included
+
+/-- A conditional response on one trace is intentionally silent about requests
+    never made. A protocol-level service claim additionally witnesses that every
+    advertised request can occur in the chosen execution family. -/
+def AvailabilityOn (requests : Set Request) (runs : Set (Trace S))
+    (request accepted : Request → S → Prop) : Prop :=
+  runs.Nonempty ∧
+  (∀ r ∈ requests, ∃ ρ ∈ runs, ∃ t, request r (ρ t)) ∧
+  ∀ ρ ∈ runs, ∀ r ∈ requests, LeadsTo (request r) (accepted r) ρ
+
+def CensorshipResistanceOn (requests : Set Request) (runs : Set (Trace S))
+    (validPending included : Request → S → Prop) : Prop :=
+  AvailabilityOn requests runs validPending included
 
 def WeakFairness (enabled taken : S → Prop) (ρ : Trace S) : Prop :=
   EventuallyAlways enabled ρ → InfinitelyOften taken ρ
@@ -77,11 +91,47 @@ def Accountability (faulty : Trace S → Set Player)
   (∀ ρ ∈ runs, ∀ t e, e ∈ available (ρ t) → ∀ i, blames e i → i ∈ faulty ρ) ∧
   (∀ ρ ∈ runs, LeadsTo violation (fun s => ∃ e ∈ available s, ∃ i, blames e i) ρ)
 
-/-- An interface for a chosen causal/counterfactual blame semantics, not a claim
-    that ordinary trace soundness alone establishes causality. -/
-def CounterfactualAccountability (blamed : Trace S → Set Player)
-    (causes : Set (Trace S) → Trace S → Set Player → Prop)
-    (runs : Set (Trace S)) : Prop := ∀ ρ ∈ runs, causes runs ρ (blamed ρ)
+/-- A specific counterfactual semantics: replace selected participants' behavior
+    by a fixed honest baseline and rerun the same system. Random/environmental
+    choices must be fixed in `execute` or explicitly included in the behavior
+    domain; this is not a universal definition of causation. -/
+structure RepairModel (Player S : Type) where
+  Behavior : Player → Type
+  honest : (i : Player) → Behavior i
+  execute : ((i : Player) → Behavior i) → Trace S
+  violation : Trace S → Prop
+  honest_safe : ¬ violation (execute honest)
+
+namespace RepairModel
+variable {Player S : Type} (M : RepairModel Player S)
+
+noncomputable def repair (actual : (i : Player) → M.Behavior i) (C : Finset Player) :
+    (i : Player) → M.Behavior i := by
+  classical
+  exact fun i => if i ∈ C then M.honest i else actual i
+
+/-- Inclusion-minimal correction: the actual execution violates the property,
+    repairing this coalition fixes it, and every proper subcoalition fails. -/
+def MinimalRepair (actual : (i : Player) → M.Behavior i) (C : Finset Player) : Prop :=
+  M.violation (M.execute actual) ∧
+  ¬ M.violation (M.execute (M.repair actual C)) ∧
+  ∀ D, D ⊂ C → M.violation (M.execute (M.repair actual D))
+
+theorem empty_not_minimal (actual : (i : Player) → M.Behavior i) :
+    ¬ M.MinimalRepair actual ∅ := by
+  rintro ⟨bad, repaired, _⟩
+  have eq : M.repair actual ∅ = actual := by funext i; simp [repair]
+  rw [eq] at repaired
+  exact repaired bad
+end RepairModel
+
+/-- Sound and complete identification of minimal honest-baseline repairs.
+    Blame is computed from the actual trace; its meaning is no longer an
+    unconstrained caller-supplied `causes` predicate. This does not add an
+    evidence-availability or efficient-computation claim. -/
+def CounterfactualAccountability {Player S : Type} (M : RepairModel Player S)
+    (blamed : Trace S → Set (Finset Player)) : Prop :=
+  ∀ actual C, C ∈ blamed (M.execute actual) ↔ M.MinimalRepair actual C
 
 def EquivocationResistance (accepts : S → Player → Key → Value → Prop)
     (ρ : Trace S) : Prop :=
@@ -129,14 +179,15 @@ def TimeBound (started finished : S → Prop) (rounds : ℕ) : TraceProperty S :
 /-- Worst-case asymptotic bound over an explicitly selected execution family.
     Costs may measure work, bytes, or elapsed time, with a separate faithful interpretation. -/
 def ComplexityBound (runs : ℕ → Set (Trace S)) (cost : Trace S → ℕ) (f : ℕ → ℕ) : Prop :=
-  ∃ c n₀ : ℕ, 0 < c ∧ ∀ n ≥ n₀, ∀ ρ ∈ runs n, cost ρ ≤ c * f n
+  ∃ c n₀ : ℕ, 0 < c ∧ ∀ n ≥ n₀,
+    (runs n).Nonempty ∧ ∀ ρ ∈ runs n, cost ρ ≤ c * f n
 
 /-- Byzantine robustness quantifies over fault-indexed execution sets containing
     *all* permitted adversarial and scheduler behaviors, not just equilibria. -/
 def ByzantineResistance [Fintype Player] (maxFaults : ℕ)
     (runs : Finset Player → Set (Trace S))
     (correct : Finset Player → TraceProperty S) : Prop :=
-  ∀ B, B.card ≤ maxFaults → ∀ ρ ∈ runs B, correct B ρ
+  ∀ B, B.card ≤ maxFaults → (runs B).Nonempty ∧ ∀ ρ ∈ runs B, correct B ρ
 
 theorem byzantine_downward [Fintype Player] {k t : ℕ}
     {runs : Finset Player → Set (Trace S)} {correct : Finset Player → TraceProperty S}

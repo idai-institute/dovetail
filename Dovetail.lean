@@ -272,3 +272,4 @@ import Dovetail.Finance.Stablecoin.Reserve
 import Dovetail.Finance.Stablecoin.Collateral
 import Dovetail.Finance.Stablecoin.Endogenous
 import Dovetail.Examples.Stablecoin
+import Dovetail.PerfectInformation
