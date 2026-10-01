@@ -287,3 +287,8 @@ import Dovetail.Privacy.Computational
 import Dovetail.Examples.AuditExtensions.Retry
 import Dovetail.Examples.AuditExtensions.Ports
 import Dovetail.Examples.AuditExtensions.Adaptive
+import Dovetail.Protocol.StaticEmbedding
+import Dovetail.Examples.AuditExtensions.Privacy
+import Dovetail.Privacy.AdaptiveSpecification
+import Dovetail.Refinement.FairService
+import Dovetail.Requests.BinarySurvey

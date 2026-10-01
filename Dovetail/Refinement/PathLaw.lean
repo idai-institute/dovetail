@@ -2,7 +2,7 @@ import Dovetail.InfiniteEvents
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-! Infinite-law refinement derived from initial and one-step PMF simulations.
-Finite-projectPrefix equality determines the whole countable-state path law. Event and
+Complete finite-prefix equality determines the whole countable-state path law. Event and
 integrable-cost transport then follow from the actual measure pushforward. -/
 noncomputable section
 namespace Dovetail.Probability

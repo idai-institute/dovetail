@@ -57,9 +57,10 @@ def Confidentiality (publicEquivalent : ℕ → M.arena.Types → M.arena.Types 
     (T.run C attack θ η time).map (T.observation C θ) =
       (T.run C attack θ' η time).map (T.observation C θ')
 
-/-- An incentive claim cannot silently omit a participant's unilateral attack.
-Activation, utility, environment and horizon are exactly those of this context. -/
-def Incentive (ε : ℝ) : Prop :=
+/-- Actual deviation payoff bound under an explicitly scheduled context. With
+restricted activation this alone is not an equilibrium claim: the ordinary honest
+benchmark may use actions that the schedule forbids to the deviator. -/
+def ScheduledPayoffBound (ε : ℝ) : Prop :=
   (∀ i, {i} ∈ T.coalitions) ∧ 0 ≤ ε ∧
   ∀ θ ∈ T.types, ∀ η (hη : η ∈ M.context.environments),
     ∀ (i : Fin n) (Memory : Type) (attack : M.arena.CoalitionPolicy {i} Memory),
@@ -70,6 +71,12 @@ def Incentive (ε : ℝ) : Prop :=
         (fun j => T.idle j.val) M.context.horizon
         (fun h => M.context.utility θ h i) integrable ≤
           (M.context.game θ η hη).payoff M.honest i + ε
+
+/-- The default equilibrium-style claim keeps deviations enabled, as does
+`Model.Incentive`. A request cannot disable the deviator while retaining an
+enabled honest benchmark. Substrate-level permissions still constrain actions. -/
+def Incentive (ε : ℝ) : Prop :=
+  T.active = (fun _ => true) ∧ T.ScheduledPayoffBound ε
 
 /-- Restriction does not change the experiment. In particular, a different
 activation rule is not merely a smaller set of attackers. -/
@@ -96,7 +103,7 @@ theorem Restricts.confidentiality {small large : ThreatContext M} (h : small.Res
 theorem incentive_of_memoryNash (enabled : T.active = fun _ => true)
     (singletons : ∀ i, {i} ∈ T.coalitions) {ε : ℝ}
     (h : M.context.MemoryNashOn M.honest T.types T.idle ε) : T.Incentive ε := by
-  refine ⟨singletons, h.1, ?_⟩
+  refine ⟨enabled, singletons, h.1, ?_⟩
   simpa only [enabled] using h.2.2
 
 /-- A nonempty run exists for every chosen code: PMFs supply a supported initial

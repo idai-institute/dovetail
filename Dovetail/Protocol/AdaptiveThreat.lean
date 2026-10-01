@@ -106,7 +106,7 @@ def next {Memory : Type} (T : M.Context) (attack : M.Policy Memory)
       (fun i => if i ∈ corrupted then choice.1 i else honest i)
   else
     (independent (fun i => M.honest i (M.localView i w.state))).bind fun honest =>
-    M.finish w w.corrupted w.memory [] e
+    M.finish w w.corrupted w.memory [(M.observe w.corrupted w.state, none)] e
       (fun i => if i ∈ w.corrupted then T.idle i else honest i)
 
 def run {Memory : Type} (T : M.Context) (attack : M.Policy Memory)
@@ -170,6 +170,23 @@ theorem static_next {Memory : Type} (T : M.Context) (init : M.Observation → PM
   · obtain ⟨honest, _, hs⟩ := (PMF.mem_support_bind_iff _ _ _).mp hs
     obtain ⟨s, _, rfl⟩ := (PMF.mem_support_map_iff _ _ _).mp hs
     rfl
+/-- Even a round without an attacker action retains its observation. Otherwise
+transient public output could disappear from the purported complete transcript. -/
+theorem next_records_observation {Memory : Type} (T : M.Context) (attack : M.Policy Memory)
+    (environment : M.Environment) (w w' : M.World Memory)
+    (supported : w' ∈ (M.next T attack environment w).support) :
+    ∃ tail, w'.transcript = w.transcript ++ (M.observe w.corrupted w.state, none) :: tail := by
+  obtain ⟨e, _, hs⟩ := (PMF.mem_support_bind_iff _ _ _).mp supported
+  split at hs
+  · obtain ⟨request, _, hs⟩ := (PMF.mem_support_bind_iff _ _ _).mp hs
+    obtain ⟨honest, _, hs⟩ := (PMF.mem_support_bind_iff _ _ _).mp hs
+    obtain ⟨choice, _, hs⟩ := (PMF.mem_support_bind_iff _ _ _).mp hs
+    obtain ⟨s, _, rfl⟩ := (PMF.mem_support_map_iff _ _ _).mp hs
+    exact ⟨_, rfl⟩
+  · obtain ⟨honest, _, hs⟩ := (PMF.mem_support_bind_iff _ _ _).mp hs
+    obtain ⟨s, _, rfl⟩ := (PMF.mem_support_map_iff _ _ _).mp hs
+    exact ⟨[], rfl⟩
+
 /-- The same fixed input/environment scope is used by every property of an
 adaptive experiment. Utilities consume the actual world, not an unrelated game. -/
 structure Request extends M.Context where

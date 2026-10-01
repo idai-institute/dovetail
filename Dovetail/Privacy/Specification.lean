@@ -3,7 +3,7 @@ import Dovetail.Properties.Privacy
 
 /-! Reviewed privacy promises. These records make public release, secret variation,
 neighboring data and complete runtime observations explicit. Witnesses rule out
-advertising a promise with no protects alternatives. They do not replace review
+advertising a promise with no protected alternatives. They do not replace review
 of whether the chosen interface and domain describe the application. -/
 noncomputable section
 namespace Dovetail.Privacy

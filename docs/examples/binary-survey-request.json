@@ -1,0 +1,11 @@
+{
+  "schema": "dovetail-verification-v1",
+  "module": "Dovetail.Requests.BinarySurvey",
+  "bundle": "Dovetail.Requests.BinarySurvey.bundle",
+  "certificate": "Dovetail.Requests.BinarySurvey.certificate",
+  "assumptions": [
+    "The requester fixes the existing binary survey arena, environment, collector and operational context. Only honest participant code varies.",
+    "The required actual collector output law implies epsilon log(3), delta zero privacy for symmetric replacement of the single binary record, and probability 3/4 of reporting the true bit.",
+    "Uniform private randomness is an ideal source; RNG implementation and additional side channels are outside this model. This fixture reuses the randomized-response protocol rather than claiming a distinct new protocol."
+  ]
+}

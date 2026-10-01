@@ -1,4 +1,4 @@
-import Dovetail.Refinement.FairStuttering
+import Dovetail.Refinement.FairService
 
 /-! A write/retry/commit abstraction. Crashes and retries preserve durable state;
 completion requires a retry rank or explicit fairness. This is a transition
@@ -38,9 +38,9 @@ def simulation (reset : ℕ) : StutteringSimulation
 /-- Fair recovery allows unbounded but finite stretches of crashes/retries. -/
 theorem fair_completion (reset : ℕ) {ρ : Trace State}
     (execution : Temporal.Execution (fun s : State => s.1 = 0) (crashingStep reset) ρ)
-    (fair : ∀ start, ∃ offset, (ρ (start + offset + 1)).1 = (ρ (start + offset)).1 + 1) :
+    (fair : ∀ start, ∃ offset, step reset (ρ (start + offset)) (ρ (start + offset + 1))) :
     Temporal.Eventually (fun s : State => 0 < s.1) ρ := by
-  have progress := (simulation reset).progress_of_fair execution fair
+  have progress := (ranked reset).progress_when_serviced execution fair
   obtain ⟨finish, _, _, advances⟩ := progress 0
   exact ⟨finish, by change (ρ finish).1 = (ρ 0).1 + 1 at advances; omega⟩
 
