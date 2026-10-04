@@ -34,6 +34,13 @@ Both reach exactly `{0, 1}`, so every state invariant `I` gives them the same
 satisfies `(counter a b).Safety I ↔ NoRollback a b` for all `a b`
 (`no_snapshot_invariant`).
 
+**False-but-certifiable claim:** `rollbackBundle` labels a genuine state-bound
+requirement (`state ≤ 1`) as `safety/no-rollback`. Its `rollbackCertificate`
+passes, while `counter 1 0` rolls back after one step (`certified_but_rollback`).
+The theorem `certificate_not_no_rollback` proves that this certificate does
+not imply the advertised claim. Lean does **not** prove the false proposition:
+the mismatch is between the checked statement and its human-readable label.
+
 **Scope and fix:** the limitation holds for a fixed state type. The second half
 of the file rewrites the arena with a history variable: `logged a b` has state
 `(prev, cur)`, and its step is the original step on `cur` plus recording the old
@@ -52,5 +59,6 @@ A history-level definition avoids changing the model. `HistSafety` in the file
 has the same quantifiers as `Model.Safety` but checks `h` instead of
 `History.current h`.
 
-Checked: the file compiles, and both `no_snapshot_invariant` and
-`logged_expresses` depend only on `propext`, `Classical.choice` and `Quot.sound`.
+Checked: the file compiles, and `no_snapshot_invariant`, `logged_expresses`, and
+`certificate_not_no_rollback` depend only on `propext`, `Classical.choice` and
+`Quot.sound`.

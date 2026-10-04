@@ -201,6 +201,35 @@ theorem no_snapshot_invariant :
   have h01 : (counter 0 1).Safety I := (hI 0 1).mpr counter01_safe
   exact counter10_unsafe ((hI 1 0).mp ((same_snapshot_verdict I).mp h01))
 
+/-! ## A passing certificate with a false safety label -/
+
+/-- The descending run stays within a genuine, nontrivial state bound. -/
+theorem rollback_bounded : (counter 1 0).Safety (fun (s : ℕ) => s ≤ 1) :=
+  (safety_iff 1 0 _).mpr ⟨by omega, by omega⟩
+
+/-- The name is only a report label; the checked statement is the state bound. -/
+def rollbackBundle : Bundle 0 where
+  model := counter 1 0
+  requirements := [{ name := "safety/no-rollback",
+                     statement := (counter 1 0).Safety (fun (s : ℕ) => s ≤ 1) }]
+  nonempty := by simp
+  unique_names := by simp
+
+theorem rollbackCertificate : Certificate rollbackBundle := by
+  intro requirement listed
+  simp only [rollbackBundle, List.mem_singleton] at listed
+  subst requirement
+  exact rollback_bounded
+
+/-- Certification does not imply the safety property advertised by its label. -/
+theorem certified_but_rollback :
+    Certificate rollbackBundle ∧ ¬ NoRollback 1 0 :=
+  ⟨rollbackCertificate, counter10_unsafe⟩
+
+theorem certificate_not_no_rollback :
+    ¬ (Certificate rollbackBundle → NoRollback 1 0) :=
+  fun implication => counter10_unsafe (implication rollbackCertificate)
+
 /-! ## The fix: a history variable in the arena state
 
 `logged a b` is the same counter, but its state is `(prev, cur)`. The step updates
@@ -313,3 +342,4 @@ end DovetailAudit.SnapshotSafety
 
 #print axioms DovetailAudit.SnapshotSafety.no_snapshot_invariant
 #print axioms DovetailAudit.SnapshotSafety.logged_expresses
+#print axioms DovetailAudit.SnapshotSafety.certificate_not_no_rollback
