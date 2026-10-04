@@ -4,61 +4,53 @@ Standalone Lean files that check claims about Dovetail's definitions. They are
 not part of the production `Dovetail` library, are not imported by
 `Dovetail.lean`, and do not count toward certificates or proof totals.
 
-Run each file with the resource limiter (see `AGENTS.md`):
+Both files target `Verification.Model.Safety`
+(`Dovetail/Protocol/Verification.lean`), which checks an invariant on
+`History.current h`, the **latest state only**. Each shows something that check
+cannot see:
+
+| File | Blind spot | Shows |
+|---|---|---|
+| `SnapshotSafety.lean` | the **order** of states | "never rolls back" cannot be expressed |
+| `InvisibleOutputs.lean` | emitted **events** (outputs) | a service with conflicting replies passes as safe |
+
+Run each with the resource limiter (see `AGENTS.md`), after `lake build`:
 
 ```sh
 python3 scripts/resource_limited_run.py -- lake env lean -j1 audit/SnapshotSafety.lean
+python3 scripts/resource_limited_run.py -- lake env lean -j1 audit/InvisibleOutputs.lean
 ```
 
-This needs the imported `Dovetail` modules to be built already (`lake build`).
+All listed theorems depend only on `propext`, `Classical.choice` and `Quot.sound`.
 
-## `SnapshotSafety.lean`
+## `SnapshotSafety.lean`: order is invisible
 
-**Claim checked:** `Verification.Model.Safety`
-(`Dovetail/Protocol/Verification.lean`) cannot express safety requirements that
-depend on the order of states, such as "a value never rolls back" (Raft's Leader
-Append-Only, monotone nonces, append-only logs).
+`Model.Safety` depends only on the *set* of reachable states.
 
-**Why:** `Model.Safety I` checks `I (History.current h)` for every reachable
-history `h`, so it depends only on the set of reachable states.
+- `counter 0 1` (runs 0, 1, 1, …) and `counter 1 0` (runs 1, 0, 0, …) reach the
+  same states `{0, 1}`, so every invariant gives them the same verdict
+  (`same_snapshot_verdict`). The first never rolls back, the second does.
+- `no_snapshot_invariant`: no `I : ℕ → Prop` makes `Model.Safety I` mean
+  "no rollback" for all counters.
+- `certificate_not_no_rollback`: a certificate labelled `safety/no-rollback`
+  (actually proving `state ≤ 1`) passes for `counter 1 0`, which rolls back.
+  The label is false, not the checked statement.
 
-**Counterexample:** two deterministic one-counter models over state type `ℕ`:
+**Fix:** store the previous value in the state. `logged_expresses`: with state
+`(prev, cur)`, the single invariant `prev ≤ cur` captures no rollback. This changes
+the model; checking whole histories (`HistSafety`) does not.
 
-| model | run | no rollback |
-|---|---|---|
-| `counter 0 1` | 0, 1, 1, … | holds |
-| `counter 1 0` | 1, 0, 0, … | fails |
+## `InvisibleOutputs.lean`: outputs are invisible
 
-Both reach exactly `{0, 1}`, so every state invariant `I` gives them the same
-`Model.Safety` verdict (`same_snapshot_verdict`). Hence no `I : ℕ → Prop`
-satisfies `(counter a b).Safety I ↔ NoRollback a b` for all `a b`
-(`no_snapshot_invariant`).
+Two replicas share a commit slot (first commit wins); a scheduler picks which one
+serves each client. `buggy` replies with its own proposal instead of the committed
+value. Its states are identical to the correct version; only replies differ.
 
-**False-but-certifiable claim:** `rollbackBundle` labels a genuine state-bound
-requirement (`state ≤ 1`) as `safety/no-rollback`. Its `rollbackCertificate`
-passes, while `counter 1 0` rolls back after one step (`certified_but_rollback`).
-The theorem `certificate_not_no_rollback` proves that this certificate does
-not imply the advertised claim. Lean does **not** prove the false proposition:
-the mismatch is between the checked statement and its human-readable label.
+- `buggy_safe`: replica states always agree (`Model.Safety Agreement`).
+- `buggy_cross_time`: states agree across whole histories too, the safeguard the
+  repo's use cases add against the snapshot problem.
+- `buggy_conflicting_replies`: yet clients receive `false` and then `true`.
+- `correct_replies_agree`: the correct version satisfies reply agreement.
 
-**Scope and fix:** the limitation holds for a fixed state type. The second half
-of the file rewrites the arena with a history variable: `logged a b` has state
-`(prev, cur)`, and its step is the original step on `cur` plus recording the old
-`cur` (`logged_step`). Then one invariant, `NoDrop (prev, cur) := prev ≤ cur`,
-works for every `a b`:
-
-- `logged_safety_iff`: `(logged a b).Safety NoDrop ↔ a ≤ b`
-- `logged_expresses`: `∃ I, ∀ a b, (logged a b).Safety I ↔ NoRollback a b`,
-  which is exactly what `no_snapshot_invariant` rules out for `counter`.
-
-The proof goes through `Model.safety_of_invariant` with a strengthened inductive
-invariant `Reach`, because `NoDrop` alone is not preserved by every step from an
-arbitrary state. The cost is a different model, whose state type is `ℕ × ℕ`.
-
-A history-level definition avoids changing the model. `HistSafety` in the file
-has the same quantifiers as `Model.Safety` but checks `h` instead of
-`History.current h`.
-
-Checked: the file compiles, and `no_snapshot_invariant`, `logged_expresses`, and
-`certificate_not_no_rollback` depend only on `propext`, `Classical.choice` and
-`Quot.sound`.
+**Fix:** record outputs in the state, or check events over whole histories
+(`HistSafety` with `eventsOf`).
