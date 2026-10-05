@@ -13,6 +13,7 @@ proposition; what's false is the definition's natural reading.
 |---|---|---|---|
 | 1 | `01-safety/SnapshotSafety.lean` | `Model.Safety` cannot see the **order** of states: "never rolls back" is inexpressible | no |
 | 1 | `01-safety/InvisibleOutputs.lean` | `Model.Safety` cannot see **outputs**: conflicting client replies pass as safe | no |
+| 2 | `02-agreement/Agreement.lean` | a fixed honest set cannot handle adaptive corruption: a real disagreement passes, or a harmless run fails | no |
 | 4 | `04-finality/Finality.lean` | the property is fine, but a wrong `finalized` predicate lets conflicting or reorged blocks pass | no |
 | 7 | `07-atomicity-transaction-resolution/Atomicity.lean` | an aborted payment takes effect later; committed effects vanish | no |
 | 7 | `07-atomicity-transaction-resolution/TransactionResolution.lean` | a payment resolved once stays unresolved forever; aborting everything counts | yes |
@@ -58,6 +59,38 @@ own proposal instead of the committed value; its states match the correct versio
 - `correct_replies_agree`: the correct version satisfies reply agreement.
 
 **Fix:** record outputs in the state, or check events over histories.
+
+## 2. Agreement
+
+### `Agreement.lean`: a fixed honest set cannot handle adaptive corruption
+
+```
+Agreement honest decision ρ := ∀ t u, ∀ i ∈ honest, ∀ j ∈ honest, ∀ x y,
+  decision (ρ t) i = some x → decision (ρ u) j = some y → x = y
+```
+
+**For a fixed fault set the property is correct**, and it is cross-time. All
+current uses fix the faulty nodes in advance. The gap is **adaptive corruption**,
+which the repo models in `Protocol/AdaptiveThreat.lean`: a node decides while
+honest and is corrupted later. Example: three nodes, node 0 corrupted at time 2.
+
+- `decidedThenCorrupted`: node 0 decides `false` while honest; nodes 1 and 2
+  decide `true`. A real disagreement, yet `Agreement {1, 2}` holds
+  (`run1_static_passes`).
+- `garbageAfterCorruption`: node 0 writes `false` only after corruption. No
+  honest disagreement, yet any honest set containing node 0 rejects it
+  (`run2_static_with_0_fails`).
+- `no_static_honest`: no fixed honest set rejects the first run and accepts the
+  second.
+
+**Fix:** count only decisions made while honest, with honesty depending on time
+(`AgreementWhileHonest honestAt`). It rejects the first run and accepts the
+second. The adaptive safety notion `AdaptiveThreat.Request.Safety` cannot state
+this either: its invariant sees only `w.state`, not `w.corrupted` or history.
+
+As with finality, `decision` must read what nodes actually output. Validity and
+termination are separate requirements: deciding nothing, or always the same
+value, satisfies `Agreement`.
 
 ## 4. Finality and persistence
 
