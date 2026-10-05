@@ -2,6 +2,8 @@ import Dovetail.Protocol.Verification
 
 /-! # Audit: `Model.Safety` cannot express history-dependent safety
 
+**Review status: not checked by Angelo.**
+
 `Verification.Model.Safety I` applies `I` only to `History.current h`, so it depends
 only on the set of reachable states, not on the order in which they are reached.
 

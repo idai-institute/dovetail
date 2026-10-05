@@ -3,6 +3,8 @@ import Mathlib.Data.Fin.VecNotation
 
 /-! # Audit (property 7): `Atomicity` holds while effects come and go
 
+**Review status: not checked by Angelo.**
+
 `Properties.Atomicity` relates effects and decisions **within each state**: effects
 are all-or-none, appear exactly when committed, and never with an abort. It says
 nothing about how a payment's effects change over time.

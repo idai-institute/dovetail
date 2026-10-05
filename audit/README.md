@@ -9,14 +9,15 @@ Folders follow the property numbering of
 definition that holds for a clearly broken system. Lean proves no false
 proposition; what's false is the definition's natural reading.
 
-| Code | File | Shows |
-|---|---|---|
-| 1 | `01-safety/SnapshotSafety.lean` | `Model.Safety` cannot see the **order** of states: "never rolls back" is inexpressible |
-| 1 | `01-safety/InvisibleOutputs.lean` | `Model.Safety` cannot see **outputs**: conflicting client replies pass as safe |
-| 7 | `07-atomicity-transaction-resolution/Atomicity.lean` | an aborted payment takes effect later; committed effects vanish |
-| 7 | `07-atomicity-transaction-resolution/TransactionResolution.lean` | a payment resolved once stays unresolved forever; aborting everything counts |
-| 7 | `07-atomicity-transaction-resolution/ExclusiveResolution.lean` | a payment is both aborted and committed; Alice pays twice |
-| 7 | `07-atomicity-transaction-resolution/TransientResolution.lean` | all three hold while a commit is reversed |
+| Code | File | Shows | Checked by Angelo |
+|---|---|---|---|
+| 1 | `01-safety/SnapshotSafety.lean` | `Model.Safety` cannot see the **order** of states: "never rolls back" is inexpressible | no |
+| 1 | `01-safety/InvisibleOutputs.lean` | `Model.Safety` cannot see **outputs**: conflicting client replies pass as safe | no |
+| 4 | `04-finality/Finality.lean` | the property is fine, but a wrong `finalized` predicate lets conflicting or reorged blocks pass | no |
+| 7 | `07-atomicity-transaction-resolution/Atomicity.lean` | an aborted payment takes effect later; committed effects vanish | no |
+| 7 | `07-atomicity-transaction-resolution/TransactionResolution.lean` | a payment resolved once stays unresolved forever; aborting everything counts | yes |
+| 7 | `07-atomicity-transaction-resolution/ExclusiveResolution.lean` | a payment is both aborted and committed; Alice pays twice | yes |
+| 7 | `07-atomicity-transaction-resolution/TransientResolution.lean` | all three hold while a commit is reversed | no |
 
 Run a file with the resource limiter (see `AGENTS.md`), after `lake build`:
 
@@ -57,6 +58,40 @@ own proposal instead of the committed value; its states match the correct versio
 - `correct_replies_agree`: the correct version satisfies reply agreement.
 
 **Fix:** record outputs in the state, or check events over histories.
+
+## 4. Finality and persistence
+
+### `Finality.lean`: the property is fine; the risk is the predicate
+
+```
+Finality finalized ρ := ∀ t u, t ≤ u → ∀ k v, finalized (ρ t) k v → finalized (ρ u) k v
+```
+
+**The property looks correct.** It states persistence: once `finalized s k v`
+holds, it holds at every later time. What it guarantees depends entirely on the
+`finalized` predicate it is evaluated on. If that predicate is wrong, clearly
+broken chains pass. Example: heights are keys, blocks are values.
+
+- **Several values per key.** `finalized` is a relation, so it can hold for two
+  blocks at one height. `conflict_final` holds, yet `conflict_two_blocks`:
+  blocks A and B are both final at height 10.
+- **Reading the wrong data.** `finalized` reads a bookkeeping log, not what
+  clients are served. `reorg_final` holds, yet `reorg_serves_other`: the log
+  keeps A while clients are served B.
+
+**A correct `finalized` must:**
+
+1. **Give one value per key.** Use a function,
+   `finalized s k v := final s k = some v` with `final : S → Key → Option Value`.
+   Then persistence means the block at height `k` never changes, and a conflict
+   cannot even be written. Alternatively, keep the relation and add uniqueness at
+   each instant; with `Finality` it gives uniqueness over time (`unique_over_time`).
+2. **Read the state clients are served.** On the served chain, the reorg is
+   rejected (`reorg_not_served_final`).
+
+The case studies' own finality requirements (`QuorumCommit`, `CommitteeHandover`,
+`SealedAuction`) already follow both rules: per-node `Option` decisions, or a
+frozen state, read from the arena's actual step function.
 
 ## 7. Atomicity and transaction resolution
 

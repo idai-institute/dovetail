@@ -2,6 +2,8 @@ import Dovetail.Properties.Trace
 
 /-! # Audit: resolution and exclusion do not imply a durable decision
 
+**Review status: not checked by Angelo.**
+
 One transaction with one participant starts, commits with its effect, then aborts
 and loses the effect. `Atomicity`, `TransactionResolution`, and
 `ExclusiveResolution` all hold on this trace. None states that a decision or

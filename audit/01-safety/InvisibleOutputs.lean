@@ -2,6 +2,8 @@ import Dovetail.Protocol.Verification
 
 /-! # Audit: `Model.Safety` cannot see what a protocol outputs
 
+**Review status: not checked by Angelo.**
+
 `Model.Safety I` checks `I (History.current h)`, which drops the arena's emitted
 `Event`s, i.e. the protocol's outputs.
 
