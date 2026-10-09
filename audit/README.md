@@ -21,6 +21,7 @@ proposition; what's false is the definition's natural reading.
 | 7 | `07-atomicity-transaction-resolution/TransientResolution.lean` | all three hold while a commit is reversed | no |
 | 10 | `10-dominant-strategy/Dominant.lean` | the property is fine, but a restricted strategy space makes a non-truthful auction look truthful | no |
 | 10 | `10-dominant-strategy/ExPostIC.lean` | `ExPostIC` is correct but weaker than dominance: truth can be optimal only when others are truthful | no |
+| 11 | `11-nash/Nash.lean` | Nash notions are fine, but `FullImplementation` trusts its `equilibrium` argument and `RobustNash` sees only up to the horizon | no |
 
 Run a file with the resource limiter (see `AGENTS.md`), after `lake build`:
 
@@ -223,3 +224,28 @@ player's (both truthful or both lying), 0 otherwise.
 
 **Risk:** citing `ExPostIC` as a dominant-strategy guarantee. It is not used in
 production. The strategy-space risk above applies to it as well.
+
+## 11. Nash and epsilon-Nash incentive compatibility
+
+### `Nash.lean`: the definitions are fine; their inputs decide what they mean
+
+`StrategicGame.Nash` and `EpsilonNash` (`Dovetail/GameTheory.lean`) are the
+standard definitions; the strategy-space risk of code 10 applies to them too.
+
+- **`FullImplementation equilibrium good`** takes `equilibrium` as an arbitrary
+  predicate, not `Nash`. In a coordination game with a good equilibrium (both A)
+  and a bad one (both B), full implementation fails for `Nash`
+  (`not_fully_implemented`) but holds once the "equilibrium" predicate already
+  includes `good` (`rigged_full_implementation`). A meaningful claim must pass a
+  real solution concept such as `Nash`.
+- **`OperationalContext.RobustNash`** measures payoffs at the context's fixed
+  `horizon`. With horizon 0 every profile is 0-Nash (`robustNash_horizon_zero`):
+  nothing has happened yet. More generally, a deviation whose effect appears
+  after the horizon is never seen. The horizon must cover settlement; the sealed
+  mechanism's horizon (2) matches its admission → settlement → closed rounds.
+
+**Usage:** `RobustNash` is used through `Model.ViewIncentive` (the sealed auction's
+`incentives/current-view-Nash`). It checks view-based deviations only; deviations
+with private memory are `MemoryNash` / `Model.Incentive`, as the repo documents.
+`FullImplementation`, `WeakImplementation`, `Nash` and `EpsilonNash` are not used
+by any certificate directly.
