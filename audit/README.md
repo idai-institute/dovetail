@@ -19,6 +19,8 @@ proposition; what's false is the definition's natural reading.
 | 7 | `07-atomicity-transaction-resolution/TransactionResolution.lean` | a payment resolved once stays unresolved forever; aborting everything counts | yes |
 | 7 | `07-atomicity-transaction-resolution/ExclusiveResolution.lean` | a payment is both aborted and committed; Alice pays twice | yes |
 | 7 | `07-atomicity-transaction-resolution/TransientResolution.lean` | all three hold while a commit is reversed | no |
+| 10 | `10-dominant-strategy/Dominant.lean` | the property is fine, but a restricted strategy space makes a non-truthful auction look truthful | no |
+| 10 | `10-dominant-strategy/ExPostIC.lean` | `ExPostIC` is correct but weaker than dominance: truth can be optimal only when others are truthful | no |
 
 Run a file with the resource limiter (see `AGENTS.md`), after `lake build`:
 
@@ -172,3 +174,52 @@ it. `all_three_but_reversal`: all three properties hold while the commit is
 reversed. `atomicity_implies_exclusive`: given `Atomicity`, `ExclusiveResolution`
 adds no constraint. The repository treats temporal finality as a separate
 requirement; a contract that needs it must state it.
+
+## 10. Dominant-strategy incentive compatibility
+
+### `Dominant.lean`: the property is fine; the risk is the strategy space
+
+```
+Dominant i s := ∀ σ τ, payoff (change σ i τ) i ≤ payoff (change σ i s) i
+```
+
+`StrategicGame.Dominant` (`Dovetail/GameTheory.lean`) is correct weak dominance.
+It only ranges over the strategies in the game's `Strategy` type, so deviations
+left out of that type are never checked. Example: a first-price auction, which
+is not truthful; bidders value the item at 10 and 6.
+
+- Strategies "bid your value" or "abstain" only: truthful bidding is dominant
+  (`restricted_truthful_dominant`).
+- Every bid allowed: against a bid of 3, bidding 4 earns 6 and bidding the true
+  value 10 earns 0 (`shading_beats_truth`), so truthful bidding is not dominant
+  (`full_truthful_not_dominant`).
+- Weak dominance does not single out truth-telling: in the restricted game,
+  abstaining is dominant too (`restricted_abstain_dominant`).
+
+**What a correct game must do:** its `Strategy` type must contain every deviation
+a participant can make. The only production use, `Finance/Stablecoin/Run.lean`,
+uses exit or wait, which is that model's whole action set.
+
+**Duplicates:** the same idea is defined separately as `Sealed.Dominant`
+(`Mechanisms/Sealed.lean`, used by the mechanism case studies; it explicitly
+ranges over every report including abstention) and `MultiUnit.DSIC`
+(`Mechanisms/MultiUnit/Model.lean`). No lemma links the three.
+
+### `ExPostIC.lean`: ex-post IC is not dominant-strategy truthfulness
+
+```
+ExPostIC σ := ∀ θ i τ, payoff θ (update (atType σ θ) i τ) i ≤ payoff θ (atType σ θ) i
+```
+
+`BayesianGame.ExPostIC` (`Dovetail/GameTheory.lean`) is correct ex-post
+incentive compatibility: truth is optimal **if everyone else also follows `σ`**.
+`docs/DOVETAIL_AUDIT.md` lists it under dominant-strategy IC, but it is weaker.
+Example: a mechanism paying a player 1 when its honesty matches the other
+player's (both truthful or both lying), 0 otherwise.
+
+- `truthful_ex_post`: the truthful policy is ex-post IC.
+- `truthful_not_dominant`: if the other player lies, lying pays 1 and
+  truth-telling pays 0.
+
+**Risk:** citing `ExPostIC` as a dominant-strategy guarantee. It is not used in
+production. The strategy-space risk above applies to it as well.
