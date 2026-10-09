@@ -22,6 +22,7 @@ proposition; what's false is the definition's natural reading.
 | 10 | `10-dominant-strategy/Dominant.lean` | the property is fine, but a restricted strategy space makes a non-truthful auction look truthful | no |
 | 10 | `10-dominant-strategy/ExPostIC.lean` | `ExPostIC` is correct but weaker than dominance: truth can be optimal only when others are truthful | no |
 | 11 | `11-nash/Nash.lean` | Nash notions are fine, but `FullImplementation` trusts its `equilibrium` argument and `RobustNash` sees only up to the horizon | no |
+| 12 | `12-coalition/Coalition.lean` | `CoalitionModel` is not tied to the game: an empty deviation space makes the prisoner's dilemma "coalition-resistant" | no |
 
 Run a file with the resource limiter (see `AGENTS.md`), after `lake build`:
 
@@ -249,3 +250,34 @@ standard definitions; the strategy-space risk of code 10 applies to them too.
 with private memory are `MemoryNash` / `Model.Incentive`, as the repo documents.
 `FullImplementation`, `WeakImplementation`, `Nash` and `EpsilonNash` are not used
 by any certificate directly.
+
+## 12. Coalition resistance
+
+### `Coalition.lean`: `CoalitionModel` is not tied to the game
+
+`StrongNash`, `ParetoCoalitionResistant` and `TransferableCoalitionResistant`
+(`Dovetail/GameTheory.lean`) are the standard notions over the game's product
+deviations. `CoalitionModel` takes its `Deviation` type and `payoff` as free
+inputs: nothing requires the deviations to include what a coalition can actually
+do, or the payoffs to agree with the game. Its docstring says the payoff "must be
+instantiated from their actual execution law"; the type does not enforce it.
+
+Example: the prisoner's dilemma, recommending that both defect.
+
+- `allDefect_not_strong`: cooperating together strictly gains, so it is not
+  `StrongNash`.
+- `rigged_no_member_gain`: with an empty deviation space, the strongest coalition
+  property `NoMemberGain` holds, and with it `NoParetoGain` and `Transferable`.
+- `product_detects`: a model whose deviations are the coalition's product
+  strategies, paid by the game, rejects it.
+
+**By design, not a flaw:** `side_payment_gap` shows a profile that is `StrongNash`
+and Pareto-resistant, yet the pair gains 6 instead of 4 in total; with a side
+payment both members gain. Only the transferable notion catches it, so a claim
+must pick the notion matching whether transfers are possible.
+
+**Usage:** `Examples/Assurance.lean` uses `TransferableCoalitionResistant` and a
+`CoalitionModel` whose deviations are every distribution over outcomes, a sound
+over-approximation. `Mechanisms/CoalitionResistance.lean` does not use
+`CoalitionModel`; it defines its own Pareto notion over actual private-memory
+coalition executions.
