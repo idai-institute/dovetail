@@ -23,6 +23,7 @@ proposition; what's false is the definition's natural reading.
 | 10 | `10-dominant-strategy/ExPostIC.lean` | `ExPostIC` is correct but weaker than dominance: truth can be optimal only when others are truthful | no |
 | 11 | `11-nash/Nash.lean` | Nash notions are fine, but `FullImplementation` trusts its `equilibrium` argument and `RobustNash` sees only up to the horizon | no |
 | 12 | `12-coalition/Coalition.lean` | `CoalitionModel` is not tied to the game: an empty deviation space makes the prisoner's dilemma "coalition-resistant" | no |
+| 13 | `13-participation/Participation.lean` | the outside option is a free input: any value works, opportunity cost is inexpressible, and a sealed mechanism that pays abstainers passes IR | no |
 
 Run a file with the resource limiter (see `AGENTS.md`), after `lake build`:
 
@@ -281,3 +282,40 @@ must pick the notion matching whether transfers are possible.
 over-approximation. `Mechanisms/CoalitionResistance.lean` does not use
 `CoalitionModel`; it defines its own Pareto notion over actual private-memory
 coalition executions.
+
+## 13. Individual rationality and participation
+
+### `Participation.lean`: the outside option is an input, not an outside
+
+Every IR predicate compares a payoff with an outside option supplied by the
+caller or hardcoded to `0`. Nothing ties it to an available abstention or to the
+value of an alternative opportunity.
+
+- **`StrategicGame.IndividuallyRational outside`** (`Dovetail/GameTheory.lean`)
+  accepts any `outside`. `ir_of_own_payoff`: with the profile's own payoffs as
+  outside option, every profile of every game is IR. `ir_payoff_invariant`: IR
+  only sees payoffs, so it cannot tell apart profiles where they coincide.
+- **Opportunity cost is inexpressible.** A real outside option is often the
+  value of the best alternative use of money, time or capacity, which can depend
+  on what the others do. `outside : Player → ℝ` is a constant. In `joinGame`,
+  joining pays 1 and the alternative pays 2 exactly when the other player joins.
+  `no_constant_outside`: no constant outside option makes IR mean "joining beats
+  the alternative" at every profile. `OperationalContext.outside` has the same
+  limit (it depends only on the player's own type).
+- **`Sealed.IndividuallyRational`** (`Dovetail/Mechanisms/Sealed.lean`) compares
+  with a literal `0`. Abstention decodes to a `none` report, which the mechanism
+  still settles (`sealed_abstain_is_missing_report`). A mechanism that pays
+  abstainers 1 satisfies it (`sealed_ir`), yet abstaining strictly wins
+  (`sealed_abstaining_better`).
+
+**Not a flaw:** the bridge lemmas `nash_ir` and `bayesian_ic_ir` do require an
+`abstain` profile achieving the outside option, as the audit doc says.
+
+**Usage:** `OperationalContext.outside` is set to `fun _ _ => 0` in every instance
+and read by no definition. The sealed auction's
+`participation/ex-post-individual-rationality` compares with a literal `0`. The
+use-case `participation/ex-post-IR` requirements use `Sealed.IndividuallyRational`;
+mechanisms that also prove `Sealed.Dominant` (which quantifies over the `none`
+report, e.g. PublicProject) are still protected against in-mechanism abstention.
+Even `none` is not a true outside: the player set is fixed and an abstainer is
+still settled (a PublicProject abstainer enjoys a project the others fund).
