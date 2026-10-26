@@ -10,7 +10,7 @@ imports the declared modules, every declared name exists, and `#print axioms` sh
 `propext`, `Classical.choice`, `Quot.sound`; it does not mean the prose is right. Entries
 that are not human reviewed must not be presented as reviewed.
 
-49 entries: 0 human reviewed, 6 machine-checked.
+50 entries: 0 human reviewed, 7 machine-checked.
 
 ## Top general properties
 
@@ -461,6 +461,28 @@ properties only because it applies to a narrower institutional domain.
 **Lean.** [`Dovetail.Institutions.ParticipatoryBudgeting.Model`](../Dovetail/Institutions/ParticipatoryBudgeting/Model.lean)
 
 Tags: `finance`, `verification`.
+
+### Monotone counter
+
+`monotone-counter` · source `agent:alice`
+
+**Status.** Machine-checked only — not human reviewed. Machine check 2026-10-26 at Dovetail `f1d131d9ba6f` with `leanprover/lean4:v4.19.0`.
+
+**Meaning.** A natural-number counter read from the state never decreases along an execution:
+
+\[
+\forall t\le u,\quad c(\rho(t))\le c(\rho(u)).
+\]
+
+It is a trace property in the style of `Properties.Safety`; `safety_of_monotone` shows it implies the safety invariant that the counter never drops below its initial value.
+
+**Lean.** [`Dovetail.Library.MonotoneCounter.MonotoneCounter`](../Dovetail/Library/MonotoneCounter.lean), [`Dovetail.Library.MonotoneCounter.safety_of_monotone`](../Dovetail/Library/MonotoneCounter.lean)
+
+**Axioms.** none.
+
+Tags: `safety`.
+
+Related: `safety-and-invariant-preservation`.
 
 ## Individual proofs
 
