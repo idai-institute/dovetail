@@ -1,0 +1,439 @@
+"""Fast tests of the Lean toolkit (no Lean): allowlists, locking, command construction,
+report parsing against recorded real Dovetail reports, workspace sync, timeouts."""
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import pytest
+
+from pxc.core.clock import FakeClock
+from pxc.core.digest import digest
+from pxc.core.fakes import FakeLeanToolkit
+from pxc.core.lean_api import LeanError, candidate_module, module_path, spec_module
+from pxc.core.models import Package, SealResult
+from pxc.lean import runner, toolkit as toolkit_module, workspace as workspace_module
+from pxc.lean.lock import LOCK_NAME, workspace_lock
+from pxc.lean.runner import Completed
+from pxc.lean.toolkit import LeanToolkit, filter_build_output
+
+DATA = Path(__file__).parent / "data"
+NEG = "ng_00000000c0de"
+
+
+def fake_workspace(tmp_path: Path) -> Path:
+    ws = tmp_path / "dovetail"
+    (ws / "scripts").mkdir(parents=True)
+    (ws / "scripts" / "resource_limited_run.py").write_text("# stub\n")
+    (ws / ".lake" / "build" / "bin").mkdir(parents=True)
+    (ws / ".lake" / "build" / "bin" / "dovetail-audit").write_text("")
+    return ws
+
+
+@pytest.fixture
+def ws(tmp_path):
+    return fake_workspace(tmp_path)
+
+
+@pytest.fixture
+def kit(ws, tmp_path):
+    return LeanToolkit(ws, tmp_path / "receipts", FakeClock())
+
+
+class Recorder:
+    """Stands in for `runner.run`: records argv and returns scripted results."""
+
+    def __init__(self, results=None):
+        self.calls: list[dict] = []
+        self.results = list(results or [])
+
+    def __call__(self, argv, cwd, timeout_s, stdin=None, env=None, log_path=None):
+        self.calls.append({"argv": argv, "cwd": cwd, "timeout_s": timeout_s, "stdin": stdin,
+                           "env": env, "log_path": log_path})
+        result = self.results.pop(0) if self.results else Completed(argv, 0, "", "", 0.1)
+        if callable(result):
+            result = result(argv)
+        if log_path is not None:
+            Path(log_path).parent.mkdir(parents=True, exist_ok=True)
+            Path(log_path).write_text("log\n")
+            result.log_path = str(log_path)
+        return result
+
+
+def limited(*command):
+    return [sys.executable, "scripts/resource_limited_run.py", "--", *command]
+
+
+# --- materialize allowlist (same semantics as FakeLeanToolkit) ----------------------------------
+
+CASES = [
+    ({"Dovetail/Exchange/Requests/alice/N1V1.lean": "x"}, "Requests", True),
+    ({"Dovetail/Exchange/Requests/alice/sub/Helper.lean": "x"}, "Requests", True),
+    ({"Dovetail/Exchange/Requests/bob/N1V1.lean": "x"}, "Requests", False),
+    ({"Dovetail/Exchange/Candidates/alice/N1R1.lean": "x"}, "Requests", False),
+    ({"Dovetail/Exchange/Requests/alice/../bob/N1V1.lean": "x"}, "Requests", False),
+    ({"Dovetail/Exchange/Requests/alice/notes.txt": "x"}, "Requests", False),
+    ({"/abs/Dovetail/Exchange/Requests/alice/N1V1.lean": "x"}, "Requests", False),
+    ({"Dovetail/Exchange/Requests/alice2/N1V1.lean": "x"}, "Requests", False),
+    ({"Dovetail/Protocol/Verification.lean": "x"}, "Requests", False),
+]
+
+
+@pytest.mark.parametrize("files,area,allowed", CASES)
+def test_materialize_allowlist_matches_fake(kit, tmp_path, files, area, allowed):
+    fake = FakeLeanToolkit(tmp_path / "fake")
+    outcomes = []
+    for impl in (kit, fake):
+        try:
+            impl.materialize("alice", area, files)
+            outcomes.append(True)
+        except LeanError:
+            outcomes.append(False)
+    assert outcomes == [allowed, allowed]
+
+
+def test_materialize_writes_nothing_when_one_path_is_bad(kit, ws):
+    with pytest.raises(LeanError):
+        kit.materialize("alice", "Requests", {"Dovetail/Exchange/Requests/alice/A.lean": "ok",
+                                              "Dovetail/Exchange/Requests/bob/B.lean": "no"})
+    assert not (ws / "Dovetail/Exchange/Requests/alice/A.lean").exists()
+
+
+def test_materialize_writes_and_returns_paths(kit, ws):
+    paths = kit.materialize("alice", "Requests", {"Dovetail/Exchange/Requests/alice/A.lean": "abc"})
+    assert paths == [ws / "Dovetail/Exchange/Requests/alice/A.lean"]
+    assert paths[0].read_text() == "abc"
+    assert (ws / LOCK_NAME).exists()  # writes hold the workspace lock
+
+
+def test_materialize_rejects_symlink_escape(kit, ws, tmp_path):
+    area = ws / "Dovetail/Exchange/Requests/alice"
+    area.mkdir(parents=True)
+    (tmp_path / "outside").mkdir()
+    (area / "link").symlink_to(tmp_path / "outside")
+    with pytest.raises(LeanError):
+        kit.materialize("alice", "Requests", {"Dovetail/Exchange/Requests/alice/link/X.lean": "x"})
+
+
+# --- lock -----------------------------------------------------------------------------------
+
+def test_lock_is_reentrant_and_excludes_other_processes(ws):
+    probe = ("import fcntl, os, sys\nfd = os.open(sys.argv[1], os.O_RDWR | os.O_CREAT)\n"
+             "try:\n    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)\n    print('free')\n"
+             "except BlockingIOError:\n    print('held')\n")
+    path = str(ws / LOCK_NAME)
+
+    def other() -> str:
+        return subprocess.run([sys.executable, "-c", probe, path], capture_output=True,
+                              text=True).stdout.strip()
+
+    with workspace_lock(ws):
+        with workspace_lock(ws):  # nested: no deadlock
+            assert other() == "held"
+        assert other() == "held"
+    assert other() == "free"
+
+
+# --- command construction ---------------------------------------------------------------------
+
+def test_compile_runs_lake_build_through_limiter(kit, ws, monkeypatch):
+    module = spec_module("alice", NEG, 1)
+    (ws / module_path(module)).parent.mkdir(parents=True)
+    (ws / module_path(module)).write_text("def x := 1\n")
+    rec = Recorder([Completed([], 0, f"✔ [1/1] Built {module}\nBuild completed successfully.\n", "", 1.5)])
+    monkeypatch.setattr(toolkit_module, "run", rec)
+    result = kit.compile(module, timeout_s=77)
+    assert result.ok and result.duration_s == 1.5
+    assert rec.calls[0]["argv"] == limited("lake", "build", module)
+    assert rec.calls[0]["cwd"] == ws.resolve() and rec.calls[0]["timeout_s"] == 77
+    assert "Built" in result.diagnostics
+
+
+def test_compile_flags_sorry_and_missing_file(kit, ws, monkeypatch):
+    module = candidate_module("bob", NEG, 1)
+    assert not kit.compile(module).ok  # no file: no Lean run at all
+    (ws / module_path(module)).parent.mkdir(parents=True)
+    (ws / module_path(module)).write_text("theorem t : False := sorry\n")
+    out = f"⚠ [1/1] Built {module}\nwarning: ././{module_path(module)}:1:8: declaration uses 'sorry'\n"
+    monkeypatch.setattr(toolkit_module, "run", Recorder([Completed([], 0, out, "", 1.0)]))
+    result = kit.compile(module)
+    assert not result.ok and "sorry" in result.diagnostics
+
+
+def test_compile_rejects_non_dovetail_module(kit):
+    with pytest.raises(LeanError):
+        kit.compile("Mathlib.Logic.Basic")
+    with pytest.raises(LeanError):
+        kit.compile("Dovetail.Exchange.Requests.alice.N1V1; rm -rf /")
+
+
+def test_seal_spec_command_and_parsing(kit, tmp_path, monkeypatch):
+    out = tmp_path / "seals" / "spec.json"
+    sealed = {"schema": "dovetail-specification-v1", "module": "Dovetail.X", "declaration": "Dovetail.X.s",
+              "modules": {"Dovetail.X": {"source": "a" * 64, "compiled": "b" * 64},
+                          "Dovetail.Core": {"source": "c" * 64, "compiled": "d" * 64}},
+              "foundations": {}}
+    body = json.dumps(sealed, indent=2) + "\n"
+
+    def write_seal(argv):
+        Path(argv[-1]).write_text(body)
+        import hashlib
+        sha = hashlib.sha256(body.encode()).hexdigest()
+        return Completed(argv, 0, json.dumps({"specification": argv[-1], "sha256": sha,
+                                              "local_modules": 2}) + "\n", "Build limits: ...", 20.0)
+
+    rec = Recorder([write_seal])
+    monkeypatch.setattr(toolkit_module, "run", rec)
+    result = kit.seal_spec("Dovetail.X", "Dovetail.X.s", out)
+    assert rec.calls[0]["argv"] == limited(sys.executable, "scripts/specification.py", "Dovetail.X",
+                                           "Dovetail.X.s", str(out.resolve()))
+    assert result.local_modules == ["Dovetail.Core", "Dovetail.X"]
+    assert result.path == str(out.resolve()) and len(result.sha256) == 64
+    assert list((kit.receipts_dir / "seals").glob("*.json"))
+    with pytest.raises(LeanError):  # never overwrites
+        kit.seal_spec("Dovetail.X", "Dovetail.X.s", out)
+
+
+def test_seal_spec_failure_raises(kit, tmp_path, monkeypatch):
+    monkeypatch.setattr(toolkit_module, "run",
+                        Recorder([Completed([], 1, "", "ValueError: Specification failed kernel replay", 3.0)]))
+    with pytest.raises(LeanError, match="kernel replay"):
+        kit.seal_spec("Dovetail.X", "Dovetail.X.s", tmp_path / "s.json")
+
+
+def test_run_entrypoint_builds_local_imports_then_runs(kit, ws, monkeypatch):
+    entry = "Dovetail/Exchange/Candidates/bob/N1R1Exec.lean"
+    (ws / entry).parent.mkdir(parents=True)
+    (ws / entry).write_text("import Dovetail.Exchange.Candidates.bob.N1R1\nimport Lean.Data.Json\n"
+                            "import Dovetail.Exchange.DataAccess.Exec\n\ndef main : IO Unit := pure ()\n")
+    rec = Recorder([Completed([], 0, "", "", 2.0),
+                    Completed([], 0, '{"answers": []}\n', "Build limits: 2048 MiB total, no swap, 200% CPU; "
+                              "LEAN_NUM_THREADS=1\n", 3.0)])
+    monkeypatch.setattr(toolkit_module, "run", rec)
+    result = kit.run_entrypoint(entry, '{"dataset": []}', timeout_s=9, env={"X": "1"})
+    assert rec.calls[0]["argv"] == limited("lake", "build", "Dovetail.Exchange.Candidates.bob.N1R1",
+                                           "Dovetail.Exchange.DataAccess.Exec")
+    assert rec.calls[1]["argv"] == limited("lake", "env", "lean", "--run", entry)
+    assert rec.calls[1]["stdin"] == '{"dataset": []}' and rec.calls[1]["env"] == {"X": "1"}
+    assert result.ok and result.stdout.strip() == '{"answers": []}' and result.stderr == ""
+    # stdin (private inputs) never reaches the log
+    assert "dataset" not in Path(rec.calls[1]["log_path"]).read_text()
+
+
+def test_run_entrypoint_rejects_bad_paths(kit):
+    for bad in ("../x.lean", "/etc/x.lean", "Dovetail/x.txt"):
+        with pytest.raises(LeanError):
+            kit.run_entrypoint(bad, "")
+    assert not kit.run_entrypoint("Dovetail/Exchange/Candidates/bob/Missing.lean", "").ok
+
+
+# --- check_request: binding, parsing and refusal ------------------------------------------------
+
+def make_package(ws: Path, module: str | None = None) -> Package:
+    module = module or candidate_module("bob", NEG, 1)
+    files = {module_path(module): "import Dovetail.Exchange.Requests.alice.N00000000c0deV1\n",
+             "Dovetail/Exchange/Candidates/bob/N00000000c0deR1Exec.lean": "def main : IO Unit := pure ()\n"}
+    return Package(files=files, entrypoint="Dovetail/Exchange/Candidates/bob/N00000000c0deR1Exec.lean",
+                   manifest={"schema": "dovetail-verification-v1", "module": module,
+                             "bundle": module + ".bundle", "certificate": module + ".certificate",
+                             "assumptions": []})
+
+
+def make_seal(tmp_path: Path, declaration: str) -> SealResult:
+    import hashlib
+    path = tmp_path / "seal.json"
+    path.write_text('{"schema": "dovetail-specification-v1"}\n')
+    return SealResult(module=declaration.rsplit(".", 1)[0], declaration=declaration, path=str(path),
+                      sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+
+
+def recorded_report(package: Package, seal: SealResult) -> dict:
+    report = json.loads((DATA / "report_verified.json").read_text())
+    report.update(module=package.manifest["module"], bundle=package.manifest["bundle"],
+                  certificate=package.manifest["certificate"], specification=seal.declaration,
+                  specification_sha256=seal.sha256)
+    return report
+
+
+def test_check_request_satisfied_from_recorded_report(kit, ws, tmp_path, monkeypatch):
+    package = make_package(ws)
+    seal = make_seal(tmp_path, "Dovetail.Exchange.Requests.alice.N00000000c0deV1.specification")
+    report = recorded_report(package, seal)
+    rec = Recorder([Completed([], 0, json.dumps(report), "Build limits: ...", 34.9)])
+    monkeypatch.setattr(toolkit_module, "run", rec)
+    receipt = kit.check_request(package, digest(package), seal, "s" * 64, timeout_s=123)
+    assert receipt.ok and receipt.request_satisfied and receipt.error is None
+    assert receipt.package_sha256 == digest(package) and receipt.spec_seal_sha256 == seal.sha256
+    assert receipt.spec_source_sha256 == "s" * 64 and receipt.report == report
+    argv = rec.calls[0]["argv"]
+    manifest = argv[argv.index("check-request") + 1]
+    assert argv == limited(sys.executable, "scripts/dovetail.py", "check-request", manifest,
+                           "--specification", str(Path(seal.path).resolve()),
+                           "--specification-sha256", seal.sha256, "--json", "--model-only")
+    assert json.loads(Path(manifest).read_text()) == package.manifest
+    assert rec.calls[0]["timeout_s"] == 123
+    for rel, text in package.files.items():  # the package files are what was checked
+        assert (ws / rel).read_text() == text
+    stored = json.loads((Path(manifest).parent / "receipt.json").read_text())
+    assert stored["ok"] is True and stored["package_sha256"] == digest(package)
+
+
+@pytest.mark.parametrize("mutation,expect", [
+    ({"request_satisfied": False}, "request_satisfied"),
+    ({"specification_status": "self-declared"}, "specification_status"),
+    ({"specification_sha256": "0" * 64}, "specification_sha256"),
+    ({"bundle": "Dovetail.Other.bundle"}, "bundle"),
+    ({"proof_body_status": "not-replayed"}, "proof_body_status"),
+    ({"status": "inspected"}, "inspected"),
+])
+def test_check_request_refuses_weaker_reports(kit, ws, tmp_path, monkeypatch, mutation, expect):
+    package = make_package(ws)
+    seal = make_seal(tmp_path, "Dovetail.Exchange.Requests.alice.N00000000c0deV1.specification")
+    report = recorded_report(package, seal) | mutation
+    monkeypatch.setattr(toolkit_module, "run", Recorder([Completed([], 0, json.dumps(report), "", 1.0)]))
+    receipt = kit.check_request(package, digest(package), seal, "s" * 64)
+    assert not receipt.ok and not receipt.request_satisfied and expect in receipt.error
+
+
+@pytest.mark.parametrize("name,fragment", [("modelswap", "do not match the trusted specification"),
+                                           ("leaky", "sorryAx")])
+def test_check_request_failed_reports(kit, ws, tmp_path, monkeypatch, name, fragment):
+    package = make_package(ws)
+    seal = make_seal(tmp_path, "Dovetail.Exchange.Requests.alice.N00000000c0deV1.specification")
+    failed = (DATA / f"report_{name}.json").read_text()
+    monkeypatch.setattr(toolkit_module, "run", Recorder([Completed([], 1, failed, "", 12.0)]))
+    receipt = kit.check_request(package, digest(package), seal, "s" * 64)
+    assert not receipt.ok and fragment in receipt.error and receipt.report["status"] == "failed"
+
+
+def test_check_request_refuses_before_running_lean(kit, ws, tmp_path, monkeypatch):
+    rec = Recorder()
+    monkeypatch.setattr(toolkit_module, "run", rec)
+    seal = make_seal(tmp_path, "Dovetail.Exchange.Requests.alice.N00000000c0deV1.specification")
+    package = make_package(ws)
+    cases = {
+        "digest": (package, "0" * 64, seal),
+        "seal": (package, digest(package), seal.model_copy(update={"sha256": "1" * 64})),
+    }
+    outside = package.model_copy(update={"files": {**package.files, "Dovetail/Exchange/Requests/alice/X.lean": ""}})
+    cases["outside"] = (outside, digest(outside), seal)
+    other = package.model_copy(update={"files": {**package.files, "Dovetail/Exchange/Candidates/carol/X.lean": ""}})
+    cases["other provider"] = (other, digest(other), seal)
+    foreign =package.model_copy(update={"manifest": {**package.manifest, "module": "Dovetail.Requests.BinarySurvey"}})
+    cases["module"] = (foreign, digest(foreign), seal)
+    for name, (pkg, sha, sl) in cases.items():
+        receipt = kit.check_request(pkg, sha, sl, "s" * 64)
+        assert not receipt.ok and receipt.error, name
+    assert rec.calls == []
+
+
+def test_check_request_timeout_is_a_failed_receipt(kit, ws, tmp_path, monkeypatch):
+    package = make_package(ws)
+    seal = make_seal(tmp_path, "Dovetail.Exchange.Requests.alice.N00000000c0deV1.specification")
+    monkeypatch.setattr(toolkit_module, "run", Recorder([Completed([], None, "", "", 5.0, timed_out=True)]))
+    receipt = kit.check_request(package, digest(package), seal, "s" * 64, timeout_s=5)
+    assert not receipt.ok and "timed out" in receipt.error
+
+
+# --- output filtering, runner timeouts, workspace sync -----------------------------------------
+
+def test_filter_build_output_keeps_our_lines_and_errors():
+    raw = ("Build limits: 2048 MiB total, no swap, 200% CPU; LEAN_NUM_THREADS=1\n"
+           "⚠ [4545/4726] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: unused\n"
+           "✖ [2366/2366] Building Dovetail.Exchange.Candidates.bob.N1R1\n"
+           "trace: .> LEAN_PATH=/very/long lean ...\n"
+           "error: ././././Dovetail/Exchange/Candidates/bob/N1R1.lean:3:2: unknown identifier 'x'\n"
+           "error: build failed\n")
+    out = filter_build_output(raw)
+    assert "KernelArena" not in out and "LEAN_PATH" not in out and "Build limits" not in out
+    assert "unknown identifier 'x'" in out and "error: build failed" in out
+
+
+def test_runner_timeout_kills_process_group(tmp_path):
+    marker = tmp_path / "survivor"
+    script = f"(sleep 3; touch {marker}) & sleep 30"
+    start = time.monotonic()
+    done = runner.run(["sh", "-c", script], cwd=tmp_path, timeout_s=0.5)
+    assert done.timed_out and done.returncode is None and time.monotonic() - start < 10
+    time.sleep(3.5)
+    assert not marker.exists()  # the background child died with its group
+
+
+def test_runner_feeds_stdin_and_logs(tmp_path):
+    done = runner.run([sys.executable, "-c", "import sys; print(sys.stdin.read().upper())"],
+                      cwd=tmp_path, timeout_s=30, stdin="secret", log_path=tmp_path / "l.log")
+    assert done.ok and done.stdout.strip() == "SECRET"
+    assert "secret" not in (tmp_path / "l.log").read_text()  # stdin is not logged
+
+
+def test_sync_exchange_is_idempotent_and_spares_party_areas(tmp_path):
+    sources = tmp_path / "lean"
+    ours = sources / "Dovetail/Exchange"
+    (ours / "Reference").mkdir(parents=True)
+    (ours / "DataAccess.lean").write_text("a")
+    (ours / "Reference/Projection.lean").write_text("b")
+    ws = tmp_path / "ws"
+    party = ws / "Dovetail/Exchange/Requests/alice/N1V1.lean"
+    party.parent.mkdir(parents=True)
+    party.write_text("party")
+    first = workspace_module.sync_exchange(ws, sources)
+    assert sorted(first["changed"]) == ["Dovetail/Exchange/DataAccess.lean",
+                                        "Dovetail/Exchange/Reference/Projection.lean"]
+    assert workspace_module.sync_exchange(ws, sources)["changed"] == []
+    (ours / "Reference/Projection.lean").unlink()
+    (ours / "DataAccess.lean").write_text("a2")
+    third = workspace_module.sync_exchange(ws, sources)
+    assert third["changed"] == ["Dovetail/Exchange/DataAccess.lean"]
+    assert third["removed"] == ["Dovetail/Exchange/Reference/Projection.lean"]
+    assert party.read_text() == "party" and (ws / "Dovetail/Exchange/Candidates").is_dir()
+
+
+def test_repository_lean_sources_are_clean():
+    root = Path(__file__).resolve().parents[2] / "lean" / "Dovetail" / "Exchange"
+    for path in root.rglob("*.lean"):
+        text = path.read_text()
+        assert "Requests" not in path.parts and "Candidates" not in path.parts
+        if "Fixtures" not in path.parts:
+            assert "sorry" not in text, path
+            assert "Fixtures" not in "".join(l for l in text.splitlines() if l.startswith("import")), path
+
+
+def test_pins_match(tmp_path):
+    a, b = tmp_path / "a", tmp_path / "b"
+    for d in (a, b):
+        d.mkdir()
+        for name in workspace_module.PINNED_FILES:
+            (d / name).write_text(name)
+    assert workspace_module.pins_match(a, b)
+    (b / "lake-manifest.json").write_text("other")
+    assert not workspace_module.pins_match(a, b)
+
+
+# --- catalog entries (lean-owned) --------------------------------------------------------------
+
+CATALOG = Path(__file__).resolve().parents[2] / "library" / "catalog"
+
+
+@pytest.mark.parametrize("name", ["projection", "row-filter"])
+def test_catalog_entries_render(name):
+    from lean_render import instantiate_entry
+
+    entry = json.loads((CATALOG / f"data-access-{name}.json").read_text())
+    params = {"allowed_fields": ["name"], "filter_field": "country", "filter_op": "eq",
+              "filter_value": 'C"H'} if name == "row-filter" else {"allowed_fields": ["name", "age"]}
+    inst = instantiate_entry(entry, params, "alice", NEG, 1, "bob", 1)
+    spec = inst["spec_source"]
+    assert spec["module"] == spec_module("alice", NEG, 1)
+    assert spec["declaration"] == spec["module"] + ".specification"
+    package = inst["package"]
+    assert package["manifest"]["module"] == candidate_module("bob", NEG, 1)
+    assert package["io"] == {"inputs": {"dataset": "provider", "queries": "client"},
+                             "outputs": {"answers": "client"}}
+    assert package["entrypoint"] in package["files"]
+    text = "".join(package["files"].values()) + "".join(spec["files"].values())
+    assert "@@" not in text and "sorry" not in text
+    if name == "row-filter":
+        assert '"C\\"H"' in text  # Lean string escaping

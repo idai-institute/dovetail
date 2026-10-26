@@ -1,0 +1,321 @@
+"""The real party-side Lean toolkit (implements `pxc.core.lean_api.LeanToolkit`).
+
+Every Lean/Lake invocation runs through `scripts/resource_limited_run.py` inside the shared
+workspace, holding the workspace fcntl lock (`.pxc-lean.lock`), so there is one Lean job at a
+time and no source write while a build may read the sources. Logs and receipt JSON go below
+`receipts_dir` (default `work/receipts/`).
+
+Decisions (see docs/lean.md):
+- `compile` runs `lake build <module>`, not `lake env lean <file>`: dependents (the candidate,
+  `check-request`, `specification.py`, executor entrypoints) import the module's `.olean`, and a
+  module may import the party's own helper modules, which `lake env lean` would not build.
+  Output mentioning `declaration uses 'sorry'` counts as a failed compile.
+- `check_request` writes the package files itself (they must lie under some
+  `Dovetail/Exchange/Candidates/<agent>/`), requires the manifest module to be one of the
+  package files, and binds the receipt to `digest(package)`, the seal file digest, and the
+  report's own `specification_sha256`, all re-checked after Dovetail finishes.
+- `run_entrypoint` first `lake build`s the local `Dovetail.*` modules the entrypoint imports,
+  then runs `lake env lean --run`. Stdin (private inputs) is never written to logs.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import sys
+import uuid
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+from pxc.core.clock import Clock, SystemClock
+from pxc.core.config import dovetail_workspace
+from pxc.core.digest import digest
+from pxc.core.lean_api import Area, LeanError, module_path, relative_dir
+from pxc.core.models import AGENT_ID, CheckReceipt, CompileResult, Package, RunResult, SealResult
+
+from .lock import workspace_lock
+from .runner import Completed, limited, run
+from .workspace import receipts_root
+
+NAME = re.compile(r"^[A-Za-z_][A-Za-z_0-9]*(?:\.[A-Za-z_][A-Za-z_0-9]*)*$")
+MANIFEST_SCHEMAS = ("dovetail-verification-v1", "dovetail-verification-v2", "dovetail-verification-v3")
+IMPORT = re.compile(r"^\s*import\s+([A-Za-z_][A-Za-z_0-9.]*)\s*$", re.MULTILINE)
+CANDIDATES = "Dovetail/Exchange/Candidates/"
+BANNER = re.compile(r"^Build limits: .*LEAN_NUM_THREADS=1\n", re.MULTILINE)
+SORRY = "declaration uses 'sorry'"
+STATUS_LINE = re.compile(r"^(?:✔|⚠|✖|ℹ)\s*\[\d+/\d+\]\s+\S+\s+(\S+)")
+
+
+def check_module_name(module: str) -> str:
+    if not NAME.fullmatch(module) or not module.startswith("Dovetail."):
+        raise LeanError(f"expected a module under the Dovetail library, got {module!r}")
+    return module
+
+
+def check_relative_lean(rel: str) -> Path:
+    path = Path(rel)
+    if path.is_absolute() or ".." in path.parts or not rel.endswith(".lean") or "\\" in rel:
+        raise LeanError(f"{rel!r} is not a relative .lean path inside the Dovetail tree")
+    return path
+
+
+def candidate_paths_ok(files: dict[str, str], module: str) -> None:
+    """Package files may only live in the candidate area of the provider owning the module."""
+    module_file = module_path(module)
+    if not module_file.startswith(CANDIDATES):
+        raise LeanError(f"the manifest module must live under {CANDIDATES}<agent>/")
+    agent = module_file[len(CANDIDATES):].split("/", 1)[0]
+    if not AGENT_ID.fullmatch(agent):
+        raise LeanError(f"{agent!r} is not an agent id")
+    root = f"{CANDIDATES}{agent}/"
+    for rel in files:
+        check_relative_lean(rel)
+        if not rel.startswith(root):
+            raise LeanError(f"package file {rel!r} is outside {root}")
+
+
+def filter_build_output(output: str, focus: str = "Dovetail/Exchange/") -> str:
+    """Keep Lake's lines about our tree and every error; drop upstream replay warnings."""
+    kept: list[str] = []
+    keep_block = True
+    for line in BANNER.sub("", output).splitlines():
+        status = STATUS_LINE.match(line)
+        if status:
+            module = status.group(1)
+            keep_block = module.startswith("Dovetail.Exchange") or line.startswith("✖")
+        elif line.startswith("trace: .> LEAN_PATH="):
+            continue
+        if keep_block or line.startswith("error") or focus in line:
+            kept.append(line)
+    return "\n".join(kept).strip()
+
+
+def sha256_file(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def last_json_line(text: str) -> dict[str, Any]:
+    for line in reversed(text.strip().splitlines()):
+        line = line.strip()
+        if line.startswith("{"):
+            return json.loads(line)
+    raise LeanError("no JSON object in output")
+
+
+class LeanToolkit:
+    """Real Lean toolkit over a `pxc setup-dovetail` workspace."""
+
+    def __init__(self, workspace: Path | None = None, receipts_dir: Path | None = None,
+                 clock: Clock | None = None, *, seal_timeout_s: int = 3600,
+                 build_timeout_s: int = 3600):
+        self.workspace = Path(workspace or dovetail_workspace()).resolve()
+        self.receipts_dir = Path(receipts_dir or receipts_root(self.workspace)).resolve()
+        self.clock = clock or SystemClock()
+        self.seal_timeout_s = seal_timeout_s
+        self.build_timeout_s = build_timeout_s
+
+    # --- helpers ---------------------------------------------------------------------------
+
+    def _require_workspace(self, audit: bool = False) -> None:
+        if not (self.workspace / "scripts" / "resource_limited_run.py").is_file():
+            raise LeanError(f"{self.workspace} is not a Dovetail workspace; run `pxc setup-dovetail`")
+        if audit and not (self.workspace / ".lake" / "build" / "bin" / "dovetail-audit").is_file():
+            raise LeanError("dovetail-audit is not built; run `pxc setup-dovetail`")
+
+    def _stamp(self) -> str:
+        now: datetime = self.clock.now()
+        return now.strftime("%Y%m%dT%H%M%S") + "-" + uuid.uuid4().hex[:6]
+
+    def _log(self, kind: str, label: str) -> Path:
+        safe = re.sub(r"[^A-Za-z0-9_.-]+", "_", label)[-80:]
+        return self.receipts_dir / "logs" / f"{self._stamp()}-{kind}-{safe}.log"
+
+    def _run(self, command: list[str], timeout_s: float, log: Path, stdin: str | None = None,
+             env: dict | None = None) -> Completed:
+        return run(limited(command), cwd=self.workspace, timeout_s=timeout_s, stdin=stdin, env=env,
+                   log_path=log)
+
+    def _write(self, rel: str, text: str) -> Path:
+        path = self.workspace / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if path.is_file() and path.read_text() == text:
+            return path
+        tmp = path.with_name(path.name + ".pxc-tmp")
+        tmp.write_text(text)
+        tmp.replace(path)
+        return path
+
+    def _build(self, modules: list[str], timeout_s: float, label: str) -> Completed:
+        return self._run(["lake", "build", *modules], timeout_s, self._log("build", label))
+
+    # --- LeanToolkit protocol --------------------------------------------------------------
+
+    def materialize(self, agent_id: str, area: Area, files: dict[str, str]) -> list[Path]:
+        if area not in ("Requests", "Candidates"):
+            raise LeanError(f"unknown area {area!r}")
+        root = relative_dir(agent_id, area) + "/"
+        area_dir = (self.workspace / relative_dir(agent_id, area))
+        for rel in files:  # validate everything before writing anything
+            if ".." in Path(rel).parts or Path(rel).is_absolute() or not rel.startswith(root) \
+                    or not rel.endswith(".lean"):
+                raise LeanError(f"{rel!r} is outside {root}")
+            if area_dir.exists() and not (self.workspace / rel).resolve().is_relative_to(area_dir.resolve()):
+                raise LeanError(f"{rel!r} escapes {root} through a link")
+        with workspace_lock(self.workspace):
+            return [self._write(rel, text) for rel, text in files.items()]
+
+    def compile(self, module: str, timeout_s: int = 600) -> CompileResult:
+        check_module_name(module)
+        self._require_workspace()
+        source = self.workspace / module_path(module)
+        if not source.is_file():
+            return CompileResult(ok=False, module=module,
+                                 diagnostics=f"error: no source file {module_path(module)}")
+        with workspace_lock(self.workspace):
+            done = self._build([module], timeout_s, module)
+        diagnostics = filter_build_output(done.output)
+        if done.timed_out:
+            diagnostics += f"\nerror: compile timed out after {timeout_s}s"
+        ok = done.ok and SORRY not in done.output
+        if done.ok and not ok:
+            diagnostics += "\nerror: the module (or a local import) uses sorry"
+        return CompileResult(ok=ok, module=module, diagnostics=diagnostics.strip(),
+                             log_path=done.log_path, duration_s=done.duration_s)
+
+    def seal_spec(self, module: str, declaration: str, out_path: Path) -> SealResult:
+        check_module_name(module)
+        if not NAME.fullmatch(declaration):
+            raise LeanError(f"invalid declaration name {declaration!r}")
+        self._require_workspace(audit=True)
+        out_path = Path(out_path).resolve()
+        if out_path.exists():
+            raise LeanError(f"refusing to overwrite {out_path}")
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        log = self._log("seal", module)
+        with workspace_lock(self.workspace):
+            done = self._run([sys.executable, "scripts/specification.py", module, declaration,
+                              str(out_path)], self.seal_timeout_s, log)
+        if not done.ok:
+            raise LeanError(f"sealing {declaration} failed (log {done.log_path}):\n"
+                            + filter_build_output(done.output)[-4000:])
+        printed = last_json_line(done.stdout)
+        actual = sha256_file(out_path)
+        if printed.get("sha256") != actual:
+            raise LeanError(f"sealed file digest {actual} differs from reported {printed.get('sha256')}")
+        sealed = json.loads(out_path.read_text())
+        result = SealResult(module=module, declaration=declaration, path=str(out_path), sha256=actual,
+                            local_modules=sorted(sealed.get("modules", {})))
+        receipt = self.receipts_dir / "seals" / f"{self._stamp()}-{module}.json"
+        receipt.parent.mkdir(parents=True, exist_ok=True)
+        receipt.write_text(json.dumps({**result.model_dump(mode="json"), "log_path": done.log_path,
+                                       "duration_s": done.duration_s}, indent=2) + "\n")
+        return result
+
+    def check_request(self, package: Package, package_sha256: str, seal: SealResult,
+                      spec_source_sha256: str, timeout_s: int = 3600) -> CheckReceipt:
+        started = self.clock.now()
+        run_dir = self.receipts_dir / "checks" / f"{self._stamp()}-{package_sha256[:12]}"
+        run_dir.mkdir(parents=True, exist_ok=True)
+        report: dict[str, Any] = {}
+        error: str | None = None
+        log_path: str | None = None
+        ok = False
+        try:
+            self._require_workspace(audit=True)
+            self._precheck(package, package_sha256, seal)
+            manifest = run_dir / "manifest.json"
+            manifest.write_text(json.dumps(package.manifest, indent=2, sort_keys=True) + "\n")
+            with workspace_lock(self.workspace):
+                for rel, text in package.files.items():
+                    self._write(rel, text)
+                done = self._run([sys.executable, "scripts/dovetail.py", "check-request", str(manifest),
+                                  "--specification", str(Path(seal.path).resolve()),
+                                  "--specification-sha256", seal.sha256, "--json", "--model-only"],
+                                 timeout_s, run_dir / "check-request.log")
+                log_path = done.log_path
+                self._postcheck(package, seal)
+            if done.timed_out:
+                raise LeanError(f"check-request timed out after {timeout_s}s")
+            try:
+                report = json.loads(done.stdout)
+            except json.JSONDecodeError:
+                raise LeanError("check-request produced no JSON report:\n" + done.output[-4000:])
+            ok, error = self._judge(report, package.manifest, seal)
+        except (LeanError, OSError, ValueError) as exc:
+            ok, error = False, str(exc)
+        receipt = CheckReceipt(kind="check-request", ok=ok, request_satisfied=ok,
+                               package_sha256=package_sha256, spec_seal_sha256=seal.sha256,
+                               spec_source_sha256=spec_source_sha256, report=report, error=error,
+                               log_path=log_path, started_at=started, finished_at=self.clock.now())
+        (run_dir / "receipt.json").write_text(receipt.model_dump_json(indent=2) + "\n")
+        return receipt
+
+    def run_entrypoint(self, entrypoint: str, stdin: str, timeout_s: int = 600,
+                       env: dict[str, Any] | None = None) -> RunResult:
+        check_relative_lean(entrypoint)
+        self._require_workspace()
+        source = self.workspace / entrypoint
+        if not source.is_file():
+            return RunResult(ok=False, exit_code=None, stdout="", stderr=f"no entrypoint {entrypoint}")
+        local = [m for m in IMPORT.findall(source.read_text()) if m.startswith("Dovetail.")]
+        with workspace_lock(self.workspace):
+            if local:
+                built = self._build(local, timeout_s, "entrypoint-imports")
+                if not built.ok:
+                    return RunResult(ok=False, exit_code=built.returncode, stdout="",
+                                     stderr="building entrypoint imports failed:\n"
+                                     + filter_build_output(built.output)[-4000:],
+                                     duration_s=built.duration_s)
+            done = self._run(["lake", "env", "lean", "--run", entrypoint], timeout_s,
+                             self._log("run", entrypoint), stdin=stdin, env=env)
+        stderr = BANNER.sub("", done.stderr)
+        return RunResult(ok=done.ok, exit_code=done.returncode, stdout=done.stdout, stderr=stderr,
+                         duration_s=done.duration_s)
+
+    # --- check-request internals -----------------------------------------------------------
+
+    def _precheck(self, package: Package, package_sha256: str, seal: SealResult) -> None:
+        if digest(package) != package_sha256:
+            raise LeanError("package_sha256 does not match the package")
+        seal_path = Path(seal.path)
+        if not seal_path.is_file() or sha256_file(seal_path) != seal.sha256:
+            raise LeanError("sealed specification file is missing or its digest changed")
+        manifest = package.manifest
+        if manifest.get("schema") not in MANIFEST_SCHEMAS:
+            raise LeanError(f"unsupported manifest schema {manifest.get('schema')!r}")
+        for key in ("module", "bundle", "certificate"):
+            if not isinstance(manifest.get(key), str) or not NAME.fullmatch(manifest[key]):
+                raise LeanError(f"manifest {key} is not a Lean name")
+        candidate_paths_ok(package.files, manifest["module"])
+        if module_path(manifest["module"]) not in package.files:
+            raise LeanError("the manifest module is not one of the package files")
+        if package.entrypoint is not None and package.entrypoint not in package.files:
+            raise LeanError("the entrypoint is not one of the package files")
+
+    def _postcheck(self, package: Package, seal: SealResult) -> None:
+        for rel, text in package.files.items():
+            path = self.workspace / rel
+            if not path.is_file() or path.read_text() != text:
+                raise LeanError(f"package file {rel} changed during verification")
+        if sha256_file(Path(seal.path)) != seal.sha256:
+            raise LeanError("sealed specification changed during verification")
+
+    @staticmethod
+    def _judge(report: dict[str, Any], manifest: dict[str, Any], seal: SealResult) -> tuple[bool, str | None]:
+        if report.get("status") != "verified":
+            return False, str(report.get("error") or f"status {report.get('status')!r}")
+        checks = {
+            "request_satisfied": report.get("request_satisfied") is True,
+            "specification_status": report.get("specification_status") == "matched",
+            "specification_sha256": report.get("specification_sha256") == seal.sha256,
+            "specification": report.get("specification") == seal.declaration,
+            "proof_body_status": report.get("proof_body_status") == "kernel-replayed",
+            "module": report.get("module") == manifest.get("module"),
+            "bundle": report.get("bundle") == manifest.get("bundle"),
+            "certificate": report.get("certificate") == manifest.get("certificate"),
+        }
+        failed = [name for name, passed in checks.items() if not passed]
+        if failed:
+            return False, "report does not establish the request: " + ", ".join(failed)
+        return True, None
