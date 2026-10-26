@@ -119,6 +119,7 @@ class ClaudeBackend:
         # real values from its MCP config (written 0600 above, unreadable through the tools).
         for name in secret_env_names(request):
             env[name] = ""
+        env["PXC_NO_DOTENV"] = "1"
         kwargs: dict[str, Any] = dict(
             model=self.model(request),
             system_prompt=system_prompt,

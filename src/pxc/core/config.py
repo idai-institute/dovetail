@@ -14,10 +14,13 @@ PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 
 def load_env(path: str | Path | None = None) -> dict[str, str]:
-    """Load KEY=VALUE lines into os.environ without overriding variables already set."""
+    """Load KEY=VALUE lines into os.environ without overriding variables already set.
+
+    Backends set PXC_NO_DOTENV=1 in the model's shell so tools it runs (e.g. `pxc review`) cannot
+    pick up secrets from the project .env."""
     path = Path(path) if path else PROJECT_ROOT / ".env"
     loaded: dict[str, str] = {}
-    if not path.is_file():
+    if os.environ.get("PXC_NO_DOTENV") == "1" or not path.is_file():
         return loaded
     for line in path.read_text().splitlines():
         line = line.strip()

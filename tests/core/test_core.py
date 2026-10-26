@@ -148,3 +148,13 @@ async def test_hosted_bearer_auth(tmp_path: Path, unused_tcp_port: int):
     finally:
         server.should_exit = True
         await task
+
+
+def test_load_env_opt_out(tmp_path: Path, monkeypatch):
+    env = tmp_path / ".env"
+    env.write_text("PXC_T3=secret\n")
+    monkeypatch.delenv("PXC_T3", raising=False)
+    monkeypatch.setenv("PXC_NO_DOTENV", "1")
+    assert load_env(env) == {}
+    import os
+    assert "PXC_T3" not in os.environ

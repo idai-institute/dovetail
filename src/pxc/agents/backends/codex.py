@@ -234,6 +234,7 @@ def build_codex_config(*, gateway: McpServerSpec | None, forward_env: list[str],
         "inherit": options.get("shell_inherit", "core"),
         "ignore_default_excludes": False,  # keep codex's own *KEY*/*SECRET*/*TOKEN* excludes
         "exclude": hidden,
+        "set": {"PXC_NO_DOTENV": "1"},
     }
     config["projects"] = {str(workspace): {"trust_level": "trusted"}}
     if gateway is not None:
