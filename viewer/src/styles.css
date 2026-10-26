@@ -191,3 +191,11 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .bubble-detail { width: min(1000px, 100%); margin-top: 6px; background: var(--surface); border: 1px solid var(--ring); border-radius: 10px; padding: 10px 12px; }
 .convo-end { text-align: center; margin: 18px 0 30px; font-weight: 650; color: var(--ink-2); }
 .convo-end.good { color: var(--good-text); } .convo-end.bad { color: var(--critical); }
+
+/* code tab */
+.codetab { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 12px; align-items: start; }
+.codetab .filelist { padding: 4px 0; position: sticky; top: 36px; max-height: calc(100vh - 120px); overflow: auto; }
+.filemeta { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 6px; }
+.chip.good { background: color-mix(in srgb, var(--good) 15%, transparent); color: var(--good-text); }
+.chip.warn { background: color-mix(in srgb, var(--warning) 25%, transparent); color: var(--ink); }
+@media (max-width: 900px) { .codetab { grid-template-columns: 1fr; } .codetab .filelist { position: static; } }

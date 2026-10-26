@@ -7,6 +7,7 @@ Endpoints (all JSON):
                                          package files, reviews, agreement, events), parties (config and policy,
                                          receipts, seals, gate audit, turns, private inputs), executor runs
   GET /api/transcript?run=<name>&path=   a turn transcript (JSONL inside that run)
+  GET /api/module?run=<name>&name=<M>    source of Lean module M (run tree, pxc lean/, work tree, Dovetail)
 """
 from __future__ import annotations
 
@@ -63,6 +64,9 @@ def make_handler(viewer: Viewer) -> type[BaseHTTPRequestHandler]:
                     query = parse_qs(url.query)
                     run = viewer.run_dir(query["run"][0])
                     return self.send_json(data.read_transcript(run, query["path"][0]))
+                if url.path == "/api/module":
+                    query = parse_qs(url.query)
+                    return self.send_json(data.resolve_module(viewer.run_dir(query["run"][0]), query["name"][0]))
                 if url.path.startswith("/api/"):
                     return self.send_json({"error": f"no endpoint {url.path}"}, 404)
                 return self.static(url.path)

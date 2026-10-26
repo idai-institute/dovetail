@@ -166,3 +166,29 @@ def read_transcript(run: Path, path: str) -> list[Any]:
     if target.suffix == ".json":
         return [_json(text)]
     return [_json(line) for line in text.splitlines() if line.strip()]
+
+
+def _module_roots(run: Path) -> list[tuple[Path, str]]:
+    """Where a module's source can come from, most specific first, with how it is trusted."""
+    from ..core.config import PROJECT_ROOT, dovetail_source, dovetail_workspace
+    roots = [(run / "fake-dovetail", "shared tree (this run)"),
+             (PROJECT_ROOT / "lean", "pxc library module (shared tree, not in any package digest)"),
+             (dovetail_workspace(), "shared checking tree"),
+             (dovetail_source(), "Dovetail library (pinned submodule)")]
+    return [(root, origin) for root, origin in roots if root.is_dir()]
+
+
+def resolve_module(run: Path, name: str) -> dict[str, Any]:
+    """Source of a Lean module by name, from the first root that has it."""
+    if not name.replace(".", "").replace("_", "").isalnum() or ".." in name:
+        raise FileNotFoundError(name)
+    rel = name.replace(".", "/") + ".lean"
+    for root, origin in _module_roots(run):
+        path = root / rel
+        if path.is_file():
+            if "Exchange/Candidates/" in rel or "Exchange/Requests/" in rel:
+                origin = "party file in the shared tree"
+            elif not name.startswith("Dovetail.Exchange."):
+                origin = "Dovetail library (pinned; trusted foundation)"
+            return {"name": name, "path": str(path), "origin": origin, "text": path.read_text()}
+    raise FileNotFoundError(name)

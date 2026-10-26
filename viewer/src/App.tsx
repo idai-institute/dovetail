@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "./api";
 import { StateBadge, Verdict } from "./components/common";
+import { CodeTab } from "./components/CodeTab";
 import { Conversation } from "./components/Conversation";
 import { Timeline, TurnDetail } from "./components/Timeline";
 import { Agents, Gates, Overview, Proposals, Specs } from "./components/Views";
 import type { Obj, Run, RunSummary, Selected } from "./types";
 
-type Tab = "conversation" | "overview" | "timeline" | "specs" | "proposals" | "gates" | "agents";
-const TABS: [Tab, string][] = [["conversation", "💬 Conversation"], ["overview", "Overview"], ["timeline", "Technical timeline"], ["specs", "Specs"], ["proposals", "Proposals & checks"],
+type Tab = "conversation" | "code" | "overview" | "timeline" | "specs" | "proposals" | "gates" | "agents";
+const TABS: [Tab, string][] = [["conversation", "💬 Conversation"], ["code", "📄 Code"], ["overview", "Overview"], ["timeline", "Technical timeline"], ["specs", "Specs"], ["proposals", "Proposals & checks"],
                                ["gates", "Gates & human review"], ["agents", "Agents"]];
 
 export function App() {
@@ -95,6 +96,7 @@ export function App() {
           <>
             <div className="tabs">{TABS.map(([k, label]) => <button key={k} className={`tab${tab === k ? " on" : ""}`} onClick={() => { setTab(k); setTurn(null); }}>{label}</button>)}</div>
             {tab === "conversation" && <Conversation run={run} sel={sel} onTechnical={() => setTab("timeline")} />}
+            {tab === "code" && <CodeTab runName={runName!} sel={sel} />}
             {tab === "overview" && <Overview run={run} sel={sel} />}
             {tab === "timeline" && <Timeline run={run} runName={runName!} sel={sel} />}
             {tab === "specs" && <Specs run={run} sel={sel} />}

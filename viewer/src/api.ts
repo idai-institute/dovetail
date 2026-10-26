@@ -13,3 +13,11 @@ export const api = {
   transcript: (run: string, path: string) =>
     get<any[]>(`/transcript?run=${encodeURIComponent(run)}&path=${encodeURIComponent(path)}`),
 };
+
+export interface ModuleSource { name: string; path: string; origin: string; text: string }
+export const moduleSource = (run: string, name: string) =>
+  fetch(`/api/module?run=${encodeURIComponent(run)}&name=${encodeURIComponent(name)}`).then(async (r) => {
+    const body = await r.json();
+    if (!r.ok) throw new Error(body.error ?? `module ${name}`);
+    return body as ModuleSource;
+  });

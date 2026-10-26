@@ -54,3 +54,12 @@ def test_http(runs: Path):
             assert error.value.code == 404
     finally:
         server.shutdown()
+
+
+def test_resolve_module(runs: Path):
+    [run] = data.find_runs(runs)
+    src = data.resolve_module(run, "Dovetail.Exchange.Reference.Projection")
+    assert "def answer" in src["text"] and "not in any package digest" in src["origin"]
+    for bad in ("../etc/passwd", "Dovetail.Nope.Missing"):
+        with pytest.raises(FileNotFoundError):
+            data.resolve_module(run, bad)
