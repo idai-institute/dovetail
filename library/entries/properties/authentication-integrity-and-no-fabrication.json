@@ -1,0 +1,47 @@
+{
+  "id": "authentication-integrity-and-no-fabrication",
+  "kind": "property",
+  "title": "Authentication, integrity and no fabrication",
+  "rank": 6,
+  "meaning": "An accepted or committed event must be justified by an earlier\nmatching authenticated action. Injective authentication additionally prevents\none action from justifying distinct commits.\n\nThe reusable definitions are `Authentication` and `InjectiveAuthentication` in\n[`Properties.Trace`](../Dovetail/Properties/Trace.lean). Protocol-specific\nintegrity statements then bind identities, sessions, roles, payloads, and local\nvalidation. Reliable broadcast's `integrity` and `no_fabrication` theorems are\nrepresentative examples.",
+  "lean": [
+    {
+      "name": "Dovetail.Properties.Trace",
+      "module": "Dovetail/Properties/Trace.lean",
+      "kind": "module"
+    },
+    {
+      "name": "Dovetail.Properties.Authentication",
+      "module": "Dovetail/Properties/Trace.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.Properties.InjectiveAuthentication",
+      "module": "Dovetail/Properties/Trace.lean",
+      "kind": "declaration"
+    }
+  ],
+  "boundary": "",
+  "tags": [
+    "broadcast",
+    "security"
+  ],
+  "related": [
+    "broadcast-reliable"
+  ],
+  "source": "dovetail",
+  "check": {
+    "status": "unchecked",
+    "declarations": [],
+    "lean_toolchain": null,
+    "dovetail_commit": null,
+    "checked_at": null,
+    "duration_s": null,
+    "diagnostics": null
+  },
+  "review": {
+    "human_reviewed": false,
+    "reviewers": []
+  },
+  "template": null
+}

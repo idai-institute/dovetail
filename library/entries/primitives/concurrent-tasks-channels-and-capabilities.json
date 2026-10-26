@@ -1,0 +1,40 @@
+{
+  "id": "concurrent-tasks-channels-and-capabilities",
+  "kind": "primitive",
+  "title": "Concurrent tasks, channels and capabilities",
+  "rank": 9,
+  "meaning": "[`Protocol.Concurrent`](../Dovetail/Protocol/Concurrent.lean) provides dynamic\ntask spawning, joins, yielding, iteration, fresh channels, capability grants,\nand capability-checked FIFO send/receive operations under explicit schedules.\n[`ConcurrentSafety`](../Dovetail/Protocol/ConcurrentSafety.lean) proves\nallocation, ownership, freshness, and authorization invariants.",
+  "lean": [
+    {
+      "name": "Dovetail.Protocol.Concurrent",
+      "module": "Dovetail/Protocol/Concurrent.lean",
+      "kind": "namespace"
+    },
+    {
+      "name": "Dovetail.Protocol.ConcurrentSafety",
+      "module": "Dovetail/Protocol/ConcurrentSafety.lean",
+      "kind": "module"
+    }
+  ],
+  "boundary": "",
+  "tags": [
+    "concurrency",
+    "safety"
+  ],
+  "related": [],
+  "source": "dovetail",
+  "check": {
+    "status": "unchecked",
+    "declarations": [],
+    "lean_toolchain": null,
+    "dovetail_commit": null,
+    "checked_at": null,
+    "duration_s": null,
+    "diagnostics": null
+  },
+  "review": {
+    "human_reviewed": false,
+    "reviewers": []
+  },
+  "template": null
+}

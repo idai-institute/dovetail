@@ -1,0 +1,37 @@
+{
+  "id": "arena-history-and-supported-execution-semantics",
+  "kind": "primitive",
+  "title": "Arena, history and supported execution semantics",
+  "rank": 1,
+  "meaning": "[`Arena`](../Dovetail/Core.lean) is the common multi-party state-machine model.\nIt specifies private types, dependent participant actions and views,\nenvironment actions, probabilistic initialization, and probabilistic steps.\nHistories retain states, environment choices, joint actions, and events;\nparticipant views are derived from those histories. `run` and infinite execution\nconstructions make reachability and adversarial quantification refer to one\nexplicit law.\n\n**Why first:** nearly every end-to-end protocol claim ultimately depends on this\nsemantic base.",
+  "lean": [
+    {
+      "name": "Dovetail.Arena",
+      "module": "Dovetail/Core.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.Arena.run",
+      "module": "Dovetail/Core.lean",
+      "kind": "declaration"
+    }
+  ],
+  "boundary": "",
+  "tags": [],
+  "related": [],
+  "source": "dovetail",
+  "check": {
+    "status": "unchecked",
+    "declarations": [],
+    "lean_toolchain": null,
+    "dovetail_commit": null,
+    "checked_at": null,
+    "duration_s": null,
+    "diagnostics": null
+  },
+  "review": {
+    "human_reviewed": false,
+    "reviewers": []
+  },
+  "template": null
+}

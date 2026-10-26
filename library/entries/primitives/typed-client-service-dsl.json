@@ -1,0 +1,42 @@
+{
+  "id": "typed-client-service-dsl",
+  "kind": "primitive",
+  "title": "Typed client/service DSL",
+  "rank": 2,
+  "meaning": "[`Interface`, `Service`, and `Program`](../Dovetail/Protocol/Language.lean)\nprovide dependent request/reply APIs, persistent probabilistic service state,\ntyped calls, finite random sampling, and terminating adaptive clients. The\ninterpreter returns the full state/result law. Linking and parallel composition\nallow services to be assembled without replacing their semantics with prose.",
+  "lean": [
+    {
+      "name": "Dovetail.Protocol.Interface",
+      "module": "Dovetail/Protocol/Language.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.Protocol.Service",
+      "module": "Dovetail/Protocol/Language.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.Protocol.Program",
+      "module": "Dovetail/Protocol/Language.lean",
+      "kind": "declaration"
+    }
+  ],
+  "boundary": "",
+  "tags": [],
+  "related": [],
+  "source": "dovetail",
+  "check": {
+    "status": "unchecked",
+    "declarations": [],
+    "lean_toolchain": null,
+    "dovetail_commit": null,
+    "checked_at": null,
+    "duration_s": null,
+    "diagnostics": null
+  },
+  "review": {
+    "human_reviewed": false,
+    "reviewers": []
+  },
+  "template": null
+}

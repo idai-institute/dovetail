@@ -1,0 +1,57 @@
+{
+  "id": "welfare-efficiency-and-implementation",
+  "kind": "property",
+  "title": "Welfare efficiency and implementation",
+  "rank": 14,
+  "meaning": "The selected feasible result maximizes declared social welfare, or\nevery equilibrium implements an accepted outcome. The generic definitions are\n`Welfare`, `Efficient`, `WeakImplementation`, and `FullImplementation` in\n[`GameTheory`](../Dovetail/GameTheory.lean). Allocation modules additionally\nstate optimality over explicit finite menus, resource constraints, or social\ncost objectives.",
+  "lean": [
+    {
+      "name": "Dovetail.GameTheory",
+      "module": "Dovetail/GameTheory.lean",
+      "kind": "module"
+    },
+    {
+      "name": "Dovetail.StrategicGame.Welfare",
+      "module": "Dovetail/GameTheory.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.StrategicGame.Efficient",
+      "module": "Dovetail/GameTheory.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.StrategicGame.WeakImplementation",
+      "module": "Dovetail/GameTheory.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.StrategicGame.FullImplementation",
+      "module": "Dovetail/GameTheory.lean",
+      "kind": "declaration"
+    }
+  ],
+  "boundary": "",
+  "tags": [
+    "game-theory",
+    "resources"
+  ],
+  "related": [
+    "nash-and-epsilon-nash-incentive-compatibility"
+  ],
+  "source": "dovetail",
+  "check": {
+    "status": "unchecked",
+    "declarations": [],
+    "lean_toolchain": null,
+    "dovetail_commit": null,
+    "checked_at": null,
+    "duration_s": null,
+    "diagnostics": null
+  },
+  "review": {
+    "human_reviewed": false,
+    "reviewers": []
+  },
+  "template": null
+}

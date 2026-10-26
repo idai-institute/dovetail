@@ -1,0 +1,42 @@
+{
+  "id": "individual-rationality-and-participation",
+  "kind": "property",
+  "title": "Individual rationality and participation",
+  "rank": 13,
+  "meaning": "Participating truthfully or at the recommended equilibrium gives\neach participant at least its explicit outside option:\n\n\\[\nU_i(\\sigma)\\ge U_i^{\\mathrm{outside}}.\n\\]\n\n`StrategicGame.IndividuallyRational`, Bayesian interim participation, and\nmechanism-specific ex-post IR definitions are in\n[`GameTheory`](../Dovetail/GameTheory.lean) and the mechanism library. Dovetail\ndoes not infer IR from incentive compatibility unless abstention is a real\navailable deviation with the claimed payoff.",
+  "lean": [
+    {
+      "name": "Dovetail.GameTheory",
+      "module": "Dovetail/GameTheory.lean",
+      "kind": "module"
+    },
+    {
+      "name": "Dovetail.StrategicGame.IndividuallyRational",
+      "module": "Dovetail/GameTheory.lean",
+      "kind": "declaration"
+    }
+  ],
+  "boundary": "",
+  "tags": [
+    "game-theory"
+  ],
+  "related": [
+    "auction-sealed",
+    "infra-shared-cost"
+  ],
+  "source": "dovetail",
+  "check": {
+    "status": "unchecked",
+    "declarations": [],
+    "lean_toolchain": null,
+    "dovetail_commit": null,
+    "checked_at": null,
+    "duration_s": null,
+    "diagnostics": null
+  },
+  "review": {
+    "human_reviewed": false,
+    "reviewers": []
+  },
+  "template": null
+}

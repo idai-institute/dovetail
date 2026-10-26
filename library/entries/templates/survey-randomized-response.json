@@ -1,0 +1,88 @@
+{
+  "id": "survey-randomized-response",
+  "kind": "template",
+  "title": "Binary survey by randomized response (epsilon = ln 3, accuracy 3/4)",
+  "rank": null,
+  "meaning": "The client fixes Dovetail's binary-survey interface: one participant with a private bit, and the existing arena, environment, collector and operational context. Only the participant's honest code may vary. A satisfying candidate must make the collector's actual output law equal randomized response: it reports the true bit with probability 3/4 and the flipped bit with probability 1/4. Dovetail proves that every such candidate gives the collector (epsilon = ln 3, delta = 0) differential privacy for symmetric replacement of the single binary record, and reports the true bit with probability exactly 3/4. Uniform private randomness is an ideal source; RNG implementation and side channels are outside the model. The reference package reuses Dovetail's verified randomized-response survey (Dovetail.Requests.BinarySurvey). It has no executable entrypoint.",
+  "lean": [
+    {
+      "name": "Dovetail.Verification.Specification",
+      "module": "Dovetail/Protocol/Verification.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.Verification.FixedInterfaceRequest",
+      "module": "Dovetail/ThreatContext.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.Privacy.Adjacency.DifferentialPrivacy",
+      "module": "Dovetail/Privacy/Specification.lean",
+      "kind": "declaration"
+    }
+  ],
+  "boundary": "",
+  "tags": [
+    "survey"
+  ],
+  "related": [],
+  "source": "dovetail",
+  "check": {
+    "status": "unchecked",
+    "declarations": [],
+    "lean_toolchain": null,
+    "dovetail_commit": null,
+    "checked_at": null,
+    "duration_s": null,
+    "diagnostics": null
+  },
+  "review": {
+    "human_reviewed": false,
+    "reviewers": []
+  },
+  "template": {
+    "entry_id": "survey/randomized-response",
+    "kind": "request",
+    "title": "Binary survey by randomized response (epsilon = ln 3, accuracy 3/4)",
+    "family": "survey",
+    "english": "The client fixes Dovetail's binary-survey interface: one participant with a private bit, and the existing arena, environment, collector and operational context. Only the participant's honest code may vary. A satisfying candidate must make the collector's actual output law equal randomized response: it reports the true bit with probability 3/4 and the flipped bit with probability 1/4. Dovetail proves that every such candidate gives the collector (epsilon = ln 3, delta = 0) differential privacy for symmetric replacement of the single binary record, and reports the true bit with probability exactly 3/4. Uniform private randomness is an ideal source; RNG implementation and side channels are outside the model. The reference package reuses Dovetail's verified randomized-response survey (Dovetail.Requests.BinarySurvey). It has no executable entrypoint.",
+    "properties": [
+      "Dovetail.Verification.Specification",
+      "Dovetail.Verification.FixedInterfaceRequest",
+      "Dovetail.Privacy.Adjacency.DifferentialPrivacy"
+    ],
+    "cost": "minutes",
+    "validated": false,
+    "params_schema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "spec": {
+      "files": {
+        "@@spec_path@@": "import Dovetail.Requests.BinarySurvey\n\n/-! Library entry `survey/randomized-response`: requester specification of client\n`@@client@@` for negotiation `@@neg@@`, spec version @@version@@.\n\nThe requested family is Dovetail's fixed-interface binary-survey request. The arena,\nenvironment, collector, operational context and substrate are fixed; only the honest\nparticipant code may vary. A satisfying candidate's actual collector output law equals\nrandomized response. Dovetail proves that this implies epsilon = log 3, delta = 0\ndifferential privacy for symmetric replacement of the single binary record, and that the\ntrue bit is reported with probability 3/4\n(`Dovetail.Requests.BinarySurvey.candidate_privacy`, `candidate_accuracy`). -/\nnoncomputable section\nnamespace @@spec_module@@\n\n/-- The sealed requirement family: exactly Dovetail's binary-survey request. -/\ndef specification : Dovetail.Verification.Specification 1 :=\n  Dovetail.Requests.BinarySurvey.specification\n\nend @@spec_module@@\n"
+      },
+      "module": "@@spec_module@@",
+      "declaration": "@@spec_module@@.specification"
+    },
+    "reference": {
+      "files": {
+        "@@candidate_path@@": "import @@spec_module@@\nimport Dovetail.Requests.BinarySurvey\n\n/-! Library reference candidate for `survey/randomized-response`, proposed by `@@provider@@`\nin round @@round@@ of negotiation `@@neg@@`. It reuses Dovetail's verified randomized-response\nsurvey: the honest participant reports its bit through the existing `response` sampler. -/\nnoncomputable section\nnamespace @@candidate_module@@\n\n/-- The client's sealed family applied to the existing randomized-response model. -/\ndef bundle : Dovetail.Verification.Bundle 1 :=\n  Dovetail.Verification.Specification.bundle @@spec_module@@.specification\n    (Dovetail.Requests.BinarySurvey.request.model Dovetail.Examples.UseCases.RandomizedResponse.honest)\n\ntheorem certificate : Dovetail.Verification.Certificate bundle :=\n  Dovetail.Requests.BinarySurvey.certificate\n\nend @@candidate_module@@\n"
+      },
+      "manifest": {
+        "schema": "dovetail-verification-v1",
+        "module": "@@candidate_module@@",
+        "bundle": "@@candidate_module@@.bundle",
+        "certificate": "@@candidate_module@@.certificate",
+        "assumptions": [
+          "The requester fixes Dovetail's binary-survey arena, environment, collector and operational context (Dovetail.Requests.BinarySurvey). Only honest participant code varies.",
+          "The required actual collector output law implies epsilon log(3), delta zero privacy for symmetric replacement of the single binary record, and probability 3/4 of reporting the true bit.",
+          "Uniform private randomness is an ideal source; RNG implementation and additional side channels are outside this model. This reference reuses the verified randomized-response protocol rather than claiming a distinct new protocol."
+        ]
+      },
+      "entrypoint": null,
+      "io": null
+    }
+  }
+}

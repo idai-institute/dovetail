@@ -1,0 +1,34 @@
+{
+  "id": "expected-false-name-coalition-resistance-for-fragment-funding",
+  "kind": "proof",
+  "title": "Expected false-name coalition resistance for fragment funding",
+  "rank": 3,
+  "meaning": "At fixed true values, a coalition may randomize in an arbitrarily correlated way\nover the number of aliases, their owners, workload fragments, and bids. If every\ncolluder weakly improves in expected real-owner utility, every colluder's expected\nutility equals its truthful baseline. This rules out a weak-for-all,\nstrict-for-one coalition gain across different identity populations.",
+  "lean": [
+    {
+      "name": "Dovetail.Mechanisms.FragmentFunding.expected_false_name",
+      "module": "Dovetail/Mechanisms/FragmentFunding/Lotteries.lean",
+      "kind": "declaration"
+    }
+  ],
+  "boundary": "alias demands must be subsets of fixed public owner workloads;\ninvented demands and side transfers have checked counterexamples. Research\nnovelty is unestablished.",
+  "tags": [
+    "game-theory"
+  ],
+  "related": [],
+  "source": "dovetail",
+  "check": {
+    "status": "unchecked",
+    "declarations": [],
+    "lean_toolchain": null,
+    "dovetail_commit": null,
+    "checked_at": null,
+    "duration_s": null,
+    "diagnostics": null
+  },
+  "review": {
+    "human_reviewed": false,
+    "reviewers": []
+  },
+  "template": null
+}

@@ -1,0 +1,41 @@
+{
+  "id": "weak-and-strong-fairness",
+  "kind": "property",
+  "title": "Weak and strong fairness",
+  "rank": 18,
+  "meaning": "Weak fairness serves actions that remain continuously enabled;\nstrong fairness serves actions enabled infinitely often. The exact predicates\nare in [`Properties.Trace`](../Dovetail/Properties/Trace.lean), with executable\nasynchronous scheduling support in [`Protocol.Async`](../Dovetail/Protocol/Async/Execution.lean).\nFairness is an execution assumption, not a synonym for liveness or a deadline.",
+  "lean": [
+    {
+      "name": "Dovetail.Properties.Trace",
+      "module": "Dovetail/Properties/Trace.lean",
+      "kind": "module"
+    },
+    {
+      "name": "Dovetail.Protocol.Async",
+      "module": "Dovetail/Protocol/Async/Execution.lean",
+      "kind": "namespace"
+    }
+  ],
+  "boundary": "",
+  "tags": [
+    "concurrency",
+    "fairness",
+    "liveness"
+  ],
+  "related": [],
+  "source": "dovetail",
+  "check": {
+    "status": "unchecked",
+    "declarations": [],
+    "lean_toolchain": null,
+    "dovetail_commit": null,
+    "checked_at": null,
+    "duration_s": null,
+    "diagnostics": null
+  },
+  "review": {
+    "human_reviewed": false,
+    "reviewers": []
+  },
+  "template": null
+}

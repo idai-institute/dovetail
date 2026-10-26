@@ -1,0 +1,66 @@
+{
+  "id": "coalition-resistance",
+  "kind": "property",
+  "title": "Coalition resistance",
+  "rank": 12,
+  "meaning": "Coordinated deviations cannot achieve the specified group gain.\nDovetail distinguishes:\n\n- no strict gain for every member (`StrongNash`/`NoAllStrictGain`);\n- no weak gains for all plus a strict gain for one (`NoParetoGain`);\n- no increase in total coalition utility (`Transferable`); and\n- no gain for any member (`NoMemberGain`).\n\n[`CoalitionModel`](../Dovetail/GameTheory.lean) allows correlated, centralized,\nstateful deviation spaces. The sealed-service bridge in\n[`Mechanisms.CoalitionResistance`](../Dovetail/Mechanisms/CoalitionResistance.lean)\nderives payoffs from actual arbitrary-memory controller executions.",
+  "lean": [
+    {
+      "name": "Dovetail.CoalitionModel",
+      "module": "Dovetail/GameTheory.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.Mechanisms.CoalitionResistance",
+      "module": "Dovetail/Mechanisms/CoalitionResistance.lean",
+      "kind": "module"
+    },
+    {
+      "name": "Dovetail.StrategicGame.StrongNash",
+      "module": "Dovetail/GameTheory.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.CoalitionModel.NoAllStrictGain",
+      "module": "Dovetail/GameTheory.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.CoalitionModel.NoParetoGain",
+      "module": "Dovetail/GameTheory.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.CoalitionModel.Transferable",
+      "module": "Dovetail/GameTheory.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.CoalitionModel.NoMemberGain",
+      "module": "Dovetail/GameTheory.lean",
+      "kind": "declaration"
+    }
+  ],
+  "boundary": "",
+  "tags": [
+    "game-theory"
+  ],
+  "related": [
+    "infra-shared-cost"
+  ],
+  "source": "dovetail",
+  "check": {
+    "status": "unchecked",
+    "declarations": [],
+    "lean_toolchain": null,
+    "dovetail_commit": null,
+    "checked_at": null,
+    "duration_s": null,
+    "diagnostics": null
+  },
+  "review": {
+    "human_reviewed": false,
+    "reviewers": []
+  },
+  "template": null
+}

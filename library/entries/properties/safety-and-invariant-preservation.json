@@ -1,0 +1,48 @@
+{
+  "id": "safety-and-invariant-preservation",
+  "kind": "property",
+  "title": "Safety and invariant preservation",
+  "rank": 1,
+  "meaning": "Nothing bad happens on any reachable execution:\n\n\\[\n\\forall \\rho\\in R,\\;\\forall t,\\quad I(\\rho(t)).\n\\]\n\nThis is the most fundamental protocol property. Dovetail has both trace-level\n[`Properties.Safety`](../Dovetail/Properties/Trace.lean) and execution-level\n[`Verification.Model.Safety`](../Dovetail/Protocol/Verification.lean). The latter\nquantifies over all private types, participant profiles, allowed environments,\nhorizons, and histories in the support of the actual run. The usual initial-state\nand step-preservation method is connected by `safety_of_invariant`.",
+  "lean": [
+    {
+      "name": "Dovetail.Properties.Safety",
+      "module": "Dovetail/Properties/Trace.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.Verification.Model.Safety",
+      "module": "Dovetail/Protocol/Verification.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.Verification.Model.safety_of_invariant",
+      "module": "Dovetail/Protocol/Verification.lean",
+      "kind": "declaration"
+    }
+  ],
+  "boundary": "",
+  "tags": [
+    "safety"
+  ],
+  "related": [
+    "auction-sealed",
+    "broadcast-reliable",
+    "consensus-quorum-commit"
+  ],
+  "source": "dovetail",
+  "check": {
+    "status": "unchecked",
+    "declarations": [],
+    "lean_toolchain": null,
+    "dovetail_commit": null,
+    "checked_at": null,
+    "duration_s": null,
+    "diagnostics": null
+  },
+  "review": {
+    "human_reviewed": false,
+    "reviewers": []
+  },
+  "template": null
+}

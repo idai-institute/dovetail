@@ -1,0 +1,50 @@
+{
+  "id": "verification-bundles-assumption-packages-and-kernel-audit",
+  "kind": "primitive",
+  "title": "Verification bundles, assumption packages and kernel audit",
+  "rank": 10,
+  "meaning": "[`Verification.Bundle` and `Certificate`](../Dovetail/Protocol/Verification.lean)\nbind a model to a finite, named, nonempty list of exact Lean propositions and\ntheir proofs. [`AssumptionPackage`](../Dovetail/Protocol/Assumptions.lean)\ncollects typed deployment premises with allow/ban policies and dependency\naudits. The CLI and [`KernelReplay`](../Dovetail/Protocol/KernelReplay.lean)\nthen check requirement membership, proof dependencies, permitted assumptions,\nand stored proof bodies.\n\n**Why this is a primitive:** it is the reusable verification envelope that turns\nindividual theorems into reviewable protocol certificates while keeping external\npremises distinct from closed formal-model proofs.",
+  "lean": [
+    {
+      "name": "Dovetail.Verification.Bundle",
+      "module": "Dovetail/Protocol/Verification.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.Verification.Certificate",
+      "module": "Dovetail/Protocol/Verification.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.Verification.AssumptionPackage",
+      "module": "Dovetail/Protocol/Assumptions.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.Verification.KernelReplay",
+      "module": "Dovetail/Protocol/KernelReplay.lean",
+      "kind": "namespace"
+    }
+  ],
+  "boundary": "",
+  "tags": [
+    "security",
+    "verification"
+  ],
+  "related": [],
+  "source": "dovetail",
+  "check": {
+    "status": "unchecked",
+    "declarations": [],
+    "lean_toolchain": null,
+    "dovetail_commit": null,
+    "checked_at": null,
+    "duration_s": null,
+    "diagnostics": null
+  },
+  "review": {
+    "human_reviewed": false,
+    "reviewers": []
+  },
+  "template": null
+}

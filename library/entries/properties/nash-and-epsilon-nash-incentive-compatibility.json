@@ -1,0 +1,51 @@
+{
+  "id": "nash-and-epsilon-nash-incentive-compatibility",
+  "kind": "property",
+  "title": "Nash and epsilon-Nash incentive compatibility",
+  "rank": 11,
+  "meaning": "No unilateral deviation improves utility by more than\n\\(\\varepsilon\\):\n\n\\[\nU_i(\\sigma[i\\leftarrow\\tau_i])\\le U_i(\\sigma)+\\varepsilon.\n\\]\n\n[`StrategicGame.EpsilonNash`](../Dovetail/GameTheory.lean), `Nash`, and\n[`OperationalContext.RobustNash`](../Dovetail/OperationalContext.lean) cover\nstrategic protocols for which dominance is unavailable. `FullImplementation`\nseparately requires equilibrium existence and that every equilibrium has the\ndesired outcome.",
+  "lean": [
+    {
+      "name": "Dovetail.StrategicGame.EpsilonNash",
+      "module": "Dovetail/GameTheory.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.OperationalContext.RobustNash",
+      "module": "Dovetail/OperationalContext.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.StrategicGame.Nash",
+      "module": "Dovetail/GameTheory.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.StrategicGame.FullImplementation",
+      "module": "Dovetail/GameTheory.lean",
+      "kind": "declaration"
+    }
+  ],
+  "boundary": "",
+  "tags": [
+    "game-theory"
+  ],
+  "related": [
+    "welfare-efficiency-and-implementation"
+  ],
+  "source": "dovetail",
+  "check": {
+    "status": "unchecked",
+    "declarations": [],
+    "lean_toolchain": null,
+    "dovetail_commit": null,
+    "checked_at": null,
+    "duration_s": null,
+    "diagnostics": null
+  },
+  "review": {
+    "human_reviewed": false,
+    "reviewers": []
+  },
+  "template": null
+}

@@ -1,0 +1,39 @@
+{
+  "id": "local-processes-with-private-memory",
+  "kind": "primitive",
+  "title": "Local processes with private memory",
+  "rank": 3,
+  "meaning": "[`Protocol.Process`](../Dovetail/Protocol/Process.lean) models independently\nactivated participants that observe local views, emit actions, randomize, wait,\nand retain arbitrary private memory. Compilation to controllers and the\n`Processes.execution_agreement` theorem connect source-level processes to arena\nexecutions.",
+  "lean": [
+    {
+      "name": "Dovetail.Protocol.Process",
+      "module": "Dovetail/Protocol/Process.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.Protocol.Processes.execution_agreement",
+      "module": "Dovetail/Protocol/Process.lean",
+      "kind": "declaration"
+    }
+  ],
+  "boundary": "",
+  "tags": [
+    "consensus"
+  ],
+  "related": [],
+  "source": "dovetail",
+  "check": {
+    "status": "unchecked",
+    "declarations": [],
+    "lean_toolchain": null,
+    "dovetail_commit": null,
+    "checked_at": null,
+    "duration_s": null,
+    "diagnostics": null
+  },
+  "review": {
+    "human_reviewed": false,
+    "reviewers": []
+  },
+  "template": null
+}

@@ -1,0 +1,34 @@
+{
+  "id": "sharp-stablecoin-collateral-frontier",
+  "kind": "proof",
+  "title": "Sharp stablecoin collateral frontier",
+  "rank": 9,
+  "meaning": "For liabilities \\(L\\), collateral \\(C\\), guaranteed liquidation retention\n\\(r>0\\), and independently executable buyer support \\(S\\), robust full-par\ncoverage is equivalent to\n\n\\[\nC\\ge\\max\\left(0,\\frac{L-S}{r}\\right).\n\\]\n\nThis is a necessity-and-sufficiency theorem. Below the frontier the repository\nconstructs an admissible stress state in which every budget-feasible payout\nfalls short; on the frontier it constructs full liquidation.",
+  "lean": [
+    {
+      "name": "Dovetail.Finance.Stablecoin.Collateral.sharp_minimum",
+      "module": "Dovetail/Finance/Stablecoin/Collateral.lean",
+      "kind": "declaration"
+    }
+  ],
+  "boundary": "retention and buyer support are explicit economic premises, not\npredictions about a deployed market.",
+  "tags": [
+    "finance"
+  ],
+  "related": [],
+  "source": "dovetail",
+  "check": {
+    "status": "unchecked",
+    "declarations": [],
+    "lean_toolchain": null,
+    "dovetail_commit": null,
+    "checked_at": null,
+    "duration_s": null,
+    "diagnostics": null
+  },
+  "review": {
+    "human_reviewed": false,
+    "reviewers": []
+  },
+  "template": null
+}

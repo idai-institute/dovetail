@@ -1,0 +1,52 @@
+{
+  "id": "replay-resistance-freshness-and-idempotence",
+  "kind": "property",
+  "title": "Replay resistance, freshness and idempotence",
+  "rank": 17,
+  "meaning": "A keyed effect occurs at most once, accepted requests fall within\ntheir permitted age window, and retrying an operation does not change its result\nafter the first application. The definitions are `ReplayResistance`, `Freshness`,\nand `Idempotence` in [`Properties.Trace`](../Dovetail/Properties/Trace.lean).\nThey underpin retry-safe settlement, deduplication, stale-session rejection, and\ncrash recovery.",
+  "lean": [
+    {
+      "name": "Dovetail.Properties.Trace",
+      "module": "Dovetail/Properties/Trace.lean",
+      "kind": "module"
+    },
+    {
+      "name": "Dovetail.Properties.ReplayResistance",
+      "module": "Dovetail/Properties/Trace.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.Properties.Freshness",
+      "module": "Dovetail/Properties/Trace.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.Properties.Idempotence",
+      "module": "Dovetail/Properties/Trace.lean",
+      "kind": "declaration"
+    }
+  ],
+  "boundary": "",
+  "tags": [
+    "finance",
+    "security"
+  ],
+  "related": [
+    "broadcast-reliable"
+  ],
+  "source": "dovetail",
+  "check": {
+    "status": "unchecked",
+    "declarations": [],
+    "lean_toolchain": null,
+    "dovetail_commit": null,
+    "checked_at": null,
+    "duration_s": null,
+    "diagnostics": null
+  },
+  "review": {
+    "human_reviewed": false,
+    "reviewers": []
+  },
+  "template": null
+}

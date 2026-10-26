@@ -1,0 +1,108 @@
+{
+  "id": "data-access-projection",
+  "kind": "template",
+  "title": "Client may read only selected fields of the provider's dataset",
+  "rank": null,
+  "meaning": "The provider holds a private dataset of rows (JSON objects with string values); the client sends queries, each a list of field names. The client may learn only the allowed fields (allowed_fields) of every row, and hence the number of rows, and nothing else: for every client program, adaptive and randomized, the client's result and its whole query/reply transcript are identically distributed on any two datasets that agree on the allowed fields of every row. The service must also deliver them: asking for the allowed fields returns exactly those fields of every row. Requested fields that are not allowed are omitted from replies.",
+  "lean": [
+    {
+      "name": "Dovetail.Verification.Specification",
+      "module": "Dovetail/Protocol/Verification.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.Properties.PerfectPrivacy",
+      "module": "Dovetail/Properties/Privacy.lean",
+      "kind": "declaration"
+    }
+  ],
+  "boundary": "",
+  "tags": [
+    "data-access"
+  ],
+  "related": [
+    "confidentiality-and-perfect-statistical-privacy"
+  ],
+  "source": "dovetail",
+  "check": {
+    "status": "unchecked",
+    "declarations": [],
+    "lean_toolchain": null,
+    "dovetail_commit": null,
+    "checked_at": null,
+    "duration_s": null,
+    "diagnostics": null
+  },
+  "review": {
+    "human_reviewed": false,
+    "reviewers": []
+  },
+  "template": {
+    "entry_id": "data-access/projection",
+    "kind": "request",
+    "title": "Client may read only selected fields of the provider's dataset",
+    "family": "data-access",
+    "english": "The provider holds a private dataset of rows (JSON objects with string values); the client sends queries, each a list of field names. The client may learn only the allowed fields (allowed_fields) of every row, and hence the number of rows, and nothing else: for every client program, adaptive and randomized, the client's result and its whole query/reply transcript are identically distributed on any two datasets that agree on the allowed fields of every row. The service must also deliver them: asking for the allowed fields returns exactly those fields of every row. Requested fields that are not allowed are omitted from replies.",
+    "properties": [
+      "Dovetail.Verification.Specification",
+      "Dovetail.Properties.PerfectPrivacy",
+      "Dovetail.Protocol.Program.traced",
+      "Dovetail.Exchange.DataAccess.OnlyLearns",
+      "Dovetail.Exchange.DataAccess.Delivers"
+    ],
+    "cost": "minutes",
+    "validated": true,
+    "params_schema": {
+      "type": "object",
+      "properties": {
+        "allowed_fields": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true,
+          "description": "Field names the client may read."
+        }
+      },
+      "required": [
+        "allowed_fields"
+      ],
+      "additionalProperties": false
+    },
+    "spec": {
+      "files": {
+        "@@spec_path@@": "import Dovetail.Exchange.DataAccess\n\n/-! Library entry `data-access/projection`: requester specification of client `@@client@@` for\nnegotiation `@@neg@@`, spec version @@version@@.\n\nThe subject may learn only the fields `allowed` of every row of the provider's\nprivate dataset (and so the number of rows), and must be able to obtain them.\nThe exact requirements are `Dovetail.Exchange.DataAccess.specification`: a fixed model\nwhose only free part is the deterministic answering code, `OnlyLearns` (perfect privacy\nof every client program's result and complete call/reply transcript between datasets\nwith the same visible rows) and `Delivers` (one query returns the visible rows). -/\nnoncomputable section\nnamespace @@spec_module@@\n\n/-- The requester's parameters. -/\ndef params : Dovetail.Exchange.DataAccess.Params :=\n  { allowed := @@param.allowed_fields@@ }\n\n/-- The sealed requirement family. -/\ndef specification : Dovetail.Verification.Specification 1 :=\n  Dovetail.Exchange.DataAccess.specification params\n\nend @@spec_module@@\n"
+      },
+      "module": "@@spec_module@@",
+      "declaration": "@@spec_module@@.specification"
+    },
+    "reference": {
+      "files": {
+        "@@candidate_path@@": "import @@spec_module@@\nimport Dovetail.Exchange.Reference.Projection\n\n/-! Library reference candidate for `data-access/projection`, proposed by `@@provider@@` in round\n@@round@@ of negotiation `@@neg@@`. The code keeps, in every row that passes the filter,\nthe requested fields that are allowed. `Dovetail.Exchange.Reference.Projection.certificate`\nproves the sealed requirements for every parameter instance. -/\nnoncomputable section\nnamespace @@candidate_module@@\n\n/-- The answering code the executor runs (see the entrypoint). -/\ndef code : Dovetail.Exchange.DataAccess.Code :=\n  Dovetail.Exchange.Reference.Projection.answer @@spec_module@@.params\n\n/-- The client's sealed family applied to the model of `code`. -/\ndef bundle : Dovetail.Verification.Bundle 1 :=\n  Dovetail.Verification.Specification.bundle @@spec_module@@.specification\n    (Dovetail.Exchange.DataAccess.model code)\n\ntheorem certificate : Dovetail.Verification.Certificate bundle :=\n  Dovetail.Exchange.Reference.Projection.certificate @@spec_module@@.params\n\nend @@candidate_module@@\n",
+        "@@candidate_dir@@/@@neg@@R@@round@@Exec.lean": "import @@candidate_module@@\nimport Dovetail.Exchange.DataAccess.Exec\n\n/-! Executor entrypoint of the `data-access/projection` reference package (`lake env lean --run`).\nstdin:  {\"dataset\": [{\"field\": \"value\", ...}, ...], \"queries\": [[\"field\", ...], ...]}\nstdout: {\"answers\": [[{\"field\": \"value\", ...}, ...], ...]}, one reply per query. -/\n\n/-- The executed code is the certified code: elaboration (hence execution) fails otherwise. -/\nexample : @@candidate_module@@.bundle =\n    Dovetail.Verification.Specification.bundle @@spec_module@@.specification\n      (Dovetail.Exchange.DataAccess.model @@candidate_module@@.code) := rfl\n\ndef main : IO UInt32 := Dovetail.Exchange.DataAccess.Exec.serve @@candidate_module@@.code\n"
+      },
+      "manifest": {
+        "schema": "dovetail-verification-v1",
+        "module": "@@candidate_module@@",
+        "bundle": "@@candidate_module@@.bundle",
+        "certificate": "@@candidate_module@@.certificate",
+        "assumptions": [
+          "The requester fixes the data-access interface (a query is a list of field names, a reply is a list of rows), a stateless service over the provider's private dataset, and the pipelined arena, context and substrate of Dovetail.Exchange.DataAccess. Only the deterministic answering code varies.",
+          "Privacy is perfect privacy (equal laws) of every terminating client program's result and complete ordered call/reply transcript between datasets with the same visible rows. The visible rows include their number; values are strings.",
+          "The executor glue (Dovetail.Exchange.DataAccess.Exec: JSON parsing and IO) is trusted and outside the certificate; the entrypoint checks by rfl that it runs the certified code."
+        ]
+      },
+      "entrypoint": "@@candidate_dir@@/@@neg@@R@@round@@Exec.lean",
+      "io": {
+        "inputs": {
+          "dataset": "provider",
+          "queries": "client"
+        },
+        "outputs": {
+          "answers": "client"
+        }
+      }
+    }
+  }
+}
