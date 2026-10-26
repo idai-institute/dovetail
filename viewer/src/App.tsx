@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "./api";
 import { StateBadge, Verdict } from "./components/common";
+import { Conversation } from "./components/Conversation";
 import { Timeline, TurnDetail } from "./components/Timeline";
 import { Agents, Gates, Overview, Proposals, Specs } from "./components/Views";
 import type { Obj, Run, RunSummary, Selected } from "./types";
 
-type Tab = "overview" | "timeline" | "specs" | "proposals" | "gates" | "agents";
-const TABS: [Tab, string][] = [["overview", "Overview"], ["timeline", "Timeline"], ["specs", "Specs"], ["proposals", "Proposals & checks"],
+type Tab = "conversation" | "overview" | "timeline" | "specs" | "proposals" | "gates" | "agents";
+const TABS: [Tab, string][] = [["conversation", "💬 Conversation"], ["overview", "Overview"], ["timeline", "Technical timeline"], ["specs", "Specs"], ["proposals", "Proposals & checks"],
                                ["gates", "Gates & human review"], ["agents", "Agents"]];
 
 export function App() {
@@ -15,7 +16,7 @@ export function App() {
   const [runName, setRunName] = useState<string | null>(url.get("run"));
   const [run, setRun] = useState<Run | null>(null);
   const [negId, setNegId] = useState<string | null>(url.get("neg"));
-  const [tab, setTab] = useState<Tab>((url.get("tab") as Tab) || "overview");
+  const [tab, setTab] = useState<Tab>((url.get("tab") as Tab) || "conversation");
   const [turn, setTurn] = useState<{ party: string; turn: Obj } | null>(null);
   const [query, setQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -93,6 +94,7 @@ export function App() {
         {!run ? <div className="empty">{runName ? "Loading…" : "Pick a run."}</div> : !sel ? <div className="empty">This run has no negotiation yet.</div> : (
           <>
             <div className="tabs">{TABS.map(([k, label]) => <button key={k} className={`tab${tab === k ? " on" : ""}`} onClick={() => { setTab(k); setTurn(null); }}>{label}</button>)}</div>
+            {tab === "conversation" && <Conversation run={run} sel={sel} onTechnical={() => setTab("timeline")} />}
             {tab === "overview" && <Overview run={run} sel={sel} />}
             {tab === "timeline" && <Timeline run={run} runName={runName!} sel={sel} />}
             {tab === "specs" && <Specs run={run} sel={sel} />}

@@ -61,7 +61,7 @@ function Output({ run }: { run: Obj }) {
 }
 
 /** A list of row lists (data-access answers) as tables; anything else as a tree. */
-function Answers({ value }: { value: any }) {
+export function Answers({ value }: { value: any }) {
   if (!Array.isArray(value) || !value.every((a) => Array.isArray(a))) return <Tree value={value} open={2} />;
   return <>{value.map((rows: Obj[], i: number) => {
     const cols = [...new Set(rows.flatMap((r) => Object.keys(r)))];
