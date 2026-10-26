@@ -11,6 +11,7 @@ AREAS = (
     "pxc.exchange.cli",
     "pxc.library.cli",
     "pxc.lean.cli",
+    "pxc.gateway.cli",
     "pxc.agents.cli",
     "pxc.coding.cli",
     "pxc.executor.cli",
