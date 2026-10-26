@@ -35,7 +35,7 @@ from ..core.mcp_client import McpClient, ToolCallError
 from ..core.models import (NEG_ID, TERMINAL, AgentCard, CheckReceipt, DeclineCode, ExchangeRef, ExecutorRef,
                            LibraryRef, Negotiation, Package, PackageIO, SealResult, Spec, SpecSource, State,
                            check_agent_id)
-from . import gates
+from . import execution, gates
 from .placement import PlacementError, assert_unchanged, check_paths, collect_own, normalize_own_path, place_verified
 from .store import GatewayStore, StoredSeal
 
@@ -1197,6 +1197,7 @@ def build_server(gw: Gateway) -> MCPServer:
         _client_tools(server, gw)
     else:
         _provider_tools(server, gw)
+    execution.register(server, gw)
     return server
 
 

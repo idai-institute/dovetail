@@ -38,7 +38,7 @@ from typing import Literal
 
 from pxc.core.backend import McpServerSpec, TurnRequest
 from pxc.core.clock import Clock, SystemClock
-from pxc.core.config import AgentConfig, dovetail_workspace
+from pxc.core.config import AgentConfig, dovetail_workspace, executor_token_env
 from pxc.core.lean_api import Area, relative_dir
 
 GATEWAY_SERVER_NAME = "gateway"
@@ -90,9 +90,11 @@ def mine_target(config: AgentConfig) -> Path:
 
 
 def token_env_names(config: AgentConfig) -> list[str]:
-    """The variables holding this party's exchange bearer tokens. They must reach ONLY the gateway:
+    """The variables holding this party's exchange and executor bearer tokens. They must reach ONLY the gateway:
     with a token the model could act as its own human (e.g. `pxc review approve`)."""
-    return sorted({endpoint.token_env for endpoint in config.exchanges})
+    names = {endpoint.token_env for endpoint in config.exchanges}
+    names |= {executor_token_env(config.agent_id, ref.executor_id) for ref in config.executors}
+    return sorted(names)
 
 
 def gateway_env(config: AgentConfig, environ: Mapping[str, str] | None = None) -> dict[str, str]:

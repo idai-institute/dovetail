@@ -3,7 +3,7 @@ FakeLeanToolkit on one shared tree. Every model action goes through the gateway'
 from typing import Any
 
 import pytest
-from conftest import EXEC, SURVEY, World, call, candidate_text, spec_text
+from gateway_world import EXEC, SURVEY, World, call, candidate_text, spec_text
 
 from pxc.core.backend import TurnRequest, TurnResult, register_backend
 from pxc.core.config import BackendConfig

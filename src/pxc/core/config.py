@@ -44,6 +44,11 @@ def dovetail_workspace() -> Path:
     return Path(os.environ.get("PXC_DOVETAIL_WORKSPACE", PROJECT_ROOT / "work" / "dovetail"))
 
 
+def executor_token_env(agent_id: str, executor_id: str) -> str:
+    """Environment variable holding `agent_id`'s bearer token for executor `executor_id`."""
+    return f"PXC_EXECUTOR_TOKEN_{agent_id}_{executor_id}".upper().replace("-", "_")
+
+
 class ExchangeEndpoint(Model):
     exchange_id: str
     url: str  # e.g. http://127.0.0.1:8700/exchange/mcp

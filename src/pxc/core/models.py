@@ -58,9 +58,17 @@ class DeclineCode(StrEnum):
     OTHER = "other"
 
 
+# Agent ids become Lean module-name components, so Lean keywords are refused.
+LEAN_KEYWORDS = frozenset({
+    "abbrev", "axiom", "by", "class", "def", "deriving", "do", "else", "end", "example", "export", "fun",
+    "have", "if", "import", "in", "inductive", "instance", "let", "match", "mutual", "namespace", "open",
+    "private", "protected", "section", "show", "structure", "then", "theorem", "universe", "variable",
+    "where", "with"})
+
+
 def check_agent_id(value: str) -> str:
-    if not AGENT_ID.match(value):
-        raise ValueError(f"agent id must match {AGENT_ID.pattern}: {value!r}")
+    if not AGENT_ID.match(value) or value in LEAN_KEYWORDS:
+        raise ValueError(f"agent id must match {AGENT_ID.pattern} and not be a Lean keyword: {value!r}")
     return value
 
 
