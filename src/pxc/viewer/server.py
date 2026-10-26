@@ -7,6 +7,9 @@ Endpoints (all JSON):
                                          package files, reviews, agreement, events), parties (config and policy,
                                          receipts, seals, gate audit, turns, private inputs), executor runs
   GET /api/transcript?run=<name>&path=   a turn transcript (JSONL inside that run)
+  GET /api/library?q=&kind=&reviewed=yes|no&checked=   Dovetail library: info + ranked search results
+  GET /api/library/entries/<id>          one library entry (review and machine-check status included)
+  GET /api/library/module?name=<M>       Lean source of a library module
   GET /api/module?run=<name>&name=<M>    source of Lean module M (run tree, pxc lean/, work tree, Dovetail)
 """
 from __future__ import annotations
@@ -28,6 +31,17 @@ DIST = PROJECT_ROOT / "viewer" / "dist"
 class Viewer:
     def __init__(self, root: Path):
         self.root = root.resolve()
+        self._library: Any = None
+
+    @property
+    def library(self) -> Any:
+        """The Dovetail-backed library, read-only (the worktree if `pxc library init` ran)."""
+        if self._library is None:
+            from ..library.gitstore import default_worktree
+            from ..library.service import Library
+            root = default_worktree()
+            self._library = Library(root if (root / "library" / "entries").is_dir() else None)
+        return self._library
 
     def run_dir(self, name: str) -> Path:
         target = (self.root / name).resolve()
@@ -38,6 +52,21 @@ class Viewer:
     def runs(self) -> list[dict[str, Any]]:
         out = [data.run_summary(self.root, run) for run in data.find_runs(self.root)]
         return sorted(out, key=lambda r: r["modified"], reverse=True)
+
+
+def library_module(viewer: Viewer, name: str) -> dict[str, Any]:
+    """Lean source for a library entry: the library worktree first, then the shared trees."""
+    if not name.replace(".", "").replace("_", "").isalnum():
+        raise FileNotFoundError(name)
+    rel = name.replace(".", "/") + ".lean"
+    lib = viewer.library
+    roots = ([(lib.root, "library branch library/proposals")] if lib.root else []) + \
+        [(PROJECT_ROOT / "lean", "pxc library module"), (PROJECT_ROOT / "work" / "dovetail", "shared checking tree"),
+         (PROJECT_ROOT / "dovetail", "Dovetail (pinned submodule)")]
+    for root, origin in roots:
+        if (root / rel).is_file():
+            return {"name": name, "path": str(root / rel), "origin": origin, "text": (root / rel).read_text()}
+    raise FileNotFoundError(name)
 
 
 def make_handler(viewer: Viewer) -> type[BaseHTTPRequestHandler]:
@@ -64,6 +93,21 @@ def make_handler(viewer: Viewer) -> type[BaseHTTPRequestHandler]:
                     query = parse_qs(url.query)
                     run = viewer.run_dir(query["run"][0])
                     return self.send_json(data.read_transcript(run, query["path"][0]))
+                if url.path == "/api/library":
+                    query = {k: v[0] for k, v in parse_qs(url.query).items()}
+                    reviewed = {"yes": True, "no": False}.get(query.get("reviewed", ""))
+                    lib = viewer.library
+                    return self.send_json({
+                        "info": lib.info(),
+                        "results": lib.search(query.get("q", ""), kind=query.get("kind", ""),
+                                              reviewed=reviewed, checked=query.get("checked", ""))})
+                if url.path.startswith("/api/library/entries/"):
+                    entry = viewer.library.get(unquote(url.path[len("/api/library/entries/"):]))
+                    if entry is None:
+                        raise FileNotFoundError(url.path)
+                    return self.send_json(entry.view())
+                if url.path == "/api/library/module":
+                    return self.send_json(library_module(viewer, parse_qs(url.query)["name"][0]))
                 if url.path == "/api/module":
                     query = parse_qs(url.query)
                     return self.send_json(data.resolve_module(viewer.run_dir(query["run"][0]), query["name"][0]))

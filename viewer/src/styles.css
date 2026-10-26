@@ -199,3 +199,29 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .chip.good { background: color-mix(in srgb, var(--good) 15%, transparent); color: var(--good-text); }
 .chip.warn { background: color-mix(in srgb, var(--warning) 25%, transparent); color: var(--ink); }
 @media (max-width: 900px) { .codetab { grid-template-columns: 1fr; } .codetab .filelist { position: static; } }
+
+/* library page */
+.app.lib { grid-template-columns: 1fr; }
+.app.lib .topbar { grid-column: 1; }
+.libpage { max-width: 1400px; margin: 0 auto; }
+.libhead { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; position: sticky; top: -12px; background: var(--page); z-index: 2; padding: 8px 0; }
+.search.big { margin: 0; width: 100%; font-size: 15px; padding: 9px 12px; border-radius: 10px; }
+.libgrid { display: grid; grid-template-columns: minmax(320px, 1fr) minmax(0, 1.4fr); gap: 12px; align-items: start; }
+@media (max-width: 1000px) { .libgrid { grid-template-columns: 1fr; } }
+.libresults { display: flex; flex-direction: column; gap: 8px; }
+.libcard { text-align: left; border: 1px solid var(--ring); background: var(--surface); border-radius: 10px; padding: 9px 12px; cursor: pointer; }
+.libcard:hover { background: var(--hover); }
+.libcard.sel { outline: 2px solid var(--select); }
+.libcard-head { display: flex; gap: 8px; align-items: baseline; }
+.libsnip { color: var(--ink-2); font-size: 12px; margin-top: 4px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.libdetail { position: sticky; top: 110px; max-height: calc(100vh - 130px); overflow: auto; }
+.chip.kind-property { background: var(--select-bg); color: var(--select); }
+.chip.kind-proof { background: color-mix(in srgb, var(--violet) 18%, transparent); color: var(--violet); }
+.chip.kind-primitive { background: color-mix(in srgb, var(--aqua) 18%, transparent); color: var(--aqua); }
+.chip.kind-template { background: color-mix(in srgb, var(--orange) 18%, transparent); color: var(--orange); }
+.chip.bad { background: color-mix(in srgb, var(--critical) 15%, transparent); color: var(--critical); }
+.statusline { font-weight: 600; padding: 5px 10px; border-radius: 8px; margin: 4px 0 8px; }
+.statusline.ok { background: color-mix(in srgb, var(--good) 12%, transparent); color: var(--good-text); }
+.statusline.warn { background: color-mix(in srgb, var(--warning) 20%, transparent); color: var(--ink); }
+.formula { font-family: var(--mono); background: var(--raised); border: 1px solid var(--grid); border-radius: 8px; padding: 8px 10px; white-space: pre-wrap; }
+p.md { margin: 6px 0; line-height: 1.55; }

@@ -23,8 +23,8 @@ Negotiations are durable and can last days: every state has a deadline, and agen
           └───────────────► executor (separate process; runs the agreed Lean entrypoint)
 ```
 
-- **Exchange** (`src/pxc/exchange`). Holds the provider directory, the negotiation state machine (`posed → proposed → reviewing → accepted → executing → completed`, plus `countered`, `declined`, `expired` and `withdrawn`), and the specs and packages stored by digest. It also keeps human-review records and the long-poll events. It never runs Lean. Parties choose an exchange both of them list.
-- **Library** (`src/pxc/library`, `library/catalog`). Trusted templates with `@@placeholder@@` rendering and deterministic digests, plus a vocabulary of about 60 Dovetail properties.
+- **Exchange** (`src/pxc/exchange`, business logic in `service/`, one file per section). It serves MCP at `/exchange/mcp` and the same service over REST at `/exchange/api` (FastAPI, docs at `/exchange/api/docs`). Holds the provider directory, the negotiation state machine (`posed → proposed → reviewing → accepted → executing → completed`, plus `countered`, `declined`, `expired` and `withdrawn`), and the specs and packages stored by digest. It also keeps human-review records and the long-poll events. It never runs Lean. Parties choose an exchange both of them list.
+- **Library** (`src/pxc/library`). Dovetail is the data library: properties, proofs, primitives and request templates are entries stored in a Dovetail worktree. Agents can submit new entries, which are machine-checked with Lean and committed. Each entry shows whether a human has reviewed it. See [Property library](#property-library-dovetail).
 - **Party gateway** (`src/pxc/gateway`). The model's *only* MCP server. It proxies the exchange and library, drafts and seals specs, verifies proposals and builds packages. It enforces the owner's policy deterministically: `accept` and `propose` are refused without receipts bound to the exact digests, a trusted executor and, when required, an approved human review. These gates do not depend on which agent SDK is in use.
 - **Agents** (`src/pxc/agents`). The pluggable `AgentBackend` implementations: **Codex CLI** (the default), **Claude Agent SDK**, and a **scripted** backend for tests and demos. The thesis-derived **workbench** coder lives in `src/pxc/coding`. Each model edits in the format it was trained on. The event runner resumes one session per negotiation. Each party's workspace gets an `AGENTS.md` (with `CLAUDE.md` linked to it) and the shared skills `cooperation-protocol` and `dovetail-lean-author`.
 - **Lean toolkit** (`src/pxc/lean`, `lean/Dovetail/Exchange`). Builds a shared Dovetail checking tree (`work/dovetail`). It runs compile, seal, check-request and entrypoint under a lock, through Dovetail's 2 GiB resource limiter. `Dovetail.Exchange.DataAccess` proves that a subject learns only an allowed projection of a dataset, covering every client program's result and its full call/reply transcript.
@@ -73,8 +73,32 @@ cd viewer && ASDF_NODEJS_VERSION=25.0.0 pnpm install && ASDF_NODEJS_VERSION=25.0
 | Proposals & checks | Each round's package files and manifest, plus every check either party ran on that exact digest (library trust, or Dovetail `verified · matched · N requirements`) |
 | Gates & human review | The human reviews and their decisions, and every allowed or refused gate decision from both gateways, alongside each party's policy |
 | Agents | Configuration, private inputs and all turns for each party |
+| 💬 Conversation (default) | The negotiation as a chat: client on the left, provider on the right, exchange, humans and executor in the middle; private checks as notes; every message expands to show what was sent |
+| 📄 Code | Every Lean file involved (spec, package, imported implementation), labelled by origin and digest coverage, with clickable imports |
+
+The **📚 Library** page (top bar) browses the Dovetail property library.
 
 Viewing never modifies a run, because the databases are opened read-only. URLs (`?run=…&neg=…&tab=…`) can be shared.
+
+## Property library (Dovetail)
+
+Dovetail itself is the library. Every entry is one JSON file under `library/entries/{properties,proofs,primitives,templates}/`, kept on the **local branch `library/proposals`** of a Dovetail worktree (`work/library-dovetail`, never pushed automatically), together with a generated `docs/LIBRARY.md` in the style of `RANKED_PROPERTIES_PROOFS_PRIMITIVES.md`.
+
+```sh
+.venv/bin/pxc library init                  # seed 20 properties, 10 proofs, 10 primitives + 9 request templates
+.venv/bin/pxc library search agreement
+.venv/bin/pxc library check agreement       # machine-check with Lean (declarations exist, standard axioms only)
+.venv/bin/pxc library review agreement --by Angelo --note "read the formalization"   # human review mark
+.venv/bin/pxc library serve                 # MCP /library/mcp + REST /library/api (docs at /library/api/docs)
+```
+
+- **Status.** Every entry is either *human reviewed* (by whom, when, note) or labelled **"Machine-checked only — not human reviewed"** (or unchecked). Only `pxc library review` or the admin REST endpoint can set the human mark; agents cannot.
+- **Agent submissions** (`library_submit` over MCP, REST or the party gateway). A submission is either a new entry with its own Lean module (`Dovetail/Library/<Name>.lean`) or an entry documenting existing Dovetail declarations. A background worker compiles it, checks that the declarations exist and audits the axioms. On success it is committed to `library/proposals` as machine-checked only; otherwise it is rejected with Lean's diagnostics.
+- **Browse.** In the viewer, open **📚 Library**: search, filter by kind and review status, read meaning, formulas, boundary, Lean declarations (with source), machine-check record and human review.
+
+## REST APIs
+
+The exchange and the library each have a FastAPI twin of their MCP tools, sharing the same service objects, tokens and events: `/exchange/api` and `/library/api`, with OpenAPI docs at `…/api/docs`. Errors map to 401/403/404/409/413/422.
 
 ## Running with real agents
 

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "./api";
 import { StateBadge, Verdict } from "./components/common";
 import { CodeTab } from "./components/CodeTab";
+import { LibraryPage } from "./components/LibraryPage";
 import { Conversation } from "./components/Conversation";
 import { Timeline, TurnDetail } from "./components/Timeline";
 import { Agents, Gates, Overview, Proposals, Specs } from "./components/Views";
@@ -21,6 +22,7 @@ export function App() {
   const [turn, setTurn] = useState<{ party: string; turn: Obj } | null>(null);
   const [query, setQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [view, setView] = useState<"runs" | "library">(url.get("view") === "library" ? "library" : "runs");
 
   const loadRuns = useCallback(() => api.runs().then(setRuns, (e) => setError(String(e))), []);
   useEffect(() => { loadRuns(); }, [loadRuns]);
@@ -39,11 +41,12 @@ export function App() {
 
   useEffect(() => {
     const p = new URLSearchParams();
+    if (view === "library") return;
     if (runName) p.set("run", runName);
     if (sel) p.set("neg", sel.neg.neg_id);
     p.set("tab", tab);
     window.history.replaceState(null, "", `?${p}`);
-  }, [runName, sel, tab]);
+  }, [runName, sel, tab, view]);
 
   const shown = runs.filter((r) => !query || `${r.name} ${r.scenario ?? ""} ${r.title ?? ""} ${r.state ?? ""}`.toLowerCase().includes(query.toLowerCase()));
   const groups = new Map<string, RunSummary[]>();
@@ -52,11 +55,29 @@ export function App() {
     groups.set(g, [...(groups.get(g) ?? []), r]);
   }
 
+  if (view === "library") return (
+    <div className="app lib">
+      <div className="topbar"><div className="bar-row">
+        <span className="title">Cooperation Machine</span>
+        <span className="controls">
+          <button className="btn" onClick={() => setView("runs")}>Runs</button>
+          <button className="btn on">📚 Library</button>
+        </span>
+        <span className="muted">Dovetail properties, proofs, primitives and request templates</span>
+      </div></div>
+      <main className="main"><LibraryPage /></main>
+    </div>
+  );
+
   return (
     <div className="app">
       <div className="topbar">
         <div className="bar-row">
           <span className="title">Cooperation Machine</span>
+          <span className="controls">
+            <button className="btn on">Runs</button>
+            <button className="btn" onClick={() => setView("library")}>📚 Library</button>
+          </span>
           {run && <span className="badge mode">{runName}</span>}
           {sel && <><span className="badge">{sel.neg.client} → {sel.neg.provider}</span><span className="badge mode">{sel.exchange_id}</span><StateBadge state={sel.neg.state} /></>}
           {run?.evidence.scenario && <Verdict passed={run.evidence.passed} label={`scenario ${run.evidence.scenario}`} />}
