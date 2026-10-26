@@ -1,0 +1,16 @@
+{
+  "steps": [
+    {
+      "tool": "accept",
+      "args": {
+        "neg_id": "${neg_id}"
+      }
+    },
+    {
+      "tool": "start_execution",
+      "args": {
+        "neg_id": "${neg_id}"
+      }
+    }
+  ]
+}

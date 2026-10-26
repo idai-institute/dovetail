@@ -19,6 +19,8 @@ client kickoffs) and dir = `options["scripts"]` (relative to the agent config's 
     extra["script"], options["script"],
     <dir>/<agent_id>/<trigger>.json, <dir>/<party_role>/<trigger>.json,
     <dir>/<party_role>-<trigger>.json, <dir>/<trigger>.json
+Before each `<trigger>.json` the file `<trigger>.<k>.json` is tried, where k counts this trigger's
+turns in this session (1, 2, ...), so a scenario can react differently to e.g. its second proposal.
 No script found -> an ok turn that does nothing (the event did not need an action).
 
 The gateway is reached through the first `TurnRequest.mcp_servers` entry (stdio or http), or a
@@ -83,7 +85,8 @@ def substitute(value: Any, variables: Mapping[str, Any]) -> Any:
     if isinstance(value, list):
         return [substitute(v, variables) for v in value]
     if isinstance(value, dict):
-        return {k: substitute(v, variables) for k, v in value.items()}
+        return {substitute(k, variables) if isinstance(k, str) else k: substitute(v, variables)
+                for k, v in value.items()}
     return value
 
 
@@ -100,7 +103,17 @@ class ScriptedBackend:
     def _base_dir(self, request: TurnRequest) -> Path:
         return Path(request.extra.get("config_dir") or PROJECT_ROOT)
 
-    def find_script(self, request: TurnRequest) -> Path | None:
+    def occurrence(self, request: TurnRequest) -> int:
+        """1-based count of turns for (session, trigger), persisted next to the transcripts."""
+        path = request_state_dir(request) / "scripted_counts.json"
+        counts = json.loads(path.read_text()) if path.is_file() else {}
+        key = f"{request.session_key}:{request.extra.get('event_kind') or 'default'}"
+        counts[key] = counts.get(key, 0) + 1
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(counts, sort_keys=True))
+        return counts[key]
+
+    def find_script(self, request: TurnRequest, occurrence: int | None = None) -> Path | None:
         base = self._base_dir(request)
         explicit = request.extra.get("script") or self.options.get("script")
         candidates: list[Path] = [Path(explicit)] if explicit else []
@@ -114,6 +127,9 @@ class ScriptedBackend:
             if role:
                 candidates += [root / str(role) / f"{trigger}.json", root / f"{role}-{trigger}.json"]
             candidates.append(root / f"{trigger}.json")
+        if occurrence is not None:
+            candidates = [c for path in candidates
+                          for c in (path.with_name(f"{path.stem}.{occurrence}.json"), path)]
         for path in candidates:
             path = path if path.is_absolute() else base / path
             if path.is_file():
@@ -140,7 +156,7 @@ class ScriptedBackend:
         session_id = request.resume_session_id or \
             "scripted-" + hashlib.sha256(request.session_key.encode()).hexdigest()[:12]
         path = transcript_path(request_state_dir(request), request.session_key, self.name, clock=self.clock)
-        script_path = self.find_script(request)
+        script_path = self.find_script(request, self.occurrence(request))
         log: list[dict[str, Any]] = []
 
         def record(entry: dict[str, Any]) -> None:

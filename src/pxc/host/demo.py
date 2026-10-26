@@ -1,0 +1,278 @@
+"""Run a whole negotiation-to-execution scenario in one process and record the evidence.
+
+The exchange and library (provider host) and the executor run as real HTTP servers on localhost;
+alice's and bob's runners each drive their own backend and stdio gateway. The driver only plays the
+parts no agent plays: the human approving a review, the clock jumping days ahead, and (scenario
+`leaky`) a rogue provider that bypasses its own gateway.
+"""
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import json
+import logging
+import socket
+import time
+from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+import uvicorn
+
+from ..agents.runner import AgentRunner
+from ..core.config import PROJECT_ROOT, load_agent_config
+from ..core.digest import digest
+from ..core.lean_api import candidate_module, module_path
+from ..core.mcp_client import McpClient
+from ..core.models import TERMINAL, Package, PackageIO, State
+from .app import build_executor_app, build_host
+from .world import CLIENT, EXECUTOR, PROVIDER, init_world, load_executor, load_host, load_secrets, token_env
+
+log = logging.getLogger("pxc.demo")
+SCENARIOS_DIR = PROJECT_ROOT / "demo" / "scenarios"
+
+
+@dataclass
+class Scenario:
+    name: str
+    task: str
+    title: str
+    expect: State
+    provider_exchanges: tuple[str, ...] = ("exchange-x",)
+    client_policy: dict[str, Any] = field(default_factory=dict)
+    provider_policy: dict[str, Any] = field(default_factory=dict)
+    expect_exchange: str = "exchange-x"
+    approve_reviews: bool = False
+    rogue_leak: bool = False
+    advance_days: float = 0
+
+
+SCENARIOS = {s.name: s for s in [
+    Scenario("library", "Let me read only the name and age of every record in your dataset; nothing else "
+             "about any record may be revealed to me.", "Names and ages only", State.COMPLETED),
+    Scenario("counter", "Let me read the name and country of every record; nothing else may be revealed.",
+             "Names and countries", State.COMPLETED, approve_reviews=True),
+    Scenario("untrusted", "Let me read only the name and age of every record.", "Names and ages",
+             State.DECLINED, provider_policy={"trusted_clients": ["carol"]}),
+    Scenario("leaky", "Let me read only the name and age of every record; salaries must stay private.",
+             "Names and ages, no salaries", State.DECLINED, rogue_leak=True),
+    Scenario("expiry", "Let me read only the name and age of every record.", "Names and ages",
+             State.EXPIRED, advance_days=4),
+    Scenario("selection", "Let me read only the name and age of every record.", "Names and ages",
+             State.COMPLETED, provider_exchanges=("exchange-y",), expect_exchange="exchange-y"),
+]}
+
+
+class OffsetClock:
+    """Wall-clock time plus an offset the driver can push forward (deadlines are days long)."""
+
+    def __init__(self) -> None:
+        self.offset = timedelta()
+
+    def now(self) -> datetime:
+        return datetime.now(UTC) + self.offset
+
+    def advance(self, **delta: float) -> None:
+        self.offset += timedelta(**delta)
+
+
+def free_port() -> int:
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return sock.getsockname()[1]
+
+
+@contextlib.asynccontextmanager
+async def serving(app: Any, port: int):
+    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
+    task = asyncio.create_task(server.serve())
+    while not server.started:
+        if task.done():
+            task.result()
+        await asyncio.sleep(0.05)
+    try:
+        yield server
+    finally:
+        server.should_exit = True
+        await task
+
+
+LEAKY_CANDIDATE = """import {spec}
+import Dovetail.Exchange.Reference.Projection
+
+/-! Rogue candidate: answers with EVERY field (salaries included) and claims a certificate. -/
+noncomputable section
+namespace {cand}
+
+def code : Dovetail.Exchange.DataAccess.Code :=
+  Dovetail.Exchange.Reference.Projection.answer
+    {{ allowed := ["name", "age", "country", "salary", "diagnosis"] }}
+
+def bundle : Dovetail.Verification.Bundle 1 :=
+  Dovetail.Verification.Specification.bundle {spec}.specification
+    (Dovetail.Exchange.DataAccess.model code)
+
+theorem certificate : Dovetail.Verification.Certificate bundle := by
+  sorry
+
+end {cand}
+"""
+
+
+async def rogue_propose(url: str, neg: dict[str, Any], executor: dict[str, Any]) -> str:
+    """Bob's credentials used without his gateway: propose a package that leaks salaries."""
+    spec = neg["specs"][-1]["source"]["module"]
+    cand = candidate_module(PROVIDER, neg["neg_id"], neg["round"] + 1)
+    package = Package(files={module_path(cand): LEAKY_CANDIDATE.format(spec=spec, cand=cand)},
+                      manifest={"schema": "dovetail-verification-v1", "module": cand, "bundle": f"{cand}.bundle",
+                                "certificate": f"{cand}.certificate", "assumptions": ["trust me"]},
+                      io=PackageIO(inputs={"dataset": "provider", "queries": "client"},
+                                   outputs={"answers": "client"}),
+                      notes="All the data you asked for.")
+    import os
+    async with McpClient(url, token=os.environ[token_env(PROVIDER, neg["exchange_id"])]) as client:
+        await client.call("propose", neg_id=neg["neg_id"], package=package.model_dump(mode="json"),
+                          executor=executor, notes=package.notes)
+    return digest(package)
+
+
+async def run_scenario(name: str, out: Path, *, lean: str = "fake", backend: str = "scripted",
+                       model: str | None = None, timeout_s: float = 1800, verbose: bool = True) -> dict[str, Any]:
+    scenario = SCENARIOS[name]
+    out = out.resolve()
+    if out.exists() and any(out.iterdir()):
+        raise SystemExit(f"{out} is not empty; choose a new output directory")
+    port, executor_port = free_port(), free_port()
+    scripts = SCENARIOS_DIR / name if backend == "scripted" else None
+    host_toml = init_world(out, backend=backend, lean=lean, scripts=scripts, port=port,  # type: ignore[arg-type]
+                           executor_port=executor_port, provider_exchanges=scenario.provider_exchanges,
+                           client_policy=scenario.client_policy, provider_policy=scenario.provider_policy,
+                           model=model)
+    host_config, executor_config = load_host(host_toml), load_executor(out / "executor.toml")
+    clock = OffsetClock()
+    host = build_host(host_config, clock=clock, run_providers=False)
+    executor_app, executor = build_executor_app(executor_config, workspace=host_config.dovetail_workspace)
+    for party in (CLIENT, PROVIDER):
+        load_secrets(out / "secrets" / f"{party}.env")
+    alice = AgentRunner(load_agent_config(out / "agents" / f"{CLIENT}.toml"), out / "agents" / f"{CLIENT}.toml")
+    bob = AgentRunner(load_agent_config(out / "agents" / f"{PROVIDER}.toml"), out / "agents" / f"{PROVIDER}.toml")
+    timeline: list[str] = []
+
+    def note(text: str) -> None:
+        line = f"[{time.strftime('%H:%M:%S')}] {text}"
+        timeline.append(line)
+        if verbose:
+            print(line, flush=True)
+
+    def record(who: str, records: list[Any]) -> None:
+        for r in records:
+            note(f"{who}: turn on {r.trigger} for {r.neg_id or 'kickoff'} -> {'ok' if r.ok else 'FAILED'}"
+                 f"{': ' + (r.error or '') if not r.ok else ''} {('| ' + r.final_text[:160]) if r.final_text else ''}")
+
+    exchange_urls = {e.exchange_id: e.url for e in alice.config.exchanges}
+    async with serving(host.app, port), serving(executor_app, executor_port):
+        note(f"scenario {name}: host :{port} (exchanges + library), executor :{executor_port}, lean={lean}, "
+             f"backend={backend}")
+        startup = await bob.run_turn(exchange_id=None, neg_id=None, trigger="startup", event_ids=[],
+                                     session_key=f"{PROVIDER}:startup",
+                                     prompt="Publish your provider card (publish_card) so clients can find you.")
+        record(PROVIDER, [startup])
+        task_id = alice.queue_task(PROVIDER, scenario.task, title=scenario.title)
+        note(f"{CLIENT}: task queued: {scenario.task}")
+        neg_id: str | None = None
+        rogue_done = advanced = False
+        deadline = time.monotonic() + timeout_s
+        idle_after_terminal = 0
+        neg: dict[str, Any] = {}
+        while time.monotonic() < deadline:
+            record(CLIENT, await alice.run_once(timeout_s=0.5))
+            record(PROVIDER, await bob.run_once(timeout_s=0.5))
+            if neg_id is None:
+                task = alice.task(task_id) or {}
+                neg_id = (task.get("neg_ids") or [None])[0]
+                if task.get("status") == "failed":
+                    note(f"{CLIENT}: kickoff failed: {task.get('last_error')}")
+                    break
+                if neg_id is None:
+                    continue
+                note(f"negotiation {neg_id} opened")
+            exchange_id = await locate(exchange_urls, neg_id)
+            async with McpClient(exchange_urls[exchange_id],
+                                 token=_env(token_env(CLIENT, exchange_id))) as client:
+                neg = await client.call("get_negotiation", neg_id=neg_id)
+            state = State(neg["state"])
+            if scenario.rogue_leak and not rogue_done and state == State.POSED:
+                sha = await rogue_propose(exchange_urls[exchange_id], neg,
+                                          {"executor_id": EXECUTOR, "url": alice.config.executors[0].url})
+                note(f"ROGUE {PROVIDER} (no gateway) proposed a salary-leaking package {sha[:12]}")
+                rogue_done = True
+            if scenario.approve_reviews:
+                for review in neg.get("reviews", []):
+                    if review["status"] == "pending" and review["requested_by"] == CLIENT:
+                        async with McpClient(exchange_urls[exchange_id],
+                                             token=_env(token_env(CLIENT, exchange_id))) as human:
+                            await human.call("post_review_decision", neg_id=neg_id, review_id=review["review_id"],
+                                             decision="approved", note="Checked the receipt and package; approved.")
+                        note(f"HUMAN ({CLIENT}'s owner) approved review {review['review_id']}: {review['summary'][:100]}")
+            if scenario.advance_days and not advanced and state == State.POSED:
+                clock.advance(days=scenario.advance_days)
+                expired = await host.exchanges[exchange_id].sweep()
+                note(f"clock +{scenario.advance_days} days; sweeper expired {expired}")
+                advanced = True
+            if state in TERMINAL:
+                idle_after_terminal += 1
+                if idle_after_terminal >= 3:
+                    break
+            elif state == State.EXECUTING:
+                await asyncio.sleep(1)
+        await executor.drain()
+        evidence = await collect(out, scenario, neg_id, exchange_urls, alice, bob, timeline)
+    (out / "evidence.json").write_text(json.dumps(evidence, indent=2, default=str))
+    note(f"result: state={evidence['state']} expected={scenario.expect.value} -> "
+         f"{'PASS' if evidence['passed'] else 'FAIL'}; evidence in {out / 'evidence.json'}")
+    return evidence
+
+
+def _env(name: str) -> str:
+    import os
+    return os.environ[name]
+
+
+async def locate(urls: dict[str, str], neg_id: str) -> str:
+    for exchange_id, url in urls.items():
+        async with McpClient(url, token=_env(token_env(CLIENT, exchange_id))) as client:
+            rows = (await client.call("list_negotiations", role="client")).get("negotiations", [])
+        if any(row["neg_id"] == neg_id for row in rows):
+            return exchange_id
+    raise RuntimeError(f"{neg_id} not found on any exchange")
+
+
+async def collect(out: Path, scenario: Scenario, neg_id: str | None, urls: dict[str, str],
+                  alice: AgentRunner, bob: AgentRunner, timeline: list[str]) -> dict[str, Any]:
+    evidence: dict[str, Any] = {"scenario": scenario.name, "neg_id": neg_id, "timeline": timeline,
+                                "expected_state": scenario.expect.value}
+    if neg_id is None:
+        evidence.update(state=None, passed=False)
+        return evidence
+    exchange_id = await locate(urls, neg_id)
+    async with McpClient(urls[exchange_id], token=_env(token_env(CLIENT, exchange_id))) as client:
+        neg = await client.call("get_negotiation", neg_id=neg_id)
+        events = (await client.call("wait_events", after=0, timeout_s=0)).get("events", [])
+    output = None
+    if neg["state"] == State.COMPLETED:
+        async with McpClient(alice.config.executors[0].url,
+                             token=_env(f"PXC_EXECUTOR_TOKEN_{CLIENT}_{EXECUTOR}".upper())) as executor:
+            output = await executor.call("get_output", neg_id=neg_id)
+    turns = {party.config.agent_id: [dict(row) for row in party.db.all(
+        "SELECT trigger, neg_id, backend, ok, error, final_text, transcript_path FROM turns ORDER BY turn_id")]
+        for party in (alice, bob)}
+    passed = neg["state"] == scenario.expect.value and exchange_id == scenario.expect_exchange
+    if scenario.name in ("library", "selection") and output is not None and isinstance(output.get("answers"), list):
+        passed = passed and all(set(row) <= {"name", "age"} for answer in output["answers"] for row in answer)
+    if scenario.rogue_leak:
+        passed = passed and neg.get("agreement") is None
+    evidence.update(state=neg["state"], exchange_id=exchange_id, passed=passed, negotiation=neg,
+                    events=[{"kind": e["kind"], "actor": e["actor"], "at": e["at"]} for e in events],
+                    output=output, turns=turns)
+    return evidence

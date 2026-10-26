@@ -1,0 +1,26 @@
+{
+  "steps": [
+    {
+      "tool": "draft_spec",
+      "args": {
+        "provider": "${provider}",
+        "title": "${title}",
+        "english": "${task}",
+        "library_entry": "data-access/projection",
+        "params": {
+          "allowed_fields": [
+            "name",
+            "country"
+          ]
+        }
+      },
+      "save": "draft"
+    },
+    {
+      "tool": "pose_problem",
+      "args": {
+        "neg_id": "${draft.neg_id}"
+      }
+    }
+  ]
+}

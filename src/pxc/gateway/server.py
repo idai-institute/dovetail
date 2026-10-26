@@ -909,6 +909,7 @@ class Gateway:
                 "library": spec.source.library.model_dump() if spec.source.library else None, "family": family,
                 "family_allowed": gates.family_allowed(self.policy, family), "next_round": neg.round + 1,
                 "candidate_module": module, "candidate_path": module_path(module),
+                "candidate_stem": module_path(module).removesuffix(".lean"),
                 "recent_messages": [m.model_dump(mode="json") for m in neg.messages[-3:]]})
         requests.sort(key=lambda r: r["hours_left"] if r["hours_left"] is not None else 1e9)
         return {"requests": requests, "auto_declined": declined, "not_your_turn": waiting, "exchange_errors": errors}
@@ -1286,7 +1287,8 @@ def _provider_tools(server: MCPServer, gw: Gateway) -> None:
     async def list_requests() -> dict[str, Any]:
         """Open requests waiting for you (posed or countered), soonest deadline first, with the client's
         English, spec module, library reference, whether the family is allowed, and the exact
-        `candidate_module`/`candidate_path` to write for the next round. Requests from clients your policy
+        `candidate_module`/`candidate_path` to write for the next round (`candidate_stem` + suffix for helper
+        files such as an `Exec.lean` entrypoint). Requests from clients your policy
         does not accept are declined automatically (code untrusted_client) and listed in `auto_declined`."""
         return await gw.list_requests()
 

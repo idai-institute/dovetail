@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import logging
 import sys
 
 from ..core.config import dovetail_workspace, load_agent_config, load_env
@@ -23,6 +24,7 @@ def serve(config_path: str, fake_lean: bool = False) -> int:
     load_env()
     from .server import Gateway, default_library_catalog
     config = load_agent_config(config_path)
+    logging.getLogger("httpx2").setLevel(logging.WARNING)  # one line per exchange call is noise on stderr
     Gateway(config, make_lean(fake_lean), library_catalog=default_library_catalog()).mcp.run("stdio")
     return 0
 
