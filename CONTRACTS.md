@@ -8,8 +8,8 @@ src/pxc/core/      models.py  digest.py  clock.py  db.py  config.py  auth.py  ho
 src/pxc/exchange/  light MCP server, text only             -> mounted at /exchange/mcp
 src/pxc/library/   light MCP server, text only, trusted    -> mounted at /library/mcp
 src/pxc/lean/      party-side Lean toolkit (implements core.lean_api.LeanToolkit)
-src/pxc/gateway/   per-party stdio MCP server the LLM talks to (gates + proxies + Lean tools)
-src/pxc/agents/    backends (codex, claude, scripted), runner, review CLI, workspace context
+src/pxc/gateway/   per-party stdio MCP server the LLM talks to (gates + proxies + Lean tools), review CLI
+src/pxc/agents/    backends (codex, claude, scripted), runner, workspace context, skills/
 src/pxc/coding/    thesis coder harness copied in, WorkbenchBackend
 src/pxc/executor/  MCP server that runs the agreed package     -> /executor/mcp
 src/pxc/host/      integration: provider host app, demo        (written last, by the integrator)
@@ -37,7 +37,7 @@ src/pxc/host/      integration: provider host app, demo        (written last, by
 | `register_provider(card)` | provider, with `card.agent_id` equal to the caller | — | upserts the card; `{ok: true}` |
 | `list_providers(query="", family="")` | any | — | `{providers: [AgentCard]}` |
 | `get_card(agent_id)` | any | — | `AgentCard` |
-| `pose_problem(provider, title, english, spec_source, seal_sha256=None, respond_days=None)` | client (the caller) | — | creates the negotiation in `posed`, spec v1, `source_sha256 = digest(spec_source)`; deadline is now + `respond_days`, defaulting to `provider_respond_days`. Returns `Negotiation` |
+| `pose_problem(provider, title, english, spec_source, seal_sha256=None, respond_days=None, neg_id=None)` | client (the caller) | — | creates the negotiation in `posed`, spec v1, `source_sha256 = digest(spec_source)`; deadline is now + `respond_days`, defaulting to `provider_respond_days`. Returns `Negotiation`. The client may pick `neg_id`, which must match `core.models.NEG_ID` and be unused, because its spec module name already embeds it (`spec_module(client, neg_id, 1)`) |
 | `propose(neg_id, package, executor=None, notes="", respond_days=None)` | provider | posed, countered | round + 1, `package_sha256 = digest(package)`, moves to `proposed`; deadline defaults to `client_respond_days`. Returns `{negotiation, package_sha256}` |
 | `decline(neg_id, code, reason)` | provider in posed or countered; client in proposed or reviewing | — | moves to `declined`; records `decline = {by, code, reason}` |
 | `counter(neg_id, english, spec_source=None, seal_sha256=None, respond_days=None)` | client | proposed, reviewing | moves to `countered`. A new `spec_source` adds a spec version; the English is always recorded as a message |
@@ -72,6 +72,44 @@ The catalog is `library/catalog/*.json`, one entry per file.
 - **Placement.** The spec files go under `Dovetail/Exchange/Requests/<client>/N<hex>V<version>.lean`, which is `core.lean_api.spec_module`. Reference package files go under `Candidates/<provider>/N<hex>R<round>.lean`, which is `candidate_module`. Both are deterministic: the same inputs always produce the same digests.
 - **Trust rule.** A gateway that trusts `library_id` may accept a package whose `package_sha256` equals the one `library_instantiate` returns for the agreed spec's params and placement. It records a `CheckReceipt(kind="library-trust")` in that case.
 
+### Catalog entry format (`library/catalog/<family>-<name>.json`)
+
+```json
+{
+  "entry_id": "data-access/projection",
+  "kind": "request",
+  "title": "Subject may read only selected fields",
+  "family": "data-access",
+  "english": "Plain-English statement of what the spec demands.",
+  "properties": ["Dovetail.Properties.PerfectPrivacy", "..."],
+  "cost": "minutes",
+  "validated": false,
+  "params_schema": { "type": "object", "properties": {"...": {}}, "required": [] },
+  "spec": {
+    "files": { "@@spec_path@@": "import Dovetail.Exchange.DataAccess\n..." },
+    "module": "@@spec_module@@",
+    "declaration": "@@spec_module@@.specification"
+  },
+  "reference": {
+    "files": { "@@candidate_path@@": "...", "@@candidate_dir@@/@@neg@@R@@round@@Exec.lean": "..." },
+    "manifest": { "schema": "dovetail-verification-v1", "module": "@@candidate_module@@",
+                  "bundle": "@@candidate_module@@.bundle", "certificate": "@@candidate_module@@.certificate",
+                  "assumptions": ["..."] },
+    "entrypoint": "@@candidate_dir@@/@@neg@@R@@round@@Exec.lean",
+    "io": { "inputs": {"dataset": "provider", "queries": "client"}, "outputs": {"answers": "client"} }
+  }
+}
+```
+
+- **Placeholders.** Placeholders use `@@…@@` because Lean uses `{}` itself. Values: `client`, `provider`, `neg` (`N<12hex>`), `version`, `round`, `spec_module`, `spec_path`, `candidate_module`, `candidate_path` and `candidate_dir` (`Dovetail/Exchange/Candidates/<provider>`). `param.<name>` renders the param as a Lean literal: string → `"…"` with escapes, int → numeral, bool → `true`/`false`, list → `[a, b]`, and an object → its JSON string literal. `param_json.<name>` renders it as a JSON string literal.
+- **`kind`.**
+  - `request`: the entry has a requester `specification`, which a client can seal and check-request against.
+  - `certified`: the entry wraps an existing Dovetail manifest, such as `protocols/sealed-auction.json` or `protocols/bitcoin-consensus.json`. It has no requester spec of its own, so v1 accepts it **only through the library-trust rule**. Its `spec.files` holds a small Lean wrapper documenting the bundle, and its `reference.manifest` points at the existing certified bundle.
+- **`validated`.** Becomes `true` only after the lean area or the integrator has compiled and checked the instantiated templates.
+- **Ownership.**
+  - The **lean** area owns `library/catalog/data-access-*.json`, because those templates depend on its `Dovetail.Exchange.DataAccess` API.
+  - The **library** area owns the server, the renderer and every other catalog file.
+
 ## Lean toolkit (`pxc.lean.LeanToolkit`, implements `core.lean_api.LeanToolkit`)
 
 - **Workspace.** The checking tree is `work/dovetail`, created by `pxc setup-dovetail`.
@@ -89,6 +127,15 @@ The catalog is `library/catalog/*.json`, one entry per file.
 | `get_output(neg_id)` | parties | `{slot: value}` restricted to the outputs for the caller's role, plus those marked `"both"` |
 
 The entrypoint reads one JSON object on stdin, `{slot: payload}`, and prints one JSON object, `{slot: value}`. Inputs are private to the executor.
+
+## Authoring flow (how Lean gets written)
+
+- **Workspace.** Each agent has a workspace `state/<agent>/workspace/` containing `AGENTS.md`, the skills links, `dovetail -> work/dovetail` (read-only reference) and `mine -> work/dovetail/Dovetail/Exchange/{Candidates|Requests}/<agent>/` (writable).
+- **CLI coding agents** (Codex, Claude) edit files under `mine/` natively. Codex runs with `-C <workspace> --add-dir <mine target>`.
+- **Gateway tools.**
+  - `lean_write(path, text)` covers backends without native file editing.
+  - `lean_compile(module)` and `self_check(neg_id, round)` (provider) or `verify_proposal(neg_id)` (client) do the checking.
+  - The gateway tool `delegate_authoring(neg_id, brief)` runs the agent's configured `lean_author` backend in the same workspace, such as the thesis `workbench`, and returns its summary. A coding-capable negotiator may skip delegation and author the files itself.
 
 ## Party gateway (stdio MCP; `python -m pxc.gateway --config agents/<id>.toml`)
 
