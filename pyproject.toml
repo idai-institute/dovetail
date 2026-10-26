@@ -9,6 +9,7 @@ dependencies = [
     "starlette>=0.40",
     "uvicorn>=0.30",
     "httpx2>=2.16",
+    "fastapi>=0.115",
 ]
 
 [project.optional-dependencies]
