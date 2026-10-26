@@ -1,0 +1,50 @@
+{
+  "entry_id": "infra/shared-cost",
+  "kind": "certified",
+  "title": "Coalition-proof cost sharing for shared infrastructure (certified)",
+  "family": "infra",
+  "english": "Dovetail's certified shared-infrastructure cost-sharing mechanism (protocols/shared-infrastructure.json, 29 requirements). Participants with public, overlapping resource needs and private values report through a sealed service that settles in two enabled rounds; each active resource's public cost is split equally among its served users, using a verified elimination algorithm that finds the greatest affordable served set. Certified: exact cost recovery and cross-monotone prices; individual rationality, explicit opt-out and funded non-negative charges; no Pareto gain for coalitions of any size, including correlated randomized reports and arbitrary-memory operational attacks; no aggregate gain from side transfers for coalitions inside the truthful served set; secession resistance; privacy against adaptive coalitions before settlement; settlement finality. Counterexamples are certified too: bribing an unserved participant enables collusion, welfare loss, malicious withdrawal and ex-ante type insurance. It has no requester-owned specification, so v1 accepts it only through the library-trust rule; the authoritative claim is the manifest's exact requirement list.",
+  "properties": [
+    "Dovetail.StrategicGame.ParetoCoalitionResistant",
+    "Dovetail.CoalitionModel.NoParetoGain",
+    "Dovetail.CoalitionModel.NoMemberGain",
+    "Dovetail.StrategicGame.IndividuallyRational",
+    "Dovetail.Verification.Model.ConfidentialUntil"
+  ],
+  "cost": "minutes",
+  "validated": false,
+  "params_schema": {
+    "type": "object",
+    "properties": {},
+    "required": [],
+    "additionalProperties": false
+  },
+  "spec": {
+    "files": {
+      "@@spec_path@@": "import Dovetail.Examples.SharedInfrastructureAssumptions\n\n/-! Library entry `infra/shared-cost` (certified), recorded for client `@@client@@`, negotiation\n`@@neg@@`, spec version @@version@@. Documentation only: this entry has no requester-owned\nspecification and is accepted only through the library-trust rule.\n\nDovetail manifest: `protocols/shared-infrastructure.json` (dovetail-verification-v3)\nBundle: `Dovetail.Examples.SharedInfrastructure.bundle`\nCertificate: `Dovetail.Examples.SharedInfrastructure.certificate` -/\n"
+    },
+    "module": "@@spec_module@@"
+  },
+  "reference": {
+    "files": {},
+    "manifest": {
+      "schema": "dovetail-verification-v3",
+      "module": "Dovetail.Examples.SharedInfrastructureAssumptions",
+      "bundle": "Dovetail.Examples.SharedInfrastructure.bundle",
+      "certificate": "Dovetail.Examples.SharedInfrastructure.certificate",
+      "assurance": "Dovetail.Examples.SharedInfrastructure.assurance",
+      "assumption_audit": "Dovetail.Examples.SharedInfrastructure.assumptionAudit",
+      "assumptions": [
+        "Public fixed identities and overlapping resource needs; each resource has a public nonnegative activation cost. A participant values receiving its entire prescribed excludable service bundle. Values are the private single parameter, not resource needs or costs.",
+        "The verified elimination algorithm terminates within the population-size fuel bound and computes the greatest affordable served set. Each active resource is paid equally by its served users; cross-monotonicity and exact cost recovery are proved, not assumed for this resource rule.",
+        "The symbolic coalition theorem fixes a true rational valuation profile and permits every coalition size, arbitrary coordinated reports, correlated randomization and integrable expected utilities. It forbids all members weakly gaining and one strictly gaining. Its arbitrary-memory operational bridge quantifies over every bounded private profile, not merely the setup prior.",
+        "The operational sealed service admits binding authenticated reports and settles in two enabled rounds. Silence, malformed messages and aborts opt out even of zero-cost service. Escrow covers all derived charges; physical service delivery, cryptographic admission and actual money movement remain realization obligations.",
+        "Utilities exclude coalition side transfers, externalities, resale and fees. A checked balanced-bribe attack shows why unrestricted transferable-utility reporting resistance fails. A separate secession theorem allows internal transfers: a served coalition cannot improve aggregate utility by provisioning its resources independently.",
+        "A stronger proved result permits balanced internal side transfers for coalitions contained in the truthful served set: their actual randomized reporting attacks cannot improve aggregate utility, even if accomplices accept losses. Membership is relative to the fixed true profile and is a substantive restriction; the bribery witness recruits an otherwise unserved participant.",
+        "The expected-payoff theorem averages attack randomness after fixing true values. A checked type-insurance example shows that a commitment made before uncertain values are realized can benefit the coalition ex ante; no Bayesian coalitional insurance guarantee is claimed.",
+        "Truthful outsiders remain outside coalition control. Malicious withdrawal can harm outsiders without benefiting the withdrawing member; coalition resistance does not imply Byzantine availability, false-name resistance, exact welfare optimality or correctness of a truncated elimination algorithm. Those distinctions have explicit statements and checked counterexamples.",
+        "The package-aware deployment theorem accepts raw correlated observation laws and actual utility functions without embedded correctness proofs. Authentication, exact settlement and the payoff model are separately named predicates. No premise assumes coalition resistance itself."
+      ]
+    }
+  }
+}
