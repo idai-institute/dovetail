@@ -16,6 +16,7 @@ AREAS = (
     "pxc.coding.cli",
     "pxc.executor.cli",
     "pxc.host.cli",
+    "pxc.viewer.cli",
 )
 
 

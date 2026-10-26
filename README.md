@@ -55,6 +55,27 @@ Each run writes `evidence.json` containing the timeline, the final negotiation, 
 | `expiry` | The provider never answers; the clock jumps 4 days ahead | `expired` |
 | `selection` | The provider is listed only on `exchange-y`, so the client's gateway picks `exchange-y` | `completed` on `exchange-y` |
 
+## Viewing runs
+
+The viewer is a separate app, built in the same way as the thesis lab inspector: `src/pxc/viewer` is a read-only, standard-library JSON API over run folders, and `viewer/` is a Vite, React and TypeScript frontend built to `viewer/dist`.
+
+```sh
+cd viewer && ASDF_NODEJS_VERSION=25.0.0 pnpm install && ASDF_NODEJS_VERSION=25.0.0 pnpm build && cd ..   # once
+.venv/bin/pxc viewer serve --runs runs        # http://127.0.0.1:8780
+# frontend development with hot reload: cd viewer && RUNS=runs pnpm dev   -> http://localhost:5174
+```
+
+| Tab | Shows |
+|---|---|
+| Overview | State stepper, the client's request and each counter in English, the agreement, and the executor's released outputs as tables |
+| Timeline | One lane each for the client agent, the exchange, the provider agent, and the human or executor. Clicking an agent turn shows its prompt and every tool call with arguments and results |
+| Specs | Each spec version: English, library entry and params, the source digest, each party's own seal, and the Lean files |
+| Proposals & checks | Each round's package files and manifest, plus every check either party ran on that exact digest (library trust, or Dovetail `verified · matched · N requirements`) |
+| Gates & human review | The human reviews and their decisions, and every allowed or refused gate decision from both gateways, alongside each party's policy |
+| Agents | Configuration, private inputs and all turns for each party |
+
+Viewing never modifies a run, because the databases are opened read-only. URLs (`?run=…&neg=…&tab=…`) can be shared.
+
 ## Running with real agents
 
 ```sh

@@ -1,0 +1,103 @@
+"""The demo viewer's server (standard library only): a read-only JSON API over a directory of runs,
+plus the built frontend (`viewer/dist`).
+
+Endpoints (all JSON):
+  GET /api/runs                          every world under the root: scenario, state, expected, passed
+  GET /api/runs/<name>                   one world: evidence, exchanges (negotiations with specs, proposals and
+                                         package files, reviews, agreement, events), parties (config and policy,
+                                         receipts, seals, gate audit, turns, private inputs), executor runs
+  GET /api/transcript?run=<name>&path=   a turn transcript (JSONL inside that run)
+"""
+from __future__ import annotations
+
+import json
+import mimetypes
+import traceback
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any
+from urllib.parse import parse_qs, unquote, urlparse
+
+from ..core.config import PROJECT_ROOT
+from . import data
+
+DIST = PROJECT_ROOT / "viewer" / "dist"
+
+
+class Viewer:
+    def __init__(self, root: Path):
+        self.root = root.resolve()
+
+    def run_dir(self, name: str) -> Path:
+        target = (self.root / name).resolve()
+        if target != self.root and self.root not in target.parents or not (target / "host.toml").is_file():
+            raise FileNotFoundError(name)
+        return target
+
+    def runs(self) -> list[dict[str, Any]]:
+        out = [data.run_summary(self.root, run) for run in data.find_runs(self.root)]
+        return sorted(out, key=lambda r: r["modified"], reverse=True)
+
+
+def make_handler(viewer: Viewer) -> type[BaseHTTPRequestHandler]:
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, format: str, *args: Any) -> None:  # noqa: A002 - base signature
+            pass
+
+        def send_json(self, value: Any, status: int = 200) -> None:
+            body = json.dumps(value, default=str).encode()
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_GET(self) -> None:  # noqa: N802 - http.server API
+            url = urlparse(self.path)
+            try:
+                if url.path == "/api/runs":
+                    return self.send_json(viewer.runs())
+                if url.path.startswith("/api/runs/"):
+                    return self.send_json(data.load_run(viewer.run_dir(unquote(url.path[len("/api/runs/"):]))))
+                if url.path == "/api/transcript":
+                    query = parse_qs(url.query)
+                    run = viewer.run_dir(query["run"][0])
+                    return self.send_json(data.read_transcript(run, query["path"][0]))
+                if url.path.startswith("/api/"):
+                    return self.send_json({"error": f"no endpoint {url.path}"}, 404)
+                return self.static(url.path)
+            except (FileNotFoundError, KeyError) as error:
+                return self.send_json({"error": f"not found: {error}"}, 404)
+            except Exception as error:  # report, keep serving
+                traceback.print_exc()
+                return self.send_json({"error": f"{type(error).__name__}: {error}"}, 500)
+
+        def static(self, path: str) -> None:
+            if not DIST.is_dir():
+                body = (b"viewer/dist is missing: cd viewer && ASDF_NODEJS_VERSION=25.0.0 pnpm install "
+                        b"&& ASDF_NODEJS_VERSION=25.0.0 pnpm build")
+                self.send_response(503)
+                self.send_header("Content-Type", "text/plain")
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            target = (DIST / path.lstrip("/")).resolve()
+            if DIST.resolve() not in target.parents or not target.is_file():
+                target = DIST / "index.html"  # single-page app: every other path is the app
+            body = target.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", mimetypes.guess_type(target.name)[0] or "application/octet-stream")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+    return Handler
+
+
+def serve(root: Path, host: str = "127.0.0.1", port: int = 8780) -> None:
+    server = ThreadingHTTPServer((host, port), make_handler(Viewer(root)))
+    print(f"pxc viewer: {root} on http://{host}:{port}", flush=True)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
