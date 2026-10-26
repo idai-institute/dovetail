@@ -1,0 +1,399 @@
+"""Codex CLI backend: `codex exec --json` with a per-agent CODEX_HOME.
+
+Each turn (re)writes `state/<agent>/codex/config.toml`:
+    approval_policy = "never", sandbox_mode = "workspace-write" (writable: workspace + `mine` target),
+    project_root_markers = [] (the workspace is the project: its AGENTS.md and .agents/skills only),
+    cli_auth_credentials_store = "file" (auth.json stays inside this CODEX_HOME),
+    shell_environment_policy: inherit "core" and exclude the gateway's variables, so the model's
+    shell never sees the exchange tokens,
+    [mcp_servers.gateway] = the party gateway over stdio, tools auto-approved; its env (the tokens)
+    is forwarded by name with `env_vars` from codex's process env, never written to disk or argv.
+
+New session:  codex exec --json -C <ws> --add-dir <mine> -s workspace-write --skip-git-repo-check [-m M] -
+Resume:       codex exec resume --json --skip-git-repo-check [-m M] <session-id> -      (cwd = <ws>)
+The prompt goes on stdin (`-`). `resume` accepts neither -C, --add-dir nor -s, so the sandbox and
+writable roots come from config.toml and the working directory from the process cwd.
+
+Options (`BackendConfig.options`): bin, asdf_nodejs_version, sandbox, network_access,
+skip_git_repo_check, reasoning_effort, extra_args, config_overrides {key: value} (-> `-c`),
+env {NAME: value}, api_key_env (copied into CODEX_API_KEY), mcp_startup_timeout_s,
+mcp_tool_timeout_s, kill_grace_s, fresh_on_resume_failure (default true), shell_inherit ("core").
+"""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+from collections.abc import Iterable
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from pxc.core.backend import McpServerSpec, TurnRequest, TurnResult, register_backend
+from pxc.core.clock import Clock, SystemClock
+from pxc.core.config import BackendConfig
+
+from ..common import (AgentPaths, ProcessOutcome, request_state_dir, run_process, secret_env_names,
+                      transcript_path)
+
+DEFAULT_ASDF_NODEJS = "25.0.0"
+ASDF_SHIM = Path.home() / ".asdf" / "shims" / "codex"
+
+
+# --- TOML (just enough for config.toml) ------------------------------------------------------
+
+def toml_value(value: Any) -> str:
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (int, float)):
+        return repr(value)
+    if isinstance(value, str):
+        return json.dumps(value, ensure_ascii=False)  # JSON string escapes are valid TOML basic strings
+    if isinstance(value, Path):
+        return json.dumps(str(value), ensure_ascii=False)
+    if isinstance(value, (list, tuple)):
+        return "[" + ", ".join(toml_value(v) for v in value) + "]"
+    if isinstance(value, dict):
+        return "{ " + ", ".join(f"{toml_key(k)} = {toml_value(v)}" for k, v in value.items()) + " }"
+    raise TypeError(f"cannot render {type(value).__name__} as TOML")
+
+
+def toml_key(key: str) -> str:
+    return key if key.replace("_", "").replace("-", "").isalnum() else json.dumps(key)
+
+
+def render_toml(data: dict[str, Any]) -> str:
+    """Scalars first, then tables (nested dicts whose values are dicts become [a.b] headers)."""
+    lines: list[str] = []
+
+    def emit(table: dict[str, Any], prefix: list[str]) -> None:
+        scalars = {k: v for k, v in table.items() if not _is_table(v)}
+        tables = {k: v for k, v in table.items() if _is_table(v)}
+        if prefix and (scalars or not tables):
+            lines.append("")
+            lines.append("[" + ".".join(toml_key(p) for p in prefix) + "]")
+        for key, value in scalars.items():
+            if value is not None:
+                lines.append(f"{toml_key(key)} = {toml_value(value)}")
+        for key, value in tables.items():
+            emit(value, [*prefix, key])
+
+    emit(data, [])
+    return "\n".join(lines).lstrip("\n") + "\n"
+
+
+def _is_table(value: Any) -> bool:
+    # A dict is a table unless it is a small leaf map like `env` (rendered inline).
+    return isinstance(value, dict) and not getattr(value, "_inline", False)
+
+
+class InlineTable(dict):
+    _inline = True
+
+
+# --- JSONL parsing ---------------------------------------------------------------------------
+
+@dataclass
+class CodexRun:
+    thread_id: str | None = None
+    messages: list[str] = field(default_factory=list)
+    usage: dict[str, int] = field(default_factory=dict)
+    fatal: list[str] = field(default_factory=list)  # turn.failed / error events
+    warnings: list[str] = field(default_factory=list)  # non-fatal error items
+    tool_calls: list[dict[str, Any]] = field(default_factory=list)
+    turns_completed: int = 0
+    events: int = 0
+
+    @property
+    def final_text(self) -> str:
+        return self.messages[-1] if self.messages else ""
+
+    def feed(self, line: str) -> None:
+        line = line.strip()
+        if not line.startswith("{"):
+            return
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            return
+        if not isinstance(event, dict):
+            return
+        self.events += 1
+        if isinstance(event.get("msg"), dict):  # legacy `{"id":..., "msg": {...}}` stream
+            self._legacy(event["msg"])
+            return
+        kind = str(event.get("type", ""))
+        if kind in ("thread.started", "session.created", "session.started"):
+            self.thread_id = str(event.get("thread_id") or event.get("session_id") or event.get("id")
+                                 or self.thread_id or "") or None
+        elif kind == "turn.completed":
+            self.turns_completed += 1
+            self._add_usage(event.get("usage"))
+        elif kind == "turn.failed":
+            error = event.get("error")
+            self.fatal.append(_message(error) or "turn failed")
+        elif kind == "error":
+            self.fatal.append(_message(event) or "error")
+        elif kind in ("item.completed", "item.updated", "item.started"):
+            item = event.get("item")
+            self._item(kind, item if isinstance(item, dict) else {})
+
+    def _item(self, kind: str, item: dict[str, Any]) -> None:
+        item_type = str(item.get("type") or item.get("item_type") or "")
+        if kind != "item.completed":
+            return
+        if item_type in ("agent_message", "assistant_message"):
+            text = item.get("text")
+            if text is None and isinstance(item.get("content"), list):
+                text = "".join(str(c.get("text", "")) for c in item["content"] if isinstance(c, dict))
+            if text:
+                self.messages.append(str(text))
+        elif item_type == "error":
+            self.warnings.append(_message(item) or "error item")
+        elif item_type == "mcp_tool_call":
+            error = item.get("error")
+            self.tool_calls.append({"server": item.get("server"), "tool": item.get("tool"),
+                                    "status": item.get("status"),
+                                    "error": _message(error) if error else None})
+
+    def _legacy(self, msg: dict[str, Any]) -> None:
+        kind = msg.get("type")
+        if kind == "session_configured":
+            self.thread_id = str(msg.get("session_id") or msg.get("thread_id") or "") or self.thread_id
+        elif kind == "agent_message" and msg.get("message"):
+            self.messages.append(str(msg["message"]))
+        elif kind == "task_complete":
+            self.turns_completed += 1
+            if msg.get("last_agent_message") and (not self.messages
+                                                  or self.messages[-1] != msg["last_agent_message"]):
+                self.messages.append(str(msg["last_agent_message"]))
+        elif kind == "token_count":
+            info = msg.get("info") or {}
+            self._add_usage(info.get("last_token_usage") or msg)
+        elif kind in ("error", "stream_error"):
+            self.fatal.append(str(msg.get("message") or kind))
+
+    def _add_usage(self, usage: Any) -> None:
+        if not isinstance(usage, dict):
+            return
+        for key, value in usage.items():
+            if isinstance(value, (int, float)) and not isinstance(value, bool):
+                self.usage[key] = self.usage.get(key, 0) + int(value)
+
+
+def _message(obj: Any) -> str:
+    if isinstance(obj, dict):
+        return str(obj.get("message") or obj.get("error") or json.dumps(obj))
+    return str(obj) if obj else ""
+
+
+def parse_codex_jsonl(lines: str | list[str]) -> CodexRun:
+    run = CodexRun()
+    for line in (lines.splitlines() if isinstance(lines, str) else lines):
+        run.feed(line)
+    return run
+
+
+# --- backend ---------------------------------------------------------------------------------
+
+def resolve_codex_bin(options: dict[str, Any]) -> str:
+    if options.get("bin"):
+        return str(options["bin"])
+    if os.environ.get("PXC_CODEX_BIN"):
+        return os.environ["PXC_CODEX_BIN"]
+    if ASDF_SHIM.exists():
+        return str(ASDF_SHIM)
+    return shutil.which("codex") or "codex"
+
+
+def build_codex_config(*, gateway: McpServerSpec | None, forward_env: list[str], workspace: Path,
+                       writable_roots: list[Path], model: str | None = None,
+                       options: dict[str, Any] | None = None, secret_env: Iterable[str] = ()) -> dict[str, Any]:
+    """The per-agent config.toml. Gateway env values are never written: their names go to
+    `env_vars` (codex forwards them from its own environment, see `CodexBackend.build_env`) and to
+    the shell exclude list, and the shell inherits only the core variables."""
+    options = options or {}
+    gateway_names = sorted(gateway.env) if gateway is not None else []
+    hidden = sorted(set(gateway_names) | set(secret_env))
+    config: dict[str, Any] = {
+        "approval_policy": "never",
+        "sandbox_mode": options.get("sandbox", "workspace-write"),
+        "project_root_markers": [],
+        "cli_auth_credentials_store": "file",
+        "check_for_update_on_startup": False,
+    }
+    if model:
+        config["model"] = model
+    if options.get("reasoning_effort"):
+        config["model_reasoning_effort"] = options["reasoning_effort"]
+    config["sandbox_workspace_write"] = {
+        "writable_roots": [str(p) for p in writable_roots],
+        "network_access": bool(options.get("network_access", False)),
+    }
+    config["shell_environment_policy"] = {
+        "inherit": options.get("shell_inherit", "core"),
+        "ignore_default_excludes": False,  # keep codex's own *KEY*/*SECRET*/*TOKEN* excludes
+        "exclude": hidden,
+    }
+    config["projects"] = {str(workspace): {"trust_level": "trusted"}}
+    if gateway is not None:
+        server: dict[str, Any]
+        if gateway.transport == "stdio":
+            server = {"command": gateway.command, "args": list(gateway.args),
+                      "env_vars": sorted(set(forward_env) | set(gateway_names))}
+        else:
+            server = {"url": gateway.url}
+            if gateway.bearer_token_env_var:
+                server["bearer_token_env_var"] = gateway.bearer_token_env_var
+            if gateway.headers:
+                server["http_headers"] = InlineTable(gateway.headers)
+        server.update({
+            "startup_timeout_sec": float(options.get("mcp_startup_timeout_s", 60)),
+            "tool_timeout_sec": float(options.get("mcp_tool_timeout_s", 4 * 3600)),
+            "default_tools_approval_mode": "approve",
+            "required": True,
+        })
+        config["mcp_servers"] = {gateway.name: server}
+    return config
+
+
+def write_codex_config(home: Path, config: dict[str, Any]) -> Path:
+    home.mkdir(parents=True, exist_ok=True)
+    os.chmod(home, 0o700)
+    path = home / "config.toml"
+    text = "# Generated by pxc.agents (codex backend); rewritten before every turn.\n" + render_toml(config)
+    tmp = path.with_suffix(".toml.tmp")
+    tmp.write_text(text)
+    os.replace(tmp, path)
+    return path
+
+
+@register_backend("codex")
+class CodexBackend:
+    name = "codex"
+
+    def __init__(self, config: BackendConfig, clock: Clock | None = None):
+        self.config, self.options = config, dict(config.options)
+        self.clock = clock or SystemClock()
+
+    # pieces exposed for tests -------------------------------------------------------------
+    def codex_home(self, request: TurnRequest) -> Path:
+        return AgentPaths(request_state_dir(request)).codex_home
+
+    def model(self, request: TurnRequest) -> str | None:
+        return request.model or self.config.model
+
+    def writable_roots(self, request: TurnRequest) -> list[Path]:
+        return [Path(p) for p in request.extra.get("writable_dirs", []) if Path(p).is_dir()]
+
+    def prepare_home(self, request: TurnRequest) -> Path:
+        home = self.codex_home(request)
+        gateway = request.mcp_servers[0] if request.mcp_servers else None
+        config = build_codex_config(gateway=gateway, forward_env=list(request.extra.get("forward_env", [])),
+                                    workspace=Path(request.workspace).resolve(),
+                                    writable_roots=self.writable_roots(request), model=self.model(request),
+                                    options=self.options, secret_env=secret_env_names(request))
+        write_codex_config(home, config)
+        return home
+
+    def build_command(self, request: TurnRequest, resume_id: str | None) -> list[str]:
+        cmd = [resolve_codex_bin(self.options), "exec"]
+        if resume_id:
+            cmd += ["resume", "--json"]
+        else:
+            cmd += ["--json", "-C", str(Path(request.workspace).resolve())]
+            for root in self.writable_roots(request):
+                cmd += ["--add-dir", str(root)]
+            cmd += ["-s", str(self.options.get("sandbox", "workspace-write"))]
+        if self.options.get("skip_git_repo_check", True):
+            cmd.append("--skip-git-repo-check")
+        if model := self.model(request):
+            cmd += ["-m", model]
+        for key, value in dict(self.options.get("config_overrides", {})).items():
+            cmd += ["-c", f"{key}={toml_value(value)}"]
+        cmd += [str(a) for a in self.options.get("extra_args", [])]
+        if resume_id:
+            cmd.append(resume_id)
+        cmd.append("-")  # prompt on stdin
+        return cmd
+
+    def build_env(self, request: TurnRequest, home: Path) -> dict[str, str]:
+        """Codex's own environment. Exchange tokens are removed, then exactly the gateway spec's env
+        is added back so codex can forward it (`env_vars`) to the gateway; the model's shell gets
+        neither (`shell_environment_policy`)."""
+        secrets = set(secret_env_names(request))
+        env = {k: v for k, v in os.environ.items() if k not in secrets}
+        env.setdefault("ASDF_NODEJS_VERSION", str(self.options.get("asdf_nodejs_version", DEFAULT_ASDF_NODEJS)))
+        env["CODEX_HOME"] = str(home)
+        if (key_env := self.options.get("api_key_env")) and os.environ.get(key_env):
+            env["CODEX_API_KEY"] = os.environ[key_env]
+        env.update({k: str(v) for k, v in dict(self.options.get("env", {})).items()})
+        for spec in request.mcp_servers:
+            env.update(spec.env)
+        return env
+
+    def build_prompt(self, request: TurnRequest, fresh: bool, note: str | None = None) -> str:
+        prompt = request.prompt
+        system = request.extra.get("system_prompt")
+        if fresh and system:
+            prompt = f"{system.strip()}\n\n---\n\n{prompt}"
+        if note:
+            prompt = f"{note}\n\n{prompt}"
+        return prompt
+
+    # the turn ------------------------------------------------------------------------------
+    async def run_turn(self, request: TurnRequest) -> TurnResult:
+        home = self.prepare_home(request)
+        resume_id = request.resume_session_id
+        run, outcome, path = await self._attempt(request, home, resume_id,
+                                                 self.build_prompt(request, fresh=not resume_id))
+        if resume_id and not run.thread_id and outcome.returncode not in (0, None) and not outcome.timed_out \
+                and self.options.get("fresh_on_resume_failure", True):
+            note = (f"(Your previous session {resume_id} could not be resumed; this is a fresh session. "
+                    "Re-read the negotiation before acting.)")
+            run, outcome, path = await self._attempt(request, home, None,
+                                                     self.build_prompt(request, fresh=True, note=note))
+        return self._result(run, outcome, path, fallback_session=resume_id)
+
+    async def _attempt(self, request: TurnRequest, home: Path, resume_id: str | None,
+                       prompt: str) -> tuple[CodexRun, ProcessOutcome, Path]:
+        cmd = self.build_command(request, resume_id)
+        path = transcript_path(request_state_dir(request), request.session_key, self.name, clock=self.clock)
+        run = CodexRun()
+        with path.open("w") as transcript:
+            transcript.write(json.dumps({"pxc": "turn", "backend": self.name, "cmd": cmd[:-1],
+                                         "resume": resume_id, "prompt": prompt}) + "\n")
+
+            def on_line(line: str) -> None:
+                transcript.write(line + "\n")
+                transcript.flush()
+                run.feed(line)
+
+            try:
+                outcome = await run_process(cmd, cwd=Path(request.workspace).resolve(),
+                                            env=self.build_env(request, home), stdin_text=prompt,
+                                            timeout_s=request.timeout_s or self.config.timeout_s,
+                                            on_line=on_line,
+                                            kill_grace_s=float(self.options.get("kill_grace_s", 10)))
+            except FileNotFoundError as error:
+                outcome = ProcessOutcome(returncode=None, timed_out=False, stderr=f"codex not found: {error}")
+            if outcome.stderr:
+                path.with_suffix(".stderr.txt").write_text(outcome.stderr)
+        return run, outcome, path
+
+    def _result(self, run: CodexRun, outcome: ProcessOutcome, path: Path,
+                fallback_session: str | None) -> TurnResult:
+        errors = list(run.fatal)
+        if outcome.timed_out:
+            errors.append("timeout: codex turn exceeded its time limit and was killed")
+        elif outcome.returncode != 0:
+            tail = outcome.stderr.strip().splitlines()[-5:]
+            errors.append(f"codex exited with {outcome.returncode}" + (": " + " | ".join(tail) if tail else ""))
+        usage: dict[str, Any] = dict(run.usage)
+        if run.tool_calls:
+            usage["mcp_tool_calls"] = len(run.tool_calls)
+        if run.warnings:
+            usage["warnings"] = run.warnings[-5:]
+        return TurnResult(ok=not errors, session_id=run.thread_id or fallback_session,
+                          final_text=run.final_text, transcript_path=str(path), usage=usage,
+                          error="; ".join(errors) or None)
