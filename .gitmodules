@@ -1,0 +1,3 @@
+[submodule "dovetail"]
+	path = dovetail
+	url = git@github.com:idai-institute/dovetail.git
