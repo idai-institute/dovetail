@@ -91,6 +91,7 @@ def to_toml(data: dict[str, Any]) -> str:
     lines: list[str] = []
 
     def emit(table: dict[str, Any], prefix: str) -> None:
+        table = {k: v for k, v in table.items() if v is not None}  # TOML has no null: omit
         scalars = {k: v for k, v in table.items()
                    if not isinstance(v, dict) and not (isinstance(v, list) and v and isinstance(v[0], dict))}
         for key, value in scalars.items():

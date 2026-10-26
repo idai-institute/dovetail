@@ -27,7 +27,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 from ..core.backend import TurnRequest, TurnResult, make_backend, registered_backends
 from ..core.clock import Clock, SystemClock
-from ..core.config import PROJECT_ROOT, AgentConfig, ExchangeEndpoint
+from ..core.config import PROJECT_ROOT, AgentConfig, ExchangeEndpoint, executor_token_env
 from ..core.digest import digest, new_neg_id
 from ..core.lean_api import (Area, LeanError, LeanToolkit, candidate_module, module_path, module_prefix,
                              neg_token, relative_dir, spec_module)
@@ -532,7 +532,10 @@ class Gateway:
                               workspace=self.workspace, resume_session_id=self.store.session(key),
                               model=backend_config.model, timeout_s=backend_config.timeout_s,
                               extra={"agent_id": self.me, "neg_id": neg_id, "area": self.area,
-                                     "target_module": context["module"]})
+                                     "target_module": context["module"], "lean": self.lean,
+                                     "secret_env": sorted({e.token_env for e in self.config.exchanges}
+                                                          | {executor_token_env(self.me, x.executor_id)
+                                                             for x in self.config.executors})})
         try:
             result = await make_backend(backend_config).run_turn(request)
         except KeyError as error:

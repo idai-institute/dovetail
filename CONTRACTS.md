@@ -19,7 +19,7 @@ src/pxc/host/      integration: provider host app, demo        (written last, by
 
 - **Python version and deps.** Python 3.13. Use `uv`: `env -u UV_PROJECT_ENVIRONMENT uv run pytest tests/<area>`. Add dependencies only through your report.
 - **MCP servers.** Build them with `mcp.server.mcpserver.MCPServer`. Tools return JSON-serialisable dicts (`model_dump(mode="json")`). Report errors with `raise ToolError(msg)` (`mcp.server.mcpserver.exceptions`). Clients use `pxc.core.mcp_client.McpClient`.
-- **Factories.** Each server area exposes a factory `build_server(...) -> MCPServer` that takes its dependencies: db path, clock, catalog dir, and so on. The host mounts it with `pxc.core.hosting.build_app([Mounted(prefix, server, wrap)])`. For tests, connect in-process with `McpClient(server_instance)`.
+- **Factories.** Each server area exposes a factory `build_server(...)` that takes its dependencies: db path, clock, catalog dir, and so on. The library returns an `MCPServer`. The exchange and executor return a wrapper with `.mcp`, `.tokens` and `.wrap(app)`; the exchange also has `.sweep(now)` and `.sweeper`, and the executor has `.mounted()`, `.resume` and `.drain()`. The host mounts it with `pxc.core.hosting.build_app([Mounted(prefix, server, wrap)])`. For tests, connect in-process with `McpClient(server_instance)`.
 - **Auth.** Exchange and executor wrap their app with `BearerAuthMiddleware(app, TokenStore(db))`. Tools call `require_agent()`. In-process tests set `pxc.core.auth.current_agent` directly.
 - **Time.** All times are timezone-aware UTC from an injected `Clock`. Never call `datetime.now()` directly.
 - **Lean.** No area except `lean` may run Lean or `lake`. Everyone else uses `pxc.core.fakes.FakeLeanToolkit`.
@@ -70,6 +70,7 @@ The catalog is `library/catalog/*.json`, one entry per file.
 | `library_instantiate(entry_id, params, client, neg_id, spec_version=1, provider=None, round=None)` | `{spec_source, spec_source_sha256, package \| null, package_sha256 \| null}` |
 
 - **Placement.** The spec files go under `Dovetail/Exchange/Requests/<client>/N<hex>V<version>.lean`, which is `core.lean_api.spec_module`. Reference package files go under `Candidates/<provider>/N<hex>R<round>.lean`, which is `candidate_module`. Both are deterministic: the same inputs always produce the same digests.
+- **Digests.** `library_id` is part of both digests, because `LibraryRef` is recorded on the spec and on the package. A `certified` entry without `spec.declaration` falls back to its manifest's bundle.
 - **Trust rule.** A gateway that trusts `library_id` may accept a package whose `package_sha256` equals the one `library_instantiate` returns for the agreed spec's params and placement. It records a `CheckReceipt(kind="library-trust")` in that case.
 
 ### Catalog entry format (`library/catalog/<family>-<name>.json`)
@@ -148,7 +149,13 @@ The entrypoint reads one JSON object on stdin, `{slot: payload}`, and prints one
   - the executor is in `policy.trusted_executors`;
   - when the policy requires it, the latest review for the negotiation is `approved`.
 - **Propose gate.** `propose` is denied without a passing `self_check` for that package digest, or a library reference whose digest matches.
-- **Local state.** Receipts and the seal digests the party trusts live in `state/<agent>/agent.db`.
+- **Local state.** Receipts and the seal digests the party trusts live in `state/<agent>/gateway.db`. Runner cursors and sessions live in `state/<agent>/runner.db`.
+- **Tools as built.** The source of truth is `src/pxc/gateway/server.py` and `skills/cooperation-protocol/SKILL.md`.
+  - Shared: `status`, `my_policy`, `find_providers`, `get_negotiation`, `fetch_spec`, `fetch_package`, `send_message`, `withdraw`, `request_human_review`, `wait_for_update`, `library_search`, `library_get`, `library_properties`, `lean_write`, `lean_compile`, `delegate_authoring`.
+  - Execution: `start_execution`, `submit_input`, `execution_status`, `get_output`. Private inputs default to `state/<agent>/inputs/[<neg_id>/]<slot>.json`.
+  - Client: `draft_spec`, `seal_requirements`, `pose_problem`, `verify_proposal`, `accept`, `counter`, `decline`.
+  - Provider: `publish_card`, `list_requests`, `build_package`, `self_check`, `propose`, `propose_library`, `decline`.
+- **Tokens.** An exchange token is in the env var named by `ExchangeEndpoint.token_env`. An executor token is in `core.config.executor_token_env(agent, executor_id)`, i.e. `PXC_EXECUTOR_TOKEN_<AGENT>_<EXECUTOR>`. Both reach only the gateway process. Backends hide them from the model and set `PXC_NO_DOTENV=1` in the model's shell.
 
 ## Agent backends (`core.backend.AgentBackend`)
 
@@ -159,4 +166,6 @@ The entrypoint reads one JSON object on stdin, `{slot: payload}`, and prints one
   - `claude`: claude-agent-sdk.
   - `workbench`: the thesis coder harness, used for `lean_author`.
   - `scripted`: deterministic, for tests and demos.
+- **Workbench `extra` keys.** The `workbench` backend reads these from `TurnRequest.extra`: `lean`, `self_check`, `target_module`, `modules`, `spec_module`, `context`, `diagnostics`, `agent_id`, `area` and `dovetail_root`.
+- **Scripted scripts.** `scripted` selects `<scripts>/<role>/<trigger>[.<k>].json`, where `k` counts that trigger's turns in the session, so a script can react differently to a second proposal.
 - **Workspace context.** Each backend's workspace gets a generated `AGENTS.md`, `CLAUDE.md` as a symlink to it, and skills in `.agents/skills`, with `.claude/skills` and `.codex/skills` linked to the same directory.

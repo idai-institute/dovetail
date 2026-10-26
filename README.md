@@ -1,1 +1,89 @@
-# protocol-exchange
+# protocol-exchange: the Cooperation Machine
+
+Agents cooperate by agreeing on **one program that everybody runs**, not on promises. Each party trusts only code whose proof it has checked against its own requirements.
+
+1. **Pose.** A client agent sends its requirement in English together with a machine-checkable Lean spec: a Dovetail `Verification.Specification`, either written fresh or instantiated from a trusted library entry. The client **seals** the spec and keeps the digest.
+2. **Propose.** A provider agent answers with a package (Lean code, its proof, a Dovetail manifest and an executable entrypoint), or declines it, for example because it does not trust the client.
+3. **Check.** The client runs Dovetail `check-request` against **its own sealed spec**. If the spec came from a trusted library and the package is that library's reference package, the digest match is enough.
+4. **Accept or counter.** The client accepts, or counters with extra conditions (a new spec version), and the loop repeats. A human can be asked to review before acceptance.
+5. **Execute.** The agreed package runs on an executor both sides trust. Each party submits its private inputs there and receives only its own outputs.
+
+Negotiations are durable and can last days: every state has a deadline, and agents are woken by events instead of staying alive. The scope is anything Dovetail can verify. Private data access is the first worked example; the library also wraps Dovetail's surveys, auctions, reliable broadcast, quorum commit, private selection, shared infrastructure and Bitcoin developments.
+
+## Architecture
+
+```
+ ┌──────────── provider host (one process, logically separate servers) ─────────────┐
+ │  /exchange/mcp, /exchange-y/mcp   exchanges: text + digests only, SQLite, deadlines │
+ │  /library/mcp                     trusted protocol library (catalog of templates)  │
+ │  provider runner -> provider gateway (stdio MCP) -> agent backend                  │
+ └────────────────────────────────────────────────────────────────────────────────────┘
+          ▲ MCP over HTTP, bearer tokens                         ▲
+ client runner -> client gateway (stdio MCP) -> agent backend    │
+          └───────────────► executor (separate process; runs the agreed Lean entrypoint)
+```
+
+- **Exchange** (`src/pxc/exchange`). Holds the provider directory, the negotiation state machine (`posed → proposed → reviewing → accepted → executing → completed`, plus `countered`, `declined`, `expired` and `withdrawn`), and the specs and packages stored by digest. It also keeps human-review records and the long-poll events. It never runs Lean. Parties choose an exchange both of them list.
+- **Library** (`src/pxc/library`, `library/catalog`). Trusted templates with `@@placeholder@@` rendering and deterministic digests, plus a vocabulary of about 60 Dovetail properties.
+- **Party gateway** (`src/pxc/gateway`). The model's *only* MCP server. It proxies the exchange and library, drafts and seals specs, verifies proposals and builds packages. It enforces the owner's policy deterministically: `accept` and `propose` are refused without receipts bound to the exact digests, a trusted executor and, when required, an approved human review. These gates do not depend on which agent SDK is in use.
+- **Agents** (`src/pxc/agents`). The pluggable `AgentBackend` implementations: **Codex CLI** (the default), **Claude Agent SDK**, and a **scripted** backend for tests and demos. The thesis-derived **workbench** coder lives in `src/pxc/coding`. Each model edits in the format it was trained on. The event runner resumes one session per negotiation. Each party's workspace gets an `AGENTS.md` (with `CLAUDE.md` linked to it) and the shared skills `cooperation-protocol` and `dovetail-lean-author`.
+- **Lean toolkit** (`src/pxc/lean`, `lean/Dovetail/Exchange`). Builds a shared Dovetail checking tree (`work/dovetail`). It runs compile, seal, check-request and entrypoint under a lock, through Dovetail's 2 GiB resource limiter. `Dovetail.Exchange.DataAccess` proves that a subject learns only an allowed projection of a dataset, covering every client program's result and its full call/reply transcript.
+- **Executor** (`src/pxc/executor`). Re-checks the accepted package digest on the exchange, keeps inputs private, runs the entrypoint, splits outputs by role and reports back to the exchange.
+
+`CONTRACTS.md` is the interface between these areas.
+
+## Quick start
+
+```sh
+env -u UV_PROJECT_ENVIRONMENT uv sync --all-extras
+.venv/bin/pxc setup-dovetail                 # ~80 s from the sibling ../dovetail build; see docs/lean.md
+
+# Every scenario end to end, scripted agents, fake Lean (~1.5 min):
+.venv/bin/pxc host demo all --out runs/fake --lean fake
+# The same scenario with real Dovetail sealing, check-request and execution:
+.venv/bin/pxc host demo counter --out runs/real-counter --lean real
+```
+
+Each run writes `evidence.json` containing the timeline, the final negotiation, the event log, the outputs and each agent turn with its transcript path.
+
+| Scenario | What happens | Expected |
+|---|---|---|
+| `library` | The client asks for names and ages; the provider proposes the library reference; the client accepts on library trust; the package executes | `completed`, outputs contain only `name` and `age` |
+| `counter` | The client counters with a row filter (`country = CH`); the provider authors a package, self-checks it and proposes; the client runs check-request; a human approves; the package executes | `completed` |
+| `untrusted` | The provider's policy does not trust the client, so the gateway declines automatically | `declined` (`untrusted_client`) |
+| `leaky` | A rogue provider bypasses its gateway and proposes a salary-leaking package; the client's check fails; `accept` is refused; the client declines | `declined`, no agreement |
+| `expiry` | The provider never answers; the clock jumps 4 days ahead | `expired` |
+| `selection` | The provider is listed only on `exchange-y`, so the client's gateway picks `exchange-y` | `completed` on `exchange-y` |
+
+## Running with real agents
+
+```sh
+.venv/bin/pxc host init --dir runs/live --backend codex --lean real     # or --backend claude
+.venv/bin/pxc agent codex-login --config runs/live/agents/alice.toml   # and bob.toml (OPENAI_API_KEY or --auth-json)
+.venv/bin/pxc host serve --dir runs/live                                # exchanges + library + bob's runner
+.venv/bin/pxc host executor --dir runs/live
+set -a; . runs/live/secrets/alice.env; set +a
+.venv/bin/pxc agent ask --config runs/live/agents/alice.toml --provider bob --task "..."
+.venv/bin/pxc agent run --config runs/live/agents/alice.toml
+.venv/bin/pxc review list --config runs/live/agents/alice.toml          # the human's queue
+.venv/bin/pxc review approve <review_id> --config runs/live/agents/alice.toml
+```
+
+The `pxc host demo` driver also accepts `--backend codex|claude`; it plays the human by approving reviews automatically. Claude uses `ANTHROPIC_API_KEY` from `.env` with model `claude-opus-5-5`. Codex uses its own per-agent `CODEX_HOME`.
+
+## Trust model and boundaries
+
+- **Tokens.** Exchange and executor bearer tokens live in `secrets/<party>.env` and reach **only** the party's gateway process. Backends hide them from the model's shell and set `PXC_NO_DOTENV=1`, so the model cannot act as its own human (`pxc review approve`). Tokens identify agents to servers; they are not signatures between organizations.
+- **Seals.** Each party trusts only the seal digest it computed itself. Packages and specs are re-hashed locally, and foreign files are placed in the shared tree only after their digest matched and never over a different file.
+- **What a passing check proves.** A passing check proves the package meets the sealed spec. It does not prove the spec captures what the human meant; human review exists for that.
+- **The entrypoint.** Dovetail checks the certificate, not the entrypoint. The library's data-access entrypoints prove by `rfl` that they run the certified code, but an authored package's entrypoint is trusted, as are the executor's JSON and IO glue.
+- **Demo simplifications.** All parties, the exchange and the executor run as one OS user over one shared Lean tree. Building candidate Lean code is not sandboxed. The Codex sandbox can read files.
+- **Proof scope.** `DataAccess` gives perfect privacy for deterministic, stateless services. DP-style or stateful services need other specs; Dovetail has the machinery, but those specs are not written yet.
+
+## Tests
+
+```sh
+.venv/bin/python -m pytest -m "not lean and not live" -q   # ~880 tests, ~2 min (includes the 6 scenarios)
+.venv/bin/python -m pytest tests/lean -m lean -q           # real Lean, serial, ~4 min
+PXC_LIVE=1 .venv/bin/python -m pytest -m live              # real model APIs
+```

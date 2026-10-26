@@ -2,6 +2,7 @@
 drivers all implement `AgentBackend`; nothing outside `pxc.agents`/`pxc.coding` depends on which."""
 from __future__ import annotations
 
+import importlib
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Literal, Protocol
@@ -53,6 +54,9 @@ class AgentBackend(Protocol):
 
 BackendFactory = Callable[[BackendConfig], AgentBackend]
 _REGISTRY: dict[str, BackendFactory] = {}
+# Modules that register the built-in kinds, imported on first use so callers need not import them.
+_PROVIDERS = {"codex": "pxc.agents.backends", "claude": "pxc.agents.backends",
+              "scripted": "pxc.agents.backends", "workbench": "pxc.coding.backend"}
 
 
 def register_backend(kind: str) -> Callable[[BackendFactory], BackendFactory]:
@@ -63,6 +67,8 @@ def register_backend(kind: str) -> Callable[[BackendFactory], BackendFactory]:
 
 
 def make_backend(config: BackendConfig) -> AgentBackend:
+    if config.kind not in _REGISTRY and config.kind in _PROVIDERS:
+        importlib.import_module(_PROVIDERS[config.kind])
     if config.kind not in _REGISTRY:
         raise KeyError(f"unknown backend {config.kind!r}; registered: {sorted(_REGISTRY)}")
     return _REGISTRY[config.kind](config)
