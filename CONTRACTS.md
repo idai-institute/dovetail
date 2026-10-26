@@ -75,17 +75,53 @@ src/pxc/host/      integration: provider host app, demo        (written last, by
 - **Errors.** `{"detail": message}` with the same message as the MCP tool error: 401 missing or unknown token, 403 role not allowed (wrong party, not the requester or executor, a card for someone else), 404 negotiation not visible or unknown spec, round, review or card, 409 illegal state, stale round or digest, decided review or reused `neg_id`, 413 text or payload over its cap, 422 any other invalid argument (including FastAPI body validation).
 - **Mounting.** `Mounted("/exchange", ex.mcp, ex.wrap_with_api)` serves both `/exchange/mcp` and `/exchange/api`; `ex.api` is the bare FastAPI app.
 
-## Library MCP tools (`/library/mcp`, no auth, text only)
+## Library (`/library/mcp` MCP, `/library/api` REST; reading open, submitting needs a token)
 
-The catalog is `library/catalog/*.json`, one entry per file.
+Dovetail is the data library. Entries live as one JSON file each in a worktree of the Dovetail
+submodule on the LOCAL branch `library/proposals` (`work/library-dovetail`, created by
+`pxc library init`, never pushed; the submodule checkout is not touched):
+`library/entries/{properties,proofs,primitives,templates}/<id>.json` plus the generated
+`docs/LIBRARY.md` (ranked-doc style, regenerated on every commit). Each write is one local commit
+with the user's git identity. Without an initialised worktree the library serves the templates in
+`library/catalog/*.json` read only (same digests).
 
-| Tool | Returns |
+**Entry** (`pxc.library.store.Entry`): `id` (slug), `kind` (`property|proof|primitive|template`),
+`title`, `rank?`, `meaning` (markdown + TeX), `lean: [{name, module (Dovetail/...lean), kind
+(declaration|namespace|module)}]`, `boundary`, `tags`, `related`, `source` (`dovetail` |
+`agent:<id>`), `check: {status unchecked|machine-checked|failed, declarations [{name, found,
+axioms}], lean_toolchain, dovetail_commit, checked_at, duration_s, diagnostics}`, `review:
+{human_reviewed, reviewers [{name, at, note}]}` (binary, human only), `template` (kind template:
+the catalog entry below, verbatim). Every view carries `status_label`, e.g. "Machine-checked only —
+not human reviewed".
+
+**Machine check** (`pxc.library.checker.LeanChecker`, via `LeanToolkit.run_lean_text`, limiter +
+lock): import the declared modules, `#print axioms` each declaration; passes iff it compiles, every
+name exists, axioms ⊆ {propext, Classical.choice, Quot.sound}.
+
+| MCP tool | Returns |
 |---|---|
-| `library_info()` | `{library_id, entries}` |
-| `library_search(query="", family="")` | `{entries: [{entry_id, title, family, english, properties, has_reference, cost}]}` |
-| `library_get(entry_id)` | the full entry: params JSON schema, templates, properties |
-| `library_properties(family="")` | `{properties: [{name, lean, module, meaning, scope}]}`, a Dovetail property vocabulary |
-| `library_instantiate(entry_id, params, client, neg_id, spec_version=1, provider=None, round=None)` | `{spec_source, spec_source_sha256, package \| null, package_sha256 \| null}` |
+| `library_info()` | `{library_id, entries (templates), entry_ids, families, library_entries, kinds, human_reviewed, machine_checked, ...}` |
+| `library_search(query="", family="", kind="", tags=None, reviewed=None, checked="", limit=50)` | `{entries: [summary + score + snippet]}`; template hits also carry the old fields `entry_id, family, english, properties, has_reference, cost`, `kind="template"`, `template_kind` |
+| `library_get(entry_id)` | `family/name`: the catalog template (unchanged); otherwise the entry view |
+| `library_properties(family="")` | `{properties: [vocabulary], entries: [property entries]}` |
+| `library_instantiate(entry_id, params, client, neg_id, spec_version=1, provider=None, round=None)` | `{spec_source, spec_source_sha256, package \| null, package_sha256 \| null}`; `entry_id` may be `family/name` or the slug |
+| `library_submit(entry, lean_text=None)` (bearer) | submission view `{submission_id, status: queued, ...}`; a worker checks it in Lean, then commits (`committed`) or records `rejected` + diagnostics |
+| `library_submission(submission_id)` | submission view |
+
+There is no MCP review tool. REST (`pxc.library.rest.build_rest(lib)`): `GET /info`,
+`GET /entries?q=&kind=&family=&tags=&reviewed=&checked=&limit=`, `GET /entries/{id}`,
+`POST /templates/{id}/instantiate`, `POST /submissions` (agent token), `GET /submissions[/{id}]`,
+`POST /entries/{id}/review {note, unreview}` (ADMIN token; reviewer = admin name), `GET /doc`.
+Tokens: `pxc library add-agent <agent>` / `add-admin <name>`, stored hashed in
+`state/library/library.db` (which also holds the durable submission queue). Gateways send
+`$PXC_LIBRARY_TOKEN_<AGENT>` (`core.config.library_token_env`).
+
+**Hosting.** `lib = Library.open()`; mount `lib.mounted()` (MCP + bearer middleware) with
+`build_app(..., background=[lib.background])` (runs the worker), then `mount_rest(app, lib)` (inserts
+`/library/api` before `/library`). `pxc library serve` does exactly that standalone.
+
+**Contributed Lean** goes to `Dovetail/Library/<PascalId>.lean`, namespace
+`Dovetail.Library.<PascalId>`, written to both `work/dovetail` (to compile) and the worktree (to commit).
 
 - **Placement.** The spec files go under `Dovetail/Exchange/Requests/<client>/N<hex>V<version>.lean`, which is `core.lean_api.spec_module`. Reference package files go under `Candidates/<provider>/N<hex>R<round>.lean`, which is `candidate_module`. Both are deterministic: the same inputs always produce the same digests.
 - **Digests.** `library_id` is part of both digests, because `LibraryRef` is recorded on the spec and on the package. A `certified` entry without `spec.declaration` falls back to its manifest's bundle.

@@ -23,6 +23,7 @@ import hashlib
 import json
 import re
 import sys
+import time
 import uuid
 from datetime import datetime
 from pathlib import Path
@@ -272,6 +273,63 @@ class LeanToolkit:
         stderr = BANNER.sub("", done.stderr)
         return RunResult(ok=done.ok, exit_code=done.returncode, stdout=done.stdout, stderr=stderr,
                          duration_s=done.duration_s)
+
+    # --- library machine checks (additive; used by `pxc.library.checker`) -------------------
+
+    LIBRARY_DIR = "Dovetail/Library/"
+    SCRATCH_DIR = ".pxc-scratch"
+
+    def _library_rel(self, rel: str) -> str:
+        check_relative_lean(rel)
+        if not rel.startswith(self.LIBRARY_DIR):
+            raise LeanError(f"library modules must live under {self.LIBRARY_DIR}: {rel!r}")
+        return rel
+
+    def run_lean_text(self, text: str, *, files: dict[str, str] | None = None,
+                      build: list[str] | tuple[str, ...] = (), timeout_s: int = 900,
+                      label: str = "scratch") -> CompileResult:
+        """Run a scratch Lean file (`lake env lean`) in the workspace, under the lock and limiter.
+
+        `files` (only below `Dovetail/Library/`) are written first and `build` modules are built
+        with `lake build`, so the scratch file can import them. The scratch file lives in
+        `.pxc-scratch/` (not a module) and is deleted afterwards. `diagnostics` is Lean's full
+        output without the limiter banner; `ok` means exit code 0 and no `sorry` warning."""
+        self._require_workspace()
+        for module in build:
+            check_module_name(module)
+        files = {self._library_rel(rel): body for rel, body in (files or {}).items()}
+        scratch_rel = f"{self.SCRATCH_DIR}/{self._stamp()}-{re.sub(r'[^A-Za-z0-9_]+', '_', label)[-60:]}.lean"
+        started = time.monotonic()
+        with workspace_lock(self.workspace):
+            for rel, body in files.items():
+                self._write(rel, body)
+            if build:
+                built = self._build(list(build), timeout_s, label)
+                if not built.ok:
+                    return CompileResult(ok=False, module=label, diagnostics=(
+                        "error: building imports failed\n" + filter_build_output(built.output, "Dovetail/Library/")
+                    ).strip()[-8000:], log_path=built.log_path, duration_s=built.duration_s)
+            scratch = self.workspace / scratch_rel
+            scratch.parent.mkdir(parents=True, exist_ok=True)
+            scratch.write_text(text)
+            try:
+                done = self._run(["lake", "env", "lean", scratch_rel], timeout_s, self._log("lean", label))
+            finally:
+                scratch.unlink(missing_ok=True)
+            output = BANNER.sub("", done.output).replace(scratch_rel, "<check>")
+        if done.timed_out:
+            output += f"\nerror: timed out after {timeout_s}s"
+        ok = done.ok and SORRY not in output
+        duration = time.monotonic() - started
+        return CompileResult(ok=ok, module=label, diagnostics=output.strip(), log_path=done.log_path,
+                             duration_s=round(duration, 3))
+
+    def remove_library_files(self, rels: list[str]) -> None:
+        """Delete files below `Dovetail/Library/` (a rejected contribution), under the lock."""
+        rels = [self._library_rel(rel) for rel in rels]
+        with workspace_lock(self.workspace):
+            for rel in rels:
+                (self.workspace / rel).unlink(missing_ok=True)
 
     # --- check-request internals -----------------------------------------------------------
 

@@ -26,7 +26,7 @@ from ..exchange.server import build_server as build_exchange
 from ..executor.exchange_reader import ExchangeRegistry
 from ..executor.server import ExecutorServer
 from ..executor.server import build_server as build_executor
-from ..library.server import build_server as build_library
+from ..library.service import Library, mount_rest
 from .world import ExecutorHost, HostConfig, load_secrets
 
 
@@ -60,8 +60,11 @@ def build_host(config: HostConfig, *, clock: Clock | None = None, run_providers:
     exchanges = {x.exchange_id: build_exchange(x.db, x.exchange_id, clock) for x in config.exchanges}
     mounts = [Mounted(x.prefix, exchanges[x.exchange_id].mcp, wrap=exchanges[x.exchange_id].wrap_with_api)
               for x in config.exchanges]
-    mounts.append(Mounted("/library", build_library(Path(config.library_catalog), config.library_id)))
+    library = Library(Path(config.library_root) if config.library_root else None,
+                      catalog_dir=Path(config.library_catalog), library_id=config.library_id)
+    mounts.append(library.mounted("/library"))
     background: list[Callable[[], Any]] = [ex.sweeper for ex in exchanges.values()]
+    background.append(library.background)
     runners: list[Any] = []
     if run_providers:
         from ..agents.runner import AgentRunner
@@ -71,7 +74,9 @@ def build_host(config: HostConfig, *, clock: Clock | None = None, run_providers:
             runner = AgentRunner(load_agent_config(path), path)
             runners.append(runner)
             background.append(lambda runner=runner: runner.serve(stop))
-    return Host(build_app(mounts, background=background), exchanges, runners)
+    app = build_app(mounts, background=background)
+    mount_rest(app, library)  # /library/api, ahead of the /library MCP mount
+    return Host(app, exchanges, runners)
 
 
 def build_executor_app(config: ExecutorHost, *, clock: Clock | None = None,

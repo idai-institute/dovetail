@@ -49,6 +49,11 @@ def executor_token_env(agent_id: str, executor_id: str) -> str:
     return f"PXC_EXECUTOR_TOKEN_{agent_id}_{executor_id}".upper().replace("-", "_")
 
 
+def library_token_env(agent_id: str) -> str:
+    """Environment variable holding `agent_id`'s bearer token for the library (`library_submit`)."""
+    return f"PXC_LIBRARY_TOKEN_{agent_id}".upper().replace("-", "_")
+
+
 class ExchangeEndpoint(Model):
     exchange_id: str
     url: str  # e.g. http://127.0.0.1:8700/exchange/mcp

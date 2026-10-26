@@ -33,7 +33,7 @@ async def test_token_is_only_in_the_gateway_spec(make_config, exchange, fake_bac
     request = await _captured_request(make_config, exchange, fake_backend, clock, skills_root, monkeypatch)
     [gateway] = request.mcp_servers
     assert gateway.env[TOKEN_ENV] == SECRET
-    assert TOKEN_ENV not in request.extra["forward_env"] and request.extra["secret_env"] == ["PXC_EXECUTOR_TOKEN_BOB_EXEC_1", TOKEN_ENV]
+    assert TOKEN_ENV not in request.extra["forward_env"] and request.extra["secret_env"] == ["PXC_EXECUTOR_TOKEN_BOB_EXEC_1", "PXC_LIBRARY_TOKEN_BOB", TOKEN_ENV]
     assert SECRET not in request.prompt and SECRET not in json.dumps(request.extra, default=str)
     assert SECRET not in " ".join(gateway.args)
 

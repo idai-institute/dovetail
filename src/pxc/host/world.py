@@ -52,6 +52,7 @@ class HostConfig(Model):
     exchanges: list[HostExchange]
     library_catalog: str = str(PROJECT_ROOT / "library" / "catalog")
     library_id: str = "pxc-library"
+    library_root: str | None = None  # Dovetail library worktree (pxc library init); None: read-only catalog
     providers: list[str] = Field(default_factory=list)  # agent TOMLs whose runners this host runs
     secrets: list[str] = Field(default_factory=list)
     lean: Literal["real", "fake"] = "real"

@@ -40,7 +40,7 @@ async def test_events_become_one_turn_per_negotiation(make_config, exchange, fak
     assert first.extra["party_role"] == "provider" and first.extra["event_kinds"] == ["posed", "message"]
     assert first.mcp_servers[0].env["PXC_TEST_TOKEN_BOB"] == "tok"  # the token goes only to the gateway
     assert "PXC_TEST_TOKEN_BOB" not in first.extra["forward_env"]
-    assert first.extra["secret_env"] == ["PXC_EXECUTOR_TOKEN_BOB_EXEC_1", "PXC_TEST_TOKEN_BOB"]
+    assert first.extra["secret_env"] == ["PXC_EXECUTOR_TOKEN_BOB_EXEC_1", "PXC_LIBRARY_TOKEN_BOB", "PXC_TEST_TOKEN_BOB"]
     assert first.extra["writable_dirs"] == [str(runner.paths.workspace.joinpath("mine").resolve())]
     assert "PROVIDER" in first.extra["system_prompt"]
     assert "alice: posed" in first.prompt and "Please keep emails private." in first.prompt

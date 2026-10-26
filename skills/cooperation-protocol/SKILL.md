@@ -105,7 +105,8 @@ recorded, the gateway reports tampering. Never continue on that exchange.
 | `request_human_review` | escalate to your human; extends the deadline |
 | `withdraw` | abandon a live negotiation (final) |
 | `my_policy` | the rules you are held to |
-| `library_search`, `library_get`, `library_properties` | trusted catalog and property vocabulary |
+| `library_search`, `library_get`, `library_properties` | the library: templates plus Dovetail properties, proofs, primitives |
+| `library_submit`, `library_submission` | propose a new library entry; poll its machine check |
 | `lean_write`, `lean_compile`, `delegate_authoring` | Lean in your own area only |
 
 ## Human review
@@ -140,3 +141,11 @@ The English is binding context for the provider and your human. State:
 
 Name Dovetail properties from `library_properties`. Keep the English and the Lean spec consistent,
 and counter if a proposal satisfies the Lean but not the English.
+
+## Proposing library entries
+
+When a negotiation produced a reusable property, proof or primitive, propose it with
+`library_submit(entry, lean_text=None)` (details in the `dovetail-lean-author` skill). It returns a
+submission id at once; poll `library_submission`. A passing entry is committed as **machine-checked
+only — not human reviewed**. Never describe a library entry as reviewed unless its `status_label` says
+`Human reviewed`; you cannot mark entries reviewed yourself.

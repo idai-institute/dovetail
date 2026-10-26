@@ -207,6 +207,24 @@ Further indexes:
 A certificate proves its exact propositions only. Check that the theorem you reuse states what the
 request needs, including its quantifiers (all programs? all environments? all coalitions?).
 
+### Proposing a library entry
+
+Reusable results go to the Dovetail library with `library_submit(entry, lean_text)`. The entry
+follows `dovetail/docs/RANKED_PROPERTIES_PROOFS_PRIMITIVES.md`: `id` (slug), `kind`
+(`property` | `proof` | `primitive`), `title`, `meaning` (markdown, TeX `\[...\]` allowed), `lean`
+(`[{name, module, kind}]`, with `module` a file such as `Dovetail/Properties/Trace.lean`), `boundary`
+(required for proofs: what the theorem does not cover), `tags` and `related` entry ids.
+
+- **New Lean** (`lean_text`): the file becomes `Dovetail/Library/<PascalId>.lean` (`monotone-counter`
+  -> `MonotoneCounter`), and every declaration must be inside `namespace Dovetail.Library.<PascalId>`.
+  Import only `Dovetail.*` (not `Dovetail.Exchange.*`) or `Mathlib.*`. `sorry`, `axiom`, `#eval`,
+  `set_option`, `macro`/`syntax`/`elab` and `unsafe` are refused.
+- **Existing Lean** (no `lean_text`): list declarations that already exist in the Dovetail tree.
+
+The library checks in Lean that every listed name exists and that its axioms are within `propext`,
+`Classical.choice` and `Quot.sound`. A rejection returns the Lean diagnostics in `error`. An accepted
+entry is machine-checked only, not human reviewed.
+
 ## 8. Reading list (in this order, as needed)
 
 1. `dovetail/docs/GETTING_STARTED.md`: Interface, Service, Program, a complete small proof.

@@ -27,7 +27,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 from ..core.backend import TurnRequest, TurnResult, make_backend, registered_backends
 from ..core.clock import Clock, SystemClock
-from ..core.config import PROJECT_ROOT, AgentConfig, ExchangeEndpoint, executor_token_env
+from ..core.config import PROJECT_ROOT, AgentConfig, ExchangeEndpoint, executor_token_env, library_token_env
 from ..core.digest import digest, new_neg_id
 from ..core.lean_api import (Area, LeanError, LeanToolkit, candidate_module, module_path, module_prefix,
                              neg_token, relative_dir, spec_module)
@@ -169,18 +169,27 @@ class Gateway:
         self.store.cache_reviews(neg_id, neg.reviews)
         return neg
 
-    def _library(self) -> AbstractAsyncContextManager[ToolSession]:
+    def _library(self, auth: bool = False) -> AbstractAsyncContextManager[ToolSession]:
         target = self.library_target
         if target is None:
             raise ToolError("no library is configured for this party (library_url)")
+        if isinstance(target, str) and auth:
+            name = library_token_env(self.me)
+            token = os.environ.get(name)
+            if not token:
+                raise ToolError(f"environment variable {name} (this party's library token) is not set; "
+                                "ask your owner to run `pxc library add-agent` for you")
+            return McpClient(target, token=token)
         if isinstance(target, (str, MCPServer)):
             return McpClient(target)
         return target()
 
-    async def lcall(self, tool: str, **arguments: Any) -> Any:
+    async def lcall(self, tool: str, *, auth: bool = False, **arguments: Any) -> Any:
+        """Call a library tool. `auth=True` sends this party's library bearer token
+        (`library_token_env`, e.g. PXC_LIBRARY_TOKEN_ALICE) when the library is reached over HTTP."""
         arguments = {k: v for k, v in arguments.items() if v is not None}
         try:
-            async with self._library() as session:
+            async with self._library(auth) as session:
                 return await session.call(tool, **arguments)
         except ToolCallError as error:
             raise ToolError(f"library refused {tool}: {_inner(tool, error)}") from error
@@ -490,8 +499,8 @@ class Gateway:
                 else "nothing new; call wait_for_update again or check status"}
 
     @guard
-    async def library_search(self, query: str, family: str) -> dict[str, Any]:
-        return await self.lcall("library_search", query=query, family=family)
+    async def library_search(self, query: str, family: str, kind: str = "") -> dict[str, Any]:
+        return await self.lcall("library_search", query=query, family=family, kind=kind or None)
 
     @guard
     async def library_get(self, entry_id: str) -> dict[str, Any]:
@@ -500,6 +509,14 @@ class Gateway:
     @guard
     async def library_properties(self, family: str) -> dict[str, Any]:
         return await self.lcall("library_properties", family=family)
+
+    @guard
+    async def library_submit(self, entry: dict[str, Any], lean_text: str | None) -> dict[str, Any]:
+        return await self.lcall("library_submit", auth=True, entry=entry, lean_text=lean_text)
+
+    @guard
+    async def library_submission(self, submission_id: str) -> dict[str, Any]:
+        return await self.lcall("library_submission", submission_id=submission_id)
 
     @guard
     async def lean_write(self, path: str, text: str) -> dict[str, Any]:
@@ -535,7 +552,8 @@ class Gateway:
                                      "target_module": context["module"], "lean": self.lean,
                                      "secret_env": sorted({e.token_env for e in self.config.exchanges}
                                                           | {executor_token_env(self.me, x.executor_id)
-                                                             for x in self.config.executors})})
+                                                             for x in self.config.executors}
+                                                          | {library_token_env(self.me)})})
         try:
             result = await make_backend(backend_config).run_turn(request)
         except KeyError as error:
@@ -1157,11 +1175,13 @@ def build_server(gw: Gateway) -> MCPServer:
         return await gw.wait_for_update(timeout_s)
 
     @tool()
-    async def library_search(query: str = "", family: str = "") -> dict[str, Any]:
-        """Search the trusted library of vetted request templates (with reference packages). Check it
+    async def library_search(query: str = "", family: str = "", kind: str = "") -> dict[str, Any]:
+        """Search the trusted library: request templates (with reference packages) and Dovetail
+        properties, proofs and primitives (`kind` = template|property|proof|primitive). Check it
         FIRST: a library spec gives both sides a known meaning, and a library reference package can be
-        accepted by digest without running Lean when the client's policy trusts the library."""
-        return await gw.library_search(query, family)
+        accepted by digest without running Lean when the client's policy trusts the library. Each hit
+        has a `status_label`; entries not human reviewed are machine-checked at most."""
+        return await gw.library_search(query, family, kind)
 
     @tool()
     async def library_get(entry_id: str) -> dict[str, Any]:
@@ -1174,6 +1194,24 @@ def build_server(gw: Gateway) -> MCPServer:
         """The Dovetail property vocabulary (name, Lean name, module, meaning). Use these names when
         writing requirements and when reading specs."""
         return await gw.library_properties(family)
+
+    @tool()
+    async def library_submit(entry: dict[str, Any], lean_text: str | None = None) -> dict[str, Any]:
+        """Propose a new library entry (kind property|proof|primitive) in the style of Dovetail's ranked
+        doc: {id (slug), kind, title, meaning (markdown, TeX ok), lean: [{name, module, kind}], boundary
+        (required for proofs), tags, related}. Either pass `lean_text`, a NEW module that the library
+        places at Dovetail/Library/<PascalId>.lean with every declaration inside namespace
+        Dovetail.Library.<PascalId> (no sorry/axiom/#eval/set_option), or document EXISTING Dovetail
+        declarations without Lean text. Returns a submission id at once; Lean checks it in the
+        background (names exist, axioms within propext/Classical.choice/Quot.sound). A passing entry is
+        committed as machine-checked only, NOT human reviewed; you cannot mark it reviewed."""
+        return await gw.library_submit(entry, lean_text)
+
+    @tool()
+    async def library_submission(submission_id: str) -> dict[str, Any]:
+        """Status of a library submission: queued | checking | committed | rejected (with the Lean
+        diagnostics in `error`; fix and submit again)."""
+        return await gw.library_submission(submission_id)
 
     @tool()
     async def lean_write(path: str, text: str) -> dict[str, Any]:

@@ -15,7 +15,8 @@ from pxc.library.server import build_server, trusted_package_sha256
 
 CATALOG = Path(__file__).resolve().parents[2] / "library" / "catalog"
 NEG = "ng_0123456789ab"
-TOOLS = {"library_info", "library_search", "library_get", "library_properties", "library_instantiate"}
+TOOLS = {"library_info", "library_search", "library_get", "library_properties", "library_instantiate",
+         "library_submit", "library_submission"}
 
 
 def main(argv: list[str]) -> int:
@@ -44,7 +45,8 @@ async def test_mcp_tools_on_real_catalog():
         assert [e["entry_id"] for e in found] == ["auction/sealed"]
         assert set(found[0]) >= {"entry_id", "title", "family", "english", "properties", "has_reference",
                                  "cost"}
-        assert found[0]["has_reference"] is True and found[0]["kind"] == "certified"
+        assert found[0]["has_reference"] is True and found[0]["kind"] == "template"
+        assert found[0]["template_kind"] == "certified" and "Not machine-checked" in found[0]["status_label"]
         hits = (await client.call("library_search", query="Byzantine AGREEMENT"))["entries"]
         assert {"broadcast/reliable", "consensus/quorum-commit"} <= {e["entry_id"] for e in hits}
         assert (await client.call("library_search", query="no-such-word-zzz"))["entries"] == []

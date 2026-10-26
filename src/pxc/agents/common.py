@@ -38,7 +38,7 @@ from typing import Literal
 
 from pxc.core.backend import McpServerSpec, TurnRequest
 from pxc.core.clock import Clock, SystemClock
-from pxc.core.config import AgentConfig, dovetail_workspace, executor_token_env
+from pxc.core.config import AgentConfig, dovetail_workspace, executor_token_env, library_token_env
 from pxc.core.lean_api import Area, relative_dir
 
 GATEWAY_SERVER_NAME = "gateway"
@@ -94,6 +94,7 @@ def token_env_names(config: AgentConfig) -> list[str]:
     with a token the model could act as its own human (e.g. `pxc review approve`)."""
     names = {endpoint.token_env for endpoint in config.exchanges}
     names |= {executor_token_env(config.agent_id, ref.executor_id) for ref in config.executors}
+    names.add(library_token_env(config.agent_id))
     return sorted(names)
 
 
