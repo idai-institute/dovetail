@@ -58,7 +58,7 @@ def build_host(config: HostConfig, *, clock: Clock | None = None, run_providers:
     if config.dovetail_workspace:
         os.environ["PXC_DOVETAIL_WORKSPACE"] = config.dovetail_workspace
     exchanges = {x.exchange_id: build_exchange(x.db, x.exchange_id, clock) for x in config.exchanges}
-    mounts = [Mounted(x.prefix, exchanges[x.exchange_id].mcp, wrap=exchanges[x.exchange_id].wrap)
+    mounts = [Mounted(x.prefix, exchanges[x.exchange_id].mcp, wrap=exchanges[x.exchange_id].wrap_with_api)
               for x in config.exchanges]
     mounts.append(Mounted("/library", build_library(Path(config.library_catalog), config.library_id)))
     background: list[Callable[[], Any]] = [ex.sweeper for ex in exchanges.values()]

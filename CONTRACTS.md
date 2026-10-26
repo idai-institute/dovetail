@@ -57,6 +57,24 @@ src/pxc/host/      integration: provider host app, demo        (written last, by
 - **Events.** Every transition emits exactly one event, with `data` carrying the useful ids and digests: `{round, package_sha256}`, `{spec_version, source_sha256}`, `{review_id, decision}`, and so on.
 - **Size cap.** Serialized specs and packages are limited to 1 MiB each, and bigger ones are refused. The exchange never executes, compiles or imports Lean or agent code.
 
+### REST twin (`/exchange/api`, bearer auth, OpenAPI at `/exchange/api/docs`)
+
+`pxc.exchange.rest.build_rest(exchange)` serves the same `ExchangeService` and tokens as the MCP tools, so both see one exchange (same events and wake-ups). Bodies are JSON objects named like the tool arguments; responses are the same JSON.
+
+| Route | Tool |
+|---|---|
+| `GET /whoami` | `whoami` |
+| `PUT /providers/{agent_id}` (body `AgentCard`), `GET /providers?query=&family=`, `GET /providers/{agent_id}` | `register_provider`, `list_providers`, `get_card` |
+| `POST /negotiations` (201), `GET /negotiations?state=&role=`, `GET /negotiations/{neg_id}` | `pose_problem`, `list_negotiations`, `get_negotiation` |
+| `GET /negotiations/{neg_id}/specs[/{version}]`, `GET /negotiations/{neg_id}/packages[/{round}]` | `fetch_spec`, `fetch_package` |
+| `POST /negotiations/{neg_id}/proposals` (201), `/counter`, `/accept`, `/decline`, `/withdraw`, `/messages` (201) | `propose`, `counter`, `accept`, `decline`, `withdraw`, `send_message` |
+| `POST /negotiations/{neg_id}/reviews` (201), `/reviews/{review_id}/decision` | `request_human_review`, `post_review_decision` |
+| `POST /negotiations/{neg_id}/execution` | `report_execution` |
+| `GET /events?after=0&timeout_s=30&limit=100` | `wait_events` (same 50 s cap) |
+
+- **Errors.** `{"detail": message}` with the same message as the MCP tool error: 401 missing or unknown token, 403 role not allowed (wrong party, not the requester or executor, a card for someone else), 404 negotiation not visible or unknown spec, round, review or card, 409 illegal state, stale round or digest, decided review or reused `neg_id`, 413 text or payload over its cap, 422 any other invalid argument (including FastAPI body validation).
+- **Mounting.** `Mounted("/exchange", ex.mcp, ex.wrap_with_api)` serves both `/exchange/mcp` and `/exchange/api`; `ex.api` is the bare FastAPI app.
+
 ## Library MCP tools (`/library/mcp`, no auth, text only)
 
 The catalog is `library/catalog/*.json`, one entry per file.

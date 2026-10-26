@@ -17,7 +17,7 @@ def register(subparsers: argparse._SubParsersAction) -> None:
     add.add_argument("--token", help="use this token instead of a random one")
     add.set_defaults(func=add_agent)
 
-    serve = sub.add_parser("serve", help="serve the exchange at /exchange/mcp")
+    serve = sub.add_parser("serve", help="serve the exchange: MCP at /exchange/mcp, REST at /exchange/api")
     serve.add_argument("--db", required=True, help="exchange SQLite file")
     serve.add_argument("--exchange-id", required=True)
     serve.add_argument("--host", default="127.0.0.1")

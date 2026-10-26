@@ -2,15 +2,18 @@
 from __future__ import annotations
 
 import asyncio
+import functools
 import logging
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from fastapi import FastAPI
 from mcp.server.mcpserver import MCPServer
 from pydantic import BaseModel
 from starlette.applications import Starlette
+from starlette.routing import Mount, Router
 
 from pxc.core.auth import BearerAuthMiddleware, TokenStore, require_agent
 from pxc.core.clock import Clock, SystemClock
@@ -18,6 +21,7 @@ from pxc.core.db import Database
 from pxc.core.hosting import Mounted, build_app
 from pxc.core.models import AgentCard, ExecutorRef, Package, SpecSource
 
+from .rest import build_rest
 from .service import ExchangeService
 from .settings import ExchangeSettings
 from .store import ExchangeStore
@@ -66,6 +70,17 @@ class ExchangeServer:
     def wrap(self, app: Any) -> BearerAuthMiddleware:
         return BearerAuthMiddleware(app, self.tokens)
 
+    @functools.cached_property
+    def api(self) -> FastAPI:
+        """The REST twin over this server's service and tokens (see `rest.py`)."""
+        return build_rest(self)
+
+    def wrap_with_api(self, app: Any) -> Router:
+        """`wrap`, plus the REST twin at `/api` under the same prefix: pass as `Mounted.wrap` so
+        `Mounted("/exchange", ex.mcp, ex.wrap_with_api)` serves /exchange/mcp and /exchange/api."""
+        mcp: Any = self.wrap(app)
+        return Router(routes=[Mount("/api", app=self.api), Mount("/", app=mcp)])
+
 
 def build_server(db: Database | str | Path, exchange_id: str, clock: Clock | None = None,
                  settings: ExchangeSettings | None = None) -> ExchangeServer:
@@ -78,8 +93,10 @@ def build_server(db: Database | str | Path, exchange_id: str, clock: Clock | Non
 
 
 def standalone_app(exchange: ExchangeServer) -> Starlette:
-    """The exchange alone at /exchange/mcp, with bearer auth and the sweeper running."""
-    return build_app([Mounted("/exchange", exchange.mcp, exchange.wrap)], background=[exchange.sweeper])
+    """The exchange alone: MCP at /exchange/mcp and REST at /exchange/api (docs at /exchange/api/docs),
+    both with bearer auth, and the sweeper running."""
+    return build_app([Mounted("/exchange", exchange.mcp, exchange.wrap_with_api)],
+                     background=[exchange.sweeper])
 
 
 def _register_tools(mcp: MCPServer, svc: ExchangeService) -> None:
