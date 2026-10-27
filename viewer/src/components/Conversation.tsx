@@ -81,7 +81,7 @@ export function buildConversation(run: Run, sel: Selected): Entry[] {
       }
       case "run_opened":
         out.push({ at: e.at, side: "client", tone: "system", icon: "▶️",
-                   head: `${d.requested_by} starts run ${d.run} of the agreement`,
+                   head: `${d.requested_by} starts run ${d.run} of the agreement (start_run, opened by executor ${e.actor})`,
                    text: d.runs_left == null ? undefined : `${d.runs_left} run(s) left`});
         break;
       case "run_started":
@@ -115,6 +115,10 @@ export function buildConversation(run: Run, sel: Selected): Entry[] {
       out.push({ at: r.created_at, side: s, tone: r.ok ? "note" : "bad", icon: r.ok ? "🔎" : "⚠️",
                  head: `${party.agent_id} ${self ? "self-checked" : "verified"} round ${r.round ?? "?"} privately`, text: what,
                  detail: () => <Tree value={r.receipt} open={1} /> });
+    }
+    for (const a of party.audit.filter((x) => x.neg_id === neg.neg_id && x.allowed && x.action === "serve_run")) {
+      out.push({ at: a.at, side: s, tone: "note", icon: "🤖", head: `${party.agent_id}'s gateway served run ${a.data?.run} automatically`,
+                 text: `submitted ${(a.data?.submitted ?? []).join(", ")} from its private files — no model turn, policy serve_runs = auto` });
     }
     for (const a of party.audit.filter((x) => x.neg_id === neg.neg_id && !x.allowed)) {
       out.push({ at: a.at, side: s, tone: "bad", icon: "⛔", head: `${party.agent_id}'s gateway refused “${a.action}”`,

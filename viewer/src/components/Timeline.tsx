@@ -31,13 +31,25 @@ export function buildItems(run: Run, sel: Selected): Item[] {
                    fail: !t.ok, sub: t.error ? `error: ${t.error}` : String(t.final_text ?? "").split("\n")[0], data: { ...t, party: party.agent_id } });
     }
     for (const a of party.audit) {
-      if (a.neg_id !== neg.neg_id || a.allowed) continue;
+      if (a.neg_id !== neg.neg_id) continue;
+      if (a.allowed && SESSION_ACTIONS[a.action]) {  // the agreement in use: who ran what, without the exchange
+        items.push({ at: a.at, lane, kind: "event", title: SESSION_ACTIONS[a.action](a.data ?? {}), who: `${party.agent_id}'s gateway`,
+                     sub: a.action === "serve_run" ? "provider inputs submitted from local files — no model turn" : a.action, data: a });
+        continue;
+      }
+      if (a.allowed) continue;
       items.push({ at: a.at, lane, kind: "gate-deny", title: `gate refused · ${a.action}`, who: party.agent_id, fail: true,
                    sub: (Array.isArray(a.reasons) ? a.reasons : [a.reasons]).join("; "), data: a });
     }
   }
   return items.sort((x, y) => String(x.at).localeCompare(String(y.at)));
 }
+
+const SESSION_ACTIONS: Record<string, (d: Obj) => string> = {
+  start_run: (d) => `start_run · run ${d.run}`,
+  serve_run: (d) => `serve_run · run ${d.run}`,
+  close_agreement: () => "close_agreement",
+};
 
 function eventSummary(e: Obj): string {
   const d = e.data ?? {};
@@ -46,6 +58,8 @@ function eventSummary(e: Obj): string {
     case "proposed": return `round ${d.round} · package ${String(d.package_sha256 ?? "").slice(0, 10)}… · executor ${d.executor_id ?? "—"}`;
     case "countered": return d.spec_version ? `new spec v${d.spec_version}` : "same spec, new conditions";
     case "accepted": return `round ${d.round} · package ${String(d.package_sha256 ?? "").slice(0, 10)}…`;
+    case "run_opened": return `run ${d.run} requested by ${d.requested_by}${d.runs_left == null ? "" : ` · ${d.runs_left} left`}`;
+    case "run_started": case "run_completed": case "run_failed": return `run ${d.run}${d.summary ? ` · ${d.summary}` : ""}`;
     case "declined": return `${d.code ?? ""}: ${d.reason ?? ""}`;
     case "review_requested": return String(d.summary ?? "");
     case "review_decided": return `${d.decision}${d.note ? ": " + d.note : ""}`;
