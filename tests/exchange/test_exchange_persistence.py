@@ -32,9 +32,9 @@ async def test_state_survives_reopening(db_path, clock):
     assert await flow.events("alice") == events
     assert await flow("exe", "fetch_package", neg_id=neg_id) == package
     assert (await flow("alice", "get_card", agent_id="bob"))["families"] == ["survey"]
-    done = await flow("exe", "report_execution", neg_id=neg_id, status="completed", summary="ok")
-    assert done["state"] == "completed"
-    assert (await flow.events("alice", after=events[-1]["event_id"]))[0]["kind"] == "completed"
+    opened = await flow("exe", "open_run", neg_id=neg_id, requested_by="alice")
+    assert opened["run"] == 1
+    assert (await flow.events("alice", after=events[-1]["event_id"]))[0]["kind"] == "run_opened"
 
 
 def test_database_is_bound_to_one_exchange(db_path, clock):

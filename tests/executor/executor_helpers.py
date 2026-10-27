@@ -5,7 +5,7 @@ import json
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -16,8 +16,8 @@ from pxc.core.auth import current_agent, require_agent
 from pxc.core.digest import digest
 from pxc.core.fakes import FakeLeanToolkit
 from pxc.core.mcp_client import McpClient, ToolCallError
-from pxc.core.models import (Agreement, ExecutorRef, Negotiation, Package, PackageIO, Proposal, RunResult,
-                             Spec, SpecSource, State)
+from pxc.core.models import (Agreement, ExecutorRef, Negotiation, Package, PackageIO, Proposal, RunRecord,
+                             RunResult, Spec, SpecSource, State)
 from pxc.executor import ExecutorServer
 from pxc.executor.exchange_reader import FetchedPackage
 
@@ -50,7 +50,7 @@ def make_negotiation(package: Package, *, executor_id: str | None = EXECUTOR_ID,
     executor = ExecutorRef(executor_id=executor_id, url="http://exec.test/executor/mcp") if executor_id else None
     agreement = Agreement(exchange_id="exchange-x", neg_id=neg_id, round=1, spec_version=1,
                           spec_source_sha256=digest(source), package_sha256=sha, executor=executor,
-                          client=CLIENT, provider=PROVIDER, at=T0)
+                          client=CLIENT, provider=PROVIDER, at=T0, expires_at=T0 + timedelta(days=30))
     return Negotiation(
         neg_id=neg_id, exchange_id="exchange-x", client=CLIENT, provider=PROVIDER, title="projection",
         state=state, deadline_at=None, spec_version=1, round=1,
@@ -62,10 +62,12 @@ def make_negotiation(package: Package, *, executor_id: str | None = EXECUTOR_ID,
 
 @dataclass
 class FakeExchange:
-    """Implements `ExchangeReader` in memory and mimics the exchange's execution transitions."""
+    """Implements `ExchangeReader` in memory and mimics the exchange's run rules."""
     negotiations: dict[str, Negotiation] = field(default_factory=dict)
     packages: dict[tuple[str, int], Package] = field(default_factory=dict)
     reports: list[dict[str, Any]] = field(default_factory=list)
+    runs: dict[str, list[str]] = field(default_factory=dict)  # neg_id -> status of run 1, 2, ...
+    max_runs: int | None = None
     unreachable: bool = False
 
     def add(self, package: Package, **kwargs: Any) -> Negotiation:
@@ -94,15 +96,28 @@ class FakeExchange:
         return FetchedPackage(round=round, package_sha256=neg.proposals[round - 1].package_sha256,
                               package=self.packages[(neg_id, round)], executor=neg.proposals[round - 1].executor)
 
-    async def report_execution(self, neg_id: str, status: str, summary: str,
-                               output_sha256: str | None = None) -> dict[str, Any]:
+    async def open_run(self, neg_id: str, requested_by: str) -> RunRecord:
         self._check()
         neg = self.negotiations[neg_id]
-        if neg.state not in (State.ACCEPTED, State.EXECUTING):
-            raise ToolCallError("report_execution", f"negotiation is {neg.state.value}")
-        self.reports.append({"neg_id": neg_id, "status": status, "summary": summary,
+        if neg.state != State.ACCEPTED:
+            raise ToolCallError("open_run", f"the agreement is {neg.state.value}")
+        if requested_by != neg.client:
+            raise ToolCallError("open_run", "only the client may start runs")
+        runs = self.runs.setdefault(neg_id, [])
+        if self.max_runs is not None and len(runs) >= self.max_runs:
+            raise ToolCallError("open_run", f"all {self.max_runs} runs of the agreement are used")
+        runs.append("opened")
+        return RunRecord(run=len(runs), status="opened", requested_by=requested_by, opened_at=T0, updated_at=T0)
+
+    async def report_run(self, neg_id: str, run: int, status: str, summary: str,
+                         output_sha256: str | None = None) -> dict[str, Any]:
+        self._check()
+        neg = self.negotiations[neg_id]
+        if status == "executing" and neg.state != State.ACCEPTED:
+            raise ToolCallError("report_run", f"the agreement is {neg.state.value}")
+        self.reports.append({"neg_id": neg_id, "run": run, "status": status, "summary": summary,
                              "output_sha256": output_sha256})
-        self.set_state(neg_id, State(status))
+        self.runs[neg_id][run - 1] = status
         return {"ok": True}
 
     def statuses(self) -> list[str]:
@@ -131,12 +146,21 @@ class FakeExchange:
             return (await self.fetch_package(neg_id, round)).model_dump(mode="json")
 
         @server.tool()
-        async def report_execution(neg_id: str, status: str, summary: str,
-                                   output_sha256: str | None = None) -> dict:
+        async def open_run(neg_id: str, requested_by: str) -> dict:
+            if require_agent() != executor_id:
+                raise ToolError("only the agreement's executor may open runs")
+            try:
+                return (await self.open_run(neg_id, requested_by)).model_dump(mode="json")
+            except ToolCallError as error:
+                raise ToolError(error.message) from None
+
+        @server.tool()
+        async def report_run(neg_id: str, run: int, status: str, summary: str,
+                             output_sha256: str | None = None) -> dict:
             if require_agent() != executor_id:
                 raise ToolError("only the agreement's executor may report")
             try:
-                return await self.report_execution(neg_id, status, summary, output_sha256)
+                return await self.report_run(neg_id, run, status, summary, output_sha256)
             except ToolCallError as error:
                 raise ToolError(error.message) from None
 

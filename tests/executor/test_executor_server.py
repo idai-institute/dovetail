@@ -10,6 +10,9 @@ from executor_helpers import (CANDIDATE, CLIENT, DATASET, ENTRY, EXCHANGE_URL, N
 from pxc.core.digest import digest
 from pxc.core.mcp_client import ToolCallError
 from pxc.core.models import PackageIO, RunResult, State
+from pxc.executor.store import RunKey
+
+KEY = RunKey(EXCHANGE_URL, NEG, 1)
 
 QUERIES = ["name", "age"]
 
@@ -23,17 +26,17 @@ async def open_and_submit(executor, *, client_payload=QUERIES, provider_payload=
 
 async def test_happy_path_splits_outputs_by_role(executor, exchange: FakeExchange, lean: ScriptedLean):
     opened = await call(executor, CLIENT, "open_run", exchange_url=EXCHANGE_URL + "/", neg_id=NEG)
-    assert opened["neg_id"] == NEG and opened["status"] == "opened"
+    assert opened["neg_id"] == NEG and opened["status"] == "opened" and opened["run"] == 1
     assert opened["inputs"] == {"dataset": "provider", "queries": "client"}
     assert opened["outputs"] == {"answers": "client", "audit": "provider", "count": "both"}
     assert opened["package_sha256"] == digest(make_package())
     assert (lean.workspace / CANDIDATE).read_text() == "theorem ok : True := trivial"
-    # the other party opening gets the same run back without re-fetching
-    again = await call(executor, PROVIDER, "open_run", exchange_url=EXCHANGE_URL, neg_id=NEG)
-    assert again == opened
+    # only the client starts runs; the provider serves them
+    with pytest.raises(ToolCallError, match="only the agreement's client starts runs"):
+        await call(executor, PROVIDER, "open_run", exchange_url=EXCHANGE_URL, neg_id=NEG)
 
     first = await call(executor, CLIENT, "submit_input", neg_id=NEG, slot="queries", payload=QUERIES)
-    assert first == {"neg_id": NEG, "slot": "queries", "replaced": False, "received": ["queries"],
+    assert first == {"neg_id": NEG, "run": 1, "slot": "queries", "replaced": False, "received": ["queries"],
                      "missing": ["dataset"], "status": "opened"}
     last = await call(executor, PROVIDER, "submit_input", neg_id=NEG, slot="dataset", payload=DATASET)
     assert last["status"] == "running" and last["missing"] == []
@@ -55,7 +58,7 @@ async def test_happy_path_splits_outputs_by_role(executor, exchange: FakeExchang
     outputs = {"answers": expected["answers"], "audit": expected["audit"], "count": 2}  # "extra" dropped
     assert exchange.reports[-1]["output_sha256"] == digest(outputs)
     assert "salary" not in json.dumps(exchange.reports)
-    assert exchange.negotiations[NEG].state == State.COMPLETED
+    assert exchange.runs[NEG] == ["completed"]
     # the agreed files were materialized at open and again right before the run
     assert [c[0] for c in lean.calls].count("materialize") == 2
     assert (await call(executor, CLIENT, "run_status", neg_id=NEG))["reported"] == "completed"
@@ -68,7 +71,7 @@ async def test_wrong_executor_is_refused(executor, exchange: FakeExchange):
     exchange.add(make_package(), executor_id=None)
     with pytest.raises(ToolCallError, match="names executor None"):
         await call(executor, CLIENT, "open_run", exchange_url=EXCHANGE_URL, neg_id=NEG)
-    assert executor.store.get(EXCHANGE_URL, NEG) is None
+    assert executor.store.get(KEY) is None
 
 
 async def test_digest_mismatch_is_refused(executor, exchange: FakeExchange, lean: ScriptedLean):
@@ -76,7 +79,7 @@ async def test_digest_mismatch_is_refused(executor, exchange: FakeExchange, lean
     exchange.packages[(NEG, 1)] = tampered
     with pytest.raises(ToolCallError, match="digest mismatch"):
         await call(executor, CLIENT, "open_run", exchange_url=EXCHANGE_URL, neg_id=NEG)
-    assert executor.store.get(EXCHANGE_URL, NEG) is None
+    assert executor.store.get(KEY) is None
     assert not any(c[0] == "materialize" for c in lean.calls)
 
 
@@ -90,7 +93,7 @@ async def test_caller_must_be_a_party(executor):
         await call(executor, "carol", "open_run", exchange_url=EXCHANGE_URL, neg_id=NEG)
     for tool, args in (("submit_input", {"slot": "queries", "payload": 1}), ("run_status", {}),
                        ("get_output", {})):
-        with pytest.raises(ToolCallError, match="no run for"):
+        with pytest.raises(ToolCallError, match="no run of"):
             await call(executor, "carol", tool, neg_id=NEG, **args)
 
 
@@ -121,7 +124,7 @@ async def test_open_run_preconditions(executor, exchange: FakeExchange):
 async def test_unrunnable_packages_are_refused(executor, exchange: FakeExchange, changes, message):
     exchange.add(make_package(**changes))
     with pytest.raises(ToolCallError, match=message):
-        await call(executor, PROVIDER, "open_run", exchange_url=EXCHANGE_URL, neg_id=NEG)
+        await call(executor, CLIENT, "open_run", exchange_url=EXCHANGE_URL, neg_id=NEG)
 
 
 async def test_slots_belong_to_roles(executor, lean: ScriptedLean):
@@ -141,11 +144,11 @@ async def test_duplicate_input_replaces_until_the_run_starts(executor, lean: Scr
     second = await call(executor, CLIENT, "submit_input", neg_id=NEG, slot="queries", payload=["name"])
     assert second["replaced"] is True and second["status"] == "opened"
     await call(executor, PROVIDER, "submit_input", neg_id=NEG, slot="dataset", payload=DATASET)
-    with pytest.raises(ToolCallError, match="inputs are closed"):
+    with pytest.raises(ToolCallError, match="inputs of run 1 are closed"):
         await call(executor, CLIENT, "submit_input", neg_id=NEG, slot="queries", payload=["age"])
     await executor.drain()
     assert lean.stdins == [{"dataset": DATASET, "queries": ["name"]}]
-    with pytest.raises(ToolCallError, match="inputs are closed, the run is completed"):
+    with pytest.raises(ToolCallError, match="inputs of run 1 are closed, the run is completed"):
         await call(executor, PROVIDER, "submit_input", neg_id=NEG, slot="dataset", payload=[])
 
 
@@ -189,9 +192,9 @@ async def test_entrypoint_failures_fail_the_run_and_are_reported(executor, excha
     assert exchange.statuses() == ["executing", "failed"]
     assert message in exchange.reports[-1]["summary"] and exchange.reports[-1]["output_sha256"] is None
     assert "salary" not in json.dumps(exchange.reports)
-    with pytest.raises(ToolCallError, match="no outputs: the run is failed"):
+    with pytest.raises(ToolCallError, match="no outputs: run 1 is failed"):
         await call(executor, CLIENT, "get_output", neg_id=NEG)
-    logs = executor.store.operator_logs(EXCHANGE_URL, NEG)  # kept for the operator only
+    logs = executor.store.operator_logs(KEY)  # kept for the operator only
     assert logs["stderr"] is not None or logs["stdout"] is not None
 
 
@@ -204,7 +207,7 @@ async def test_log_lines_before_the_json_object_are_tolerated(executor, lean: Sc
 
 async def test_get_output_before_completion(executor, lean: ScriptedLean):
     await call(executor, CLIENT, "open_run", exchange_url=EXCHANGE_URL, neg_id=NEG)
-    with pytest.raises(ToolCallError, match="no outputs: the run is opened"):
+    with pytest.raises(ToolCallError, match="no outputs: run 1 is opened"):
         await call(executor, CLIENT, "get_output", neg_id=NEG)
     lean.gate = threading.Event()
     await call(executor, CLIENT, "submit_input", neg_id=NEG, slot="queries", payload=QUERIES)
@@ -214,22 +217,45 @@ async def test_get_output_before_completion(executor, lean: ScriptedLean):
             break
         await asyncio.sleep(0.01)
     assert (await call(executor, CLIENT, "run_status", neg_id=NEG))["status"] == "running"
-    with pytest.raises(ToolCallError, match="no outputs: the run is running"):
+    with pytest.raises(ToolCallError, match="no outputs: run 1 is running"):
         await call(executor, CLIENT, "get_output", neg_id=NEG)
     lean.gate.set()
     await executor.drain()
     assert (await call(executor, CLIENT, "get_output", neg_id=NEG))["count"] == 2
 
 
-async def test_withdrawn_negotiation_never_runs(executor, exchange: FakeExchange, lean: ScriptedLean):
+async def test_closed_agreement_never_runs(executor, exchange: FakeExchange, lean: ScriptedLean):
     await call(executor, CLIENT, "open_run", exchange_url=EXCHANGE_URL, neg_id=NEG)
-    exchange.set_state(NEG, State.WITHDRAWN)
+    exchange.set_state(NEG, State.CLOSED)
     await call(executor, CLIENT, "submit_input", neg_id=NEG, slot="queries", payload=QUERIES)
     await call(executor, PROVIDER, "submit_input", neg_id=NEG, slot="dataset", payload=DATASET)
     await executor.drain()
     status = await call(executor, CLIENT, "run_status", neg_id=NEG)
     assert status["status"] == "failed" and "did not acknowledge execution" in status["error"]
-    assert lean.stdins == [] and exchange.reports == []
+    assert lean.stdins == [] and exchange.statuses() == ["failed"]
+    with pytest.raises(ToolCallError, match="the negotiation is closed"):
+        await call(executor, CLIENT, "open_run", exchange_url=EXCHANGE_URL, neg_id=NEG)
+
+
+async def test_an_agreement_runs_many_times(executor, exchange: FakeExchange, lean: ScriptedLean):
+    exchange.max_runs = 2
+    await open_and_submit(executor, client_payload=["name"])
+    second = await call(executor, CLIENT, "open_run", exchange_url=EXCHANGE_URL, neg_id=NEG)
+    assert second["run"] == 2 and second["status"] == "opened"
+    await call(executor, CLIENT, "submit_input", neg_id=NEG, slot="queries", payload=["age"])
+    with pytest.raises(ToolCallError, match="no run 3 of"):
+        await call(executor, PROVIDER, "submit_input", neg_id=NEG, slot="dataset", payload=DATASET, run=3)
+    await call(executor, PROVIDER, "submit_input", neg_id=NEG, slot="dataset", payload=DATASET, run=2)
+    await executor.drain()
+    assert lean.stdins == [{"dataset": DATASET, "queries": ["name"]}, {"dataset": DATASET, "queries": ["age"]}]
+    assert (await call(executor, CLIENT, "get_output", neg_id=NEG, run=1))["answers"] == [{"name": "ann"},
+                                                                                            {"name": "ben"}]
+    assert (await call(executor, CLIENT, "get_output", neg_id=NEG))["answers"] == [{"age": 41}, {"age": 35}]
+    runs = await call(executor, PROVIDER, "list_runs", neg_id=NEG)
+    assert [(r["run"], r["status"]) for r in runs["runs"]] == [(1, "completed"), (2, "completed")]
+    with pytest.raises(ToolCallError, match="all 2 runs of the agreement are used"):
+        await call(executor, CLIENT, "open_run", exchange_url=EXCHANGE_URL, neg_id=NEG)
+    assert exchange.runs[NEG] == ["completed", "completed"]
 
 
 async def test_package_without_inputs_runs_on_open(executor, exchange: FakeExchange, lean: ScriptedLean):
@@ -292,7 +318,7 @@ async def test_resume_reruns_interrupted_runs_and_resends_reports(make_executor,
     await third.drain()
     assert exchange.statuses() == ["executing", "completed"]  # executing was not re-sent
     assert (await call(third, CLIENT, "run_status", neg_id=NEG))["reported"] == "completed"
-    reports = third.store.reports(EXCHANGE_URL, NEG)
+    reports = third.store.reports(KEY)
     assert [(r["status"], r["ok"]) for r in reports] == [("executing", True), ("completed", False),
                                                          ("completed", True)]
 

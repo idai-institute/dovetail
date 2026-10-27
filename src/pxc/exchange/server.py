@@ -19,7 +19,7 @@ from pxc.core.auth import BearerAuthMiddleware, TokenStore, require_agent
 from pxc.core.clock import Clock, SystemClock
 from pxc.core.db import Database
 from pxc.core.hosting import Mounted, build_app
-from pxc.core.models import AgentCard, ExecutorRef, Package, SpecSource
+from pxc.core.models import AgentCard, ExecutorRef, Package, SpecSource, Terms
 
 from .rest import build_rest
 from .service import ExchangeService
@@ -30,9 +30,12 @@ log = logging.getLogger(__name__)
 
 INSTRUCTIONS = """\
 A light, text-only exchange where a client and a provider agree on ONE verified package.
-The client poses a Lean spec, the provider proposes a package, the client accepts (naming the exact
-round and package_sha256) or counters, and the agreed executor reports the run. Every state has a
-deadline; poll `wait_events` to learn what changed. The exchange never runs Lean or agent code."""
+The client poses a Lean spec, the provider proposes a package with its terms (valid_days, max_runs),
+and the client accepts (naming the exact round and package_sha256) or counters. Acceptance creates a
+standing agreement: the client may run the package on the agreed executor as often as the terms
+allow, until either party closes it or it expires. The executor opens and reports each run here.
+Every state has a deadline; poll `wait_events` to learn what changed. The exchange never runs Lean
+or agent code."""
 
 
 def _json(value: Any) -> Any:
@@ -133,9 +136,11 @@ def _register_tools(mcp: MCPServer, svc: ExchangeService) -> None:
 
     @mcp.tool()
     async def propose(neg_id: str, package: Package, executor: ExecutorRef | None = None,
-                      notes: str = "", respond_days: float | None = None) -> dict[str, Any]:
-        """Provider: propose a package (posed or countered). Returns {negotiation, package_sha256}."""
-        return _json(await svc.propose(require_agent(), neg_id, package, executor, notes, respond_days))
+                      notes: str = "", respond_days: float | None = None,
+                      terms: Terms | None = None) -> dict[str, Any]:
+        """Provider: propose a package (posed or countered) and the terms of the agreement it would
+        create (valid_days, max_runs; default 30 days, unlimited runs). Returns {negotiation, package_sha256}."""
+        return _json(await svc.propose(require_agent(), neg_id, package, executor, notes, respond_days, terms))
 
     @mcp.tool()
     async def decline(neg_id: str, code: str, reason: str) -> dict[str, Any]:
@@ -152,13 +157,19 @@ def _register_tools(mcp: MCPServer, svc: ExchangeService) -> None:
 
     @mcp.tool()
     async def accept(neg_id: str, round: int, package_sha256: str) -> dict[str, Any]:
-        """Client: accept the latest round; `round` and `package_sha256` must match it exactly."""
+        """Client: accept the latest round; `round` and `package_sha256` must match it exactly. The
+        negotiation becomes a standing agreement under the proposal's terms."""
         return _json(await svc.accept(require_agent(), neg_id, round, package_sha256))
 
     @mcp.tool()
     async def withdraw(neg_id: str, reason: str) -> dict[str, Any]:
-        """Either party: abandon a live negotiation (not while executing)."""
+        """Either party: abandon a live negotiation before acceptance (use close_agreement after)."""
         return _json(await svc.withdraw(require_agent(), neg_id, reason))
+
+    @mcp.tool()
+    async def close_agreement(neg_id: str, reason: str) -> dict[str, Any]:
+        """Either party: end an accepted agreement. No new runs open; runs already open finish."""
+        return _json(await svc.close_agreement(require_agent(), neg_id, reason))
 
     @mcp.tool()
     async def send_message(neg_id: str, text: str) -> dict[str, Any]:
@@ -203,8 +214,14 @@ def _register_tools(mcp: MCPServer, svc: ExchangeService) -> None:
         return _json(await svc.post_review_decision(require_agent(), neg_id, review_id, decision, note))
 
     @mcp.tool()
-    async def report_execution(neg_id: str, status: str, summary: str,
-                               output_sha256: str | None = None) -> dict[str, Any]:
-        """Executor of the agreement: report 'executing', 'completed' or 'failed'."""
-        return _json(await svc.report_execution(require_agent(), neg_id, status, summary,
-                                                output_sha256))
+    async def open_run(neg_id: str, requested_by: str) -> dict[str, Any]:
+        """Executor of the agreement: record a new run the client asked for. Refused unless the
+        agreement is accepted, unexpired and under max_runs. Returns the RunRecord (its `run` number)."""
+        return _json(await svc.open_run(require_agent(), neg_id, requested_by))
+
+    @mcp.tool()
+    async def report_run(neg_id: str, run: int, status: str, summary: str,
+                         output_sha256: str | None = None) -> dict[str, Any]:
+        """Executor of the agreement: report 'executing' (refused if the agreement is no longer
+        accepted), then 'completed' with the output digest, or 'failed'."""
+        return _json(await svc.report_run(require_agent(), neg_id, run, status, summary, output_sha256))

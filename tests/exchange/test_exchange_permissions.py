@@ -31,7 +31,11 @@ async def test_roles_are_enforced(flow):
     with pytest.raises(ToolCallError, match="provider cannot request_review in state proposed"):
         await flow("bob", "request_human_review", neg_id=neg_id, summary="")
     with pytest.raises(ToolCallError, match="only the agreement's executor"):
-        await flow("bob", "report_execution", neg_id=neg_id, status="completed", summary="")
+        await flow("bob", "report_run", neg_id=neg_id, run=1, status="completed", summary="")
+    with pytest.raises(ToolCallError, match="only the agreement's executor"):
+        await flow("alice", "open_run", neg_id=neg_id, requested_by="alice")
+    with pytest.raises(ToolCallError, match="client cannot close in state proposed"):
+        await flow("alice", "close_agreement", neg_id=neg_id, reason="")
     assert (await flow("alice", "get_negotiation", neg_id=neg_id))["state"] == "proposed"
 
 
@@ -44,7 +48,8 @@ async def test_third_party_sees_nothing(flow):
         ("decline", {"code": "other", "reason": "x"}), ("counter", {"english": "x"}),
         ("accept", {"round": 1, "package_sha256": proposed["package_sha256"]}),
         ("propose", {"package": package("r2")}), ("request_human_review", {"summary": "x"}),
-        ("report_execution", {"status": "completed", "summary": "x"}),
+        ("report_run", {"run": 1, "status": "completed", "summary": "x"}),
+        ("open_run", {"requested_by": "carol"}), ("close_agreement", {"reason": "x"}),
     ]
     for tool, arguments in calls:
         with pytest.raises(ToolCallError, match=f"no negotiation '{neg_id}' visible to carol"):
@@ -63,7 +68,7 @@ async def test_executor_reads_only_after_acceptance(flow):
         with pytest.raises(ToolCallError, match="visible to exe"):
             await flow("exe", tool, neg_id=neg_id)
     with pytest.raises(ToolCallError, match="visible to exe"):
-        await flow("exe", "report_execution", neg_id=neg_id, status="executing", summary="")
+        await flow("exe", "open_run", neg_id=neg_id, requested_by="alice")
     assert await flow.events("exe") == []
 
     await flow.accept(neg_id, proposed)
@@ -78,11 +83,15 @@ async def test_executor_reads_only_after_acceptance(flow):
         with pytest.raises(ToolCallError, match="visible to exe"):
             await flow("exe", tool, neg_id=neg_id, **arguments)
     with pytest.raises(ToolCallError, match="visible to other_exe"):
-        await flow("other_exe", "report_execution", neg_id=neg_id, status="executing", summary="")
+        await flow("other_exe", "open_run", neg_id=neg_id, requested_by="alice")
     with pytest.raises(ToolCallError, match="only the agreement's executor"):
-        await flow("alice", "report_execution", neg_id=neg_id, status="completed", summary="")
-    assert (await flow("exe", "report_execution", neg_id=neg_id, status="completed",
-                       summary="ok"))["state"] == "completed"
+        await flow("alice", "open_run", neg_id=neg_id, requested_by="alice")
+    assert (await flow("exe", "open_run", neg_id=neg_id, requested_by="alice"))["run"] == 1
+    with pytest.raises(ToolCallError, match="only the agreement's executor"):
+        await flow("alice", "report_run", neg_id=neg_id, run=1, status="executing", summary="")
+    await flow("exe", "report_run", neg_id=neg_id, run=1, status="executing", summary="")
+    assert (await flow("exe", "report_run", neg_id=neg_id, run=1, status="completed",
+                       summary="ok"))["status"] == "completed"
 
 
 async def test_no_executor_means_nobody_reports(flow):
@@ -90,4 +99,4 @@ async def test_no_executor_means_nobody_reports(flow):
     await flow.accept(neg_id, await flow.propose(neg_id, executor=None))
     for agent in ("exe", "bob"):
         with pytest.raises(ToolCallError):
-            await flow(agent, "report_execution", neg_id=neg_id, status="completed", summary="")
+            await flow(agent, "open_run", neg_id=neg_id, requested_by="alice")

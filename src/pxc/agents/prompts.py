@@ -27,6 +27,9 @@ Principles:
   decline with code `unsatisfied`. Never weaken your spec just to let a proposal pass; changing the
   requirements is a human decision, so ask for a human review.
 - Request a human review whenever your policy requires one or the meaning of the spec is in doubt.
+- Acceptance creates a standing agreement, like a session after a handshake: you negotiate the
+  program once, then `start_run` it whenever you need a result (with this run's inputs, e.g. a new
+  query) as long as the terms allow, and `get_output` per run. `close_agreement` when you are done.
 - Mind the deadline. Do the next step now, then stop: you will be woken when something happens.
 Read the skills `cooperation-protocol` and `dovetail-lean-author` before your first action.
 """
@@ -46,6 +49,9 @@ Principles:
   refuses `propose` without a passing self-check for that exact package.
 - Never claim more than the proof establishes; state assumptions in the manifest and notes.
 - On a counter, read the client's explanation and any new spec version, then revise or decline.
+- Your proposal carries your terms (from your policy: how many days and runs the agreement allows).
+  Once accepted, your gateway serves the client's runs of that exact package automatically; you do
+  not need to act per run. Close the agreement (`close_agreement`) if you must stop serving.
 - Mind the deadline. Do the next step now, then stop: you will be woken when something happens.
 Read the skills `cooperation-protocol` and `dovetail-lean-author` before your first action.
 """
@@ -61,11 +67,11 @@ EXPECTED: dict[str, dict[str, str]] = {
         "reviewing": ("A human review is open. If it was decided (see events): approved and verified -> "
                       "accept; rejected -> counter or decline. If it is still pending, stop."),
         "countered": "You countered; waiting for the provider. Answer messages if useful.",
-        "accepted": ("The agreement stands. Take part in execution if the package needs your inputs, "
-                     "then wait for the executor."),
-        "executing": "The package is running. Nothing to do unless asked.",
-        "completed": "Execution completed. Collect your outputs if any and summarise the outcome.",
-        "failed": "Execution failed. Summarise what happened and what your human should decide.",
+        "accepted": ("The agreement is active. If you just accepted, `start_run` to get the result your "
+                     "task needs. After a `run_completed` event, `get_output(neg_id, run)` and summarise it; "
+                     "start another run if the task needs more (other inputs), and `close_agreement` once "
+                     "the task is done. After `run_failed`, summarise and decide whether to retry."),
+        "closed": "The agreement is closed; no more runs. Summarise what was obtained.",
         "declined": ("The negotiation was declined (see the reason). It is closed. Summarise; pose a "
                      "revised problem (to this or another provider) only if the task clearly still stands."),
         "expired": "The negotiation expired and is closed. Summarise what happened.",
@@ -80,11 +86,10 @@ EXPECTED: dict[str, dict[str, str]] = {
                       "revised package (next round), `self_check` it and `propose`, or decline."),
         "proposed": "Your proposal is with the client. Nothing to do unless a message needs an answer.",
         "reviewing": "The client is reviewing your proposal. Nothing to do unless a message needs an answer.",
-        "accepted": ("Your proposal was accepted. Do your part for execution (provide your inputs to the "
-                     "executor if the package needs them)."),
-        "executing": "The package is running. Nothing to do unless asked.",
-        "completed": "Execution completed. Summarise the outcome.",
-        "failed": "Execution failed. Summarise what happened.",
+        "accepted": ("Your proposal was accepted: the agreement is active and your gateway serves the "
+                     "client's runs automatically. Nothing to do unless a message needs an answer or you "
+                     "must stop serving (`close_agreement`)."),
+        "closed": "The agreement is closed. Nothing to do.",
         "declined": "The negotiation was declined and is closed. Nothing to do.",
         "expired": "The negotiation expired and is closed. Nothing to do.",
         "withdrawn": "The negotiation was withdrawn and is closed. Nothing to do.",
@@ -166,7 +171,15 @@ def summarize_negotiation(neg: Mapping[str, Any], agent_id: str, now: datetime) 
         lines.append(f"- Declined by {d.get('by')}: {d.get('code')} - {d.get('reason', '')[:300]}")
     if neg.get("agreement"):
         a = neg["agreement"]
-        lines.append(f"- Agreement: round {a.get('round')}, package_sha256 {a.get('package_sha256')}")
+        quota = "unlimited runs" if a.get("max_runs") is None else f"at most {a.get('max_runs')} runs"
+        lines.append(f"- Agreement: round {a.get('round')}, package_sha256 {a.get('package_sha256')}; "
+                     f"{quota} until {fmt_time(a.get('expires_at'))}")
+        runs = neg.get("runs") or []
+        if runs:
+            lines.append("- Runs: " + ", ".join(f"#{r.get('run')} {r.get('status')}" for r in runs[-6:]))
+    if neg.get("closed"):
+        c = neg["closed"]
+        lines.append(f"- Agreement closed by {c.get('by')}: {c.get('reason', '')[:300]}")
     messages = neg.get("messages") or []
     if messages:
         lines.append("- Recent messages:")

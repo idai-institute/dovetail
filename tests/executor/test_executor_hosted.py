@@ -11,7 +11,6 @@ from pxc.core.config import ExchangeEndpoint
 from pxc.core.db import Database
 from pxc.core.hosting import Mounted, build_app
 from pxc.core.mcp_client import McpClient, ToolCallError
-from pxc.core.models import State
 from pxc.executor import ExchangeRegistry, McpExchangeReader, build_server, parse_exchange_spec
 
 
@@ -36,7 +35,7 @@ async def test_hosted_executor_over_http_with_bearer_tokens(tmp_path: Path, unus
             await asyncio.sleep(0.05)
         url = f"{base}/executor/mcp"
         async with McpClient(url, token=alice) as a, McpClient(url, token=bob) as b:
-            assert sorted(await a.tool_names()) == ["get_output", "open_run", "run_status", "submit_input"]
+            assert sorted(await a.tool_names()) == ["get_output", "list_runs", "open_run", "run_status", "submit_input"]
             opened = await a.call("open_run", exchange_url=exchange_url, neg_id=NEG)
             assert opened["inputs"] == {"dataset": "provider", "queries": "client"}
             await a.call("submit_input", neg_id=NEG, slot="queries", payload=["name"])
@@ -55,7 +54,7 @@ async def test_hosted_executor_over_http_with_bearer_tokens(tmp_path: Path, unus
             assert await b.call("get_output", neg_id=NEG) == {"audit": expected["audit"], "count": 2}
         await executor.drain()
         assert exchange.statuses() == ["executing", "completed"]
-        assert exchange.negotiations[NEG].state == State.COMPLETED
+        assert exchange.runs[NEG] == ["completed"]
 
         async with McpClient(url, token="pxc_wrong") as nobody:
             with pytest.raises(ToolCallError, match="unauthenticated"):

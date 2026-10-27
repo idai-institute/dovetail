@@ -36,8 +36,10 @@ from pxc.core.backend import AgentBackend, TurnRequest, TurnResult
 from pxc.core.clock import Clock, SystemClock
 from pxc.core.config import AgentConfig, BackendConfig, ExchangeEndpoint
 from pxc.core.db import Database
+from mcp.client.stdio import StdioServerParameters
+
 from pxc.core.mcp_client import McpClient
-from pxc.core.models import Event, check_agent_id
+from pxc.core.models import Event, EventKind, check_agent_id
 
 from . import prompts
 from .backends import build_backend
@@ -49,8 +51,9 @@ log = logging.getLogger(__name__)
 NEGOTIATOR = "negotiator"
 WAKE_ON: dict[str, frozenset[str]] = {
     "client": frozenset({"proposed", "declined", "review_decided", "message", "expired",
-                         "completed", "failed", "withdrawn"}),
-    "provider": frozenset({"posed", "countered", "accepted", "message", "review_decided"}),
+                         "run_completed", "run_failed", "withdrawn", "closed"}),
+    # `run_opened` is served by the gateway without a model turn when policy.serve_runs is "auto".
+    "provider": frozenset({"posed", "countered", "message", "review_decided", "run_opened"}),
 }
 
 MIGRATIONS = [
@@ -240,10 +243,63 @@ class AgentRunner:
             log.warning("get_negotiation(%s) on %s failed: %s", neg_id, exchange_id, error)
             return None
 
+    async def serve_runs(self, exchange_id: str, neg_id: str, rows: list[dict[str, Any]]) -> TurnRecord:
+        """Provider with `serve_runs = "auto"`: answer `run_opened` events by calling the gateway's
+        `serve_run` directly, so an active agreement's client is served without an LLM turn. The
+        gateway still enforces the policy (client allowed, agreement active, executor trusted)."""
+        spec = gateway_spec(self.config_path, env=gateway_env(self.config),
+                            extra_args=self.config.backends[NEGOTIATOR].options.get("gateway_args", []))
+        assert spec.command is not None
+        params = StdioServerParameters(command=spec.command, args=list(spec.args), env={**os.environ, **spec.env})
+        ids = [int(r["event_id"]) for r in rows]
+        numbers = [int(Event.model_validate_json(r["event"]).data["run"]) for r in rows]
+        started = self._now().isoformat()
+        lines, error = [], None
+        try:
+            async with McpClient(params) as gateway:
+                for number in numbers:
+                    served = await gateway.call("serve_run", neg_id=neg_id, run=number)
+                    lines.append(f"served run {number}: submitted {served.get('submitted')}"
+                                 + (f", missing {served['missing_inputs']}" if served.get("missing_inputs") else ""))
+        except Exception as exc:  # noqa: BLE001 - retried like a failed turn
+            error = f"{type(exc).__name__}: {exc}"
+        ok = error is None
+        turn_id = int(self.db.execute(
+            "INSERT INTO turns (session_key, exchange_id, neg_id, trigger, event_ids, backend, started_at, "
+            "finished_at, ok, error, final_text) VALUES (?, ?, ?, 'run_opened', ?, 'gateway', ?, ?, ?, ?, ?)",
+            (f"{self.config.agent_id}:{neg_id}:serve", exchange_id, neg_id, json.dumps(ids), started,
+             self._now().isoformat(), int(ok), error, "; ".join(lines))).lastrowid or 0)
+        self._settle(exchange_id, ids, ok, error)
+        return TurnRecord(turn_id=turn_id, session_key=f"{self.config.agent_id}:{neg_id}:serve",
+                          exchange_id=exchange_id, neg_id=neg_id, trigger="run_opened", event_ids=ids, ok=ok,
+                          session_id=None, resume_session_id=None, error=error, final_text="; ".join(lines))
+
+    def _settle(self, exchange_id: str, ids: list[int], ok: bool, error: str | None) -> None:
+        marks = ",".join("?" * len(ids))
+        if ok:
+            self.db.execute(f"DELETE FROM pending WHERE exchange_id = ? AND event_id IN ({marks})",
+                            (exchange_id, *ids))
+            return
+        row = self.db.one(f"SELECT MAX(attempts) AS a FROM pending WHERE exchange_id = ? AND event_id IN ({marks})",
+                          (exchange_id, *ids))
+        attempts = int(row["a"] or 0) + 1
+        status = "failed" if attempts >= self.max_attempts else "pending"
+        next_at = self._now() + timedelta(seconds=self.retry_backoff_s * 2 ** (attempts - 1))
+        self.db.execute(
+            f"UPDATE pending SET attempts = ?, status = ?, last_error = ?, next_attempt_at = ? "
+            f"WHERE exchange_id = ? AND event_id IN ({marks})",
+            (attempts, status, error, next_at.isoformat(), exchange_id, *ids))
+        if status == "failed":
+            log.error("giving up on events %s after %d attempts: %s", ids, attempts, error)
+
     async def handle_negotiation(self, exchange_id: str, neg_id: str) -> TurnRecord | None:
         rows = self.pending_events(exchange_id, neg_id)
         if not rows:
             return None
+        if self.config.role == "provider" and self.config.policy.serve_runs == "auto":
+            runs = [r for r in rows if r["kind"] == EventKind.RUN_OPENED.value]
+            if runs:
+                return await self.serve_runs(exchange_id, neg_id, runs)
         events = [Event.model_validate_json(r["event"]) for r in rows]
         attempts = max(r["attempts"] for r in rows)
         last_error = next((r["last_error"] for r in reversed(rows) if r["last_error"]), None)

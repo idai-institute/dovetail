@@ -16,7 +16,7 @@ from pxc.core.clock import Clock
 from pxc.core.digest import digest, new_neg_id
 from pxc.core.mcp_client import McpClient
 from pxc.core.models import (NEG_ID, TERMINAL, Agreement, AgentCard, Event, EventKind, ExecutorRef, Message,
-                             Negotiation, Package, Proposal, Review, Spec, SpecSource, State)
+                             Negotiation, Package, Proposal, Review, Spec, SpecSource, State, Terms)
 
 
 class FakeExchange:
@@ -101,7 +101,7 @@ class FakeExchange:
 
         @server.tool()
         async def propose(neg_id: str, package: Package, executor: ExecutorRef | None = None, notes: str = "",
-                          respond_days: float | None = None) -> dict:
+                          respond_days: float | None = None, terms: Terms | None = None) -> dict:
             agent = require_agent()
             neg = ex._neg(neg_id, agent)
             if agent != neg.provider or neg.state not in (State.POSED, State.COUNTERED):
@@ -110,7 +110,7 @@ class FakeExchange:
             sha = digest(package)
             ex.packages[(neg_id, neg.round)] = package
             neg.proposals.append(Proposal(round=neg.round, package_sha256=sha, executor=executor, notes=notes,
-                                          at=ex.clock.now()))
+                                          terms=terms or Terms(), at=ex.clock.now()))
             ex._move(neg, State.PROPOSED, respond_days or 2)
             ex._emit(neg, EventKind.PROPOSED, agent, round=neg.round, package_sha256=sha)
             return {"negotiation": neg.model_dump(mode="json"), "package_sha256": sha}
@@ -155,8 +155,10 @@ class FakeExchange:
             neg.agreement = Agreement(exchange_id=ex.exchange_id, neg_id=neg_id, round=round,
                                       spec_version=neg.spec_version, spec_source_sha256=neg.specs[-1].source_sha256,
                                       package_sha256=package_sha256, executor=neg.proposals[-1].executor,
-                                      client=neg.client, provider=neg.provider, at=ex.clock.now())
-            ex._move(neg, State.ACCEPTED, 7)
+                                      client=neg.client, provider=neg.provider, at=ex.clock.now(),
+                                      expires_at=ex.clock.now() + timedelta(days=neg.proposals[-1].terms.valid_days),
+                                      max_runs=neg.proposals[-1].terms.max_runs)
+            ex._move(neg, State.ACCEPTED, neg.proposals[-1].terms.valid_days)
             ex._emit(neg, EventKind.ACCEPTED, agent, round=round, package_sha256=package_sha256)
             return neg.model_dump(mode="json")
 
@@ -164,10 +166,21 @@ class FakeExchange:
         async def withdraw(neg_id: str, reason: str) -> dict:
             agent = require_agent()
             neg = ex._neg(neg_id, agent)
-            if neg.state in TERMINAL or neg.state == State.EXECUTING:
+            if neg.state in TERMINAL or neg.state == State.ACCEPTED:
                 raise ToolError("cannot withdraw")
             ex._move(neg, State.WITHDRAWN)
             ex._emit(neg, EventKind.WITHDRAWN, agent, reason=reason)
+            return neg.model_dump(mode="json")
+
+        @server.tool()
+        async def close_agreement(neg_id: str, reason: str) -> dict:
+            agent = require_agent()
+            neg = ex._neg(neg_id, agent)
+            if neg.state != State.ACCEPTED:
+                raise ToolError("close needs an accepted agreement")
+            neg.closed = {"by": agent, "reason": reason}
+            ex._move(neg, State.CLOSED)
+            ex._emit(neg, EventKind.CLOSED, agent, reason=reason)
             return neg.model_dump(mode="json")
 
         @server.tool()

@@ -38,11 +38,12 @@ src/pxc/host/      integration: provider host app, demo        (written last, by
 | `list_providers(query="", family="")` | any | — | `{providers: [AgentCard]}` |
 | `get_card(agent_id)` | any | — | `AgentCard` |
 | `pose_problem(provider, title, english, spec_source, seal_sha256=None, respond_days=None, neg_id=None)` | client (the caller) | — | creates the negotiation in `posed`, spec v1, `source_sha256 = digest(spec_source)`; deadline is now + `respond_days`, defaulting to `provider_respond_days`. Returns `Negotiation`. The client may pick `neg_id`, which must match `core.models.NEG_ID` and be unused, because its spec module name already embeds it (`spec_module(client, neg_id, 1)`) |
-| `propose(neg_id, package, executor=None, notes="", respond_days=None)` | provider | posed, countered | round + 1, `package_sha256 = digest(package)`, moves to `proposed`; deadline defaults to `client_respond_days`. Returns `{negotiation, package_sha256}` |
+| `propose(neg_id, package, executor=None, notes="", respond_days=None, terms=None)` | provider | posed, countered | round + 1, `package_sha256 = digest(package)`, moves to `proposed`; deadline defaults to `client_respond_days`. `terms = Terms(valid_days=30, max_runs=None)` are the agreement's terms if accepted (`valid_days` ≤ `max_agreement_days`). Returns `{negotiation, package_sha256}` |
 | `decline(neg_id, code, reason)` | provider in posed or countered; client in proposed or reviewing | — | moves to `declined`; records `decline = {by, code, reason}` |
 | `counter(neg_id, english, spec_source=None, seal_sha256=None, respond_days=None)` | client | proposed, reviewing | moves to `countered`. A new `spec_source` adds a spec version; the English is always recorded as a message |
-| `accept(neg_id, round, package_sha256)` | client | proposed, reviewing | `round` must be the latest and the digest must match, otherwise the call errors. Moves to `accepted`, creates the `Agreement`, deadline is now + `execute_days` |
-| `withdraw(neg_id, reason)` | either party | any non-terminal state except executing | moves to `withdrawn` |
+| `accept(neg_id, round, package_sha256)` | client | proposed, reviewing | `round` must be the latest and the digest must match, otherwise the call errors. Moves to `accepted`, creates the `Agreement` with `expires_at = now + terms.valid_days` and `max_runs`; the deadline is `expires_at` |
+| `withdraw(neg_id, reason)` | either party | any non-terminal state before `accepted` | moves to `withdrawn` |
+| `close_agreement(neg_id, reason)` | either party | accepted | moves to `closed`; records `closed = {by, reason}`. Open runs still finish; no new run opens |
 | `send_message(neg_id, text)` | either party | any | appends a `Message` and emits a `message` event |
 | `get_negotiation(neg_id)` | parties, or the agreement's executor after acceptance | — | `Negotiation` |
 | `list_negotiations(state="", role="")` | any | — | `{negotiations: [{neg_id, title, state, client, provider, deadline_at, round, spec_version}]}` covering the caller's own |
@@ -51,9 +52,11 @@ src/pxc/host/      integration: provider host app, demo        (written last, by
 | `wait_events(after=0, timeout_s=30, limit=100)` | any | — | long poll, at most 50 s. Returns `{events: [Event], last_event_id}` for negotiations the caller belongs to |
 | `request_human_review(neg_id, summary, extend_days=2)` | either party | proposed, reviewing (client); posed, countered (provider) | adds a pending `Review` and extends the deadline by `extend_days`, capped at `review_max_days` after the request. A client in `proposed` moves to `reviewing`. Returns `Review` |
 | `post_review_decision(neg_id, review_id, decision, note="")` | the party that requested the review (the human uses that party's token) | — | sets `approved` or `rejected`; the event actor is `human:<agent>`. State is unchanged. Returns `Review` |
-| `report_execution(neg_id, status, summary, output_sha256=None)` | the agreement's `executor.executor_id`, which is its token's agent id | accepted, executing | moves to `executing`, `completed` or `failed` |
+| `open_run(neg_id, requested_by)` | the agreement's `executor.executor_id`, which is its token's agent id | accepted | `requested_by` must be the client; refused once `expires_at` passed or `max_runs` runs exist. Adds run N (`RunRecord`, status `opened`) and emits `run_opened`, which the provider's runner serves |
+| `report_run(neg_id, run, status, summary, output_sha256=None)` | the agreement's executor | — | `executing` (only from `opened`, and only while the agreement is accepted: the go-ahead), then `completed` or `failed`. Emits `run_started`, `run_completed` or `run_failed`. The negotiation state does not change |
 
-- **Deadlines.** Defaults are `ExchangeSettings(provider_respond_days=3, client_respond_days=2, review_max_days=7, execute_days=7)`. Every minute a sweeper moves any non-terminal negotiation past `deadline_at` to `expired` and emits an `expired` event. Its `sweep(now)` function is public so tests can drive it.
+- **Agreements are sessions.** Negotiation ends at `accepted`; the agreement then stays active until `close_agreement`, its expiry (the sweeper moves it to `expired`) or its run quota. `Negotiation.runs` lists every `RunRecord`.
+- **Deadlines.** Defaults are `ExchangeSettings(provider_respond_days=3, client_respond_days=2, review_max_days=7, max_agreement_days=366)`. Every minute a sweeper moves any non-terminal negotiation past `deadline_at` to `expired` and emits an `expired` event. Its `sweep(now)` function is public so tests can drive it.
 - **Events.** Every transition emits exactly one event, with `data` carrying the useful ids and digests: `{round, package_sha256}`, `{spec_version, source_sha256}`, `{review_id, decision}`, and so on.
 - **Size cap.** Serialized specs and packages are limited to 1 MiB each, and bigger ones are refused. The exchange never executes, compiles or imports Lean or agent code.
 
@@ -69,7 +72,9 @@ src/pxc/host/      integration: provider host app, demo        (written last, by
 | `GET /negotiations/{neg_id}/specs[/{version}]`, `GET /negotiations/{neg_id}/packages[/{round}]` | `fetch_spec`, `fetch_package` |
 | `POST /negotiations/{neg_id}/proposals` (201), `/counter`, `/accept`, `/decline`, `/withdraw`, `/messages` (201) | `propose`, `counter`, `accept`, `decline`, `withdraw`, `send_message` |
 | `POST /negotiations/{neg_id}/reviews` (201), `/reviews/{review_id}/decision` | `request_human_review`, `post_review_decision` |
-| `POST /negotiations/{neg_id}/execution` | `report_execution` |
+| `POST /negotiations/{neg_id}/close` | `close_agreement` |
+| `POST /negotiations/{neg_id}/runs` | `open_run` |
+| `POST /negotiations/{neg_id}/runs/{run}` | `report_run` |
 | `GET /events?after=0&timeout_s=30&limit=100` | `wait_events` (same 50 s cap) |
 
 - **Errors.** `{"detail": message}` with the same message as the MCP tool error: 401 missing or unknown token, 403 role not allowed (wrong party, not the requester or executor, a card for someone else), 404 negotiation not visible or unknown spec, round, review or card, 409 illegal state, stale round or digest, decided review or reused `neg_id`, 413 text or payload over its cap, 422 any other invalid argument (including FastAPI body validation).
@@ -176,10 +181,11 @@ Tokens: `pxc library add-agent <agent>` / `add-admin <name>`, stored hashed in
 
 | Tool | Caller | Effect |
 |---|---|---|
-| `open_run(exchange_url, neg_id)` | client or provider of the agreement | The executor reads the agreement and package from the exchange using its own exchange token, recomputes `digest(package) == agreement.package_sha256`, and materializes the files. Returns `{neg_id, inputs, outputs, status}` |
-| `submit_input(neg_id, slot, payload)` | the party whose role `package.io.inputs[slot]` names | stores the payload. Once every input is present, it runs the entrypoint and reports to the exchange |
-| `run_status(neg_id)` | parties | `{status, received: [slot], started_at, finished_at, error}` |
-| `get_output(neg_id)` | parties | `{slot: value}` restricted to the outputs for the caller's role, plus those marked `"both"` |
+| `open_run(exchange_url, neg_id)` | the agreement's client | Starts a new run. The executor reads the agreement and package from the exchange using its own exchange token, recomputes `digest(package) == agreement.package_sha256`, asks the exchange to `open_run` (which enforces expiry and quota) and materializes the files. Returns `{neg_id, run, inputs, outputs, status}` |
+| `submit_input(neg_id, slot, payload, run=None)` | the party whose role `package.io.inputs[slot]` names | stores the payload for that run (default: the latest). Once every input is present, it runs the entrypoint and reports to the exchange |
+| `run_status(neg_id, run=None)` | parties | `{run, status, received: [slot], started_at, finished_at, error}` |
+| `list_runs(neg_id)` | parties | `{runs: [{run, status, opened_at, finished_at, error}]}` |
+| `get_output(neg_id, run=None)` | parties | `{slot: value}` restricted to the outputs for the caller's role, plus those marked `"both"` |
 
 The entrypoint reads one JSON object on stdin, `{slot: payload}`, and prints one JSON object, `{slot: value}`. Inputs are private to the executor.
 
@@ -206,7 +212,7 @@ The entrypoint reads one JSON object on stdin, `{slot: payload}`, and prints one
 - **Local state.** Receipts and the seal digests the party trusts live in `state/<agent>/gateway.db`. Runner cursors and sessions live in `state/<agent>/runner.db`.
 - **Tools as built.** The source of truth is `src/pxc/gateway/server.py` and `skills/cooperation-protocol/SKILL.md`.
   - Shared: `status`, `my_policy`, `find_providers`, `get_negotiation`, `fetch_spec`, `fetch_package`, `send_message`, `withdraw`, `request_human_review`, `wait_for_update`, `library_search`, `library_get`, `library_properties`, `lean_write`, `lean_compile`, `delegate_authoring`.
-  - Execution: `start_execution`, `submit_input`, `execution_status`, `get_output`. Private inputs default to `state/<agent>/inputs/[<neg_id>/]<slot>.json`.
+  - Runs: `start_run(neg_id, inputs=None)` (client; its slots from `inputs` or local files), `serve_run(neg_id, run)` (provider; local files only, called by its runner without a model turn when `policy.serve_runs == "auto"`), `submit_input`, `run_status`, `list_runs`, `get_output`, `close_agreement`. Private inputs default to `state/<agent>/inputs/[<neg_id>/]<slot>.json`. The provider's `policy.terms` travel with every proposal.
   - Client: `draft_spec`, `seal_requirements`, `pose_problem`, `verify_proposal`, `accept`, `counter`, `decline`.
   - Provider: `publish_card`, `list_requests`, `build_package`, `self_check`, `propose`, `propose_library`, `decline`.
 - **Tokens.** An exchange token is in the env var named by `ExchangeEndpoint.token_env`. An executor token is in `core.config.executor_token_env(agent, executor_id)`, i.e. `PXC_EXECUTOR_TOKEN_<AGENT>_<EXECUTOR>`. Both reach only the gateway process. Backends hide them from the model and set `PXC_NO_DOTENV=1` in the model's shell.

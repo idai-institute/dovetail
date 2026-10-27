@@ -4,7 +4,7 @@ import pytest
 
 from pxc.core.models import TERMINAL, State
 from pxc.exchange.settings import ExchangeSettings
-from pxc.exchange.states import (EVENT_KIND, Action, Role, TransitionError, allowed,
+from pxc.exchange.states import (EVENT_KIND, RUN_EVENTS, RUN_FROM, Action, Role, TransitionError, allowed,
                                  allowed_actions, check_days, deadline, next_state)
 
 S = State
@@ -26,13 +26,10 @@ EXPECTED: dict[tuple[Action, Role, State], State] = {
     (Action.REQUEST_REVIEW, Role.CLIENT, S.REVIEWING): S.REVIEWING,
     (Action.REQUEST_REVIEW, Role.PROVIDER, S.POSED): S.POSED,
     (Action.REQUEST_REVIEW, Role.PROVIDER, S.COUNTERED): S.COUNTERED,
-    (Action.START, Role.EXECUTOR, S.ACCEPTED): S.EXECUTING,
-    (Action.COMPLETE, Role.EXECUTOR, S.ACCEPTED): S.COMPLETED,
-    (Action.COMPLETE, Role.EXECUTOR, S.EXECUTING): S.COMPLETED,
-    (Action.FAIL, Role.EXECUTOR, S.ACCEPTED): S.FAILED,
-    (Action.FAIL, Role.EXECUTOR, S.EXECUTING): S.FAILED,
+    (Action.CLOSE, Role.CLIENT, S.ACCEPTED): S.CLOSED,
+    (Action.CLOSE, Role.PROVIDER, S.ACCEPTED): S.CLOSED,
     **{(Action.WITHDRAW, role, state): S.WITHDRAWN
-       for role in (Role.CLIENT, Role.PROVIDER) for state in LIVE - {S.EXECUTING}},
+       for role in (Role.CLIENT, Role.PROVIDER) for state in LIVE - {S.ACCEPTED}},
     **{(Action.EXPIRE, Role.SYSTEM, state): S.EXPIRED for state in LIVE},
 }
 
@@ -59,9 +56,18 @@ def test_terminal_states_allow_nothing():
 def test_allowed_actions_and_event_kinds():
     assert allowed_actions(S.PROPOSED, Role.CLIENT) == {
         Action.DECLINE, Action.COUNTER, Action.ACCEPT, Action.WITHDRAW, Action.REQUEST_REVIEW}
-    assert allowed_actions(S.EXECUTING, Role.CLIENT) == frozenset()
-    assert allowed_actions(S.EXECUTING, Role.EXECUTOR) == {Action.COMPLETE, Action.FAIL}
+    # An accepted negotiation is a standing agreement: it ends by close or expiry, never withdraw.
+    assert allowed_actions(S.ACCEPTED, Role.CLIENT) == {Action.CLOSE}
+    assert allowed_actions(S.ACCEPTED, Role.PROVIDER) == {Action.CLOSE}
+    assert allowed_actions(S.ACCEPTED, Role.EXECUTOR) == frozenset()
     assert set(EVENT_KIND) == set(Action)
+
+
+def test_run_status_transitions():
+    assert set(RUN_EVENTS) == set(RUN_FROM) == {"executing", "completed", "failed"}
+    assert RUN_FROM["executing"] == {"opened"}
+    assert RUN_FROM["completed"] == {"executing"}
+    assert RUN_FROM["failed"] == {"opened", "executing"}
 
 
 NOW = datetime(2026, 3, 1, tzinfo=UTC)
@@ -72,13 +78,12 @@ def test_default_deadlines():
     assert deadline(Action.POSE, S.POSED, NOW, CFG) == NOW + timedelta(days=3)
     assert deadline(Action.PROPOSE, S.PROPOSED, NOW, CFG) == NOW + timedelta(days=2)
     assert deadline(Action.COUNTER, S.COUNTERED, NOW, CFG) == NOW + timedelta(days=3)
-    assert deadline(Action.ACCEPT, S.ACCEPTED, NOW, CFG) == NOW + timedelta(days=7)
     assert deadline(Action.PROPOSE, S.PROPOSED, NOW, CFG, days=0.5) == NOW + timedelta(hours=12)
     current = NOW + timedelta(days=5)
-    assert deadline(Action.START, S.EXECUTING, NOW, CFG, current=current) == current
+    # Acceptance keeps the expiry the caller computed from the agreed terms.
+    assert deadline(Action.ACCEPT, S.ACCEPTED, NOW, CFG, current=current) == current
     for action, to in [(Action.DECLINE, S.DECLINED), (Action.WITHDRAW, S.WITHDRAWN),
-                       (Action.COMPLETE, S.COMPLETED), (Action.FAIL, S.FAILED),
-                       (Action.EXPIRE, S.EXPIRED)]:
+                       (Action.CLOSE, S.CLOSED), (Action.EXPIRE, S.EXPIRED)]:
         assert deadline(action, to, NOW, CFG, current=current) is None
 
 

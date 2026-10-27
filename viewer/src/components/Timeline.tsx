@@ -15,10 +15,10 @@ export function buildItems(run: Run, sel: Selected): Item[] {
   const items: Item[] = [];
   for (const e of neg.events) {
     const human = String(e.actor).startsWith("human:");
-    const exec = e.kind === "executing" || e.kind === "completed" || e.kind === "failed";
+    const exec = e.kind.startsWith("run_");
     items.push({
       at: e.at, lane: human || exec ? "other" : "exchange", kind: human ? "human" : exec ? "exec" : "event",
-      title: `${e.kind}`, who: e.actor, fail: ["declined", "expired", "failed"].includes(e.kind),
+      title: `${e.kind}`, who: e.actor, fail: ["declined", "expired", "run_failed"].includes(e.kind),
       sub: eventSummary(e), data: e,
     });
   }

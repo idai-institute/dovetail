@@ -23,7 +23,7 @@ export function buildConversation(run: Run, sel: Selected): Entry[] {
   const side = (agent: string): Side => agent === neg.client ? "client" : agent === neg.provider ? "provider" : "center";
   const spec = (v: number) => neg.specs.find((s) => s.version === v);
   const proposal = (r: number) => neg.proposals.find((p) => p.round === r);
-  const execRun = run.executor.runs.find((r) => r.neg_id === neg.neg_id);
+  const execRun = (n: number) => run.executor.runs.find((r) => r.neg_id === neg.neg_id && r.run === n);
   const out: Entry[] = [];
 
   for (const e of neg.events) {
@@ -79,15 +79,25 @@ export function buildConversation(run: Run, sel: Selected): Entry[] {
                    head: `${owner}'s human ${d.decision}`, text: d.note });
         break;
       }
-      case "executing":
-        out.push({ at: e.at, side: "center", tone: "system", icon: "⚙️", head: `executor ${e.actor} started running the agreed package` });
+      case "run_opened":
+        out.push({ at: e.at, side: "client", tone: "system", icon: "▶️",
+                   head: `${d.requested_by} starts run ${d.run} of the agreement`,
+                   text: d.runs_left == null ? undefined : `${d.runs_left} run(s) left`});
         break;
-      case "completed":
-        out.push({ at: e.at, side: "center", tone: "good", icon: "🏁", head: "execution completed — each party got only its own outputs",
-                   detail: execRun?.outputs_json ? () => <Outputs run={execRun} /> : undefined });
+      case "run_started":
+        out.push({ at: e.at, side: "center", tone: "system", icon: "⚙️", head: `executor ${e.actor} runs the agreed package (run ${d.run})` });
         break;
-      case "failed":
-        out.push({ at: e.at, side: "center", tone: "bad", icon: "💥", head: "execution failed", text: d.summary });
+      case "run_completed": {
+        const r = execRun(d.run);
+        out.push({ at: e.at, side: "center", tone: "good", icon: "🏁", head: `run ${d.run} completed — each party got only its own outputs`,
+                   detail: r?.outputs_json ? () => <Outputs run={r} /> : undefined });
+        break;
+      }
+      case "run_failed":
+        out.push({ at: e.at, side: "center", tone: "bad", icon: "💥", head: `run ${d.run} failed`, text: d.summary });
+        break;
+      case "closed":
+        out.push({ at: e.at, side: side(e.actor), tone: "system", icon: "🔒", head: `${e.actor} closed the agreement after ${d.runs} run(s)`, text: d.reason });
         break;
       case "expired":
         out.push({ at: e.at, side: "center", tone: "bad", icon: "⌛", head: "deadline passed — the negotiation expired", text: human ? undefined : `while ${d.from_state ?? d.previous_state ?? "waiting"}` });
@@ -151,8 +161,10 @@ export function Conversation({ run, sel, onTechnical }: { run: Run; sel: Selecte
           {open.has(i) && e.detail && <div className="bubble-detail" onClick={(ev) => ev.stopPropagation()}>{e.detail()}</div>}
         </div>
       ))}
-      <div className={`convo-end ${["completed"].includes(neg.state) ? "good" : ["declined", "expired", "failed", "withdrawn"].includes(neg.state) ? "bad" : ""}`}>
-        {neg.state === "completed" ? "✔ Agreed and executed" : `Ended: ${neg.state}`}
+      <div className={`convo-end ${["accepted", "closed"].includes(neg.state) ? "good" : ["declined", "expired", "withdrawn"].includes(neg.state) ? "bad" : ""}`}>
+        {neg.state === "accepted" ? `✔ Agreement active · ${neg.runs?.length ?? 0} run(s) so far`
+          : neg.state === "closed" ? `✔ Agreed once, ran ${neg.runs?.length ?? 0} time(s), then closed`
+          : neg.agreement && neg.state === "expired" ? `Agreement expired after ${neg.runs?.length ?? 0} run(s)` : `Ended: ${neg.state}`}
         {neg.decline ? ` — ${neg.decline.by}: ${neg.decline.reason}` : ""}
       </div>
     </div>

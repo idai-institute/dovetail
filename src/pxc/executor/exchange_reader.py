@@ -2,8 +2,8 @@
 
 The executor talks to each exchange as itself: it holds one bearer token per exchange, issued by
 that exchange for the executor's agent id (`ExecutorRef.executor_id`). CONTRACTS lets the
-agreement's executor call `get_negotiation` and `fetch_package` after acceptance, and
-`report_execution` while the negotiation is `accepted` or `executing`.
+agreement's executor call `get_negotiation` and `fetch_package` after acceptance, `open_run` for the
+client while the agreement is accepted, unexpired and under quota, and `report_run` for each run.
 
 Only exchanges registered here can be named in `open_run`; an unknown URL is refused, so a caller
 cannot point the executor at an exchange of its own making.
@@ -19,7 +19,7 @@ from pydantic import BaseModel, ConfigDict
 
 from pxc.core.config import ExchangeEndpoint
 from pxc.core.mcp_client import McpClient
-from pxc.core.models import ExecutorRef, Negotiation, Package
+from pxc.core.models import ExecutorRef, Negotiation, Package, RunRecord
 
 ReportStatus = Literal["executing", "completed", "failed"]
 
@@ -35,14 +35,16 @@ class FetchedPackage(BaseModel):
 
 
 class ExchangeReader(Protocol):
-    """The three exchange tools the executor uses (see CONTRACTS, Exchange MCP tools)."""
+    """The four exchange tools the executor uses (see CONTRACTS, Exchange MCP tools)."""
 
     async def get_negotiation(self, neg_id: str) -> Negotiation: ...
 
     async def fetch_package(self, neg_id: str, round: int | None = None) -> FetchedPackage: ...
 
-    async def report_execution(self, neg_id: str, status: ReportStatus, summary: str,
-                               output_sha256: str | None = None) -> Any: ...
+    async def open_run(self, neg_id: str, requested_by: str) -> RunRecord: ...
+
+    async def report_run(self, neg_id: str, run: int, status: ReportStatus, summary: str,
+                         output_sha256: str | None = None) -> Any: ...
 
 
 def normalize_url(url: str) -> str:
@@ -66,9 +68,12 @@ class McpExchangeReader:
     async def fetch_package(self, neg_id: str, round: int | None = None) -> FetchedPackage:
         return FetchedPackage.model_validate(await self._call("fetch_package", neg_id=neg_id, round=round))
 
-    async def report_execution(self, neg_id: str, status: ReportStatus, summary: str,
-                               output_sha256: str | None = None) -> Any:
-        return await self._call("report_execution", neg_id=neg_id, status=status, summary=summary,
+    async def open_run(self, neg_id: str, requested_by: str) -> RunRecord:
+        return RunRecord.model_validate(await self._call("open_run", neg_id=neg_id, requested_by=requested_by))
+
+    async def report_run(self, neg_id: str, run: int, status: ReportStatus, summary: str,
+                         output_sha256: str | None = None) -> Any:
+        return await self._call("report_run", neg_id=neg_id, run=run, status=status, summary=summary,
                                 output_sha256=output_sha256)
 
 

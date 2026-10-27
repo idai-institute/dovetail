@@ -13,7 +13,7 @@ from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from pxc.core.models import (AgentCard, DeclineCode, Event, ExecutorRef, Message, Model, Negotiation,
-                             Package, Review, Spec, SpecSource, State)
+                             Package, Review, RunRecord, Spec, SpecSource, State, Terms)
 
 from .service import ExchangeError, ExchangeService
 
@@ -97,6 +97,7 @@ class Propose(Model):
     executor: ExecutorRef | None = None
     notes: str = ""
     respond_days: float | None = None
+    terms: Terms | None = None
 
 
 class Counter(Model):
@@ -134,10 +135,18 @@ class ReviewDecision(Model):
     note: str = ""
 
 
-class ExecutionReport(Model):
+class OpenRun(Model):
+    requested_by: str
+
+
+class RunReport(Model):
     status: Literal["executing", "completed", "failed"]
     summary: str
     output_sha256: str | None = None
+
+
+class Close(Model):
+    reason: str
 
 
 # --- app ------------------------------------------------------------------------------------
@@ -220,7 +229,7 @@ def _moves(app: FastAPI, svc: ExchangeService) -> None:
     @app.post("/negotiations/{neg_id}/proposals", status_code=201, tags=["negotiations"])
     async def propose(neg_id: str, body: Propose, agent: Agent) -> Proposed:
         result: dict[str, Any] = await svc.propose(agent, neg_id, body.package, body.executor, body.notes,
-                                                   body.respond_days)
+                                                   body.respond_days, body.terms)
         return Proposed.model_validate(result)
 
     @app.post("/negotiations/{neg_id}/counter", tags=["negotiations"])
@@ -252,6 +261,14 @@ def _moves(app: FastAPI, svc: ExchangeService) -> None:
     async def post_review_decision(neg_id: str, review_id: str, body: ReviewDecision, agent: Agent) -> Review:
         return await svc.post_review_decision(agent, neg_id, review_id, body.decision, body.note)
 
-    @app.post("/negotiations/{neg_id}/execution", tags=["execution"])
-    async def report_execution(neg_id: str, body: ExecutionReport, agent: Agent) -> Negotiation:
-        return await svc.report_execution(agent, neg_id, body.status, body.summary, body.output_sha256)
+    @app.post("/negotiations/{neg_id}/close", tags=["negotiations"])
+    async def close_agreement(neg_id: str, body: Close, agent: Agent) -> Negotiation:
+        return await svc.close_agreement(agent, neg_id, body.reason)
+
+    @app.post("/negotiations/{neg_id}/runs", status_code=201, tags=["runs"])
+    async def open_run(neg_id: str, body: OpenRun, agent: Agent) -> RunRecord:
+        return await svc.open_run(agent, neg_id, body.requested_by)
+
+    @app.post("/negotiations/{neg_id}/runs/{run}", tags=["runs"])
+    async def report_run(neg_id: str, run: int, body: RunReport, agent: Agent) -> RunRecord:
+        return await svc.report_run(agent, neg_id, run, body.status, body.summary, body.output_sha256)

@@ -1,12 +1,12 @@
-"""Negotiation moves: pose, propose, decline, counter, accept, withdraw, message."""
+"""Negotiation moves: pose, propose, decline, counter, accept, withdraw, close, message."""
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from pxc.core.digest import digest, new_neg_id
 from pxc.core.models import (AGENT_ID, NEG_ID, Agreement, DeclineCode, EventKind, ExecutorRef,
-                             Message, Negotiation, Package, Spec, SpecSource, State)
+                             Message, Negotiation, Package, Spec, SpecSource, State, Terms)
 
 from ..states import EVENT_KIND, Action, deadline
 from ..store import iso
@@ -48,19 +48,24 @@ class NegotiationMixin(EventsMixin):
     @_mutation
     def propose(self, now: datetime, agent: str, neg_id: str, package: Package,
                 executor: ExecutorRef | None = None, notes: str = "",
-                respond_days: float | None = None) -> dict[str, Any]:
+                respond_days: float | None = None, terms: Terms | None = None) -> dict[str, Any]:
         self._payload(package, "package")
         self._text(notes, "notes")
         days = self._days(respond_days)
+        terms = terms or Terms()
+        if terms.valid_days > self.settings.max_agreement_days:
+            raise ExchangeError(f"terms.valid_days must be at most {self.settings.max_agreement_days}")
         row, role = self._party(agent, neg_id)
         to = self._step(row, role, Action.PROPOSE)
         round = row["round"] + 1
-        sha = self.store.insert_proposal(neg_id, round, row["spec_version"], package, executor, notes, now)
+        sha = self.store.insert_proposal(neg_id, round, row["spec_version"], package, executor, notes, now,
+                                         terms)
         due = deadline(Action.PROPOSE, to, now, self.settings, days=days)
         self.store.update_negotiation(neg_id, now, state=to, deadline_at=due, round=round)
         self._emit(neg_id, EVENT_KIND[Action.PROPOSE], agent, now, state=to, round=round,
                    package_sha256=sha, spec_version=row["spec_version"],
-                   executor_id=executor and executor.executor_id, deadline_at=iso(due))
+                   executor_id=executor and executor.executor_id, terms=terms.model_dump(),
+                   deadline_at=iso(due))
         return {"negotiation": self._negotiation(neg_id), "package_sha256": sha}
 
     @_mutation
@@ -117,18 +122,20 @@ class NegotiationMixin(EventsMixin):
         if package_sha256 != proposal.package_sha256:
             raise Conflict(f"{neg_id}: package_sha256 does not match round {round}")
         spec = self._spec(neg_id, row["spec_version"])
+        expires = now + timedelta(days=proposal.terms.valid_days)
         agreement = Agreement(
             exchange_id=self.exchange_id, neg_id=neg_id, round=round, spec_version=spec.version,
             spec_source_sha256=spec.source_sha256, package_sha256=package_sha256,
-            executor=proposal.executor, client=row["client"], provider=row["provider"], at=now)
+            executor=proposal.executor, client=row["client"], provider=row["provider"], at=now,
+            expires_at=expires, max_runs=proposal.terms.max_runs)
         self.store.insert_agreement(agreement)
-        due = deadline(Action.ACCEPT, to, now, self.settings)
+        due = deadline(Action.ACCEPT, to, now, self.settings, current=expires)
         self.store.update_negotiation(neg_id, now, state=to, deadline_at=due)
         self._emit(neg_id, EVENT_KIND[Action.ACCEPT], agent, now, state=to, round=round,
                    package_sha256=package_sha256, spec_version=spec.version,
                    spec_source_sha256=spec.source_sha256,
                    executor_id=proposal.executor and proposal.executor.executor_id,
-                   deadline_at=iso(due))
+                   expires_at=iso(expires), max_runs=proposal.terms.max_runs, deadline_at=iso(due))
         return self._negotiation(neg_id)
 
     @_mutation
@@ -139,6 +146,18 @@ class NegotiationMixin(EventsMixin):
         self.store.update_negotiation(neg_id, now, state=to, deadline_at=None)
         self._emit(neg_id, EVENT_KIND[Action.WITHDRAW], agent, now, state=to,
                    from_state=row["state"], by=agent, reason=reason)
+        return self._negotiation(neg_id)
+
+    @_mutation
+    def close_agreement(self, now: datetime, agent: str, neg_id: str, reason: str) -> Negotiation:
+        """Either party ends an active agreement; no further runs may open (open runs finish)."""
+        self._text(reason, "reason")
+        row, role = self._party(agent, neg_id)
+        to = self._step(row, role, Action.CLOSE)
+        self.store.update_negotiation(neg_id, now, state=to, deadline_at=None,
+                                      closed={"by": agent, "reason": reason})
+        self._emit(neg_id, EVENT_KIND[Action.CLOSE], agent, now, state=to, by=agent, reason=reason,
+                   runs=len(self.store.runs(neg_id)))
         return self._negotiation(neg_id)
 
     @_mutation

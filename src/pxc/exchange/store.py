@@ -13,8 +13,8 @@ from pydantic import TypeAdapter
 from pxc.core.db import Database
 from pxc.core.digest import canonical, digest
 from pxc.core.models import (TERMINAL, AgentCard, Agreement, Event, EventKind, ExecutorRef,
-                             Message, Negotiation, Package, Proposal, Review, Spec, SpecSource,
-                             State)
+                             Message, Negotiation, Package, Proposal, Review, RunRecord, Spec,
+                             SpecSource, State, Terms)
 
 MIGRATIONS = [
     """
@@ -56,6 +56,18 @@ MIGRATIONS = [
         neg_id TEXT NOT NULL REFERENCES negotiations (neg_id), kind TEXT NOT NULL,
         actor TEXT NOT NULL, data TEXT NOT NULL, at TEXT NOT NULL);
     CREATE INDEX events_neg ON events (neg_id, event_id)
+    """,
+    # Standing agreements: proposal terms, agreement expiry and quota, closure, and numbered runs.
+    """
+    ALTER TABLE proposals ADD COLUMN terms TEXT;
+    ALTER TABLE agreements ADD COLUMN expires_at TEXT;
+    ALTER TABLE agreements ADD COLUMN max_runs INTEGER;
+    ALTER TABLE negotiations ADD COLUMN closed TEXT;
+    CREATE TABLE runs (
+        neg_id TEXT NOT NULL REFERENCES negotiations (neg_id), run INTEGER NOT NULL,
+        status TEXT NOT NULL, requested_by TEXT NOT NULL, summary TEXT NOT NULL,
+        output_sha256 TEXT, opened_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+        PRIMARY KEY (neg_id, run))
     """,
 ]
 
@@ -132,16 +144,17 @@ class ExchangeStore:
                            deadline_at: datetime | None, at: datetime) -> None:
         """A new negotiation starts at spec version 1 with no proposals."""
         self.db.execute(
-            "INSERT INTO negotiations VALUES (?, ?, ?, ?, ?, ?, 1, 0, NULL, ?, ?)",
+            "INSERT INTO negotiations (neg_id, client, provider, title, state, deadline_at, spec_version, "
+            "round, decline, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 1, 0, NULL, ?, ?)",
             (neg_id, client, provider, title, state, deadline_at and ts(deadline_at), ts(at), ts(at)))
 
     def update_negotiation(self, neg_id: str, at: datetime, **fields: Any) -> None:
-        """Set `state`, `deadline_at`, `spec_version`, `round` or `decline` and touch `updated_at`."""
+        """Set `state`, `deadline_at`, `spec_version`, `round`, `decline` or `closed`; touch `updated_at`."""
         values = {"updated_at": ts(at)}
         for key, value in fields.items():
             if key == "deadline_at":
                 value = value and ts(value)
-            elif key == "decline":
+            elif key in ("decline", "closed"):
                 value = value and _json(value)
             values[key] = value
         sets = ", ".join(f"{key} = ?" for key in values)
@@ -170,7 +183,9 @@ class ExchangeStore:
             specs=self.specs(neg_id), proposals=self.proposals(neg_id),
             messages=self.messages(neg_id), reviews=self.reviews(neg_id),
             agreement=self.agreement(neg_id, row["client"], row["provider"]),
+            runs=self.runs(neg_id),
             decline=json.loads(row["decline"]) if row["decline"] else None,
+            closed=json.loads(row["closed"]) if row["closed"] else None,
             created_at=dt(row["created_at"]), updated_at=dt(row["updated_at"]))
 
     def summaries(self, agent: str, state: str = "", role: str = "") -> list[dict[str, Any]]:
@@ -215,17 +230,20 @@ class ExchangeStore:
         return self._spec(row) if row else None
 
     def insert_proposal(self, neg_id: str, round: int, spec_version: int, package: Package,
-                        executor: ExecutorRef | None, notes: str, at: datetime) -> str:
+                        executor: ExecutorRef | None, notes: str, at: datetime, terms: Terms) -> str:
         body = _json(package)
         sha = digest(package)
         self.db.execute("INSERT OR IGNORE INTO packages VALUES (?, ?, ?)", (sha, body, len(body)))
-        self.db.execute("INSERT INTO proposals VALUES (?, ?, ?, ?, ?, ?, ?)",
-                        (neg_id, round, spec_version, sha, executor and _json(executor), notes, ts(at)))
+        self.db.execute("INSERT INTO proposals (neg_id, round, spec_version, package_sha256, executor, "
+                        "notes, at, terms) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                        (neg_id, round, spec_version, sha, executor and _json(executor), notes, ts(at),
+                         _json(terms)))
         return sha
 
     def _proposal(self, row: Any) -> Proposal:
         return Proposal(round=row["round"], package_sha256=row["package_sha256"],
                         executor=ExecutorRef.model_validate_json(row["executor"]) if row["executor"] else None,
+                        terms=Terms.model_validate_json(row["terms"]) if row["terms"] else Terms(),
                         notes=row["notes"], at=dt(row["at"]))
 
     def proposals(self, neg_id: str) -> list[Proposal]:
@@ -271,11 +289,13 @@ class ExchangeStore:
 
     def insert_agreement(self, agreement: Agreement) -> None:
         executor = agreement.executor
-        self.db.execute("INSERT INTO agreements VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        self.db.execute("INSERT INTO agreements (neg_id, round, spec_version, spec_source_sha256, "
+                        "package_sha256, executor, executor_id, at, expires_at, max_runs) "
+                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                         (agreement.neg_id, agreement.round, agreement.spec_version,
                          agreement.spec_source_sha256, agreement.package_sha256,
                          executor and _json(executor), executor and executor.executor_id,
-                         ts(agreement.at)))
+                         ts(agreement.at), ts(agreement.expires_at), agreement.max_runs))
 
     def agreement(self, neg_id: str, client: str, provider: str) -> Agreement | None:
         row = self.db.one("SELECT * FROM agreements WHERE neg_id = ?", (neg_id,))
@@ -286,7 +306,38 @@ class ExchangeStore:
             spec_version=row["spec_version"], spec_source_sha256=row["spec_source_sha256"],
             package_sha256=row["package_sha256"],
             executor=ExecutorRef.model_validate_json(row["executor"]) if row["executor"] else None,
-            client=client, provider=provider, at=dt(row["at"]))
+            client=client, provider=provider, at=dt(row["at"]),
+            expires_at=dt(row["expires_at"]) if row["expires_at"] else dt(row["at"]),
+            max_runs=row["max_runs"])
+
+    # --- runs ---------------------------------------------------------------------------------
+
+    def insert_run(self, neg_id: str, requested_by: str, at: datetime) -> RunRecord:
+        """The next run number for this agreement, status `opened`."""
+        row = self.db.one("SELECT COALESCE(MAX(run), 0) AS last FROM runs WHERE neg_id = ?", (neg_id,))
+        number = int(row["last"]) + 1
+        self.db.execute("INSERT INTO runs VALUES (?, ?, 'opened', ?, '', NULL, ?, ?)",
+                        (neg_id, number, requested_by, ts(at), ts(at)))
+        found = self.run(neg_id, number)
+        assert found is not None
+        return found
+
+    def update_run(self, neg_id: str, number: int, at: datetime, *, status: str, summary: str,
+                   output_sha256: str | None) -> None:
+        self.db.execute("UPDATE runs SET status = ?, summary = ?, output_sha256 = ?, updated_at = ? "
+                        "WHERE neg_id = ? AND run = ?", (status, summary, output_sha256, ts(at), neg_id, number))
+
+    def _run(self, row: Any) -> RunRecord:
+        return RunRecord(run=row["run"], status=row["status"], requested_by=row["requested_by"],
+                         summary=row["summary"], output_sha256=row["output_sha256"],
+                         opened_at=dt(row["opened_at"]), updated_at=dt(row["updated_at"]))
+
+    def runs(self, neg_id: str) -> list[RunRecord]:
+        return [self._run(r) for r in self.db.all("SELECT * FROM runs WHERE neg_id = ? ORDER BY run", (neg_id,))]
+
+    def run(self, neg_id: str, number: int) -> RunRecord | None:
+        row = self.db.one("SELECT * FROM runs WHERE neg_id = ? AND run = ?", (neg_id, number))
+        return self._run(row) if row else None
 
     # --- events -------------------------------------------------------------------------------
 

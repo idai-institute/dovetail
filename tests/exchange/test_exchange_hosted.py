@@ -42,8 +42,10 @@ async def test_hosted_negotiation_over_http(db_path: Path, clock, unused_tcp_por
             await alice.call("accept", neg_id=neg_id, round=1, package_sha256=proposed["package_sha256"])
             fetched = await exe.call("fetch_package", neg_id=neg_id)
             assert fetched["package_sha256"] == proposed["package_sha256"]
-            done = await exe.call("report_execution", neg_id=neg_id, status="completed", summary="ok")
-            assert done["state"] == "completed"
+            opened = await exe.call("open_run", neg_id=neg_id, requested_by="alice")
+            await exe.call("report_run", neg_id=neg_id, run=opened["run"], status="executing", summary="go")
+            done = await exe.call("report_run", neg_id=neg_id, run=opened["run"], status="completed", summary="ok")
+            assert done["status"] == "completed"
         async with McpClient(url, token="pxc_wrong") as nobody:
             with pytest.raises(ToolCallError, match="unauthenticated"):
                 await nobody.call("whoami")

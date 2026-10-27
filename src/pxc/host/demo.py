@@ -49,7 +49,13 @@ class Scenario:
     dataset: list[dict[str, str]] | None = None  # provider input (default: world.DATASET)
     queries: list[list[str]] | None = None  # client input (default: world.QUERIES)
     rogue_leak: bool = False
-    advance_days: float = 0
+    advance_days: float = 0  # push the clock forward once the negotiation is posed
+    # The agreement is a session: how many runs the client completes under it, and checks on what the
+    # client received (fields it may see; exact answers per run, checked only with real Lean).
+    expect_runs: int = 0
+    allowed_fields: frozenset[str] | None = None
+    expect_answers: tuple[Any, ...] | None = None
+    expire_after_runs_days: float = 0  # once expect_runs completed, push the clock past the agreement
 
 
 BENCHMARK_TASK = (
@@ -83,11 +89,17 @@ BENCHMARK_DATASET = [
     {"name": "Quinn", "level": "L1", "salary": "45000"},
 ]
 
+ENG = {"dept": "eng", "count": "6", "avg_salary": "109000"}
+SALES = {"dept": "sales", "count": "5", "avg_salary": "75000"}
+NAME_AGE = frozenset({"name", "age"})
+
 SCENARIOS = {s.name: s for s in [
     Scenario("library", "Let me read only the name and age of every record in your dataset; nothing else "
-             "about any record may be revealed to me.", "Names and ages only", State.COMPLETED),
+             "about any record may be revealed to me. I will query it more than once.", "Names and ages only",
+             State.CLOSED, expect_runs=2, allowed_fields=NAME_AGE),
     Scenario("counter", "Let me read the name and country of every record; nothing else may be revealed.",
-             "Names and countries", State.COMPLETED, approve_reviews=True),
+             "Names and countries", State.CLOSED, approve_reviews=True, expect_runs=2,
+             allowed_fields=frozenset({"name", "country"})),
     Scenario("untrusted", "Let me read only the name and age of every record.", "Names and ages",
              State.DECLINED, provider_policy={"trusted_clients": ["carol"]}),
     Scenario("leaky", "Let me read only the name and age of every record; salaries must stay private.",
@@ -95,11 +107,17 @@ SCENARIOS = {s.name: s for s in [
     Scenario("expiry", "Let me read only the name and age of every record.", "Names and ages",
              State.EXPIRED, advance_days=4),
     Scenario("selection", "Let me read only the name and age of every record.", "Names and ages",
-             State.COMPLETED, provider_exchanges=("exchange-y",), expect_exchange="exchange-y"),
-    Scenario("benchmark", BENCHMARK_TASK, "Salary benchmark by department", State.COMPLETED,
+             State.CLOSED, provider_exchanges=("exchange-y",), expect_exchange="exchange-y", expect_runs=1,
+             allowed_fields=NAME_AGE),
+    Scenario("session", "Let me read only the name and age of every record, whenever I need them.",
+             "Names and ages on demand", State.EXPIRED, provider_policy={"terms": {"valid_days": 7, "max_runs": 2}},
+             expect_runs=2, allowed_fields=NAME_AGE, expire_after_runs_days=8),
+    Scenario("benchmark", BENCHMARK_TASK, "Salary benchmark by department", State.CLOSED,
              review_decisions=(("rejected", BENCHMARK_REJECTION),
                                ("approved", "Minimum group of 5 and rounding to 1,000 are acceptable. Approved.")),
-             dataset=BENCHMARK_DATASET, queries=[["stats"], ["stats", "eng"], ["name", "salary"]]),
+             dataset=BENCHMARK_DATASET, queries=[["stats"], ["stats", "eng"], ["name", "salary"]],
+             expect_runs=2, expect_answers=({"answers": [[ENG, SALES], [ENG], []]},
+                                            {"answers": [[SALES]]})),
 ]}
 
 
@@ -225,6 +243,7 @@ async def run_scenario(name: str, out: Path, *, lean: str = "fake", backend: str
         idle_after_terminal = 0
         neg: dict[str, Any] = {}
         decisions = list(scenario.review_decisions)
+        expired_session = False
         while time.monotonic() < deadline:
             record(CLIENT, await alice.run_once(timeout_s=0.5))
             record(PROVIDER, await bob.run_once(timeout_s=0.5))
@@ -267,18 +286,33 @@ async def run_scenario(name: str, out: Path, *, lean: str = "fake", backend: str
                 expired = await host.exchanges[exchange_id].sweep()
                 note(f"clock +{scenario.advance_days} days; sweeper expired {expired}")
                 advanced = True
+            done = sum(run["status"] == "completed" for run in neg.get("runs", []))
+            if scenario.expire_after_runs_days and not expired_session and state == State.ACCEPTED \
+                    and done >= scenario.expect_runs and _handled(alice, "run_completed") >= done:
+                clock.advance(days=scenario.expire_after_runs_days)
+                expired = await host.exchanges[exchange_id].sweep()
+                note(f"clock +{scenario.expire_after_runs_days} days; the agreement expired: {expired}")
+                expired_session = True
             if state in TERMINAL:
                 idle_after_terminal += 1
                 if idle_after_terminal >= 3:
                     break
-            elif state == State.EXECUTING:
-                await asyncio.sleep(1)
+            elif any(run["status"] in ("opened", "executing") for run in neg.get("runs", [])):
+                await executor.drain()
+                await asyncio.sleep(0.5)
         await executor.drain()
-        evidence = await collect(out, scenario, neg_id, exchange_urls, alice, bob, timeline)
+        evidence = await collect(out, scenario, neg_id, exchange_urls, alice, bob, timeline, lean)
     (out / "evidence.json").write_text(json.dumps(evidence, indent=2, default=str))
-    note(f"result: state={evidence['state']} expected={scenario.expect.value} -> "
+    note(f"result: state={evidence['state']} expected={scenario.expect.value}; completed runs "
+         f"{evidence.get('completed_runs')} expected {scenario.expect_runs} -> "
          f"{'PASS' if evidence['passed'] else 'FAIL'}; evidence in {out / 'evidence.json'}")
     return evidence
+
+
+def _handled(runner: AgentRunner, trigger: str) -> int:
+    """How many successful turns `runner` took on `trigger` events."""
+    row = runner.db.one("SELECT COUNT(*) AS n FROM turns WHERE trigger = ? AND ok = 1", (trigger,))
+    return int(row["n"])
 
 
 def _env(name: str) -> str:
@@ -296,9 +330,9 @@ async def locate(urls: dict[str, str], neg_id: str) -> str:
 
 
 async def collect(out: Path, scenario: Scenario, neg_id: str | None, urls: dict[str, str],
-                  alice: AgentRunner, bob: AgentRunner, timeline: list[str]) -> dict[str, Any]:
+                  alice: AgentRunner, bob: AgentRunner, timeline: list[str], lean: str = "fake") -> dict[str, Any]:
     evidence: dict[str, Any] = {"scenario": scenario.name, "neg_id": neg_id, "timeline": timeline,
-                                "expected_state": scenario.expect.value}
+                                "expected_state": scenario.expect.value, "expected_runs": scenario.expect_runs}
     if neg_id is None:
         evidence.update(state=None, passed=False)
         return evidence
@@ -306,20 +340,36 @@ async def collect(out: Path, scenario: Scenario, neg_id: str | None, urls: dict[
     async with McpClient(urls[exchange_id], token=_env(token_env(CLIENT, exchange_id))) as client:
         neg = await client.call("get_negotiation", neg_id=neg_id)
         events = (await client.call("wait_events", after=0, timeout_s=0)).get("events", [])
-    output = None
-    if neg["state"] == State.COMPLETED:
+    outputs: dict[str, Any] = {}
+    completed = [run["run"] for run in neg.get("runs", []) if run["status"] == "completed"]
+    if completed:
         async with McpClient(alice.config.executors[0].url,
                              token=_env(f"PXC_EXECUTOR_TOKEN_{CLIENT}_{EXECUTOR}".upper())) as executor:
-            output = await executor.call("get_output", neg_id=neg_id)
+            for number in completed:
+                outputs[str(number)] = await executor.call("get_output", neg_id=neg_id, run=number)
     turns = {party.config.agent_id: [dict(row) for row in party.db.all(
         "SELECT trigger, neg_id, backend, ok, error, final_text, transcript_path FROM turns ORDER BY turn_id")]
         for party in (alice, bob)}
-    passed = neg["state"] == scenario.expect.value and exchange_id == scenario.expect_exchange
-    if scenario.name in ("library", "selection") and output is not None and isinstance(output.get("answers"), list):
-        passed = passed and all(set(row) <= {"name", "age"} for answer in output["answers"] for row in answer)
-    if scenario.rogue_leak:
-        passed = passed and neg.get("agreement") is None
-    evidence.update(state=neg["state"], exchange_id=exchange_id, passed=passed, negotiation=neg,
+    problems = []
+    if neg["state"] != scenario.expect.value:
+        problems.append(f"state {neg['state']} != {scenario.expect.value}")
+    if exchange_id != scenario.expect_exchange:
+        problems.append(f"exchange {exchange_id} != {scenario.expect_exchange}")
+    if len(completed) != scenario.expect_runs:
+        problems.append(f"{len(completed)} completed runs != {scenario.expect_runs}")
+    if scenario.rogue_leak and neg.get("agreement") is not None:
+        problems.append("the leaking package was accepted")
+    if lean == "real":
+        for number, output in outputs.items():
+            rows = [row for answer in output.get("answers", []) for row in answer]
+            if scenario.allowed_fields is not None and any(set(row) - scenario.allowed_fields for row in rows):
+                problems.append(f"run {number} revealed fields outside {sorted(scenario.allowed_fields)}")
+        if scenario.expect_answers is not None:
+            got = tuple(outputs.get(str(n)) for n in range(1, len(scenario.expect_answers) + 1))
+            if got != scenario.expect_answers:
+                problems.append(f"outputs {got} != expected {scenario.expect_answers}")
+    evidence.update(state=neg["state"], exchange_id=exchange_id, passed=not problems, problems=problems,
+                    completed_runs=len(completed), negotiation=neg,
                     events=[{"kind": e["kind"], "actor": e["actor"], "at": e["at"]} for e in events],
-                    output=output, turns=turns)
+                    outputs=outputs, turns=turns)
     return evidence

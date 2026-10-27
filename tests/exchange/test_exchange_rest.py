@@ -90,14 +90,17 @@ async def test_full_lifecycle_over_rest(rest: Rest):
     assert accepted["agreement"]["package_sha256"] == second["package_sha256"]
 
     assert (await rest("exe", "GET", f"/negotiations/{neg_id}/packages"))["round"] == 2
+    opened = await rest("exe", "POST", f"/negotiations/{neg_id}/runs", 201, json={"requested_by": "alice"})
     for status in ("executing", "completed"):
-        done = await rest("exe", "POST", f"/negotiations/{neg_id}/execution",
+        done = await rest("exe", "POST", f"/negotiations/{neg_id}/runs/{opened['run']}",
                           json={"status": status, "summary": "ok"})
-    assert done["state"] == "completed"
+    assert done["status"] == "completed"
+    closed = await rest("alice", "POST", f"/negotiations/{neg_id}/close", json={"reason": "done"})
+    assert closed["state"] == "closed" and closed["runs"][0]["status"] == "completed"
     page = await rest("bob", "GET", "/events", params={"timeout_s": 0})
     assert [e["kind"] for e in page["events"]] == [
         "posed", "proposed", "message", "review_requested", "review_decided", "countered", "proposed",
-        "accepted", "executing", "completed"]
+        "accepted", "run_opened", "run_started", "run_completed", "closed"]
     assert page["last_event_id"] == page["events"][-1]["event_id"]
 
 
@@ -161,8 +164,8 @@ async def test_error_codes(db_path: Path, clock):
         await rest("alice", "POST", f"/negotiations/{neg_id}/counter", 422,
                    json={"english": "x", "respond_days": -1})
         await rest("alice", "GET", "/negotiations", 422, params={"role": "boss"})
-        await rest("alice", "POST", f"/negotiations/{neg_id}/execution", 403,
-                   json={"status": "completed", "summary": "x"})
+        await rest("alice", "POST", f"/negotiations/{neg_id}/runs", 403, json={"requested_by": "alice"})
+        await rest("alice", "POST", f"/negotiations/{neg_id}/close", 409, json={"reason": "x"})
 
 
 async def test_long_poll_times_out_and_is_capped(db_path: Path, clock):

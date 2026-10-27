@@ -1,23 +1,27 @@
-"""The executor: runs the agreed package once both parties have sent their private inputs.
+"""The executor: runs the agreed package each time the client asks, under a standing agreement.
+
+An accepted negotiation is a session: the client may start run 1, 2, ... while the agreement is
+accepted, unexpired and under its `max_runs`. The exchange decides that (`open_run` there), so a
+closed or expired agreement never gets a new run, and a run never starts once the agreement ends.
 
 Trust model (v1): we trust that the code that runs is the code agreed; there is no attestation.
-The executor does check, before anything runs, that
+Before every run the executor checks that
 
-- the caller is the agreement's client or provider (executor-issued bearer token -> agent id);
+- the caller is the agreement's client (only the client starts runs; either party may then submit
+  inputs for the slots its role owns, read the status and fetch its outputs);
 - the agreement names this executor (`agreement.executor.executor_id == executor_id`);
 - `digest(package)`, recomputed here from the package the exchange serves for the agreed round,
   equals `agreement.package_sha256`;
 - every package file lies under `Dovetail/Exchange/Candidates/<provider>/` and the entrypoint is
-  one of those files. The files are materialized at `open_run` and again right before the run, so
-  edits made to the shared tree in between are overwritten by the agreed bytes.
+  one of those files. The files are materialized when the run opens and again right before it
+  runs, so edits made to the shared tree in between are overwritten by the agreed bytes.
 
 Inputs never leave the executor. `run_status` and failure reports carry no payload, stdout or
 stderr; `get_output` returns only the output slots for the caller's role plus those marked "both".
 
-Execution starts as soon as the last input arrives: the executor reports `executing` to the
-exchange (the exchange's acceptance of that report is the go-ahead, so a withdrawn or expired
-negotiation never runs), runs the entrypoint off the event loop, then reports `completed` with
-`output_sha256 = digest(outputs)` or `failed`.
+A run starts as soon as its last input arrives: the executor reports `executing` to the exchange
+(the exchange's acceptance of that report is the go-ahead), runs the entrypoint off the event loop,
+then reports `completed` with `output_sha256 = digest(outputs)` or `failed`.
 """
 from __future__ import annotations
 
@@ -43,18 +47,21 @@ from pxc.core.mcp_client import ToolCallError
 from pxc.core.models import NEG_ID, Package, State, check_agent_id
 
 from .exchange_reader import ExchangeReader, ExchangeRegistry, ReaderSource, ReportStatus, as_resolver, normalize_url
-from .store import InputClosed, Run, RunStore
+from .store import InputClosed, Run, RunKey, RunStore
 
 log = logging.getLogger("pxc.executor")
 T = TypeVar("T")
 
-INSTRUCTIONS = """Runs the package both parties agreed on an exchange.
-1. Either party calls open_run(exchange_url, neg_id); the executor fetches the agreement with its own
-   exchange token and checks the package digest. The reply lists the input and output slots and the
-   role ("client"/"provider"/"both") that owns each.
-2. Each party calls submit_input(neg_id, slot, payload) for its own slots. Inputs stay private.
-   A slot may be resubmitted (replaced) until the last input arrives; then the run starts.
-3. Poll run_status(neg_id); once it is "completed", get_output(neg_id) returns your outputs."""
+INSTRUCTIONS = """Runs the package an accepted agreement names, as often as its terms allow.
+1. The client calls open_run(exchange_url, neg_id) for each run. The executor fetches the agreement
+   with its own exchange token, checks the package digest and asks the exchange to open run N
+   (refused if the agreement is closed, expired or out of runs). The reply has the run number and
+   the input/output slots with the role ("client"/"provider"/"both") that owns each.
+2. Each party calls submit_input(neg_id, slot, payload, run) for its own slots. Inputs stay private.
+   The provider learns of the run from the exchange's run_opened event. A slot may be replaced until
+   the last input arrives; then the run starts.
+3. Poll run_status(neg_id, run); once it is "completed", get_output(neg_id, run) returns your outputs.
+`run` defaults to the latest run of the negotiation."""
 
 
 class ExecutorServer:
@@ -71,7 +78,7 @@ class ExecutorServer:
         self.run_timeout_s, self.max_input_bytes = run_timeout_s, max_input_bytes
         self._resolve_reader = as_resolver(readers)
         self._tasks: set[asyncio.Task[Any]] = set()
-        self._active: set[tuple[str, str]] = set()  # runs executing in this process
+        self._active: set[RunKey] = set()  # runs executing in this process
         self.mcp = self._build_mcp()
 
     # --- hosting --------------------------------------------------------------------------------
@@ -86,13 +93,13 @@ class ExecutorServer:
     async def resume(self) -> None:
         """After a restart: rerun interrupted runs and resend final reports the exchange missed."""
         for run in self.store.by_status("opened"):  # inputs complete but the start was lost
-            if self.store.start(run.exchange_url, run.neg_id, self.clock.now()):
-                self._spawn(self._execute(run.exchange_url, run.neg_id))
+            if self.store.start(run.key, self.clock.now()):
+                self._spawn(self._execute(run.key))
         for run in self.store.by_status("running"):
-            self._spawn(self._execute(run.exchange_url, run.neg_id))
+            self._spawn(self._execute(run.key))
         for run in self.store.by_status("completed", "failed"):
             if run.reported_status != run.status and not self._report_refused(run, run.status):
-                self._spawn(self._report_final(run.exchange_url, run.neg_id))
+                self._spawn(self._report_final(run.key))
 
     async def drain(self) -> None:
         """Wait until every background run and report has finished (tests, shutdown)."""
@@ -115,22 +122,18 @@ class ExecutorServer:
         url = normalize_url(exchange_url)
         if not NEG_ID.match(neg_id):
             raise ToolError(f"invalid neg_id {neg_id!r}")
-        existing = self.store.get(url, neg_id)
-        if existing is not None:
-            if not existing.roles(caller):
-                raise ToolError("refused: the caller is not a party to this agreement")
-            return self._view(existing)
-
         reader = self._resolve_reader(url)
         if reader is None:
             raise ToolError(f"unknown exchange {url!r}; this executor holds tokens only for registered exchanges")
         neg = await _ask(reader.get_negotiation, "get_negotiation", neg_id)
         if caller not in (neg.client, neg.provider):
             raise ToolError("refused: the caller is not a party to this agreement")
+        if caller != neg.client:
+            raise ToolError("refused: only the agreement's client starts runs; the provider serves them")
         agreement = neg.agreement
         if agreement is None or neg.state != State.ACCEPTED:
-            raise ToolError(f"refused: the negotiation is {neg.state.value}; a run opens only after acceptance "
-                            "and before execution")
+            raise ToolError(f"refused: the negotiation is {neg.state.value}; runs open only while the "
+                            "agreement is accepted")
         if (agreement.neg_id, agreement.client, agreement.provider) != (neg_id, neg.client, neg.provider):
             raise ToolError("refused: the agreement does not match the negotiation")
         if agreement.executor is None or agreement.executor.executor_id != self.executor_id:
@@ -147,93 +150,99 @@ class ExecutorServer:
         problem = runnable_problem(package, agreement.provider)
         if problem:
             raise ToolError(f"refused: {problem}")
+        record = await _ask(reader.open_run, "open_run", neg_id, caller)
+        key = RunKey(url, neg_id, record.run)
+        try:
+            run = self.store.create(key, agreement=agreement, package=package, package_sha256=sha,
+                                    opened_by=caller, at=self.clock.now())
+        except sqlite3.IntegrityError:
+            raise ToolError(f"run {record.run} of {neg_id} already exists on this executor") from None
         try:
             await asyncio.to_thread(self.lean.materialize, agreement.provider, "Candidates", package.files)
         except LeanError as error:
+            self._finish_failed(run, f"cannot materialize the agreed package: {error}")
+            await self._report_final(key)
             raise ToolError(f"refused: cannot materialize the package: {error}") from None
-
         now = self.clock.now()
-        try:
-            run = self.store.create(exchange_url=url, agreement=agreement, package=package,
-                                    package_sha256=sha, opened_by=caller, at=now)
-        except sqlite3.IntegrityError:  # the other party opened it concurrently
-            run = self.store.get(url, neg_id)
-            assert run is not None
-            return self._view(run)
-        self.store.set_materialized(url, neg_id, now)
-        if not run.inputs_spec and self.store.start(url, neg_id, now):
-            self._spawn(self._execute(url, neg_id))
+        self.store.set_materialized(key, now)
+        if not run.inputs_spec and self.store.start(key, now):
+            self._spawn(self._execute(key))
         return self._view(self._get(run))
 
     async def submit_input(self, caller: str, neg_id: str, slot: str, payload: Any,
-                           exchange_url: str = "") -> dict[str, Any]:
-        run = self._resolve(caller, neg_id, exchange_url)
-        spec = run.inputs_spec
+                           exchange_url: str = "", run: int | None = None) -> dict[str, Any]:
+        found = self._resolve(caller, neg_id, exchange_url, run)
+        spec = found.inputs_spec
         if slot not in spec:
             raise ToolError(f"unknown input slot {slot!r}; the package's inputs are {sorted(spec)}")
-        if spec[slot] not in run.roles(caller):
+        if spec[slot] not in found.roles(caller):
             raise ToolError(f"refused: input slot {slot!r} belongs to the {spec[slot]}")
         if len(canonical(payload)) > self.max_input_bytes:
             raise ToolError(f"refused: payload exceeds {self.max_input_bytes} bytes")
         try:
-            replaced, started = self.store.submit_input(run.exchange_url, run.neg_id, slot, payload,
-                                                        by=caller, at=self.clock.now())
+            replaced, started = self.store.submit_input(found.key, slot, payload, by=caller, at=self.clock.now())
         except InputClosed as closed:
-            raise ToolError(f"refused: inputs are closed, the run is {closed.status}") from None
+            raise ToolError(f"refused: inputs of run {found.run} are closed, the run is {closed.status}") from None
         if started:
-            self._spawn(self._execute(run.exchange_url, run.neg_id))
-        received = self.store.received(run.exchange_url, run.neg_id)
-        return {"neg_id": run.neg_id, "slot": slot, "replaced": replaced, "received": received,
-                "missing": sorted(set(spec) - set(received)),
-                "status": self._get(run).status}
+            self._spawn(self._execute(found.key))
+        received = self.store.received(found.key)
+        return {"neg_id": found.neg_id, "run": found.run, "slot": slot, "replaced": replaced,
+                "received": received, "missing": sorted(set(spec) - set(received)),
+                "status": self._get(found).status}
 
-    def run_status(self, caller: str, neg_id: str, exchange_url: str = "") -> dict[str, Any]:
-        run = self._resolve(caller, neg_id, exchange_url)
-        return {"neg_id": run.neg_id, "exchange_url": run.exchange_url, "status": run.status,
-                "received": self.store.received(run.exchange_url, run.neg_id),
-                "started_at": _iso(run.started_at), "finished_at": _iso(run.finished_at),
-                "error": run.error, "reported": run.reported_status}
+    def run_status(self, caller: str, neg_id: str, exchange_url: str = "", run: int | None = None) -> dict[str, Any]:
+        found = self._resolve(caller, neg_id, exchange_url, run)
+        return {"neg_id": found.neg_id, "run": found.run, "exchange_url": found.exchange_url,
+                "status": found.status, "received": self.store.received(found.key),
+                "started_at": _iso(found.started_at), "finished_at": _iso(found.finished_at),
+                "error": found.error, "reported": found.reported_status}
 
-    def get_output(self, caller: str, neg_id: str, exchange_url: str = "") -> dict[str, Any]:
-        run = self._resolve(caller, neg_id, exchange_url)
-        if run.status != "completed" or run.outputs is None:
-            detail = f": {run.error}" if run.error else ""
-            raise ToolError(f"no outputs: the run is {run.status}{detail}")
-        roles = run.roles(caller) | {"both"}
-        return {slot: run.outputs[slot] for slot, role in run.outputs_spec.items()
-                if role in roles and slot in run.outputs}
+    def list_runs(self, caller: str, neg_id: str, exchange_url: str = "") -> dict[str, Any]:
+        latest = self._resolve(caller, neg_id, exchange_url, None)
+        runs = self.store.all_runs(latest.exchange_url, latest.neg_id)
+        return {"neg_id": neg_id, "runs": [{"run": r.run, "status": r.status, "opened_at": _iso(r.opened_at),
+                                            "finished_at": _iso(r.finished_at), "error": r.error} for r in runs]}
+
+    def get_output(self, caller: str, neg_id: str, exchange_url: str = "", run: int | None = None) -> dict[str, Any]:
+        found = self._resolve(caller, neg_id, exchange_url, run)
+        if found.status != "completed" or found.outputs is None:
+            detail = f": {found.error}" if found.error else ""
+            raise ToolError(f"no outputs: run {found.run} is {found.status}{detail}")
+        roles = found.roles(caller) | {"both"}
+        return {slot: found.outputs[slot] for slot, role in found.outputs_spec.items()
+                if role in roles and slot in found.outputs}
 
     # --- execution ------------------------------------------------------------------------------
 
-    async def _execute(self, url: str, neg_id: str) -> None:
-        if (url, neg_id) in self._active:
+    async def _execute(self, key: RunKey) -> None:
+        if key in self._active:
             return
-        self._active.add((url, neg_id))
+        self._active.add(key)
         try:
-            await self._execute_once(url, neg_id)
+            await self._execute_once(key)
         finally:
-            self._active.discard((url, neg_id))
+            self._active.discard(key)
 
-    async def _execute_once(self, url: str, neg_id: str) -> None:
+    async def _execute_once(self, key: RunKey) -> None:
         try:
-            run = self.store.get(url, neg_id)
+            run = self.store.get(key)
             if run is None or run.status != "running":
                 return
-            reader = self._resolve_reader(url)
+            reader = self._resolve_reader(key.exchange_url)
             if reader is None:
                 return self._finish_failed(run, "the exchange is no longer configured on this executor")
             if run.reported_status is None:
-                ok, error = await self._report(run, reader, "executing", f"executing round {run.round}")
+                ok, error = await self._report(run, reader, "executing", f"executing run {run.run}")
                 if not ok:
                     self._finish_failed(run, f"the exchange did not acknowledge execution: {error}")
-                    return await self._report_final(url, neg_id)
+                    return await self._report_final(key)
             try:
                 await asyncio.to_thread(self.lean.materialize, run.provider, "Candidates", run.package.files)
             except LeanError as error:
                 self._finish_failed(run, f"cannot materialize the agreed package: {error}")
-                return await self._report_final(url, neg_id)
+                return await self._report_final(key)
 
-            stdin = json.dumps(self.store.inputs(url, neg_id), sort_keys=True, ensure_ascii=False)
+            stdin = json.dumps(self.store.inputs(key), sort_keys=True, ensure_ascii=False)
             assert run.package.entrypoint is not None
             try:
                 result = await asyncio.to_thread(self.lean.run_entrypoint, run.package.entrypoint, stdin,
@@ -241,7 +250,7 @@ class ExecutorServer:
             except Exception as error:  # noqa: BLE001 - any toolkit failure fails the run
                 self._finish_failed(run, f"the entrypoint could not run ({type(error).__name__})",
                                     stderr=f"{type(error).__name__}: {error}")
-                return await self._report_final(url, neg_id)
+                return await self._report_final(key)
 
             if not result.ok:
                 self._finish_failed(run, f"the entrypoint exited with code {result.exit_code}",
@@ -251,107 +260,120 @@ class ExecutorServer:
                 if outputs is None:
                     self._finish_failed(run, problem or "bad output", stdout=result.stdout, stderr=result.stderr)
                 else:
-                    self.store.finish(url, neg_id, status="completed", at=self.clock.now(), outputs=outputs,
+                    self.store.finish(key, status="completed", at=self.clock.now(), outputs=outputs,
                                       output_sha256=digest(outputs), stdout=result.stdout, stderr=result.stderr)
-            await self._report_final(url, neg_id)
+            await self._report_final(key)
         except Exception:
-            log.exception("executor run %s %s crashed", url, neg_id)
-            run = self.store.get(url, neg_id)
+            log.exception("executor run %s crashed", key)
+            run = self.store.get(key)
             if run is not None and run.status == "running":
                 self._finish_failed(run, "internal executor error")
-                await self._report_final(url, neg_id)
+                await self._report_final(key)
 
     def _finish_failed(self, run: Run, error: str, *, stdout: str | None = None, stderr: str | None = None) -> None:
-        self.store.finish(run.exchange_url, run.neg_id, status="failed", at=self.clock.now(),
-                          error=error, stdout=stdout, stderr=stderr)
+        self.store.finish(run.key, status="failed", at=self.clock.now(), error=error, stdout=stdout, stderr=stderr)
 
-    async def _report_final(self, url: str, neg_id: str) -> None:
-        run = self.store.get(url, neg_id)
+    async def _report_final(self, key: RunKey) -> None:
+        run = self.store.get(key)
         if run is None or run.status not in ("completed", "failed") or run.reported_status == run.status:
             return
-        reader = self._resolve_reader(url)
+        reader = self._resolve_reader(key.exchange_url)
         if reader is None:
-            self.store.record_report(url, neg_id, run.status, ok=False,
-                                     error="unreachable: exchange not configured", at=self.clock.now())
+            self.store.record_report(key, run.status, ok=False, error="unreachable: exchange not configured",
+                                     at=self.clock.now())
             return
         if run.status == "completed":
             slots = ", ".join(sorted(run.outputs or {})) or "none"
-            await self._report(run, reader, "completed", f"completed; output slots: {slots}", run.output_sha256)
+            await self._report(run, reader, "completed", f"run {run.run} completed; output slots: {slots}",
+                               run.output_sha256)
         else:
-            await self._report(run, reader, "failed", f"failed: {run.error}")
+            await self._report(run, reader, "failed", f"run {run.run} failed: {run.error}")
 
     async def _report(self, run: Run, reader: ExchangeReader, status: ReportStatus, summary: str,
                       output_sha256: str | None = None) -> tuple[bool, str | None]:
         try:
-            await reader.report_execution(run.neg_id, status, summary, output_sha256)
+            await reader.report_run(run.neg_id, run.run, status, summary, output_sha256)
         except ToolCallError as error:
             message = f"refused: {error.message}"
         except Exception as error:  # noqa: BLE001 - network or protocol failure
             message = f"unreachable: {type(error).__name__}: {error}"
         else:
-            self.store.record_report(run.exchange_url, run.neg_id, status, ok=True, error=None, at=self.clock.now())
+            self.store.record_report(run.key, status, ok=True, error=None, at=self.clock.now())
             return True, None
-        log.warning("report_execution(%s, %s) to %s failed: %s", run.neg_id, status, run.exchange_url, message)
-        self.store.record_report(run.exchange_url, run.neg_id, status, ok=False, error=message, at=self.clock.now())
+        log.warning("report_run(%s #%s, %s) to %s failed: %s", run.neg_id, run.run, status, run.exchange_url, message)
+        self.store.record_report(run.key, status, ok=False, error=message, at=self.clock.now())
         return False, message
 
     def _report_refused(self, run: Run, status: str) -> bool:
-        attempts = [r for r in self.store.reports(run.exchange_url, run.neg_id) if r["status"] == status]
+        attempts = [r for r in self.store.reports(run.key) if r["status"] == status]
         return bool(attempts) and (attempts[-1]["error"] or "").startswith("refused:")
 
     # --- helpers --------------------------------------------------------------------------------
 
     def _get(self, run: Run) -> Run:
-        fresh = self.store.get(run.exchange_url, run.neg_id)
+        fresh = self.store.get(run.key)
         assert fresh is not None
         return fresh
 
-    def _resolve(self, caller: str, neg_id: str, exchange_url: str) -> Run:
+    def _resolve(self, caller: str, neg_id: str, exchange_url: str, run: int | None) -> Run:
         if exchange_url:
-            run = self.store.get(normalize_url(exchange_url), neg_id)
-            candidates = [run] if run else []
+            url = normalize_url(exchange_url)
+            if run is None:
+                candidates = [r for r in self.store.find(neg_id) if r.exchange_url == url]
+            else:
+                one = self.store.get(RunKey(url, neg_id, run))
+                candidates = [one] if one else []
         else:
-            candidates = self.store.find(neg_id)
-        mine = [run for run in candidates if run.roles(caller)]
+            candidates = self.store.find(neg_id, run)
+        mine = [r for r in candidates if r.roles(caller)]
         if not mine:
-            raise ToolError(f"no run for {neg_id} that you are a party to; call open_run first")
+            which = f"run {run} of {neg_id}" if run is not None else f"run of {neg_id}"
+            raise ToolError(f"no {which} that you are a party to; the client starts runs with open_run")
         if len(mine) > 1:
             raise ToolError(f"{neg_id} has runs on several exchanges; pass exchange_url")
         return mine[0]
 
     def _view(self, run: Run) -> dict[str, Any]:
-        return {"neg_id": run.neg_id, "exchange_url": run.exchange_url, "round": run.round,
+        return {"neg_id": run.neg_id, "run": run.run, "exchange_url": run.exchange_url, "round": run.round,
                 "package_sha256": run.package_sha256, "inputs": run.inputs_spec,
                 "outputs": run.outputs_spec, "status": run.status,
-                "received": self.store.received(run.exchange_url, run.neg_id)}
+                "received": self.store.received(run.key)}
 
     def _build_mcp(self) -> MCPServer:
         mcp = MCPServer("pxc-executor", instructions=INSTRUCTIONS)
 
         @mcp.tool()
         async def open_run(exchange_url: str, neg_id: str) -> dict[str, Any]:
-            """Open (or look up) the run for an accepted negotiation. The executor fetches the agreement
-            and package from the exchange, recomputes the package digest and materializes the files.
-            Returns {neg_id, inputs, outputs, status, ...}; inputs/outputs map slot -> owning role."""
+            """Client: start a new run of an accepted agreement. The executor fetches the agreement and
+            package, recomputes the package digest, asks the exchange to open run N (refused if the
+            agreement is closed, expired or out of runs) and materializes the files.
+            Returns {neg_id, run, inputs, outputs, status, ...}; inputs/outputs map slot -> owning role."""
             return await self.open_run(require_agent(), exchange_url, neg_id)
 
         @mcp.tool()
-        async def submit_input(neg_id: str, slot: str, payload: Any, exchange_url: str = "") -> dict[str, Any]:
-            """Send your private input for one of your slots (any JSON value; a string holding a JSON
-            array or object is decoded first). Replacing is allowed until the last input arrives, which
-            starts the run. `exchange_url` is only needed if the same neg_id exists on two exchanges."""
-            return await self.submit_input(require_agent(), neg_id, slot, payload, exchange_url)
+        async def submit_input(neg_id: str, slot: str, payload: Any, run: int | None = None,
+                               exchange_url: str = "") -> dict[str, Any]:
+            """Send your private input for one of your slots of a run (default: the latest run; any JSON
+            value; a string holding a JSON array or object is decoded first). Replacing is allowed until
+            the last input arrives, which starts the run. `exchange_url` is only needed if the same
+            neg_id exists on two exchanges."""
+            return await self.submit_input(require_agent(), neg_id, slot, payload, exchange_url, run)
 
         @mcp.tool()
-        async def run_status(neg_id: str, exchange_url: str = "") -> dict[str, Any]:
-            """{status: opened|running|completed|failed, received: [slot], started_at, finished_at, error}."""
-            return self.run_status(require_agent(), neg_id, exchange_url)
+        async def run_status(neg_id: str, run: int | None = None, exchange_url: str = "") -> dict[str, Any]:
+            """{run, status: opened|running|completed|failed, received: [slot], started_at, finished_at, error}."""
+            return self.run_status(require_agent(), neg_id, exchange_url, run)
 
         @mcp.tool()
-        async def get_output(neg_id: str, exchange_url: str = "") -> dict[str, Any]:
-            """{slot: value} for the output slots of your role plus those marked "both"; only once the run
-            is completed."""
-            return self.get_output(require_agent(), neg_id, exchange_url)
+        async def list_runs(neg_id: str, exchange_url: str = "") -> dict[str, Any]:
+            """Every run of this agreement on this executor: {runs: [{run, status, opened_at, ...}]}."""
+            return self.list_runs(require_agent(), neg_id, exchange_url)
+
+        @mcp.tool()
+        async def get_output(neg_id: str, run: int | None = None, exchange_url: str = "") -> dict[str, Any]:
+            """{slot: value} for the output slots of your role plus those marked "both", for a completed
+            run (default: the latest run)."""
+            return self.get_output(require_agent(), neg_id, exchange_url, run)
 
         return mcp
 

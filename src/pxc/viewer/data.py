@@ -135,13 +135,16 @@ def _party(run: Path, config_path: Path) -> dict[str, Any]:
 
 def _executor(run: Path) -> dict[str, Any]:
     conn = _ro(run / "state" / "executor" / "executor.db")
-    runs = _decode(_rows(conn, "SELECT exchange_url, neg_id, exchange_id, client, provider, round, package_sha256, "
-                               "status, outputs_json, output_sha256, error, opened_by, opened_at, started_at, "
-                               "finished_at FROM runs"))
+    # Runs recorded before agreements became sessions have no `run` column: each was run 1.
+    numbered = any(r["name"] == "run" for r in _rows(conn, "PRAGMA table_info(runs)"))
+    run_col = "run" if numbered else "1 AS run"
+    runs = _decode(_rows(conn, f"SELECT exchange_url, neg_id, {run_col}, exchange_id, client, provider, round, "
+                               "package_sha256, status, outputs_json, output_sha256, error, opened_by, opened_at, "
+                               "started_at, finished_at FROM runs ORDER BY neg_id, run"))
     for run_row in runs:  # which slots arrived and from whom; payloads stay private
         run_row["inputs"] = _rows(conn, "SELECT slot, submitted_by, submitted_at FROM run_inputs "
-                                        "WHERE exchange_url = ? AND neg_id = ?",
-                                  (run_row["exchange_url"], run_row["neg_id"]))
+                                        "WHERE exchange_url = ? AND neg_id = ?" + (" AND run = ?" if numbered else ""),
+                                  (run_row["exchange_url"], run_row["neg_id"], *([run_row["run"]] if numbered else [])))
     return {"runs": runs, "reports": _decode(_rows(conn, "SELECT * FROM run_reports ORDER BY report_id"))}
 
 

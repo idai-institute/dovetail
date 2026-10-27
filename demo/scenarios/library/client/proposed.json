@@ -14,10 +14,12 @@
       }
     },
     {
-      "tool": "start_execution",
+      "tool": "start_run",
       "args": {
         "neg_id": "${neg_id}"
-      }
+      },
+      "save": "run"
     }
-  ]
+  ],
+  "final": "accepted; started run ${run.run}"
 }

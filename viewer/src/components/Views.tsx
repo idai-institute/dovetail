@@ -1,7 +1,7 @@
 import type { Obj, Party, Run, Selected } from "../types";
 import { Code, Digest, fmtTime, Kv, StateBadge, Tree, Verdict } from "./common";
 
-const FLOW = ["posed", "proposed", "countered", "reviewing", "accepted", "executing", "completed"];
+const FLOW = ["posed", "proposed", "countered", "reviewing", "accepted", "closed"];
 
 export function partyOf(run: Run, agent: string): Party | undefined {
   return run.parties.find((p) => p.agent_id === agent);
@@ -12,33 +12,37 @@ export function Overview({ run, sel }: { run: Run; sel: Selected }) {
   const { neg } = sel;
   const reached = new Set(neg.events.map((e) => e.kind === "review_requested" ? "reviewing" : e.kind));
   const ev = run.evidence;
-  const execRun = run.executor.runs.find((r) => r.neg_id === neg.neg_id);
+  const execRuns = run.executor.runs.filter((r) => r.neg_id === neg.neg_id);
+  const agreement = neg.agreement;
   const spec = neg.specs[neg.specs.length - 1];
   return (
     <>
       <div className="card">
-        <h3>{neg.title}<StateBadge state={neg.state} />{ev.scenario && <Verdict passed={ev.passed} label={`expected ${ev.expected_state}`} />}</h3>
+        <h3>{neg.title}<StateBadge state={neg.state} />{ev.scenario && <Verdict passed={ev.passed} label={`expected ${ev.expected_state}${ev.expected_runs ? `, ${ev.expected_runs} runs` : ""}`} />}</h3>
         <div className="stepper">
           {FLOW.map((s, i) => [
             i > 0 && <span className="step-sep" key={s + "-"} />,
             <span key={s} className={`step${neg.state === s ? " now" : reached.has(s) ? " done" : ""}`}>{s}</span>,
           ])}
-          {["declined", "expired", "failed", "withdrawn"].includes(neg.state) && <><span className="step-sep" /><span className="step bad">{neg.state}</span></>}
+          {["declined", "expired", "withdrawn"].includes(neg.state) && <><span className="step-sep" /><span className="step bad">{neg.state}</span></>}
         </div>
         <Kv rows={[
           ["negotiation", <span className="mono">{neg.neg_id}</span>], ["exchange", sel.exchange_id],
           ["client → provider", `${neg.client} → ${neg.provider}`], ["rounds · spec versions", `${neg.round} · ${neg.spec_version}`],
           ["deadline", fmtTime(neg.deadline_at)], ["opened · last change", `${fmtTime(neg.created_at)} · ${fmtTime(neg.updated_at)}`],
           ...(neg.decline ? [["declined", `by ${neg.decline.by} (${neg.decline.code}): ${neg.decline.reason}`] as [string, string]] : []),
-          ...(neg.agreement ? [["agreement", <>round {neg.agreement.round}, package <Digest sha={neg.agreement.package_sha256} />, executor {neg.agreement.executor_id}</>] as [string, JSX.Element]] : []),
+          ...(agreement ? [["agreement", <>round {agreement.round}, package <Digest sha={agreement.package_sha256} />, executor {agreement.executor_id}</>] as [string, JSX.Element],
+                           ["terms", `${agreement.max_runs == null ? "unlimited runs" : `at most ${agreement.max_runs} runs`} until ${fmtTime(agreement.expires_at)}`] as [string, string]] : []),
+          ...(neg.closed ? [["closed", `by ${neg.closed.by}: ${neg.closed.reason}`] as [string, string]] : []),
         ]} />
       </div>
       {spec && <div className="card"><h3>What the client asked for</h3>
         {neg.specs.map((s) => <div key={s.version}><div className="muted">{s.version === 1 ? "request" : `counter → spec v${s.version}`}{s.source?.library ? ` · library ${s.source.library.entry_id}` : ""}</div>
           <div className="english">{s.english}</div></div>)}</div>}
       <div className="card">
-        <h3>Outcome</h3>
-        {execRun ? <Output run={execRun} /> : <div className="empty">{neg.agreement ? "Agreed but not executed." : "No agreement, so nothing ran."}</div>}
+        <h3>Runs under the agreement <span className="muted">negotiated once, run {execRuns.length} time{execRuns.length === 1 ? "" : "s"}</span></h3>
+        {execRuns.length ? execRuns.map((r) => <div key={r.run}><h4>Run {r.run} <span className="muted">{fmtTime(r.opened_at)}</span></h4><Output run={r} /></div>)
+          : <div className="empty">{agreement ? "Agreed, but the client has not run it yet." : "No agreement, so nothing ran."}</div>}
       </div>
       {ev.timeline && <details className="card"><summary><b>Demo driver log</b></summary><pre style={{ whiteSpace: "pre-wrap" }}>{ev.timeline.join("\n")}</pre></details>}
     </>

@@ -17,10 +17,17 @@ there is no way around the gate.
 posed ──propose──▶ proposed ──request_human_review──▶ reviewing
   │                  │  ▲                                │
   │ decline          │  └──────── propose ◀── countered ◀┤ counter
-  ▼                  ├─ accept ─▶ accepted ─▶ executing ─▶ completed | failed
-declined             └─ decline ─▶ declined
-any live state ─▶ expired (deadline passed) | withdrawn (withdraw)
+  ▼                  ├─ accept ─▶ accepted (the agreement) ── close_agreement ──▶ closed
+declined             └─ decline ─▶ declined      │  ▲
+                                                 └──┘ start_run: run 1, 2, … (each opened → completed | failed)
+any live state ─▶ expired (deadline or agreement end) | withdrawn (withdraw, only before acceptance)
 ```
+
+Negotiation and execution are separate steps, like a handshake and the session after it. You
+negotiate the program once; acceptance creates a standing **agreement** under the provider's terms
+(`valid_days`, `max_runs`). The client then runs that exact package whenever it needs a result, with
+new inputs each time, and the provider's gateway serves every run automatically. No run renegotiates
+anything: the executor re-checks the agreed digest each time.
 
 - The **provider** acts in `posed` and `countered`. The **client** acts in `proposed` and `reviewing`.
 - Each spec version is `N<hex>V<v>` and each proposal round is `N<hex>R<r>`. A counter with a new spec
@@ -57,6 +64,15 @@ any live state ─▶ expired (deadline passed) | withdrawn (withdraw)
      machine-checkable spec must change too.
    - `decline(neg_id, "unsatisfied" | "other", reason)` when it cannot work.
    - `request_human_review(neg_id, summary)` when policy requires it, or when you are unsure.
+8. **Run.** After acceptance, `start_run(neg_id, inputs?)` runs the agreed package. Pass this run's
+   own client inputs (e.g. `{"queries": [...]}`), or omit them to use your local input files. When
+   the `run_completed` event arrives, `get_output(neg_id, run)`. Run again as often as the terms allow
+   (`get_negotiation` shows `agreement.max_runs`, `expires_at` and the runs so far).
+9. **Close.** `close_agreement(neg_id, reason)` when you no longer need it.
+
+Each run is checked against the same spec, for the provider's dataset as it is at that run. The
+proof says what one run reveals; if the provider's data changes between runs, comparing two runs can
+reveal more. Ask for a spec that covers the whole history (or a small `max_runs`) when that matters.
 
 ### Why accept can be refused
 
@@ -88,8 +104,12 @@ recorded, the gateway reports tampering. Never continue on that exchange.
 4. `build_package(neg_id, manifest?, entrypoint?, io?)`, then `self_check(neg_id)`. The self-check
    runs Dovetail against the client's **current** spec, sealed by you.
 5. `propose(neg_id, notes=...)` is refused without a passing self-check (or a vouched library package)
-   and a trusted executor. Use `notes` to explain the package and its assumptions.
-6. **Decline early** rather than letting the deadline expire:
+   and a trusted executor. Use `notes` to explain the package and its assumptions. The proposal carries
+   your policy's terms (`my_policy().terms`: how many days and runs the agreement allows).
+6. **Serve.** Once accepted, you do nothing per run: your gateway answers each `run_opened` from that
+   client by submitting your private inputs (`serve_runs = "auto"`), as long as your policy still
+   accepts the client. `close_agreement(neg_id, reason)` stops all future runs.
+7. **Decline early** rather than letting the deadline expire:
    - `cannot_provide`: you cannot build or prove it;
    - `out_of_scope`: not your family;
    - `untrusted_client`: only true when your policy rejects the client, and the gateway checks this;
@@ -103,7 +123,10 @@ recorded, the gateway reports tampering. Never continue on that exchange.
 | `fetch_spec`, `fetch_package` | read texts (`digest_ok` shows integrity) |
 | `send_message` | questions and explanations; no commitment |
 | `request_human_review` | escalate to your human; extends the deadline |
-| `withdraw` | abandon a live negotiation (final) |
+| `withdraw` | abandon a negotiation before acceptance (final) |
+| `close_agreement` | end an accepted agreement (final) |
+| `start_run` (client), `serve_run` (provider) | run the agreed package once more under the agreement |
+| `run_status`, `list_runs`, `get_output`, `submit_input` | follow a run and collect your share of its outputs |
 | `my_policy` | the rules you are held to |
 | `library_search`, `library_get`, `library_properties` | the library: templates plus Dovetail properties, proofs, primitives |
 | `library_submit`, `library_submission` | propose a new library entry; poll its machine check |

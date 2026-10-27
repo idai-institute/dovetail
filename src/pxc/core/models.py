@@ -17,20 +17,20 @@ class Model(BaseModel):
 
 
 class State(StrEnum):
+    """Negotiation states. `accepted` is the standing agreement: the client may start runs until
+    either party closes it, it expires or its run quota is used up. Runs have their own status."""
     POSED = "posed"
     PROPOSED = "proposed"
     REVIEWING = "reviewing"
     COUNTERED = "countered"
     ACCEPTED = "accepted"
-    EXECUTING = "executing"
-    COMPLETED = "completed"
-    FAILED = "failed"
+    CLOSED = "closed"
     DECLINED = "declined"
     EXPIRED = "expired"
     WITHDRAWN = "withdrawn"
 
 
-TERMINAL = frozenset({State.COMPLETED, State.FAILED, State.DECLINED, State.EXPIRED, State.WITHDRAWN})
+TERMINAL = frozenset({State.CLOSED, State.DECLINED, State.EXPIRED, State.WITHDRAWN})
 
 
 class EventKind(StrEnum):
@@ -42,12 +42,14 @@ class EventKind(StrEnum):
     REVIEW_REQUESTED = "review_requested"
     REVIEW_DECIDED = "review_decided"
     ACCEPTED = "accepted"
-    EXECUTING = "executing"
-    COMPLETED = "completed"
-    FAILED = "failed"
+    CLOSED = "closed"
     EXPIRED = "expired"
     WITHDRAWN = "withdrawn"
     MESSAGE = "message"
+    RUN_OPENED = "run_opened"  # the client started a run; the provider serves its inputs
+    RUN_STARTED = "run_started"
+    RUN_COMPLETED = "run_completed"
+    RUN_FAILED = "run_failed"
 
 
 class DeclineCode(StrEnum):
@@ -142,10 +144,18 @@ class Package(Model):
     notes: str = ""
 
 
+class Terms(Model):
+    """How long, and how often, the client may run the agreed package. Proposed by the provider with
+    the package and fixed by acceptance."""
+    valid_days: float = Field(default=30, gt=0)
+    max_runs: int | None = Field(default=None, ge=1)  # None: unlimited while valid
+
+
 class Proposal(Model):
     round: int
     package_sha256: str
     executor: ExecutorRef | None = None
+    terms: Terms = Field(default_factory=Terms)
     notes: str = ""
     at: datetime
 
@@ -171,6 +181,22 @@ class Agreement(Model):
     client: str
     provider: str
     at: datetime
+    expires_at: datetime
+    max_runs: int | None = None
+
+
+RunStatus = Literal["opened", "executing", "completed", "failed"]
+
+
+class RunRecord(Model):
+    """One execution of the agreed package, as the executor reported it to the exchange."""
+    run: int  # 1, 2, ... per agreement
+    status: RunStatus
+    requested_by: str
+    summary: str = ""
+    output_sha256: str | None = None
+    opened_at: datetime
+    updated_at: datetime
 
 
 class Message(Model):
@@ -194,7 +220,9 @@ class Negotiation(Model):
     messages: list[Message] = Field(default_factory=list)
     reviews: list[Review] = Field(default_factory=list)
     agreement: Agreement | None = None
+    runs: list[RunRecord] = Field(default_factory=list)
     decline: dict[str, str] | None = None  # {"by", "code", "reason"}
+    closed: dict[str, str] | None = None  # {"by", "reason"} once the agreement is closed
     created_at: datetime
     updated_at: datetime
 
@@ -230,6 +258,10 @@ class Policy(Model):
     banned_assumptions: list[str] = Field(default_factory=list)
     max_verify_seconds: int = 3600
     deadlines: DeadlinePolicy = Field(default_factory=DeadlinePolicy)
+    # Provider side: the terms it offers with every package, and whether its gateway serves runs of
+    # an active agreement automatically ("auto") or only when its agent calls serve_run ("manual").
+    terms: Terms = Field(default_factory=Terms)
+    serve_runs: Literal["auto", "manual"] = "auto"
 
     _check = field_validator("agent_id")(check_agent_id)
 

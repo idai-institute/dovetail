@@ -33,7 +33,7 @@ async def test_directory(flow):
         await flow("alice", "get_card", agent_id="nobody")
 
 
-async def test_happy_path_to_completion(flow, clock):
+async def test_happy_path_agreement_and_runs(flow, clock):
     start = clock.now()
     neg = await flow.pose(seal_sha256="a" * 64)
     neg_id = neg["neg_id"]
@@ -45,9 +45,10 @@ async def test_happy_path_to_completion(flow, clock):
     assert spec["seal_sha256"] == "a" * 64
 
     clock.advance(hours=5)
-    proposed = await flow.propose(neg_id, notes="reference package")
+    proposed = await flow.propose(neg_id, notes="reference package", terms={"valid_days": 10, "max_runs": 3})
     assert proposed["package_sha256"] == digest(Package.model_validate(package()))
     assert proposed["negotiation"]["state"] == "proposed" and proposed["negotiation"]["round"] == 1
+    assert proposed["negotiation"]["proposals"][0]["terms"] == {"valid_days": 10, "max_runs": 3}
     assert at(proposed["negotiation"]["deadline_at"]) == clock.now() + timedelta(days=2)
     fetched = await flow("alice", "fetch_package", neg_id=neg_id)
     assert fetched["round"] == 1 and fetched["executor"] == EXECUTOR
@@ -55,21 +56,36 @@ async def test_happy_path_to_completion(flow, clock):
 
     accepted = await flow.accept(neg_id, proposed)
     assert accepted["state"] == "accepted"
-    assert at(accepted["deadline_at"]) == clock.now() + timedelta(days=7)
     agreement = accepted["agreement"]
+    assert at(accepted["deadline_at"]) == at(agreement["expires_at"]) == clock.now() + timedelta(days=10)
     assert agreement["round"] == 1 and agreement["package_sha256"] == proposed["package_sha256"]
     assert agreement["spec_source_sha256"] == spec["source_sha256"] and agreement["spec_version"] == 1
     assert agreement["executor"] == EXECUTOR and agreement["exchange_id"] == "ex_test"
+    assert agreement["max_runs"] == 3 and accepted["runs"] == []
 
-    running = await flow("exe", "report_execution", neg_id=neg_id, status="executing", summary="started")
-    assert running["state"] == "executing" and running["deadline_at"] == accepted["deadline_at"]
-    done = await flow("exe", "report_execution", neg_id=neg_id, status="completed", summary="ok",
-                      output_sha256="b" * 64)
-    assert done["state"] == "completed" and done["deadline_at"] is None
+    # The agreement is a session: the executor opens numbered runs for the client and reports each.
+    for number in (1, 2):
+        opened = await flow("exe", "open_run", neg_id=neg_id, requested_by="alice")
+        assert opened["run"] == number and opened["status"] == "opened" and opened["requested_by"] == "alice"
+        running = await flow("exe", "report_run", neg_id=neg_id, run=number, status="executing", summary="go")
+        assert running["status"] == "executing"
+        done = await flow("exe", "report_run", neg_id=neg_id, run=number, status="completed", summary="ok",
+                          output_sha256=str(number) * 64)
+        assert done["status"] == "completed" and done["output_sha256"] == str(number) * 64
+    neg = await flow("alice", "get_negotiation", neg_id=neg_id)
+    assert neg["state"] == "accepted" and [r["run"] for r in neg["runs"]] == [1, 2]
+    assert neg["deadline_at"] == accepted["deadline_at"]
+
+    closed = await flow("alice", "close_agreement", neg_id=neg_id, reason="done")
+    assert closed["state"] == "closed" and closed["deadline_at"] is None
+    assert closed["closed"] == {"by": "alice", "reason": "done"}
+    with pytest.raises(ToolCallError, match="runs open only while it is accepted"):
+        await flow("exe", "open_run", neg_id=neg_id, requested_by="alice")
 
     events = await flow.events("alice")
-    assert [e["kind"] for e in events] == ["posed", "proposed", "accepted", "executing", "completed"]
-    assert [e["actor"] for e in events] == ["alice", "bob", "alice", "exe", "exe"]
+    assert [e["kind"] for e in events] == ["posed", "proposed", "accepted",
+                                           *["run_opened", "run_started", "run_completed"] * 2, "closed"]
+    assert [e["actor"] for e in events] == ["alice", "bob", "alice", *["exe"] * 6, "alice"]
     assert all(e["neg_id"] == neg_id and e["exchange_id"] == "ex_test" for e in events)
     ids = [e["event_id"] for e in events]
     assert ids == sorted(ids) and len(set(ids)) == len(ids)
@@ -77,8 +93,42 @@ async def test_happy_path_to_completion(flow, clock):
     assert events[1]["data"].items() >= {"round": 1, "package_sha256": proposed["package_sha256"],
                                          "executor_id": "exe", "state": "proposed"}.items()
     assert events[2]["data"]["spec_source_sha256"] == spec["source_sha256"]
-    assert events[4]["data"].items() >= {"status": "completed", "output_sha256": "b" * 64,
-                                         "round": 1}.items()
+    assert events[2]["data"]["max_runs"] == 3
+    assert events[3]["data"].items() >= {"run": 1, "requested_by": "alice", "runs_left": 2}.items()
+    assert events[5]["data"].items() >= {"run": 1, "status": "completed", "output_sha256": "1" * 64}.items()
+    assert events[-1]["data"] == {"state": "closed", "by": "alice", "reason": "done", "runs": 2}
+
+
+async def test_run_quota_expiry_and_who_may_open(flow, clock):
+    neg_id = (await flow.pose())["neg_id"]
+    await flow.accept(neg_id, await flow.propose(neg_id, terms={"valid_days": 2, "max_runs": 1}))
+    with pytest.raises(ToolCallError, match="only the client alice may start runs"):
+        await flow("exe", "open_run", neg_id=neg_id, requested_by="bob")
+    with pytest.raises(ToolCallError, match="only the agreement's executor"):
+        await flow("alice", "open_run", neg_id=neg_id, requested_by="alice")
+    await flow("exe", "open_run", neg_id=neg_id, requested_by="alice")
+    with pytest.raises(ToolCallError, match="all 1 runs of the agreement are used"):
+        await flow("exe", "open_run", neg_id=neg_id, requested_by="alice")
+    with pytest.raises(ToolCallError, match="run 1 is opened; cannot report completed"):
+        await flow("exe", "report_run", neg_id=neg_id, run=1, status="completed", summary="")
+    with pytest.raises(ToolCallError, match="has no run 2"):
+        await flow("exe", "report_run", neg_id=neg_id, run=2, status="executing", summary="")
+
+    clock.advance(days=3)  # the agreement expires; an open run may not start any more
+    with pytest.raises(ToolCallError, match="the agreement is expired; the run may not start"):
+        await flow("exe", "report_run", neg_id=neg_id, run=1, status="executing", summary="")
+    failed = await flow("exe", "report_run", neg_id=neg_id, run=1, status="failed", summary="expired")
+    assert failed["status"] == "failed"
+    neg = await flow("alice", "get_negotiation", neg_id=neg_id)
+    assert neg["state"] == "expired" and neg["runs"][0]["status"] == "failed"
+
+    other = (await flow.pose())["neg_id"]
+    await flow.accept(other, await flow.propose(other, terms={"valid_days": 1}))
+    clock.advance(hours=25)
+    with pytest.raises(ToolCallError, match="runs open only while it is accepted"):
+        await flow("exe", "open_run", neg_id=other, requested_by="alice")
+    with pytest.raises(ToolCallError, match="valid_days must be at most"):
+        await flow.propose((await flow.pose())["neg_id"], terms={"valid_days": 400})
 
 
 async def test_counter_loop_with_spec_versions(flow):
@@ -145,42 +195,47 @@ async def test_decline_by_provider_and_by_client(flow):
     assert kinds[-1] == (second, "declined") and (first, "declined") in kinds
 
 
-async def test_withdraw(flow):
+async def test_withdraw_before_acceptance_close_after(flow):
     posed = (await flow.pose())["neg_id"]
     withdrawn = await flow("bob", "withdraw", neg_id=posed, reason="busy")
     assert withdrawn["state"] == "withdrawn" and withdrawn["deadline_at"] is None
     with pytest.raises(ToolCallError, match="cannot withdraw in state withdrawn"):
         await flow("alice", "withdraw", neg_id=posed, reason="again")
 
+    proposed = (await flow.pose())["neg_id"]
+    await flow.propose(proposed)
+    assert (await flow("alice", "withdraw", neg_id=proposed, reason="changed mind"))["state"] == "withdrawn"
+
     accepted = (await flow.pose())["neg_id"]
     await flow.accept(accepted, await flow.propose(accepted))
-    assert (await flow("alice", "withdraw", neg_id=accepted, reason="changed mind"))["state"] == "withdrawn"
-
-    executing = (await flow.pose())["neg_id"]
-    await flow.accept(executing, await flow.propose(executing))
-    await flow("exe", "report_execution", neg_id=executing, status="executing", summary="")
-    with pytest.raises(ToolCallError, match="cannot withdraw in state executing"):
-        await flow("alice", "withdraw", neg_id=executing, reason="too late")
-    event = (await flow.events("bob"))[-1]
-    assert event["kind"] == "executing"
+    with pytest.raises(ToolCallError, match="cannot withdraw in state accepted"):
+        await flow("alice", "withdraw", neg_id=accepted, reason="too late")
+    with pytest.raises(ToolCallError, match="cannot close in state posed"):
+        await flow("alice", "close_agreement", neg_id=(await flow.pose())["neg_id"], reason="nothing to close")
+    closed = await flow("bob", "close_agreement", neg_id=accepted, reason="no longer serving")
+    assert closed["state"] == "closed" and closed["closed"]["by"] == "bob"
     withdraws = [e for e in await flow.events("bob") if e["kind"] == "withdrawn"]
-    assert [e["data"]["from_state"] for e in withdraws] == ["posed", "accepted"]
+    assert [e["data"]["from_state"] for e in withdraws] == ["posed", "proposed"]
     assert withdraws[0]["data"]["reason"] == "busy" and withdraws[0]["actor"] == "bob"
 
 
-async def test_failed_execution_and_messages_in_any_state(flow):
+async def test_failed_run_and_messages_in_any_state(flow):
     neg_id = (await flow.pose())["neg_id"]
     await flow.accept(neg_id, await flow.propose(neg_id))
-    failed = await flow("exe", "report_execution", neg_id=neg_id, status="failed", summary="boom")
-    assert failed["state"] == "failed"
+    await flow("exe", "open_run", neg_id=neg_id, requested_by="alice")
+    failed = await flow("exe", "report_run", neg_id=neg_id, run=1, status="failed", summary="boom")
+    assert failed["status"] == "failed"
     with pytest.raises(ToolCallError, match="status must be one of"):
-        await flow("exe", "report_execution", neg_id=neg_id, status="done", summary="")
+        await flow("exe", "report_run", neg_id=neg_id, run=1, status="done", summary="")
     message = await flow("bob", "send_message", neg_id=neg_id, text="sorry about that")
     assert message["sender"] == "bob" and message["text"] == "sorry about that"
     neg = await flow("alice", "get_negotiation", neg_id=neg_id)
-    assert neg["state"] == "failed" and neg["messages"][-1]["text"] == "sorry about that"
+    # A failed run does not end the agreement: the client may start another.
+    assert neg["state"] == "accepted" and neg["runs"][0]["status"] == "failed"
+    assert neg["messages"][-1]["text"] == "sorry about that"
     event = (await flow.events("alice"))[-1]
-    assert event["kind"] == "message" and event["data"] == {"state": "failed", "text": "sorry about that"}
+    assert event["kind"] == "message" and event["data"] == {"state": "accepted", "text": "sorry about that"}
+    assert (await flow("exe", "open_run", neg_id=neg_id, requested_by="alice"))["run"] == 2
 
 
 async def test_client_chosen_neg_id(flow):

@@ -23,7 +23,7 @@ def runs(tmp_path_factory: pytest.TempPathFactory) -> Path:
 def test_load_run(runs: Path):
     [run] = data.find_runs(runs)
     summary = data.run_summary(runs, run)
-    assert summary["name"] == "demo/counter" and summary["passed"] and summary["state"] == "completed"
+    assert summary["name"] == "demo/counter" and summary["passed"] and summary["state"] == "closed"
     loaded = data.load_run(run)
     [neg] = loaded["exchanges"][0]["negotiations"]
     assert [s["version"] for s in neg["specs"]] == [1, 2] and len(neg["proposals"]) == 2

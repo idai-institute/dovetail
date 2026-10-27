@@ -304,8 +304,13 @@ class Gateway:
                                            "or decline",
             ("provider", State.PROPOSED): "waiting for the client",
             ("provider", State.REVIEWING): "waiting for the client's human review",
+            ("client", State.ACCEPTED): "agreement active: start_run(neg_id) whenever you need a result (as "
+                                        "often as its terms allow), get_output(neg_id, run); "
+                                        "close_agreement(neg_id) when you are done",
+            ("provider", State.ACCEPTED): "agreement active: your gateway serves the client's runs "
+                                          "automatically (policy serve_runs); close_agreement(neg_id) to end it",
         }
-        return table.get((role, State(state)), "agreement reached; waiting for execution")
+        return table.get((role, State(state)), "waiting")
 
     # --- shared tools ----------------------------------------------------------------------------
 
@@ -469,6 +474,12 @@ class Gateway:
     async def withdraw(self, neg_id: str, reason: str) -> dict[str, Any]:
         result = await self.ncall(neg_id, "withdraw", reason=reason)
         self.store.audit("withdraw", neg_id, True, (), reason=reason)
+        return result
+
+    @guard
+    async def close_agreement(self, neg_id: str, reason: str) -> dict[str, Any]:
+        result = await self.ncall(neg_id, "close_agreement", reason=reason)
+        self.store.audit("close_agreement", neg_id, True, (), reason=reason)
         return result
 
     @guard
@@ -1040,12 +1051,14 @@ class Gateway:
             raise ToolError(decision.explain("propose") + hint)
         result = await self.ncall(neg_id, "propose", package=package.model_dump(mode="json"),
                                   executor=executor.model_dump() if executor else None, notes=notes,
-                                  respond_days=respond_days or self.policy.deadlines.client_respond_days)
+                                  respond_days=respond_days or self.policy.deadlines.client_respond_days,
+                                  terms=self.policy.terms.model_dump())
         if result.get("package_sha256") != sha:
             self.store.audit("propose", neg_id, False, ["exchange recorded a different package digest"])
             raise ToolError(f"the exchange recorded package digest {result.get('package_sha256')}, expected {sha}")
         return {"neg_id": neg_id, "round": round_, "package_sha256": sha,
                 "executor": executor.executor_id if executor else None,
+                "terms": self.policy.terms.model_dump(),
                 "evidence": "self_check" if decision.evidence else "library-trust",
                 "next": "wait_for_update for the client's decision"}
 
@@ -1159,8 +1172,13 @@ def build_server(gw: Gateway) -> MCPServer:
 
     @tool()
     async def withdraw(neg_id: str, reason: str) -> dict[str, Any]:
-        """Withdraw from a negotiation that is not yet executing. Final."""
+        """Withdraw from a negotiation before it is accepted. Final."""
         return await gw.withdraw(neg_id, reason)
+
+    @tool()
+    async def close_agreement(neg_id: str, reason: str) -> dict[str, Any]:
+        """End an accepted agreement (either party). No new runs can start; final."""
+        return await gw.close_agreement(neg_id, reason)
 
     @tool()
     async def request_human_review(neg_id: str, summary: str, extend_days: float = 2) -> dict[str, Any]:

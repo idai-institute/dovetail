@@ -50,13 +50,18 @@ async def test_each_state_has_its_deadline(flow, ex, clock):
     proposed = await flow.propose(neg_id, "r2")
     clock.advance(days=1)
     accepted = await flow.accept(neg_id, proposed)
-    assert at(accepted["deadline_at"]) == clock.now() + timedelta(days=7)
-    clock.advance(days=6)
-    await flow("exe", "report_execution", neg_id=neg_id, status="executing", summary="slow")
+    # The agreement's deadline is its expiry: the default terms give 30 days of runs.
+    assert at(accepted["deadline_at"]) == clock.now() + timedelta(days=30)
+    clock.advance(days=29)
+    await flow("exe", "open_run", neg_id=neg_id, requested_by="alice")
+    await flow("exe", "report_run", neg_id=neg_id, run=1, status="executing", summary="slow")
     clock.advance(days=1, seconds=1)
     assert await ex.sweep(clock.now()) == [neg_id]
     event = (await flow.events("exe"))[-1]
-    assert event["kind"] == "expired" and event["data"]["from_state"] == "executing"
+    assert event["kind"] == "expired" and event["data"]["from_state"] == "accepted"
+    # A run that already started may still report its result after the agreement expired.
+    done = await flow("exe", "report_run", neg_id=neg_id, run=1, status="completed", summary="ok")
+    assert done["status"] == "completed"
 
 
 async def test_review_extends_deadline_up_to_the_cap(flow, clock):
