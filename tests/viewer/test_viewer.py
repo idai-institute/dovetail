@@ -63,3 +63,16 @@ def test_resolve_module(runs: Path):
     for bad in ("../etc/passwd", "Dovetail.Nope.Missing"):
         with pytest.raises(FileNotFoundError):
             data.resolve_module(run, bad)
+
+
+def test_moved_run_still_reads_transcripts(runs: Path, tmp_path: Path):
+    import shutil
+    [run] = data.find_runs(runs)
+    moved = tmp_path / "elsewhere" / "counter"
+    shutil.copytree(run, moved)
+    alice = next(p for p in data.load_run(moved)["parties"] if p["agent_id"] == "alice")
+    turn = next(t for t in alice["turns"] if t["trigger"] == "proposed")
+    assert str(run) in turn["transcript_path"]  # still the original, absolute path
+    assert data.read_transcript(moved, turn["transcript_path"])
+    with pytest.raises(FileNotFoundError):
+        data.read_transcript(moved, "/somewhere/state/../../etc/passwd")

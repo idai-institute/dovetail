@@ -161,8 +161,12 @@ def load_run(run: Path) -> dict[str, Any]:
 
 
 def read_transcript(run: Path, path: str) -> list[Any]:
-    """A turn transcript (JSONL) inside the run directory."""
+    """A turn transcript (JSONL) inside the run directory. Paths are recorded as absolute; a run that
+    was moved or copied keeps working because the path is re-anchored at its `state/` part."""
     target = Path(path).resolve()
+    if run.resolve() not in target.parents and "state" in Path(path).parts:
+        parts = Path(path).parts
+        target = (run / Path(*parts[parts.index("state"):])).resolve()
     if run.resolve() not in target.parents or target.suffix not in (".jsonl", ".json") or not target.is_file():
         raise FileNotFoundError(path)
     text = target.read_text()
