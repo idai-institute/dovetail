@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { moduleSource } from "../api";
 import type { Selected } from "../types";
 import { Copy, Digest } from "./common";
+import { highlightLeanLines, renderToks } from "./LeanCode";
 
 interface File { key: string; module: string; path: string; group: string; origin: string; covered: string | null; text?: string; sha?: string }
 
@@ -99,6 +100,7 @@ export function CodeTab({ runName, sel }: { runName: string; sel: Selected }) {
 
 function LinkedCode({ text, onImport }: { text: string; onImport: (m: string) => void }) {
   const lines = text.replace(/\n$/, "").split("\n");
+  const toks = useMemo(() => highlightLeanLines(text.replace(/\n$/, "")), [text]);
   return (
     <div className="code" style={{ maxHeight: "none" }}>
       {lines.map((line, i) => {
@@ -107,7 +109,7 @@ function LinkedCode({ text, onImport }: { text: string; onImport: (m: string) =>
           <div className="code-line" key={i}>
             <span className="ln">{i + 1}</span>
             {m ? <span><span className="kw">import </span><button className="link mono" onClick={() => onImport(m[1])}>{m[1]}</button></span>
-               : <span className={/^\s*(--|\/-)/.test(line) ? "cm" : ""}>{line}</span>}
+               : <span>{renderToks(toks[i] ?? [])}</span>}
           </div>
         );
       })}

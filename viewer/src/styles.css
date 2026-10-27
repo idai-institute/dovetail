@@ -223,5 +223,24 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .statusline { font-weight: 600; padding: 5px 10px; border-radius: 8px; margin: 4px 0 8px; }
 .statusline.ok { background: color-mix(in srgb, var(--good) 12%, transparent); color: var(--good-text); }
 .statusline.warn { background: color-mix(in srgb, var(--warning) 20%, transparent); color: var(--ink); }
+.statusline.bad { background: color-mix(in srgb, var(--critical) 14%, transparent); color: var(--critical); }
 .formula { font-family: var(--mono); background: var(--raised); border: 1px solid var(--grid); border-radius: 8px; padding: 8px 10px; white-space: pre-wrap; }
-p.md { margin: 6px 0; line-height: 1.55; }
+.md { margin: 6px 0; line-height: 1.55; }
+.formula-tex { display: block; overflow-x: auto; overflow-y: hidden; background: var(--raised); border: 1px solid var(--grid); border-radius: 8px; padding: 2px 10px; margin: 8px 0; }
+.formula-tex .katex-display { margin: 6px 0; }
+/* Lean syntax highlighting (LeanCode.tsx) */
+:root { --tk-keyword: #8a2be2; --tk-tactic: #b35900; --tk-decl: #1a5fb4; --tk-type: #0f7b6c; --tk-string: #a3361f; --tk-comment: #7a7870; --tk-number: #b0650a; --tk-attr: #6b5ba8; }
+@media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) { --tk-keyword: #c79bff; --tk-tactic: #f0a35e; --tk-decl: #7cb4ff; --tk-type: #4fd1b8; --tk-string: #f28b74; --tk-comment: #8f8d86; --tk-number: #e9b45a; --tk-attr: #ab9ff2; } }
+:root[data-theme="dark"] { --tk-keyword: #c79bff; --tk-tactic: #f0a35e; --tk-decl: #7cb4ff; --tk-type: #4fd1b8; --tk-string: #f28b74; --tk-comment: #8f8d86; --tk-number: #e9b45a; --tk-attr: #ab9ff2; }
+.tk-keyword { color: var(--tk-keyword); font-weight: 600; } .tk-tactic { color: var(--tk-tactic); } .tk-decl { color: var(--tk-decl); font-weight: 600; }
+.tk-type { color: var(--tk-type); } .tk-string { color: var(--tk-string); } .tk-comment { color: var(--tk-comment); font-style: italic; }
+.tk-number { color: var(--tk-number); } .tk-attr { color: var(--tk-attr); }
+
+/* Request templates (TemplateView.tsx) */
+.hole { display: inline-block; font-family: var(--mono); font-size: .92em; padding: 0 5px; border-radius: 5px; cursor: help; font-style: normal; font-weight: 600; }
+.hole.param { background: color-mix(in srgb, var(--orange) 18%, transparent); color: var(--orange); border: 1px solid color-mix(in srgb, var(--orange) 45%, transparent); }
+.hole.system { background: var(--select-bg); color: var(--select); border: 1px solid color-mix(in srgb, var(--select) 35%, transparent); }
+.ttable { border-collapse: collapse; margin: 4px 0 8px; } .ttable td, .ttable th { padding: 4px 10px 4px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--grid); }
+.ttable th { font-weight: 600; color: var(--muted); font-size: 11px; }
+.tfile { margin: 8px 0; } .tfile-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 4px; font-size: 12px; }
+.template ul { margin: 4px 0; padding-left: 20px; } .template li { margin: 3px 0; line-height: 1.5; }
