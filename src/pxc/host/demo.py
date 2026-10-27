@@ -44,9 +44,44 @@ class Scenario:
     provider_policy: dict[str, Any] = field(default_factory=dict)
     expect_exchange: str = "exchange-x"
     approve_reviews: bool = False
+    # Human decisions on the client's reviews, in order: (decision, note). Overrides approve_reviews.
+    review_decisions: tuple[tuple[str, str], ...] = ()
+    dataset: list[dict[str, str]] | None = None  # provider input (default: world.DATASET)
+    queries: list[list[str]] | None = None  # client input (default: world.QUERIES)
     rogue_leak: bool = False
     advance_days: float = 0
 
+
+BENCHMARK_TASK = (
+    "We are benchmarking pay. For every department with at least 3 employees, tell us the headcount and the "
+    "average salary rounded to the nearest 1,000. Nothing about smaller departments (not even that they exist), "
+    "nothing about any individual, and no other field may be revealed. No library entry covers this: write the "
+    "requirement yourself.")
+BENCHMARK_REJECTION = (
+    "Rejected. Legal has only 3 people and their salaries are well known inside the firm; with an exact headcount "
+    "and a mean rounded to 1,000, knowing two of them pins the third to within 1,500. Our works-council rule is "
+    "a minimum group of 5. Ask again with 5.")
+# 18 employees: eng 6 usable salaries (+1 withheld), sales 5, legal 3, ops 2, one row without a department.
+BENCHMARK_DATASET = [
+    {"name": "Ada", "dept": "eng", "level": "L5", "salary": "120000"},
+    {"name": "Hana", "dept": "sales", "level": "L3", "salary": "72000"},
+    {"name": "Ben", "dept": "eng", "level": "L3", "salary": "98000"},
+    {"name": "Lea", "dept": "legal", "level": "L6", "salary": "140000"},
+    {"name": "Gus", "dept": "eng", "level": "L4", "salary": "withheld"},
+    {"name": "Ivo", "dept": "sales", "level": "L2", "salary": "68000"},
+    {"name": "Chen", "dept": "eng", "level": "L4", "salary": "105000"},
+    {"name": "Oli", "dept": "ops", "level": "L3", "salary": "61000"},
+    {"name": "Max", "dept": "legal", "level": "L4", "salary": "118000"},
+    {"name": "Jo", "dept": "sales", "level": "L4", "salary": "81000"},
+    {"name": "Dana", "dept": "eng", "level": "L6", "salary": "131000"},
+    {"name": "Pam", "dept": "ops", "level": "L2", "salary": "59000"},
+    {"name": "Kai", "dept": "sales", "level": "L3", "salary": "75000"},
+    {"name": "Nia", "dept": "legal", "level": "L5", "salary": "125000"},
+    {"name": "Eli", "dept": "eng", "level": "L2", "salary": "87000"},
+    {"name": "Lu", "dept": "sales", "level": "L3", "salary": "79000"},
+    {"name": "Fay", "dept": "eng", "level": "L5", "salary": "112000"},
+    {"name": "Quinn", "level": "L1", "salary": "45000"},
+]
 
 SCENARIOS = {s.name: s for s in [
     Scenario("library", "Let me read only the name and age of every record in your dataset; nothing else "
@@ -61,6 +96,10 @@ SCENARIOS = {s.name: s for s in [
              State.EXPIRED, advance_days=4),
     Scenario("selection", "Let me read only the name and age of every record.", "Names and ages",
              State.COMPLETED, provider_exchanges=("exchange-y",), expect_exchange="exchange-y"),
+    Scenario("benchmark", BENCHMARK_TASK, "Salary benchmark by department", State.COMPLETED,
+             review_decisions=(("rejected", BENCHMARK_REJECTION),
+                               ("approved", "Minimum group of 5 and rounding to 1,000 are acceptable. Approved.")),
+             dataset=BENCHMARK_DATASET, queries=[["stats"], ["stats", "eng"], ["name", "salary"]]),
 ]}
 
 
@@ -148,7 +187,7 @@ async def run_scenario(name: str, out: Path, *, lean: str = "fake", backend: str
     host_toml = init_world(out, backend=backend, lean=lean, scripts=scripts, port=port,  # type: ignore[arg-type]
                            executor_port=executor_port, provider_exchanges=scenario.provider_exchanges,
                            client_policy=scenario.client_policy, provider_policy=scenario.provider_policy,
-                           model=model)
+                           model=model, dataset=scenario.dataset, queries=scenario.queries)
     host_config, executor_config = load_host(host_toml), load_executor(out / "executor.toml")
     clock = OffsetClock()
     host = build_host(host_config, clock=clock, run_providers=False)
@@ -185,6 +224,7 @@ async def run_scenario(name: str, out: Path, *, lean: str = "fake", backend: str
         deadline = time.monotonic() + timeout_s
         idle_after_terminal = 0
         neg: dict[str, Any] = {}
+        decisions = list(scenario.review_decisions)
         while time.monotonic() < deadline:
             record(CLIENT, await alice.run_once(timeout_s=0.5))
             record(PROVIDER, await bob.run_once(timeout_s=0.5))
@@ -207,14 +247,21 @@ async def run_scenario(name: str, out: Path, *, lean: str = "fake", backend: str
                                           {"executor_id": EXECUTOR, "url": alice.config.executors[0].url})
                 note(f"ROGUE {PROVIDER} (no gateway) proposed a salary-leaking package {sha[:12]}")
                 rogue_done = True
-            if scenario.approve_reviews:
+            if scenario.approve_reviews or scenario.review_decisions:
                 for review in neg.get("reviews", []):
                     if review["status"] == "pending" and review["requested_by"] == CLIENT:
+                        if scenario.review_decisions:
+                            if not decisions:
+                                continue
+                            decision, why = decisions.pop(0)
+                        else:
+                            decision, why = "approved", "Checked the receipt and package; approved."
                         async with McpClient(exchange_urls[exchange_id],
                                              token=_env(token_env(CLIENT, exchange_id))) as human:
                             await human.call("post_review_decision", neg_id=neg_id, review_id=review["review_id"],
-                                             decision="approved", note="Checked the receipt and package; approved.")
-                        note(f"HUMAN ({CLIENT}'s owner) approved review {review['review_id']}: {review['summary'][:100]}")
+                                             decision=decision, note=why)
+                        note(f"HUMAN ({CLIENT}'s owner) {decision} review {review['review_id']}: "
+                             f"{review['summary'][:100]}")
             if scenario.advance_days and not advanced and state == State.POSED:
                 clock.advance(days=scenario.advance_days)
                 expired = await host.exchanges[exchange_id].sweep()

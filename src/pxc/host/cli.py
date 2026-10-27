@@ -31,7 +31,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     executor.set_defaults(func=cmd_executor)
 
     demo = commands.add_parser("demo", help="run a scenario end to end in one process")
-    demo.add_argument("scenario", help="library | counter | untrusted | leaky | expiry | selection | all")
+    demo.add_argument("scenario", help="library | counter | untrusted | leaky | expiry | selection | benchmark | all")
     demo.add_argument("--out", required=True, type=Path, help="new directory for the world and evidence")
     demo.add_argument("--lean", choices=["real", "fake"], default="fake")
     demo.add_argument("--backend", default="scripted")

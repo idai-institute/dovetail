@@ -54,6 +54,26 @@ Each run writes `evidence.json` containing the timeline, the final negotiation, 
 | `leaky` | A rogue provider bypasses its gateway and proposes a salary-leaking package; the client's check fails; `accept` is refused; the client declines | `declined`, no agreement |
 | `expiry` | The provider never answers; the clock jumps 4 days ahead | `expired` |
 | `selection` | The provider is listed only on `exchange-y`, so the client's gateway picks `exchange-y` | `completed` on `exchange-y` |
+| `benchmark` | No library entry fits, so both sides invent. The client writes its own spec (per-department headcount and mean salary rounded to 1,000, only for departments with ≥ 3 usable salaries, smaller ones not even revealed to exist). The provider's first draft marks small departments "suppressed"; its privacy proof cannot be finished and its self-check fails. It proposes a fixed package that also proves the draft leaks (`naive_leaks`). The client's human rejects k = 3 for a 3-person legal team; the client counters with spec v2 (k = 5); the provider re-proves; the human approves; the package executes | `completed`; outputs show only `eng` and `sales` |
+
+`benchmark` is the scenario to run with real models: no template covers it, so the client has to write the requirement itself and the provider has to find code and a proof. The scripted version shows one path that works; see [Inventing a spec](#inventing-a-spec-the-benchmark-scenario).
+
+## Inventing a spec: the benchmark scenario
+
+`demo/scenarios/benchmark` covers what no template does: an aggregate, not a projection of rows. The data-access vocabulary already supports it, because `OnlyLearns f` and `Delivers f` take any `f : Dataset → K`.
+
+- **Client (spec).** `entitlement` returns one row per department with at least `minGroup` usable salaries, alphabetical, with `count` and `avg_salary` rounded half-up to 1,000. The decisions that make it a real spec are all explicit: what counts as a usable row (a `dept` and an all-digits `salary`), the order (alphabetical, so row order is hidden), and that small departments are absent, not marked. The salary parser and the sort are structurally recursive, so the kernel can evaluate them: `entitlement_nonVacuous` is proved by `decide`.
+- **Provider (code and proof).** `answer` serves `["stats"]` and `["stats", d]` from the entitlement alone, so `OnlyLearns` and `Delivers` are two factorisations (`onlyLearns_of_factor`, `delivers_of_query`). `naive_leaks` proves the first draft wrong with `not_onlyLearns_of_reply`: no rows and one `ops` employee have the same entitlement but different replies.
+- **Human.** A hand-written spec is never accepted on library trust. The owner reads the entitlement, rejects `k = 3`, and approves `k = 5`.
+
+The 18-row dataset has `eng` (6 usable salaries, plus one `withheld`), `sales` (5), `legal` (3), `ops` (2) and one row without a department. Final outputs: `eng` 6 people, mean 109,000; `sales` 5 people, mean 75,000.
+
+```sh
+.venv/bin/pxc host demo benchmark --out runs/real/benchmark --lean real                      # scripted agents
+.venv/bin/pxc host demo benchmark --out runs/models/benchmark --lean real --backend claude   # Opus 5.5 negotiates
+```
+
+The client's `get_negotiation` includes `counter_spec` (version, module, path) while a counter is possible, so a model knows where spec v2 must live.
 
 ## Viewing runs
 

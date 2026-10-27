@@ -437,6 +437,10 @@ class Gateway:
                 result["accept_gate"] = {"allowed": decision.allowed, "unmet": list(decision.reasons)}
             except ToolError as error:
                 result["accept_gate"] = {"allowed": False, "unmet": [str(error)]}
+            # Where a new spec version must live if the client counters with its own Lean.
+            module = spec_module(self.me, neg_id, neg.spec_version + 1)
+            result["counter_spec"] = {"version": neg.spec_version + 1, "module": module,
+                                      "declaration": f"{module}.specification", "path": module_path(module)}
         return result
 
     @guard

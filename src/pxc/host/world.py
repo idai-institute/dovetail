@@ -134,7 +134,8 @@ def init_world(root: Path, *, backend: str = "scripted", lean: Literal["real", "
                scripts: Path | None = None, port: int = 8700, executor_port: int = 8710,
                provider_exchanges: tuple[str, ...] = ("exchange-x",),
                client_policy: dict[str, Any] | None = None, provider_policy: dict[str, Any] | None = None,
-               model: str | None = None, lean_author: dict[str, Any] | None = None) -> Path:
+               model: str | None = None, lean_author: dict[str, Any] | None = None,
+               dataset: list[dict[str, str]] | None = None, queries: list[list[str]] | None = None) -> Path:
     """Create the world under `root` (must be new or empty) and return the host.toml path."""
     root = root.resolve()
     root.mkdir(parents=True, exist_ok=True)
@@ -195,9 +196,9 @@ def init_world(root: Path, *, backend: str = "scripted", lean: Literal["real", "
         path.write_text(to_toml(config))
     inputs = root / "state"
     (inputs / PROVIDER / "inputs").mkdir(parents=True, exist_ok=True)
-    (inputs / PROVIDER / "inputs" / "dataset.json").write_text(json.dumps(DATASET, indent=1))
+    (inputs / PROVIDER / "inputs" / "dataset.json").write_text(json.dumps(DATASET if dataset is None else dataset, indent=1))
     (inputs / CLIENT / "inputs").mkdir(parents=True, exist_ok=True)
-    (inputs / CLIENT / "inputs" / "queries.json").write_text(json.dumps(QUERIES))
+    (inputs / CLIENT / "inputs" / "queries.json").write_text(json.dumps(QUERIES if queries is None else queries))
     return root / "host.toml"
 
 
