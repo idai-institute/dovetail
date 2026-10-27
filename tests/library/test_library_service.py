@@ -240,6 +240,20 @@ def test_review_cli_marks_and_unmarks(library: Library, capsys):
     assert library.tokens.lookup(token) == "alice"
 
 
+def test_review_verdict_is_the_worst_given(library: Library, capsys):
+    base = ["--root", str(library.root), "--state", str(library.state_dir)]
+    assert cli(["library", "review", "agreement", "--by", "Ada", "--verdict", "good", *base]) == 0
+    assert library.get("agreement").review.verdict == "good"
+    assert cli(["library", "review", "agreement", "--by", "Bo", "--verdict", "problems", *base]) == 0
+    entry = library.get("agreement")
+    assert entry.review.verdict == "problems" and entry.view()["review"]["verdict"] == "problems"
+    assert "Human reviewed (by Ada, Bo): clear problems" in entry.status_label
+    assert "(clear problems)" in (library.root / "docs/LIBRARY.md").read_text()
+    from pxc.library.service import LibraryError
+    with pytest.raises(LibraryError, match="verdict"):
+        library.review("agreement", "Ada", verdict="fine")
+
+
 async def test_mcp_has_no_review_tool_and_submit_needs_auth(library: Library):
     server = build_server(library=library)
     async with McpClient(server) as client:

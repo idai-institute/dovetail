@@ -30,7 +30,7 @@ from .gitstore import LibraryRepo, default_worktree
 from .render import DEFAULT_LIBRARY_ID
 from .search import search
 from .seed import seed_entries
-from .store import Entry, LibraryStore, Reviewer, contributed_module, from_catalog
+from .store import VERDICTS, Entry, LibraryStore, Reviewer, contributed_module, from_catalog
 from .submissions import Submission, SubmissionDB, SubmissionError, Worker, validate_submission
 
 DEFAULT_STATE = PROJECT_ROOT / "state" / "library"
@@ -210,11 +210,17 @@ class Library:
             sha = repo.commit(paths, f"{subject} ({passed}/{len(ids)} passed)")
         return {"commit": sha, "results": {i: r.model_dump(mode="json") for i, r in results.items()}}
 
-    def review(self, entry_id: str, by: str, note: str = "", unreview: bool = False) -> dict[str, Any]:
-        """Record (or withdraw) a human review. Never reachable from agent-facing tools."""
+    def review(self, entry_id: str, by: str, note: str = "", unreview: bool = False,
+               verdict: str | None = None) -> dict[str, Any]:
+        """Record (or withdraw) a human review. Never reachable from agent-facing tools.
+
+        `verdict` is the audit scale: "good", "risks" or "problems". A review with problems still
+        counts as human reviewed; the entry's verdict is the worst one any reviewer gave."""
         store, repo = self._require_writable()
         if not by.strip():
             raise LibraryError("a review needs the reviewer's name")
+        if verdict is not None and verdict not in VERDICTS:
+            raise LibraryError(f"verdict must be one of {list(VERDICTS)}")
         with repo.locked():
             entry = store.get(entry_id)
             if entry is None:
@@ -223,10 +229,11 @@ class Library:
                 review = entry.review.model_copy(update={"human_reviewed": False})
                 message = f"Withdraw the human review of {entry_id} ({by.strip()})"
             else:
-                reviewer = Reviewer(name=by.strip(), at=self.clock.now().astimezone(UTC), note=note.strip())
+                reviewer = Reviewer(name=by.strip(), at=self.clock.now().astimezone(UTC), note=note.strip(),
+                                    verdict=verdict)
                 review = entry.review.model_copy(update={"human_reviewed": True,
                                                          "reviewers": [*entry.review.reviewers, reviewer]})
-                message = f"Mark {entry_id} human reviewed by {by.strip()}"
+                message = f"Mark {entry_id} human reviewed by {by.strip()}" + (f" ({verdict})" if verdict else "")
             entry = entry.model_copy(update={"review": review})
             sha = repo.commit([store.save(entry), store.write_doc()], message)
         return {"commit": sha, "entry": entry.view()}

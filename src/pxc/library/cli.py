@@ -174,7 +174,7 @@ def cmd_check(args: argparse.Namespace) -> int:
 
 
 def cmd_review(args: argparse.Namespace) -> int:
-    result = _writable(args).review(args.entry, args.by, args.note, args.unreview)
+    result = _writable(args).review(args.entry, args.by, args.note, args.unreview, args.verdict)
     print(f"{args.entry}: {result['entry']['status_label']} (commit {result['commit']})")
     return 0
 
@@ -280,6 +280,8 @@ def register(subparsers: Any) -> None:
     p.add_argument("entry")
     p.add_argument("--by", required=True, help="the reviewing human's name")
     p.add_argument("--note", default="")
+    p.add_argument("--verdict", choices=["good", "risks", "problems"], default=None,
+                   help="audit verdict: good (looks good), risks (some risks), problems (clear problems)")
     p.add_argument("--unreview", action="store_true", help="withdraw the human-reviewed mark")
     p = command("submit", cmd_submit, "queue a submission locally (as an agent)")
     p.add_argument("--agent", required=True)

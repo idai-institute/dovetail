@@ -85,16 +85,30 @@ class CheckRecord(Model):
     diagnostics: str | None = None  # Lean output on failure (clipped)
 
 
+Verdict = Literal["good", "risks", "problems"]
+VERDICTS: tuple[str, ...] = ("good", "risks", "problems")  # best to worst
+VERDICT_LABEL = {"good": "looks good", "risks": "some risks", "problems": "clear problems"}
+
+
 class Reviewer(Model):
     name: str
     at: datetime
     note: str = ""
+    verdict: Verdict | None = None  # the audit scale: 🟩 good, 🟨 risks, 🟥 problems
+
+
 
 
 class Review(Model):
     """Binary human review. Machines never set `human_reviewed`."""
     human_reviewed: bool = False
     reviewers: list[Reviewer] = Field(default_factory=list)
+
+    @property
+    def verdict(self) -> str | None:
+        """The worst verdict any reviewer gave, so one reviewer's problems are never hidden."""
+        given = [r.verdict for r in self.reviewers if r.verdict]
+        return max(given, key=VERDICTS.index) if given else None
 
 
 class Entry(Model):
@@ -164,7 +178,8 @@ class Entry(Model):
         out: dict[str, Any] = {
             "id": self.id, "kind": self.kind, "title": self.title, "rank": self.rank,
             "tags": self.tags, "source": self.source, "lean": [d.name for d in self.lean],
-            "human_reviewed": self.review.human_reviewed, "check_status": self.check.status,
+            "human_reviewed": self.review.human_reviewed, "verdict": self.review.verdict,
+            "check_status": self.check.status,
             "status_label": self.status_label}
         if self.catalog_entry is not None:  # the fields the old catalog search returned
             out |= self.catalog_entry.summary() | {"kind": "template",
@@ -172,7 +187,9 @@ class Entry(Model):
         return out
 
     def view(self) -> dict[str, Any]:
-        return self.model_dump(mode="json") | {"status_label": self.status_label}
+        dumped = self.model_dump(mode="json")
+        dumped["review"]["verdict"] = self.review.verdict
+        return dumped | {"status_label": self.status_label}
 
 
 def status_label(entry: Entry) -> str:
@@ -182,7 +199,9 @@ def status_label(entry: Entry) -> str:
         names = ", ".join(r.name for r in entry.review.reviewers) or "a human"
         suffix = {"machine-checked": "; machine-checked", "failed": "; machine check FAILED",
                   "unchecked": "; not machine-checked"}[check]
-        return f"Human reviewed (by {names}){suffix}"
+        verdict = entry.review.verdict
+        found = f": {VERDICT_LABEL[verdict]}" if verdict else ""
+        return f"Human reviewed (by {names}){found}{suffix}"
     return {"machine-checked": f"Machine-checked only — {NOT_REVIEWED}",
             "failed": f"Machine check failed — {NOT_REVIEWED}",
             "unchecked": f"Not machine-checked — {NOT_REVIEWED}"}[check]
@@ -305,7 +324,8 @@ def _status_line(entry: Entry) -> str:
     if entry.review.human_reviewed:
         for reviewer in entry.review.reviewers:
             note = f": {reviewer.note}" if reviewer.note else ""
-            parts.append(f"Reviewed by {reviewer.name} on {reviewer.at.date().isoformat()}{note}.")
+            verdict = f" ({VERDICT_LABEL[reviewer.verdict]})" if reviewer.verdict else ""
+            parts.append(f"Reviewed by {reviewer.name} on {reviewer.at.date().isoformat()}{verdict}{note}.")
     check = entry.check
     if check.status != "unchecked" and check.checked_at is not None:
         commit = f" at Dovetail `{check.dovetail_commit[:12]}`" if check.dovetail_commit else ""

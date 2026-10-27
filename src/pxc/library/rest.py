@@ -15,7 +15,7 @@ The host mounts it at `/library/api` (`pxc.library.service.mount_rest`).
 from __future__ import annotations
 
 import asyncio
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
 from fastapi import FastAPI, Header, HTTPException, Query
 from fastapi.responses import PlainTextResponse
@@ -44,6 +44,7 @@ class SubmitBody(BaseModel):
 class ReviewBody(BaseModel):
     note: str = ""
     unreview: bool = False
+    verdict: Literal["good", "risks", "problems"] | None = None
 
 
 def _bearer(authorization: str | None) -> str | None:
@@ -129,7 +130,7 @@ def build_rest(library: Library) -> FastAPI:
     async def review(entry_id: str, body: ReviewBody, authorization: str | None = Header(None)) -> dict[str, Any]:
         admin = admin_of(authorization)
         try:
-            return await asyncio.to_thread(lib.review, entry_id, admin, body.note, body.unreview)
+            return await asyncio.to_thread(lib.review, entry_id, admin, body.note, body.unreview, body.verdict)
         except LibraryError as error:
             code = 404 if "unknown entry" in str(error) else 409
             raise HTTPException(code, str(error)) from None
