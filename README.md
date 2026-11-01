@@ -14,7 +14,7 @@ The [original formalization](docs/ORIGINAL_FORMALIZATION.md) is the design refer
 
 ## Build and check
 
-The repository pins Lean **4.19.0**, mathlib and Duper through
+The repository pins Lean **4.34.1**, mathlib and Duper through
 `lean-toolchain`, `lakefile.lean` and `lake-manifest.json`.
 Install [elan](https://github.com/leanprover/elan), Python 3 and Node.js, then
 follow the [development setup](docs/DEVELOPMENT.md) to fetch dependencies.

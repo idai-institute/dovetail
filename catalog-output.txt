@@ -126,7 +126,7 @@ Dovetail.Examples.Auction.Server.timed_net_incentive (values : Dovetail.Examples
         (Dovetail.Examples.Auction.Server.honestTrace values faults) +
       (fee + 3 * rate) * ↑(3 * (delayBound + 3))
 Dovetail.Examples.Auction.active_privacy_before_release (C : Set Dovetail.Examples.Auction.Player) :
-  Dovetail.Examples.Auction.verificationModel.ConfidentialUntil 3 C (fun x x => True) (fun x => true) fun x =>
+  Dovetail.Examples.Auction.verificationModel.ConfidentialUntil 3 C (fun x x_1 => True) (fun x => true) fun x =>
     Dovetail.Examples.Auction.Action.silence
 Dovetail.Examples.Auction.actual_second_view (plans : Dovetail.Examples.Auction.Player → Dovetail.Examples.Auction.Plan)
   (i : Dovetail.Examples.Auction.Player) (a : Dovetail.Examples.Auction.Action) :
@@ -218,14 +218,14 @@ Dovetail.Examples.Auction.release_reveals :
     Dovetail.Examples.Auction.view
       (Dovetail.Examples.Auction.runPlans (Dovetail.Examples.Auction.recommendations fun j => if j = 1 then 3 else 0) 3)
       3
-Dovetail.Examples.Auction.robust_nash : Dovetail.Examples.Auction.verificationModel.Incentive 0
+Dovetail.Examples.Auction.robust_nash : Dovetail.Examples.Auction.verificationModel.ViewIncentive 0
 Dovetail.Examples.Auction.settlement_final (s : Dovetail.Examples.Auction.State) (h : 3 ≤ s.clock) (service : Bool)
   (a : Dovetail.Examples.Auction.Player → Dovetail.Examples.Auction.Action) :
   Dovetail.Examples.Auction.transition s service a = s
 Dovetail.Examples.Auction.three_service_calls
   (plans : Dovetail.Examples.Auction.Player → Dovetail.Examples.Auction.Plan) :
   PMF.map (fun out => out.1.2)
-      (Dovetail.Protocol.Program.run (Dovetail.Examples.Auction.roundService.metered fun x x_1 x => 1)
+      (Dovetail.Protocol.Program.run (Dovetail.Examples.Auction.roundService.metered fun x x_1 x_2 => 1)
         (Dovetail.Examples.Auction.executionProgram plans)) =
     PMF.pure 3
 Dovetail.Examples.Auction.truthful_efficiency
@@ -407,7 +407,7 @@ Dovetail.Examples.OneTimePad.fresh_pair_privacy (m n : Fin 4 × Fin 4) :
   Dovetail.Sampling.law (Dovetail.Examples.OneTimePad.freshPair m) =
     Dovetail.Sampling.law (Dovetail.Examples.OneTimePad.freshPair n)
 Dovetail.Examples.OneTimePad.perfect_privacy :
-  Dovetail.Properties.PerfectPrivacy Dovetail.Examples.OneTimePad.law fun x x => True
+  Dovetail.Properties.PerfectPrivacy Dovetail.Examples.OneTimePad.law fun x x_1 => True
 Dovetail.Examples.OneTimePad.reuse_disjoint (k l : Fin 4) :
   Dovetail.Examples.OneTimePad.reused (0, 0) k ≠ Dovetail.Examples.OneTimePad.reused (0, 1) l
 Dovetail.Examples.OneTimePad.reuse_leaks :
@@ -448,20 +448,20 @@ Dovetail.Examples.ProgressCases.quiescent_merge (s : Dovetail.Examples.FiniteSys
       s.incremented
 Dovetail.Examples.ProgressCases.reachable_block :
   Dovetail.Examples.ProgressCases.blockingPath.head? = some Dovetail.Examples.TwoPC.machine.initial ∧
-    List.Chain' Dovetail.Examples.TwoPC.machine.Step Dovetail.Examples.ProgressCases.blockingPath
+    List.IsChain Dovetail.Examples.TwoPC.machine.Step Dovetail.Examples.ProgressCases.blockingPath
 Dovetail.Examples.ProgressCases.unfair_ring_stalls :
   Dovetail.Examples.FiniteSystems.ringAction Dovetail.Examples.TokenRing.machine.initial 1 =
     Dovetail.Examples.TokenRing.machine.initial
 Dovetail.Examples.RandomizedResponse.differential_privacy :
-  Dovetail.Properties.DifferentialPrivacy (Real.log 3) 0 (fun x x => True) Dovetail.Examples.RandomizedResponse.law
+  Dovetail.Properties.DifferentialPrivacy (Real.log 3) 0 (fun x x_1 => True) Dovetail.Examples.RandomizedResponse.law
 Dovetail.Examples.RandomizedResponse.original_budget_fails :
   Dovetail.Sampling.count (Dovetail.Examples.RandomizedResponse.pairSample true) (true, true) >
     3 * Dovetail.Sampling.count (Dovetail.Examples.RandomizedResponse.pairSample false) (true, true)
 Dovetail.Examples.RandomizedResponse.three_release_privacy :
-  Dovetail.Properties.DifferentialPrivacy (Real.log 27) 0 (fun x x => True) fun s =>
+  Dovetail.Properties.DifferentialPrivacy (Real.log 27) 0 (fun x x_1 => True) fun s =>
     Dovetail.Sampling.law (Dovetail.Examples.RandomizedResponse.tripleSample s)
 Dovetail.Examples.RandomizedResponse.two_release_privacy :
-  Dovetail.Properties.DifferentialPrivacy (Real.log 9) 0 (fun x x => True) fun s =>
+  Dovetail.Properties.DifferentialPrivacy (Real.log 9) 0 (fun x x_1 => True) fun s =>
     Dovetail.Sampling.law (Dovetail.Examples.RandomizedResponse.pairSample s)
 Dovetail.Examples.Shamir.one_share_privacy (secret other : ZMod 5) (i : Fin 3) :
   (Dovetail.Sampling.law fun slope =>
