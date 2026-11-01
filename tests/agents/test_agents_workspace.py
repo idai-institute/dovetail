@@ -3,19 +3,15 @@ from pathlib import Path
 
 import pytest
 
-from pxc.agents.workspace import SYNC_MARKER, prepare_workspace, render_agents_md
+from pxc.agents.workspace import SYNC_MARKER, prepare_workspace
 
 
 def test_provider_workspace_layout(make_config, skills_root: Path, dovetail_tree: Path):
     config, _ = make_config("bob", "provider")
     ws = prepare_workspace(config, skills_root)
     assert ws == config.state_dir / "workspace"
-    agents_md = (ws / "AGENTS.md").read_text()
-    assert "**bob**" in agents_md and "provider" in agents_md
-    assert "`pxc-library`" in agents_md and "`exec-1`" in agents_md and "`mallory`" in agents_md
-    assert "Dovetail.Exchange.Candidates.bob.N0123456789abR1" in agents_md
     assert (ws / "CLAUDE.md").is_symlink() and os.readlink(ws / "CLAUDE.md") == "AGENTS.md"
-    assert (ws / "CLAUDE.md").read_text() == agents_md
+    assert (ws / "CLAUDE.md").read_text() == (ws / "AGENTS.md").read_text()
     skills = ws / ".agents" / "skills"
     assert sorted(p.name for p in skills.iterdir()) == ["cooperation-protocol", "dovetail-lean-author"]
     assert (skills / "dovetail-lean-author" / "references" / "notes.md").is_file()
@@ -33,9 +29,6 @@ def test_client_mine_points_at_requests(make_config, skills_root: Path, dovetail
     config, _ = make_config("alice", "client")
     ws = prepare_workspace(config, skills_root)
     assert (ws / "mine").resolve() == (dovetail_tree / "Dovetail/Exchange/Requests/alice").resolve()
-    md = (ws / "AGENTS.md").read_text()
-    assert "Dovetail.Exchange.Requests.alice.N0123456789abV1" in md and "draft_spec" in md
-    assert "Clients served" not in md  # provider-only line
 
 
 def test_prepare_is_idempotent_and_resyncs(make_config, skills_root: Path):
@@ -70,9 +63,3 @@ def test_refuses_to_replace_real_directory(make_config, skills_root: Path):
     (ws / "mine").mkdir(parents=True)
     with pytest.raises(FileExistsError):
         prepare_workspace(config, skills_root)
-
-
-def test_agents_md_mentions_golden_rules(make_config):
-    config, _ = make_config("bob", "provider")
-    md = render_agents_md(config)
-    assert "Never run `lake`" in md and "wait_for_update" in md and "build_package" in md

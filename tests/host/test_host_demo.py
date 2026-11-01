@@ -7,9 +7,14 @@ from pxc.host.demo import SCENARIOS, run_scenario
 
 
 @pytest.mark.parametrize("name", list(SCENARIOS))
-async def test_scenario(name: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+async def test_scenario(name: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest):
     monkeypatch.setenv("PXC_LOG_LEVEL", "WARNING")
-    evidence = await run_scenario(name, tmp_path / name, lean="fake", timeout_s=120, verbose=False)
+    if name == "counter":  # shared with the viewer tests
+        evidence = request.getfixturevalue("counter_run")[1]
+    else:
+        if name != "untrusted":  # the shortest scenario spawns real stdio gateways; the rest skip ~2 s per spawn
+            monkeypatch.setenv("PXC_GATEWAY_IN_PROCESS", "1")
+        evidence = await run_scenario(name, tmp_path / name, lean="fake", timeout_s=120, verbose=False)
     assert evidence["state"] == SCENARIOS[name].expect.value
     assert evidence["passed"], (evidence["problems"], evidence["timeline"])
     assert evidence["completed_runs"] == SCENARIOS[name].expect_runs

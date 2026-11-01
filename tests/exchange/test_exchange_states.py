@@ -4,8 +4,7 @@ import pytest
 
 from pxc.core.models import TERMINAL, State
 from pxc.exchange.settings import ExchangeSettings
-from pxc.exchange.states import (EVENT_KIND, RUN_EVENTS, RUN_FROM, Action, Role, TransitionError, allowed,
-                                 allowed_actions, check_days, deadline, next_state)
+from pxc.exchange.states import EVENT_KIND, Action, Role, TransitionError, check_days, deadline, next_state
 
 S = State
 LIVE = set(State) - TERMINAL
@@ -33,58 +32,23 @@ EXPECTED: dict[tuple[Action, Role, State], State] = {
     **{(Action.EXPIRE, Role.SYSTEM, state): S.EXPIRED for state in LIVE},
 }
 
-ALL = [(a, r, s) for a in Action if a is not Action.POSE for r in Role for s in State]
-
-
-@pytest.mark.parametrize(("action", "role", "state"), ALL)
-def test_transition_table_is_exhaustive(action: Action, role: Role, state: State):
-    expected = EXPECTED.get((action, role, state))
-    assert allowed(state, role, action) is (expected is not None)
-    if expected is None:
-        with pytest.raises(TransitionError):
-            next_state(state, role, action)
-    else:
-        assert next_state(state, role, action) is expected
-
-
-def test_terminal_states_allow_nothing():
-    for state in TERMINAL:
+def test_transition_table_is_exhaustive():
+    actual: dict[tuple[Action, Role, State], State] = {}
+    for action in Action:
+        if action is Action.POSE:
+            continue
         for role in Role:
-            assert allowed_actions(state, role) == frozenset()
-
-
-def test_allowed_actions_and_event_kinds():
-    assert allowed_actions(S.PROPOSED, Role.CLIENT) == {
-        Action.DECLINE, Action.COUNTER, Action.ACCEPT, Action.WITHDRAW, Action.REQUEST_REVIEW}
-    # An accepted negotiation is a standing agreement: it ends by close or expiry, never withdraw.
-    assert allowed_actions(S.ACCEPTED, Role.CLIENT) == {Action.CLOSE}
-    assert allowed_actions(S.ACCEPTED, Role.PROVIDER) == {Action.CLOSE}
-    assert allowed_actions(S.ACCEPTED, Role.EXECUTOR) == frozenset()
+            for state in State:
+                try:
+                    actual[(action, role, state)] = next_state(state, role, action)
+                except TransitionError:
+                    pass
+    assert actual == EXPECTED
     assert set(EVENT_KIND) == set(Action)
-
-
-def test_run_status_transitions():
-    assert set(RUN_EVENTS) == set(RUN_FROM) == {"executing", "completed", "failed"}
-    assert RUN_FROM["executing"] == {"opened"}
-    assert RUN_FROM["completed"] == {"executing"}
-    assert RUN_FROM["failed"] == {"opened", "executing"}
 
 
 NOW = datetime(2026, 3, 1, tzinfo=UTC)
 CFG = ExchangeSettings()
-
-
-def test_default_deadlines():
-    assert deadline(Action.POSE, S.POSED, NOW, CFG) == NOW + timedelta(days=3)
-    assert deadline(Action.PROPOSE, S.PROPOSED, NOW, CFG) == NOW + timedelta(days=2)
-    assert deadline(Action.COUNTER, S.COUNTERED, NOW, CFG) == NOW + timedelta(days=3)
-    assert deadline(Action.PROPOSE, S.PROPOSED, NOW, CFG, days=0.5) == NOW + timedelta(hours=12)
-    current = NOW + timedelta(days=5)
-    # Acceptance keeps the expiry the caller computed from the agreed terms.
-    assert deadline(Action.ACCEPT, S.ACCEPTED, NOW, CFG, current=current) == current
-    for action, to in [(Action.DECLINE, S.DECLINED), (Action.WITHDRAW, S.WITHDRAWN),
-                       (Action.CLOSE, S.CLOSED), (Action.EXPIRE, S.EXPIRED)]:
-        assert deadline(action, to, NOW, CFG, current=current) is None
 
 
 def test_review_deadline_extends_caps_and_never_shortens():

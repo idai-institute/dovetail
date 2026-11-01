@@ -7,17 +7,13 @@ from pathlib import Path
 
 import pytest
 
-from pxc.host.demo import run_scenario
 from pxc.viewer import data
 from pxc.viewer.server import Viewer, make_handler
 
 
-@pytest.fixture(scope="module")
-def runs(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    import asyncio
-    root = tmp_path_factory.mktemp("runs")
-    asyncio.run(run_scenario("counter", root / "demo" / "counter", lean="fake", timeout_s=120, verbose=False))
-    return root
+@pytest.fixture
+def runs(counter_run: tuple[Path, dict]) -> Path:
+    return counter_run[0]
 
 
 def test_load_run(runs: Path):

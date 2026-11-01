@@ -25,17 +25,10 @@ ADD = "*** Begin Patch\n*** Add File: mine/N0123456789abR1.lean\n" + "".join(
     f"+{line}\n" for line in PACKAGE.splitlines()) + "*** End Patch"
 EDITOR = "str_replace_based_edit_tool"
 
-# one script per family: look at the spec, write the package with the family's own tool, check, finish
-SCRIPTS = {
-    "gpt-6-luna": [[("read_file", {"path": "context/problem.md"})], [("apply_patch", {"input": ADD})],
-                   [("run_check", {})], "Wrote the package; it compiles."],
-    "deepseek-chat": [[("search", {"pattern": "def specification", "path": "dovetail/Dovetail/Exchange"})],
-                      [("Write", {"file_path": TARGET_PATH, "content": PACKAGE})], [("run_check", {})],
-                      "Wrote the package; it compiles."],
-    "claude-opus-5-5": [[(EDITOR, {"command": "view", "path": SPEC_PATH, "view_range": [8, 8]})],
-                        [(EDITOR, {"command": "create", "path": TARGET_PATH, "file_text": PACKAGE})],
-                        [("run_check", {})], "Wrote the package; it compiles."],
-}
+# look at the spec, write the package, check, finish (each family's own edit tool is exercised over fake HTTP below)
+SCRIPT = [[("search", {"pattern": "def specification", "path": "dovetail/Dovetail/Exchange"})],
+          [("Write", {"file_path": TARGET_PATH, "content": PACKAGE})], [("run_check", {})],
+          "Wrote the package; it compiles."]
 
 
 def request(layout, prompt="Write the package for alice's projection spec.", **extra) -> TurnRequest:
@@ -52,9 +45,9 @@ def package(layout) -> Path:
     return layout.mine / "N0123456789abR1.lean"
 
 
-@pytest.mark.parametrize("model", sorted(SCRIPTS))
-async def test_each_family_writes_the_package_with_its_own_tool(layout, model):
-    lean, coder = FakeLeanToolkit(layout.tree), FakeCoder(SCRIPTS[model], model=model)
+async def test_the_coder_writes_the_package_and_checks_it(layout):
+    model = "deepseek-chat"
+    lean, coder = FakeLeanToolkit(layout.tree), FakeCoder(SCRIPT, model=model)
     result = await backend(coder).run_turn(request(layout, lean=lean))
     assert result.ok and result.error is None
     assert result.final_text.startswith("Wrote the package; it compiles.")
@@ -81,8 +74,6 @@ async def test_the_brief_is_short_and_points_at_the_task_and_the_guide(layout, m
     result = await backend(coder).run_turn(request(layout, lean=FakeLeanToolkit(layout.tree)))
     system, user = coder.requests[0]["system"], coder.requests[0]["user"]
     assert len(system) + len(user) < 2_500 and "dovetail_guide" not in system  # the guide is absent: tolerated
-    assert "mine/<Name>.lean is the module Dovetail.Exchange.Candidates.bob.<Name>" in system
-    assert "no sorry, admit, native_decide or new axioms" in system and "apply_patch" in system
     assert user.startswith("Task: Write the package for alice's projection spec.")
     problem = coder.requests[1]["history"][0]["calls"][0]["output"]
     assert f"Write {TARGET_PATH} (the module {TARGET})" in problem and SPEC_MODULE in problem

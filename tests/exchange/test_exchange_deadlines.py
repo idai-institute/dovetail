@@ -70,7 +70,6 @@ async def test_review_extends_deadline_up_to_the_cap(flow, clock):
     proposed_deadline = clock.now() + timedelta(days=2)
     review = await flow("alice", "request_human_review", neg_id=neg_id, summary="spec ok?")
     assert review["status"] == "pending" and review["requested_by"] == "alice"
-    assert review["review_id"].startswith("rv_")
     neg = await flow("alice", "get_negotiation", neg_id=neg_id)
     assert neg["state"] == "reviewing" and at(neg["deadline_at"]) == proposed_deadline + timedelta(days=2)
     assert neg["reviews"] == [review]
@@ -84,11 +83,10 @@ async def test_review_extends_deadline_up_to_the_cap(flow, clock):
     with pytest.raises(ToolCallError, match="extend_days must be in"):
         await flow("alice", "request_human_review", neg_id=neg_id, summary="", extend_days=-1)
 
-
-async def test_provider_review_keeps_state(flow, clock):
-    neg_id = (await flow.pose())["neg_id"]
-    await flow("bob", "request_human_review", neg_id=neg_id, summary="serve them?", extend_days=1)
-    neg = await flow("bob", "get_negotiation", neg_id=neg_id)
+    # A provider's review extends its deadline too but keeps the state.
+    posed = (await flow.pose())["neg_id"]
+    await flow("bob", "request_human_review", neg_id=posed, summary="serve them?", extend_days=1)
+    neg = await flow("bob", "get_negotiation", neg_id=posed)
     assert neg["state"] == "posed" and at(neg["deadline_at"]) == clock.now() + timedelta(days=4)
 
 

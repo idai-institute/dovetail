@@ -1,8 +1,10 @@
+import json
+import sqlite3
 from pathlib import Path
 from typing import Any
 
 import pytest
-from gateway_fakes import Connector, FakeExchange
+from gateway_fakes import Connector
 from mcp.server.mcpserver import MCPServer
 
 from pxc.core.clock import FakeClock
@@ -10,6 +12,7 @@ from pxc.core.config import PROJECT_ROOT, AgentConfig, BackendConfig, ExchangeEn
 from pxc.core.fakes import FakeLeanToolkit
 from pxc.core.mcp_client import McpClient
 from pxc.core.models import ExecutorRef, Policy
+from pxc.exchange.server import build_server
 from pxc.gateway.server import Gateway
 
 EXEC = ExecutorRef(executor_id="exec1", url="http://127.0.0.1:9/executor/mcp")
@@ -33,25 +36,30 @@ async def call(gw: Gateway, tool: str, **arguments: Any) -> Any:
 
 
 class World:
-    """Shared Dovetail tree (FakeLeanToolkit), exchanges, library, and party gateways."""
+    """Shared Dovetail tree (FakeLeanToolkit), real exchanges, library, and party gateways."""
 
-    def __init__(self, tmp_path: Path, kind: str):
-        self.tmp, self.kind = tmp_path, kind
+    def __init__(self, tmp_path: Path):
+        self.tmp = tmp_path
         self.clock = FakeClock()
         self.lean = FakeLeanToolkit(tmp_path / "dovetail", self.clock)
         self.servers: dict[str, MCPServer] = {}
-        self.fakes: dict[str, FakeExchange] = {}
         self._library: MCPServer | None = None
 
     def exchange(self, exchange_id: str) -> MCPServer:
         if exchange_id not in self.servers:
-            if self.kind == "fake":
-                self.fakes[exchange_id] = FakeExchange(exchange_id, self.clock)
-                self.servers[exchange_id] = self.fakes[exchange_id].server
-            else:
-                from pxc.exchange.server import build_server
-                self.servers[exchange_id] = build_server(self.tmp / f"{exchange_id}.db", exchange_id, self.clock).mcp
+            self.servers[exchange_id] = build_server(self.tmp / f"{exchange_id}.db", exchange_id, self.clock).mcp
         return self.servers[exchange_id]
+
+    def tamper(self, exchange_id: str, sql: str, *params: Any) -> None:
+        """Play a malicious exchange: rewrite its database behind the protocol's back."""
+        with sqlite3.connect(self.tmp / f"{exchange_id}.db") as db:
+            db.execute(sql, params)
+
+    def tamper_package(self, exchange_id: str, sha256: str, path: str, text: str) -> None:
+        with sqlite3.connect(self.tmp / f"{exchange_id}.db") as db:
+            body = json.loads(db.execute("SELECT body FROM packages WHERE sha256 = ?", (sha256,)).fetchone()[0])
+            body["files"][path] = text
+            db.execute("UPDATE packages SET body = ? WHERE sha256 = ?", (json.dumps(body), sha256))
 
     @property
     def library(self) -> MCPServer:
@@ -77,21 +85,6 @@ class World:
         return Connector(self.servers, agent)(ExchangeEndpoint(exchange_id=exchange_id, url="x", token_env="X"))
 
 
-def _real_exchange_available() -> bool:
-    try:
-        import pxc.exchange.server  # noqa: F401
-    except ImportError:
-        return False
-    return True
-
-
-@pytest.fixture(params=["fake", "real"])
-def world(request: pytest.FixtureRequest, tmp_path: Path) -> World:
-    if request.param == "real" and not _real_exchange_available():
-        pytest.skip("pxc.exchange is not available")
-    return World(tmp_path, request.param)
-
-
 @pytest.fixture
-def fake_world(tmp_path: Path) -> World:
-    return World(tmp_path, "fake")
+def world(tmp_path: Path) -> World:
+    return World(tmp_path)

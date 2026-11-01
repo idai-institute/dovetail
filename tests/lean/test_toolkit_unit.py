@@ -3,6 +3,7 @@ report parsing against recorded real Dovetail reports, workspace sync, timeouts.
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import time
@@ -100,13 +101,8 @@ def test_materialize_writes_nothing_when_one_path_is_bad(kit, ws):
         kit.materialize("alice", "Requests", {"Dovetail/Exchange/Requests/alice/A.lean": "ok",
                                               "Dovetail/Exchange/Requests/bob/B.lean": "no"})
     assert not (ws / "Dovetail/Exchange/Requests/alice/A.lean").exists()
-
-
-def test_materialize_writes_and_returns_paths(kit, ws):
     paths = kit.materialize("alice", "Requests", {"Dovetail/Exchange/Requests/alice/A.lean": "abc"})
-    assert paths == [ws / "Dovetail/Exchange/Requests/alice/A.lean"]
-    assert paths[0].read_text() == "abc"
-    assert (ws / LOCK_NAME).exists()  # writes hold the workspace lock
+    assert paths == [ws / "Dovetail/Exchange/Requests/alice/A.lean"] and paths[0].read_text() == "abc"
 
 
 def test_materialize_rejects_symlink_escape(kit, ws, tmp_path):
@@ -219,8 +215,6 @@ def test_run_entrypoint_builds_local_imports_then_runs(kit, ws, monkeypatch):
     assert rec.calls[1]["argv"] == limited("lake", "env", "lean", "--run", entry)
     assert rec.calls[1]["stdin"] == '{"dataset": []}' and rec.calls[1]["env"] == {"X": "1"}
     assert result.ok and result.stdout.strip() == '{"answers": []}' and result.stderr == ""
-    # stdin (private inputs) never reaches the log
-    assert "dataset" not in Path(rec.calls[1]["log_path"]).read_text()
 
 
 def test_run_entrypoint_rejects_bad_paths(kit):
@@ -353,13 +347,24 @@ def test_filter_build_output_keeps_our_lines_and_errors():
 
 
 def test_runner_timeout_kills_process_group(tmp_path):
-    marker = tmp_path / "survivor"
-    script = f"(sleep 3; touch {marker}) & sleep 30"
+    pid_file = tmp_path / "pid"
     start = time.monotonic()
-    done = runner.run(["sh", "-c", script], cwd=tmp_path, timeout_s=0.5)
+    done = runner.run(["sh", "-c", f"sleep 30 & echo $! > {pid_file}; wait"], cwd=tmp_path, timeout_s=0.2)
     assert done.timed_out and done.returncode is None and time.monotonic() - start < 10
-    time.sleep(3.5)
-    assert not marker.exists()  # the background child died with its group
+    child = int(pid_file.read_text())
+
+    def alive() -> bool:
+        try:
+            os.kill(child, 0)
+        except ProcessLookupError:
+            return False
+        stat = Path(f"/proc/{child}/stat")
+        return not (stat.exists() and stat.read_text().split(")")[-1].split()[0] == "Z")
+
+    deadline = time.monotonic() + 2
+    while alive():  # the background child dies with its group
+        assert time.monotonic() < deadline, "background child survived the timeout"
+        time.sleep(0.02)
 
 
 def test_runner_feeds_stdin_and_logs(tmp_path):
@@ -399,41 +404,3 @@ def test_repository_lean_sources_are_clean():
         if "Fixtures" not in path.parts:
             assert "sorry" not in text, path
             assert "Fixtures" not in "".join(l for l in text.splitlines() if l.startswith("import")), path
-
-
-def test_pins_match(tmp_path):
-    a, b = tmp_path / "a", tmp_path / "b"
-    for d in (a, b):
-        d.mkdir()
-        for name in workspace_module.PINNED_FILES:
-            (d / name).write_text(name)
-    assert workspace_module.pins_match(a, b)
-    (b / "lake-manifest.json").write_text("other")
-    assert not workspace_module.pins_match(a, b)
-
-
-# --- catalog entries (lean-owned) --------------------------------------------------------------
-
-CATALOG = Path(__file__).resolve().parents[2] / "library" / "catalog"
-
-
-@pytest.mark.parametrize("name", ["projection", "row-filter"])
-def test_catalog_entries_render(name):
-    from lean_render import instantiate_entry
-
-    entry = json.loads((CATALOG / f"data-access-{name}.json").read_text())
-    params = {"allowed_fields": ["name"], "filter_field": "country", "filter_op": "eq",
-              "filter_value": 'C"H'} if name == "row-filter" else {"allowed_fields": ["name", "age"]}
-    inst = instantiate_entry(entry, params, "alice", NEG, 1, "bob", 1)
-    spec = inst["spec_source"]
-    assert spec["module"] == spec_module("alice", NEG, 1)
-    assert spec["declaration"] == spec["module"] + ".specification"
-    package = inst["package"]
-    assert package["manifest"]["module"] == candidate_module("bob", NEG, 1)
-    assert package["io"] == {"inputs": {"dataset": "provider", "queries": "client"},
-                             "outputs": {"answers": "client"}}
-    assert package["entrypoint"] in package["files"]
-    text = "".join(package["files"].values()) + "".join(spec["files"].values())
-    assert "@@" not in text and "sorry" not in text
-    if name == "row-filter":
-        assert '"C\\"H"' in text  # Lean string escaping

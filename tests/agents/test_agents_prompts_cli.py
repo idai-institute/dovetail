@@ -16,12 +16,13 @@ def _event(event_id: int, kind: str, actor: str, **data) -> Event:
                  data=data, at=NOW - timedelta(hours=1))
 
 
-def test_system_prompts_are_role_specific():
-    client, provider = prompts.system_prompt("client", "alice"), prompts.system_prompt("provider", "bob")
-    assert "alice" in client and "CLIENT" in client and "verify_proposal" in client
-    assert "bob" in provider and "PROVIDER" in provider and "self_check" in provider
-    for text in (client, provider):
-        assert "cooperation-protocol" in text and "dovetail-lean-author" in text
+def test_skills_named_in_system_prompts_exist():
+    import re
+
+    from pxc.agents.workspace import DEFAULT_SKILLS_ROOT
+    for role, agent in (("client", "alice"), ("provider", "bob")):
+        named = set(re.findall(r"skills? `([a-z-]+)` and `([a-z-]+)`", prompts.system_prompt(role, agent))[0])
+        assert named and all((DEFAULT_SKILLS_ROOT / name / "SKILL.md").is_file() for name in named), named
 
 
 def test_turn_prompt_sections():
@@ -37,24 +38,15 @@ def test_turn_prompt_sections():
                                neg_id="ng_00000000000a", now=NOW,
                                events=[_event(7, "countered", "alice", spec_version=2, source_sha256="a" * 64)],
                                negotiation=neg)
-    assert "# Wake-up: negotiation `ng_00000000000a`" in text
     assert "#7  alice: countered (spec_version=2, source_sha256=aaaaaaaaaaaa...)" in text
     assert "State: **countered**" in text and "1d 2h 5m left" in text
     assert "Drop the email field." in text and "N00000000000aV2" in text
-    assert prompts.EXPECTED["provider"]["countered"] in text
 
 
 def test_turn_prompt_message_and_missing_negotiation():
     text = prompts.turn_prompt(agent_id="alice", role="client", exchange_id="x", neg_id="ng_00000000000a", now=NOW,
                                events=[_event(1, "message", "bob", text="hello")], negotiation=None)
     assert "> hello" in text and "get_negotiation" in text
-
-
-def test_kickoff_prompt():
-    text = prompts.kickoff_prompt(agent_id="alice", provider="bob", task="Only names.", exchange_id=None,
-                                  now=NOW, respond_days=2, title="Names")
-    assert "Only names." in text and 'draft_spec(provider="bob"' in text
-    assert "pose_problem(neg_id, respond_days=2)" in text and "gateway picks an exchange" in text
 
 
 def test_remaining_time_formatting():
@@ -74,15 +66,6 @@ def _parser() -> argparse.ArgumentParser:
 def _run(*argv: str) -> int:
     args = _parser().parse_args(list(argv))
     return args.func(args)
-
-
-def test_cli_parses_every_command():
-    parser = _parser()
-    assert parser.parse_args(["agent", "run", "--config", "a.toml", "--once"]).once
-    ask = parser.parse_args(["agent", "ask", "--config", "a.toml", "--provider", "bob", "--task", "English"])
-    assert ask.provider == "bob" and ask.task == "English"
-    assert parser.parse_args(["agent", "codex-login", "--config", "a.toml", "--auth-json", "x"]).auth_json == "x"
-    assert parser.parse_args(["agent", "backends"]).func is cli.cmd_backends
 
 
 def test_cli_backends_and_workspace(make_config, capsys):

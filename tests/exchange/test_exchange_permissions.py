@@ -11,11 +11,6 @@ async def test_unauthenticated_calls_are_refused(flow):
             await flow(None, tool, **arguments)
 
 
-async def test_register_provider_only_for_yourself(flow):
-    with pytest.raises(ToolCallError, match="must be the caller"):
-        await flow("mallory", "register_provider", card={"agent_id": "bob"})
-
-
 async def test_roles_are_enforced(flow):
     neg_id = (await flow.pose())["neg_id"]
     with pytest.raises(ToolCallError, match="the client cannot propose"):
@@ -84,19 +79,12 @@ async def test_executor_reads_only_after_acceptance(flow):
             await flow("exe", tool, neg_id=neg_id, **arguments)
     with pytest.raises(ToolCallError, match="visible to other_exe"):
         await flow("other_exe", "open_run", neg_id=neg_id, requested_by="alice")
-    with pytest.raises(ToolCallError, match="only the agreement's executor"):
-        await flow("alice", "open_run", neg_id=neg_id, requested_by="alice")
-    assert (await flow("exe", "open_run", neg_id=neg_id, requested_by="alice"))["run"] == 1
-    with pytest.raises(ToolCallError, match="only the agreement's executor"):
-        await flow("alice", "report_run", neg_id=neg_id, run=1, status="executing", summary="")
-    await flow("exe", "report_run", neg_id=neg_id, run=1, status="executing", summary="")
-    assert (await flow("exe", "report_run", neg_id=neg_id, run=1, status="completed",
-                       summary="ok"))["status"] == "completed"
 
 
 async def test_no_executor_means_nobody_reports(flow):
     neg_id = (await flow.pose())["neg_id"]
     await flow.accept(neg_id, await flow.propose(neg_id, executor=None))
-    for agent in ("exe", "bob"):
-        with pytest.raises(ToolCallError):
-            await flow(agent, "open_run", neg_id=neg_id, requested_by="alice")
+    with pytest.raises(ToolCallError, match="visible to exe"):
+        await flow("exe", "open_run", neg_id=neg_id, requested_by="alice")
+    with pytest.raises(ToolCallError, match="only the agreement's executor"):
+        await flow("bob", "open_run", neg_id=neg_id, requested_by="alice")

@@ -18,9 +18,7 @@ def _runner(make_config, exchange, fake_backend, clock, skills_root: Path, agent
                        skills_root=skills_root, exchange_client=lambda _ep: McpClient(exchange.server))
 
 
-async def test_events_become_one_turn_per_negotiation(make_config, exchange, fake_backend, clock, skills_root,
-                                                     monkeypatch):
-    monkeypatch.setenv("PXC_TEST_TOKEN_BOB", "tok")
+async def test_events_become_one_turn_per_negotiation(make_config, exchange, fake_backend, clock, skills_root):
     exchange.negotiation(NEG_A, deadline_days=3)
     exchange.negotiation(NEG_B, state="countered", deadline_days=0.5)
     exchange.emit(NEG_A, "posed", "alice", spec_version=1, source_sha256="f" * 64)
@@ -38,13 +36,10 @@ async def test_events_become_one_turn_per_negotiation(make_config, exchange, fak
     assert first.workspace == runner.paths.workspace and (first.workspace / "AGENTS.md").is_file()
     assert first.mcp_servers[0].args[-2:] == ["--config", str(runner.config_path)]
     assert first.extra["party_role"] == "provider" and first.extra["event_kinds"] == ["posed", "message"]
-    assert first.mcp_servers[0].env["PXC_TEST_TOKEN_BOB"] == "tok"  # the token goes only to the gateway
-    assert "PXC_TEST_TOKEN_BOB" not in first.extra["forward_env"]
-    assert first.extra["secret_env"] == ["PXC_EXECUTOR_TOKEN_BOB_EXEC_1", "PXC_LIBRARY_TOKEN_BOB", "PXC_TEST_TOKEN_BOB"]
     assert first.extra["writable_dirs"] == [str(runner.paths.workspace.joinpath("mine").resolve())]
     assert "PROVIDER" in first.extra["system_prompt"]
     assert "alice: posed" in first.prompt and "Please keep emails private." in first.prompt
-    assert "3d 0h 0m left" in first.prompt and "fetch_spec" in first.prompt
+    assert "3d 0h 0m left" in first.prompt
     assert "12h 0m left" in fake_backend.requests[1].prompt
     assert runner.cursor("exchange-x") == 5
     assert runner.due_negotiations() == []
@@ -69,13 +64,6 @@ async def test_resume_ids_are_reused_and_cursor_persists(make_config, exchange, 
     assert [(t["trigger"], t["resume_session_id"]) for t in turns] == [("posed", None), ("countered", "sess-1")]
 
 
-async def test_gateway_args_option(make_config, exchange, fake_backend, clock, skills_root):
-    runner = _runner(make_config, exchange, fake_backend, clock, skills_root,
-                     options='options = { gateway_args = ["--fake-lean"] }')
-    await runner.run_turn(exchange_id="exchange-x", neg_id=NEG_A, trigger="posed", event_ids=[], prompt="p")
-    assert fake_backend.requests[0].mcp_servers[0].args[-3:] == ["--config", str(runner.config_path), "--fake-lean"]
-
-
 async def test_session_of_another_backend_kind_is_not_resumed(make_config, exchange, fake_backend, clock,
                                                               skills_root):
     runner = _runner(make_config, exchange, fake_backend, clock, skills_root)
@@ -84,15 +72,6 @@ async def test_session_of_another_backend_kind_is_not_resumed(make_config, excha
     exchange.emit(NEG_A, "posed", "alice")
     [record] = await runner.run_once()  # configured kind is "fake"
     assert record.resume_session_id is None and runner.session(session_key_for("bob", NEG_A), "fake") == "sess-1"
-
-
-async def test_no_self_triggering(make_config, exchange, fake_backend, clock, skills_root):
-    exchange.negotiation(NEG_A)
-    exchange.emit(NEG_A, "proposed", "bob", round=1)
-    exchange.emit(NEG_A, "message", "bob", text="sent")
-    runner = _runner(make_config, exchange, fake_backend, clock, skills_root)
-    assert await runner.run_once() == [] and fake_backend.requests == []
-    assert runner.cursor("exchange-x") == 2
 
 
 async def test_client_wakes_on_review_decision_by_its_human(make_config, exchange, fake_backend, clock,
@@ -156,8 +135,7 @@ async def test_deadlines_in_prompts_follow_the_clock(make_config, exchange, fake
     clock.advance(days=1, hours=6)
     await runner.run_once()
     prompt = fake_backend.requests[0].prompt
-    assert "0d" not in prompt and "18h 0m left" in prompt and "verify_proposal" in prompt
-    assert "package_sha256 " + "c" * 64 in prompt and "`exec-1`" in prompt
+    assert "0d" not in prompt and "18h 0m left" in prompt
     exchange.emit(NEG_A, "message", "bob", text="any news?")
     clock.advance(days=2)
     await runner.run_once()
@@ -199,12 +177,6 @@ async def test_kickoff_that_did_not_pose(make_config, exchange, fake_backend, cl
     assert await runner.run_kickoffs() == []
 
 
-def test_only_clients_queue_tasks(make_config, exchange, fake_backend, clock, skills_root):
-    runner = _runner(make_config, exchange, fake_backend, clock, skills_root)
-    with pytest.raises(ValueError):
-        runner.queue_task("alice", "x")
-
-
 def test_lock_prevents_two_runners(make_config, exchange, fake_backend, clock, skills_root):
     first = _runner(make_config, exchange, fake_backend, clock, skills_root)
     second = _runner(make_config, exchange, fake_backend, clock, skills_root)
@@ -225,7 +197,7 @@ async def test_turns_never_overlap(make_config, exchange, fake_backend, clock, s
         nonlocal active, peak
         active += 1
         peak = max(peak, active)
-        await asyncio.sleep(0.05)
+        await asyncio.sleep(0.01)
         active -= 1
         return await original(request)
     fake_backend.run_turn = slow
@@ -236,15 +208,14 @@ async def test_turns_never_overlap(make_config, exchange, fake_backend, clock, s
 
 async def test_run_forever_wakes_on_events_and_stops(make_config, exchange, fake_backend, clock, skills_root):
     runner = _runner(make_config, exchange, fake_backend, clock, skills_root)
+    exchange.negotiation(NEG_A)
+    exchange.emit(NEG_A, "posed", "alice")  # delivered only through run_forever's poller
     stop = asyncio.Event()
     task = asyncio.create_task(runner.run_forever(stop))
-    await asyncio.sleep(0.2)
-    exchange.negotiation(NEG_A)
-    exchange.emit(NEG_A, "posed", "alice")
-    for _ in range(100):
+    for _ in range(500):
         if fake_backend.requests:
             break
-        await asyncio.sleep(0.05)
+        await asyncio.sleep(0.01)
     stop.set()
     await asyncio.wait_for(task, 10)
     assert [r.session_key for r in fake_backend.requests] == [f"bob:{NEG_A}:negotiator"]

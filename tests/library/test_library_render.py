@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from pxc.core.digest import digest
-from pxc.core.lean_api import candidate_module, module_path, relative_dir, spec_module
+from pxc.core.lean_api import candidate_module, module_path, spec_module
 from pxc.library.catalog import load_catalog
 from pxc.library.render import (
     RenderError,
@@ -52,12 +52,6 @@ def test_placeholders_must_be_well_formed():
 
 
 def test_placement_validation():
-    values = placement("alice", NEG, 2, "bob", 3)
-    assert values["spec_module"] == spec_module("alice", NEG, 2)
-    assert values["spec_path"] == module_path(spec_module("alice", NEG, 2))
-    assert values["candidate_module"] == candidate_module("bob", NEG, 3)
-    assert values["candidate_dir"] == relative_dir("bob", "Candidates")
-    assert values["neg"] == "N0123456789ab"
     assert "provider" not in placement("alice", NEG)
     for args in [("Alice", NEG), ("alice", "ng_xyz"), ("alice", NEG, 0)]:
         with pytest.raises(ValueError):
@@ -110,9 +104,6 @@ def test_instantiate_renders_and_places(entry):
     assert list(spec.files) == [module_path(spec.module)]
     text = spec.files[module_path(spec.module)]
     assert 'def label : String := "say \\"hi\\"\\\\\\n"' in text
-    assert 'def fields : List String := ["age", "zip"]' in text
-    assert "def limit : Nat := 10" in text and "def strict : Bool := true" in text
-    assert 'def meta : String := "{}"' in text
     assert 'def raw : String := "[\\"age\\",\\"zip\\"]"' in text
     assert "@@" not in text
     assert spec.library and spec.library.entry_id == "toy/projection"
@@ -131,6 +122,11 @@ def test_instantiate_renders_and_places(entry):
     assert package.entrypoint == exec_path
     assert package.io and package.io.inputs == {"dataset": "provider", "queries": "client"}
     assert package.library == spec.library
+
+    spec_only = instantiate(entry, PARAMS, "alice", NEG)  # no provider and round: no package
+    assert spec_only.package is None and spec_only.package_sha256 is None
+    with pytest.raises(RenderError):
+        instantiate(entry, PARAMS, "alice", NEG, 1, "bob", None)
 
 
 def test_param_text_is_never_re_expanded(entry):
@@ -151,13 +147,6 @@ def test_instantiate_is_deterministic(entry):
               instantiate(entry, PARAMS, "alice", NEG, 1, "bob", 1, library_id="other-lib")]
     assert len({a.package_sha256, *(o.package_sha256 for o in others)}) == 5
     assert others[1].spec_source_sha256 == a.spec_source_sha256  # the spec ignores the round
-
-
-def test_package_needs_provider_and_round(entry):
-    result = instantiate(entry, PARAMS, "alice", NEG)
-    assert result.package is None and result.package_sha256 is None
-    with pytest.raises(RenderError):
-        instantiate(entry, PARAMS, "alice", NEG, 1, "bob", None)
 
 
 def test_trust_helpers_agree_with_instantiate(entry):

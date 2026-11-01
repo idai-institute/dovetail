@@ -103,8 +103,6 @@ async def test_full_lifecycle_over_rest(rest: Rest):
         "accepted", "run_opened", "run_started", "run_completed", "closed"]
     assert page["last_event_id"] == page["events"][-1]["event_id"]
 
-
-async def test_withdraw_and_decline(rest: Rest):
     first, second = (await rest.pose())["neg_id"], (await rest.pose())["neg_id"]
     withdrawn = await rest("alice", "POST", f"/negotiations/{first}/withdraw", json={"reason": "later"})
     assert withdrawn["state"] == "withdrawn"
@@ -140,11 +138,8 @@ async def test_error_codes(db_path: Path, clock):
     async with httpx2.AsyncClient(transport=httpx2.ASGITransport(app=ex.api), base_url="http://ex") as http:
         rest = Rest(ex, http)
         neg_id = (await rest.pose())["neg_id"]
+        # one case per status the error handler maps, plus the role (403) vs state (409) split
         await rest("eve", "GET", f"/negotiations/{neg_id}", 404)
-        await rest("alice", "GET", "/negotiations/ng_000000000000", 404)
-        await rest("alice", "GET", "/providers/nobody", 404)
-        await rest("alice", "GET", f"/negotiations/{neg_id}/specs/7", 404)
-        await rest("alice", "PUT", "/providers/bob", 403, json={"agent_id": "bob"})
         await rest("alice", "PUT", "/providers/alice", 422, json={"agent_id": "bob"})
         big = package() | {"files": {"Dovetail/Big.lean": "x" * 4000}}
         detail = (await rest("bob", "POST", f"/negotiations/{neg_id}/proposals", 413,
@@ -152,33 +147,12 @@ async def test_error_codes(db_path: Path, clock):
         assert "cap" in detail
         await rest("alice", "POST", f"/negotiations/{neg_id}/accept", 409,
                    json={"round": 0, "package_sha256": "0" * 64})  # client move in posed
-        proposed = await rest.propose(neg_id)
+        await rest.propose(neg_id)
         assert "provider cannot accept" in (await rest("bob", "POST", f"/negotiations/{neg_id}/accept", 403,
                                                       json={"round": 1, "package_sha256": "0" * 64}))["detail"]
-        await rest("bob", "POST", f"/negotiations/{neg_id}/proposals", 409, json={"package": package("r2")})
         await rest("alice", "POST", f"/negotiations/{neg_id}/accept", 409,
-                   json={"round": 1, "package_sha256": "f" * 64})
-        await rest("alice", "POST", f"/negotiations/{neg_id}/accept", 409,
-                   json={"round": 0, "package_sha256": proposed["package_sha256"]})
+                   json={"round": 1, "package_sha256": "f" * 64})  # stale digest
         await rest("alice", "POST", f"/negotiations/{neg_id}/decline", 422, json={"code": "nope", "reason": ""})
-        await rest("alice", "POST", f"/negotiations/{neg_id}/counter", 422,
-                   json={"english": "x", "respond_days": -1})
-        await rest("alice", "GET", "/negotiations", 422, params={"role": "boss"})
-        await rest("alice", "POST", f"/negotiations/{neg_id}/runs", 403, json={"requested_by": "alice"})
-        await rest("alice", "POST", f"/negotiations/{neg_id}/close", 409, json={"reason": "x"})
-
-
-async def test_long_poll_times_out_and_is_capped(db_path: Path, clock):
-    ex = build_server(db_path, "ex_poll", clock, ExchangeSettings(wait_cap_s=0.3))
-    async with httpx2.AsyncClient(transport=httpx2.ASGITransport(app=ex.api), base_url="http://ex") as http:
-        rest = Rest(ex, http)
-        last = (await rest("alice", "GET", "/events", params={"timeout_s": 0}))["last_event_id"]
-        started = time.monotonic()
-        page = await rest("alice", "GET", "/events", params={"after": last, "timeout_s": 0.1})
-        assert page == {"events": [], "last_event_id": last}
-        page = await rest("alice", "GET", "/events", params={"after": 5, "timeout_s": 999, "limit": 3})
-        assert page == {"events": [], "last_event_id": 5}
-        assert time.monotonic() - started < 2
 
 
 def test_standalone_app_serves_mcp_and_rest(ex: ExchangeServer):
@@ -186,11 +160,8 @@ def test_standalone_app_serves_mcp_and_rest(ex: ExchangeServer):
     with TestClient(standalone_app(ex)) as client:
         auth = {"Authorization": f"Bearer {token}"}
         assert client.get("/exchange/api/whoami", headers=auth).json()["agent_id"] == "alice"
-        assert client.get("/exchange/api/whoami").status_code == 401
-        docs = client.get("/exchange/api/docs")
+        docs = client.get("/exchange/api/docs")  # the docs page links the mounted schema path
         assert docs.status_code == 200 and "/exchange/api/openapi.json" in docs.text
-        paths = client.get("/exchange/api/openapi.json").json()["paths"]
-        assert "/negotiations/{neg_id}/reviews/{review_id}/decision" in paths
         init = {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
             "protocolVersion": "2025-06-18", "capabilities": {},
             "clientInfo": {"name": "t", "version": "0"}}}

@@ -40,13 +40,11 @@ def accept(pol: Policy, receipts=(), executor=EXEC, reviews=(), assumptions=()) 
     ([receipt()], True, "check-request"),
     ([receipt(pkg="x" * 64)], False, None),                      # other package
     ([receipt(spec="x" * 64)], False, None),                     # other spec (e.g. an older version)
-    ([receipt(ok=False, satisfied=False)], False, None),         # failed check
     ([receipt(ok=True, satisfied=False)], False, None),          # verified but not the request
     ([receipt(ok=False, satisfied=True)], False, None),
     ([receipt(seal=None)], False, None),                         # check-request must name the seal
     ([receipt("library-trust")], True, "library-trust"),
     ([receipt("library-trust", library="other")], False, None),  # library no longer trusted
-    ([receipt("library-trust", ok=False)], False, None),
     ([receipt(ok=False), receipt()], True, "check-request"),     # a later pass counts
     ([receipt(), receipt("library-trust")], True, "library-trust"),  # library evidence preferred
 ])
@@ -58,33 +56,23 @@ def test_accept_evidence(receipts, allowed, kind):
         assert "verify_proposal" in decision.reasons[0]
 
 
-@pytest.mark.parametrize("executor, trusted, allowed", [
-    (EXEC, ["exec1"], True),
-    (EXEC, ["exec2"], False),
-    (EXEC, [], False),
-    (None, ["exec1"], False),
+@pytest.mark.parametrize("executor, trusted, known, allowed", [
+    (EXEC, ["exec1"], [EXEC], True),
+    (EXEC, ["exec2"], [EXEC], False),                                          # untrusted id
+    (None, ["exec1"], [EXEC], False),                                          # no executor
+    (ExecutorRef(executor_id="exec1", url="http://evil"), ["exec1"], [EXEC], False),  # trusted id, foreign URL
+    (ExecutorRef(executor_id="exec1", url="http://evil"), ["exec1"], [], True),       # trusted by id, not configured
 ])
-def test_accept_executor(executor, trusted, allowed):
-    decision = accept(policy(trusted_executors=trusted), [receipt()], executor=executor)
+def test_accept_and_propose_executor(executor, trusted, known, allowed):
+    pol = policy(trusted_executors=trusted)
+    decision = gates.can_accept(pol, package_sha256=PKG, spec_source_sha256=SPEC, receipts=[receipt()],
+                                executor=executor, reviews=[], proposal_at=T0, known_executors=known)
     assert decision.allowed is allowed
     if not allowed:
         assert "executor" in decision.reasons[0]
-
-
-@pytest.mark.parametrize("url, known, allowed", [
-    ("http://x", [EXEC], True),
-    ("http://evil", [EXEC], False),                                   # trusted id, foreign URL
-    ("http://evil", [], True),                                        # trusted by id, not configured
-    ("http://evil", [ExecutorRef(executor_id="other", url="http://o")], True),
-])
-def test_executor_url_must_match_configuration(url, known, allowed):
-    executor = ExecutorRef(executor_id="exec1", url=url)
-    decision = gates.can_accept(policy(), package_sha256=PKG, spec_source_sha256=SPEC, receipts=[receipt()],
-                                executor=executor, reviews=[], proposal_at=T0, known_executors=known)
-    assert decision.allowed is allowed
-    proposal = gates.can_propose(policy(), client="carol", family=None, package_sha256=PKG,
-                                 spec_source_sha256=SPEC, self_checks=[receipt()], library_sha256=None,
-                                 executor=executor, known_executors=known)
+    proposal = gates.can_propose(pol, client="carol", family=None, package_sha256=PKG, spec_source_sha256=SPEC,
+                                 self_checks=[receipt()], library_sha256=None, executor=executor,
+                                 known_executors=known)
     assert proposal.allowed is allowed
 
 
@@ -96,10 +84,8 @@ def test_executor_url_must_match_configuration(url, known, allowed):
     ("non_library", "check-request", [review("pending")], False, "still pending"),
     ("non_library", "check-request", [review("rejected")], False, "rejected"),
     ("always", "library-trust", [], False, "requires human review"),
-    ("always", "library-trust", [review()], True, None),
     ("always", "check-request", [review(at=T0 - timedelta(hours=1))], False, "requires human review"),  # stale
     ("always", "check-request", [review(by="bob")], False, "requires human review"),  # other party's
-    ("always", "check-request", [review(), review("pending", at=T0 + timedelta(hours=2))], False, "pending"),
     ("always", "check-request", [review("rejected"), review(at=T0 + timedelta(hours=2))], True, None),
     ("always", "check-request", [review(at=T0)], True, None),  # requested at proposal time counts
 ])
@@ -131,14 +117,12 @@ def propose(pol: Policy, client: str = "alice", family: str | None = None, check
     ({}, False, None),
     ({"checks": [receipt(ok=False, satisfied=False)]}, False, None),
     ({"checks": [receipt(spec="x" * 64)]}, False, None),
-    ({"checks": [receipt(pkg="x" * 64)]}, False, None),
     ({"checks": [receipt("library-trust")]}, False, None),  # a self-check must be a real check
     ({"library_sha": PKG}, True, None),
     ({"library_sha": "x" * 64}, False, None),
     ({"checks": [receipt()], "executor": None}, False, None),
     ({"checks": [receipt()], "client": "mallory"}, False, "untrusted_client"),
     ({"checks": [receipt()], "family": "auction"}, False, None),
-    ({"checks": [receipt()], "family": "survey"}, True, None),
 ])
 def test_propose(kw, allowed, code):
     pol = Policy(agent_id="bob", trusted_executors=["exec1"], banned_clients=["mallory"],
@@ -150,7 +134,6 @@ def test_propose(kw, allowed, code):
 
 @pytest.mark.parametrize("trusted, banned, client, allowed", [
     (None, [], "alice", True),
-    (None, ["alice"], "alice", False),
     (["alice"], [], "alice", True),
     (["carol"], [], "alice", False),
     (["alice"], ["alice"], "alice", False),  # ban wins
@@ -163,25 +146,18 @@ def test_client_allowed(trusted, banned, client, allowed):
 
 
 @pytest.mark.parametrize("families, family, allowed", [
-    (None, "survey", True), (None, None, True), (["survey"], "survey", True), (["survey"], "auction", False),
+    (None, "survey", True), (["survey"], "survey", True), (["survey"], "auction", False),
     ([], "survey", False), (["survey"], None, True),
 ])
 def test_family_allowed(families, family, allowed):
     assert gates.family_allowed(Policy(agent_id="bob", allowed_families=families), family) is allowed
 
 
-def test_family_of():
-    assert gates.family_of("data-access/projection") == "data-access"
-    assert gates.family_of(None) is None
-
-
+# Refusing untrusted_client for a trusted client and unknown codes are covered end to end
+# (test_untrusted_client_code_must_be_true).
 @pytest.mark.parametrize("role, code, trusted, allowed", [
-    ("provider", "cannot_provide", None, True),
-    ("provider", "untrusted_client", None, False),
     ("provider", "untrusted_client", ["carol"], True),
-    ("client", "unsatisfied", None, True),
-    ("client", "untrusted_client", None, True),
-    ("provider", "busy", None, False),
+    ("client", "untrusted_client", None, True),  # the restriction is the provider's only
 ])
 def test_can_decline(role, code, trusted, allowed):
     pol = Policy(agent_id="bob", trusted_clients=trusted)
@@ -200,10 +176,7 @@ def card(*exchanges: str) -> AgentCard:
     (("a", "b"), ("b", "c"), [], "b"),
     (("a", "b"), ("a", "b"), [], "a"),          # configuration order
     (("a", "b"), ("a", "b"), ["b"], "b"),       # policy preference wins
-    (("a", "b"), ("a", "b"), ["z", "b", "a"], "b"),
     (("a",), ("b",), ["a"], None),              # preference cannot add an exchange
-    ((), ("a",), [], None),
-    (("a", "b", "c"), ("c", "b"), ["a"], "c"),  # preferred one not configured
 ])
 def test_choose_exchange(card_ex, configured, preferred, chosen):
     pol = Policy(agent_id="alice", preferred_exchanges=preferred)

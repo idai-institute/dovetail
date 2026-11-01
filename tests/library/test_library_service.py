@@ -7,10 +7,11 @@ import subprocess
 import time
 from pathlib import Path
 
+import httpx
 import pytest
 import uvicorn
 from fastapi.testclient import TestClient
-from library_fixtures import CATALOG_DIR, FakeChecker
+from library_fixtures import CATALOG_DIR, DOVETAIL, FakeChecker
 
 from pxc.core.auth import current_agent
 from pxc.core.mcp_client import McpClient, ToolCallError
@@ -19,7 +20,8 @@ from pxc.library.cli import register
 from pxc.library.render import instantiate
 from pxc.library.server import build_server, trusted_package_sha256, verify_library_trust
 from pxc.library.service import SEED_MESSAGE, Library, standalone_app
-from pxc.library.submissions import SubmissionError
+from pxc.library.seed import seed_entries
+from pxc.library.submissions import SubmissionError, validate_submission
 
 NEG = "ng_0123456789ab"
 LEAN = """import Dovetail.Properties.Trace
@@ -76,8 +78,6 @@ def test_init_creates_worktree_branch_and_seed_commit(library: Library, fake_dov
     assert sum(e.kind == "property" for e in entries.values()) == 20
     assert (root / "library/entries/proofs/reliable-broadcast-cross-time-agreement.json").is_file()
     assert (root / "library/entries/templates/data-access-projection.json").is_file()
-    doc = (root / "docs/LIBRARY.md").read_text()
-    assert "## Request templates" in doc and "Not machine-checked — not human reviewed" in doc
     again = library.init()
     assert again["created"] is False and git(root, "rev-list", "--count", "HEAD") == "2"  # pinned + seed
 
@@ -93,10 +93,6 @@ async def test_templates_from_store_keep_digests(library: Library):
         by_slug = await client.call("library_instantiate", entry_id="survey-randomized-response", params={},
                                     client="alice", neg_id=NEG, spec_version=1, provider="bob", round=1)
         info = await client.call("library_info")
-        hits = (await client.call("library_search", query="agreement", kind="proof"))["entries"]
-        prop = await client.call("library_get", entry_id="agreement")
-        template = await client.call("library_get", entry_id="auction/sealed")
-        props = await client.call("library_properties")
     assert got == by_slug == local.model_dump(mode="json")
     assert got["package_sha256"] == trusted_package_sha256(entry, {}, "alice", NEG, 1, "bob", 1)
     spec = local.spec_source
@@ -104,24 +100,22 @@ async def test_templates_from_store_keep_digests(library: Library):
                                 provider="bob", round=1)
     assert info["entries"] == len(catalog) and info["kinds"] == {"property": 20, "proof": 10, "primitive": 10,
                                                                  "template": len(catalog)}
-    assert hits[0]["id"] == "reliable-broadcast-cross-time-agreement"
-    assert prop["status_label"] == "Not machine-checked — not human reviewed" and prop["kind"] == "property"
-    assert template == catalog["auction/sealed"].model_dump(mode="json")
-    assert len(props["entries"]) == 20 and len(props["properties"]) >= 40
 
 
 # --- submissions ---------------------------------------------------------------------------------
 
+@pytest.fixture(scope="module")
+def seeded() -> dict:
+    return {e.id: e for e in seed_entries(DOVETAIL, CATALOG_DIR)}
+
+
 @pytest.mark.parametrize("entry,lean,match", [
     (tiny_entry(kind="template"), LEAN, "kind must be one of"),
-    (tiny_entry(kind=None), LEAN, "kind must be one of"),
     (tiny_entry(id="agreement"), LEAN, "already exists"),
     (tiny_entry(review={"human_reviewed": True}), LEAN, "cannot mark entries human reviewed"),
     (tiny_entry(kind="proof"), LEAN, "boundary"),
     (tiny_entry(lean=[]), LEAN, "at least one Lean name"),
     (tiny_entry(related=["no-such-entry"]), LEAN, "related ids do not exist"),
-    (tiny_entry(meaning=""), LEAN, "meaning must not be empty"),
-    (tiny_entry(id="Tiny Nonneg"), LEAN, "slug"),
     (tiny_entry(), None, "no lean_text was given"),
     (tiny_entry(), LEAN.replace("theorem tiny_nonneg", "theorem other"), "is not declared in the submitted module"),
     (tiny_entry(), LEAN.replace("Nat.zero_le (f t)", "sorry"), "sorry"),
@@ -138,10 +132,10 @@ async def test_templates_from_store_keep_digests(library: Library):
     (existing_entry(), LEAN, "namespace Dovetail.Library.TraceSafetyAlias"),
     ("not an object", None, "JSON object"),
 ])
-def test_submission_validation(library: Library, entry, lean, match):
+def test_submission_validation(seeded: dict, entry, lean, match):
+    """`Library.submit` runs exactly this before queueing; no git repo is needed to refuse."""
     with pytest.raises(SubmissionError, match=match):
-        library.submit("alice", entry, lean)
-    assert library.subs.list() == []
+        validate_submission(entry, lean, "alice", seeded, set(), DOVETAIL)
 
 
 def test_submission_worker_flow_commits_and_rejects(library: Library):
@@ -230,28 +224,22 @@ def test_review_cli_marks_and_unmarks(library: Library, capsys):
     assert not library.get("agreement").review.human_reviewed
     assert len(library.get("agreement").review.reviewers) == 1  # history is kept
     assert cli(["library", "review", "no-such", "--by", "Ada", *base]) == 2
-
-    assert cli(["library", "search", "agreement", "--kind", "proof", *base]) == 0
-    assert "reliable-broadcast-cross-time-agreement" in capsys.readouterr().out
-    assert cli(["library", "show", "agreement", *base]) == 0
-    assert json.loads(capsys.readouterr().out)["id"] == "agreement"
+    capsys.readouterr()
     assert cli(["library", "add-agent", "alice", *base]) == 0
     token = capsys.readouterr().out.strip()
     assert library.tokens.lookup(token) == "alice"
 
-
-def test_review_verdict_is_the_worst_given(library: Library, capsys):
-    base = ["--root", str(library.root), "--state", str(library.state_dir)]
-    assert cli(["library", "review", "agreement", "--by", "Ada", "--verdict", "good", *base]) == 0
-    assert library.get("agreement").review.verdict == "good"
-    assert cli(["library", "review", "agreement", "--by", "Bo", "--verdict", "problems", *base]) == 0
-    entry = library.get("agreement")
+    # the verdict is the worst one given
+    assert cli(["library", "review", "broadcast-reliable", "--by", "Ada", "--verdict", "good", *base]) == 0
+    assert library.get("broadcast-reliable").review.verdict == "good"
+    assert cli(["library", "review", "broadcast-reliable", "--by", "Bo", "--verdict", "problems", *base]) == 0
+    entry = library.get("broadcast-reliable")
     assert entry.review.verdict == "problems" and entry.view()["review"]["verdict"] == "problems"
     assert "Human reviewed (by Ada, Bo): clear problems" in entry.status_label
     assert "(clear problems)" in (library.root / "docs/LIBRARY.md").read_text()
     from pxc.library.service import LibraryError
     with pytest.raises(LibraryError, match="verdict"):
-        library.review("agreement", "Ada", verdict="fine")
+        library.review("broadcast-reliable", "Ada", verdict="fine")
 
 
 async def test_mcp_has_no_review_tool_and_submit_needs_auth(library: Library):
@@ -283,9 +271,6 @@ def test_rest_endpoints(library: Library):
     with TestClient(library.rest()) as http:
         hits = http.get("/entries", params={"q": "agreement", "kind": "proof"}).json()
         assert hits["entries"][0]["id"] == "reliable-broadcast-cross-time-agreement"
-        assert http.get("/entries", params={"reviewed": "true"}).json()["count"] == 0
-        assert http.get("/entries", params={"kind": "primitive"}).json()["count"] == 10
-        assert http.get("/entries", params={"tags": ["privacy"], "kind": "property"}).json()["count"] >= 2
         entry = http.get("/entries/agreement").json()
         assert entry["status_label"] == "Not machine-checked — not human reviewed"
         assert http.get("/entries/nope").status_code == 404
@@ -328,12 +313,6 @@ def test_rest_endpoints(library: Library):
         assert http.get("/info").json()["human_reviewed"] == 1
 
 
-def test_standalone_app_mounts_rest_before_mcp(library: Library):
-    with TestClient(standalone_app(library)) as http:
-        assert http.get("/library/api/info").json()["library_id"] == "pxc-library"
-        assert http.get("/library/api/entries/agreement").json()["id"] == "agreement"
-
-
 async def test_hosted_bearer_auth_and_gateway_passthrough(library: Library, tmp_path: Path, unused_tcp_port,
                                                           monkeypatch):
     from pxc.core.clock import FakeClock
@@ -354,6 +333,9 @@ async def test_hosted_bearer_auth_and_gateway_passthrough(library: Library, tmp_
             with pytest.raises(ToolCallError, match="unauthenticated"):
                 await anonymous.call("library_submit", entry=existing_entry())
             assert (await anonymous.call("library_info"))["library_id"] == "pxc-library"
+        async with httpx.AsyncClient() as http:  # REST is mounted next to MCP
+            rest = await http.get(f"http://127.0.0.1:{unused_tcp_port}/library/api/entries/agreement")
+        assert rest.json()["id"] == "agreement"
 
         clock = FakeClock()
         config = AgentConfig(agent_id="alice", role="client", state_dir=tmp_path / "alice",

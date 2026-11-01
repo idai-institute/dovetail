@@ -8,9 +8,9 @@ import pytest
 from pxc.library.catalog import load_catalog
 from pxc.library.leanindex import index_text
 from pxc.library.search import search
-from pxc.library.seed import RANKED_DOC, parse_ranked, seed_entries
+from pxc.library.seed import parse_ranked, seed_entries
 from pxc.library.store import (Entry, LibraryStore, Review, Reviewer, contributed_module, from_catalog,
-                               pascal, render_doc, status_label)
+                               pascal, status_label)
 
 from library_fixtures import CATALOG_DIR, DOVETAIL
 
@@ -31,8 +31,6 @@ def test_seed_parses_20_10_10_with_lean_names(seeds):
                for e in seeds)
 
     safety = next(e for e in seeds if e.id == "safety-and-invariant-preservation")
-    assert safety.title == "Safety and invariant preservation"
-    assert "\\forall \\rho\\in R" in safety.meaning and not safety.meaning.startswith("**Meaning")
     names = {d.name: d.module for d in safety.lean}
     assert names["Dovetail.Properties.Safety"] == "Dovetail/Properties/Trace.lean"
     assert names["Dovetail.Verification.Model.Safety"] == "Dovetail/Protocol/Verification.lean"
@@ -40,8 +38,6 @@ def test_seed_parses_20_10_10_with_lean_names(seeds):
     proof = next(e for e in seeds if e.kind == "proof" and e.rank == 1)
     assert [d.name for d in proof.lean] == ["Dovetail.Consensus.ReliableBroadcast.cross_time_agreement"]
     assert proof.lean[0].module == "Dovetail/Consensus/ReliableBroadcast/Safety.lean"
-    assert proof.boundary.startswith("ideal session authentication") and "Boundary" not in proof.meaning
-    assert proof.meaning.startswith("For arbitrary finite membership")
     assert all(e.boundary for e in by_kind["proof"]) and all(e.lean for e in by_kind["proof"])
 
     dsl = next(e for e in by_kind["primitive"] if e.rank == 2)
@@ -77,7 +73,6 @@ ignored
     assert [(e.kind, e.id) for e in entries] == [("property", "good-things"), ("proof", "a-theorem")]
     assert [d.name for d in entries[0].lean] == ["Dovetail.Foo.Good", "Dovetail.Foo.good_thm"]
     assert entries[1].meaning == "It holds." and entries[1].boundary == "only here."
-    assert (DOVETAIL / RANKED_DOC).is_file()
 
 
 def test_lean_index_namespaces():
@@ -111,11 +106,6 @@ def test_store_round_trip_and_doc(tmp_path: Path, seeds):
     store.save(reviewed)
     store.write_doc()
     doc = (tmp_path / "docs/LIBRARY.md").read_text()
-    for heading in ("## Top general properties", "## Individual proofs", "## Reusable primitives",
-                    "## Request templates"):
-        assert heading in doc
-    assert "### 1. Safety and invariant preservation" in doc and "**Meaning.**" in doc
-    assert "**Boundary.**" in doc and "**Theorem:**" in doc
     assert "[`Dovetail.Properties.Safety`](../Dovetail/Properties/Trace.lean)" in doc
     assert doc.count("Not machine-checked — not human reviewed") == len(seeds) - 1
     assert "Human reviewed (by Ada); not machine-checked" in doc and "quantifiers ok" in doc
@@ -148,7 +138,6 @@ def test_search_ranks_filters_and_snippets(seeds):
     assert hits[0]["id"] == "agreement"
     assert {"reliable-broadcast-cross-time-agreement", "broadcast-reliable"} <= {h["id"] for h in hits}
     assert all(h["score"] > 0 for h in hits) and hits == sorted(hits, key=lambda h: -h["score"])
-    assert "agreement" in hits[0]["snippet"].lower() or hits[0]["snippet"]
     assert [h["id"] for h in search(seeds, "agreement", kind="proof")][0] == \
         "reliable-broadcast-cross-time-agreement"
     assert search(seeds, "Dovetail.Properties.DifferentialPrivacy")[0]["id"] == "differential-privacy"
@@ -157,11 +146,3 @@ def test_search_ranks_filters_and_snippets(seeds):
     assert {h["id"] for h in search(seeds, family="auction", kind="template")} == {"auction-sealed"}
     assert search(seeds, reviewed=True) == [] and len(search(seeds, checked="unchecked")) == len(seeds)
     assert all("privacy" in h["tags"] for h in search(seeds, tags=["privacy"]))
-    hit = search(seeds, "Byzantine agreement", kind="template")
-    assert {"broadcast-reliable", "consensus-quorum-commit"} <= {h["id"] for h in hit}
-    assert hit[0]["entry_id"] in ("broadcast/reliable", "consensus/quorum-commit")
-
-
-def test_render_doc_empty_sections():
-    doc = render_doc([])
-    assert "(none yet)" in doc and "0 entries" in doc

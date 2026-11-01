@@ -39,6 +39,7 @@ from pxc.core.db import Database
 from mcp.client.stdio import StdioServerParameters
 
 from pxc.core.mcp_client import McpClient
+from pxc.gateway.__main__ import in_process_server
 from pxc.core.models import Event, EventKind, check_agent_id
 
 from . import prompts
@@ -250,7 +251,8 @@ class AgentRunner:
         spec = gateway_spec(self.config_path, env=gateway_env(self.config),
                             extra_args=self.config.backends[NEGOTIATOR].options.get("gateway_args", []))
         assert spec.command is not None
-        params = StdioServerParameters(command=spec.command, args=list(spec.args), env={**os.environ, **spec.env})
+        params = in_process_server(spec) or \
+            StdioServerParameters(command=spec.command, args=list(spec.args), env={**os.environ, **spec.env})
         ids = [int(r["event_id"]) for r in rows]
         numbers = [int(Event.model_validate_json(r["event"]).data["run"]) for r in rows]
         started = self._now().isoformat()

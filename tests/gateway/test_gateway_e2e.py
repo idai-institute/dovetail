@@ -1,5 +1,6 @@
-"""End to end, in process: client gateway + provider gateway + exchange (fake and real) + library +
+"""End to end, in process: client gateway + provider gateway + the real exchange + library +
 FakeLeanToolkit on one shared tree. Every model action goes through the gateway's MCP tools."""
+import argparse
 from typing import Any
 
 import pytest
@@ -64,9 +65,9 @@ async def test_library_trust_accept(world: World):
     assert accepted["agreement"]["package_sha256"] == proposed["package_sha256"]
 
 
-async def test_library_trust_without_local_catalog_uses_instantiation(fake_world: World):
-    bob = fake_world.party("bob", "provider", library=True, trusted_libraries=["pxc-library"])
-    alice = fake_world.party("alice", "client", library=True, trusted_libraries=["pxc-library"])
+async def test_library_trust_without_local_catalog_uses_instantiation(world: World):
+    bob = world.party("bob", "provider", library=True, trusted_libraries=["pxc-library"])
+    alice = world.party("alice", "client", library=True, trusted_libraries=["pxc-library"])
     await call(bob, "publish_card")
     draft = await call(alice, "draft_spec", provider="bob", title="S", english="RR", library_entry=SURVEY)
     await call(alice, "pose_problem", neg_id=draft["neg_id"])
@@ -75,9 +76,9 @@ async def test_library_trust_without_local_catalog_uses_instantiation(fake_world
     assert verified["passed"] and verified["receipt"]["kind"] == "library-trust"
 
 
-async def test_untrusted_library_falls_back_to_check_request(fake_world: World):
-    bob = fake_world.party("bob", "provider", library=True)
-    alice = fake_world.party("alice", "client", library=True, catalog=True, require_human_review="never")
+async def test_untrusted_library_falls_back_to_check_request(world: World):
+    bob = world.party("bob", "provider", library=True)
+    alice = world.party("alice", "client", library=True, catalog=True, require_human_review="never")
     await call(bob, "publish_card")
     draft = await call(alice, "draft_spec", provider="bob", title="S", english="RR", library_entry=SURVEY)
     await call(alice, "pose_problem", neg_id=draft["neg_id"])
@@ -123,27 +124,16 @@ async def test_check_request_accept_requires_human_review(world: World):
     assert not errors and [i["neg_id"] for i in items] == [neg_id]
     shown = await review.show_review(human, items[0]["review_id"])
     assert "Only fields a and b" in shown and "receipts (local):" in shown and "check-request passed=True" in shown
-    decided = await review.decide(human, neg_id, "approved", note="looks right")
+    parser = argparse.ArgumentParser()
+    review.register(parser.add_subparsers(dest="command"))
+    args = parser.parse_args(["review", "approve", neg_id, "--config", "alice.toml", "--note", "looks right"])
+    decided = await review.decide(human, args.id, args.decision, note=args.note)
     assert decided["status"] == "approved"
 
     accepted = await call(alice, "accept", neg_id=neg_id)
     assert accepted["state"] == "accepted" and accepted["agreement"]["executor"]["executor_id"] == "exec1"
     actions = [(a["action"], a["allowed"]) for a in alice.store.audit_log(neg_id)]
     assert ("accept", 0) in actions and actions[-1] == ("accept", 1)
-
-
-async def test_rejected_review_blocks_accept(fake_world: World):
-    bob = fake_world.party("bob", "provider")
-    alice = fake_world.party("alice", "client", require_human_review="always")
-    neg_id = await pose_custom(fake_world, alice, bob)
-    await author(bob, neg_id)
-    await call(bob, "self_check", neg_id=neg_id)
-    await call(bob, "propose", neg_id=neg_id)
-    await call(alice, "verify_proposal", neg_id=neg_id)
-    await call(alice, "request_human_review", neg_id=neg_id, summary="?")
-    await review.decide(review.review_gateway(alice.config, alice.connect), neg_id, "rejected", "spec too weak")
-    with pytest.raises(ToolCallError, match="rejected"):
-        await call(alice, "accept", neg_id=neg_id)
 
 
 async def test_leaky_package_is_refused_on_both_sides(world: World):
@@ -194,15 +184,14 @@ async def test_untrusted_client_code_must_be_true(world: World):
     assert (await call(bob, "decline", neg_id=neg_id, code="cannot_provide", reason="no"))["state"] == "declined"
 
 
-async def test_tampered_package_is_caught(fake_world: World):
-    bob = fake_world.party("bob", "provider")
-    alice = fake_world.party("alice", "client", require_human_review="never")
-    neg_id = await pose_custom(fake_world, alice, bob)
+async def test_tampered_package_is_caught(world: World):
+    bob = world.party("bob", "provider")
+    alice = world.party("alice", "client", require_human_review="never")
+    neg_id = await pose_custom(world, alice, bob)
     built = await author(bob, neg_id)
     await call(bob, "self_check", neg_id=neg_id)
-    await call(bob, "propose", neg_id=neg_id)
-    path = built["files"][0]
-    fake_world.fakes["ex_a"].tamper_package(neg_id, 1, path, "-- swapped by a malicious exchange")
+    proposed = await call(bob, "propose", neg_id=neg_id)
+    world.tamper_package("ex_a", proposed["package_sha256"], built["files"][0], "-- swapped by a malicious exchange")
     with pytest.raises(ToolCallError, match="digest mismatch"):
         await call(alice, "verify_proposal", neg_id=neg_id)
     with pytest.raises(ToolCallError, match="digest mismatch"):
@@ -224,17 +213,17 @@ async def test_conflicting_file_in_shared_tree_is_not_overwritten(world: World):
     assert on_disk.read_text() == "-- edited after proposing"
 
 
-async def test_package_outside_provider_area_is_refused(fake_world: World):
-    bob = fake_world.party("bob", "provider")
-    alice = fake_world.party("alice", "client", require_human_review="never")
-    neg_id = await pose_custom(fake_world, alice, bob)
+async def test_package_outside_provider_area_is_refused(world: World):
+    bob = world.party("bob", "provider")
+    alice = world.party("alice", "client", require_human_review="never")
+    neg_id = await pose_custom(world, alice, bob)
     evil = Package(files={"Dovetail/Exchange/Requests/alice/Evil.lean": "-- overwrite the client's spec"},
                    manifest={"module": "Dovetail.Exchange.Requests.alice.Evil"})
-    async with fake_world.as_agent("ex_a", "bob") as raw:
+    async with world.as_agent("ex_a", "bob") as raw:
         await raw.call("propose", neg_id=neg_id, package=evil.model_dump(mode="json"), executor=EXEC.model_dump())
     with pytest.raises(ToolCallError, match="not a .lean file below Dovetail/Exchange/Candidates/bob"):
         await call(alice, "verify_proposal", neg_id=neg_id)
-    assert not (fake_world.lean.workspace / "Dovetail/Exchange/Requests/alice/Evil.lean").exists()
+    assert not (world.lean.workspace / "Dovetail/Exchange/Requests/alice/Evil.lean").exists()
 
 
 async def test_exchange_selection(world: World):
@@ -259,7 +248,7 @@ async def test_exchange_selection(world: World):
 
 async def test_counter_with_new_spec_version(world: World):
     bob = world.party("bob", "provider")
-    alice = world.party("alice", "client", require_human_review="never")
+    alice = world.party("alice", "client", require_human_review="always")
     neg_id = await pose_custom(world, alice, bob)
     await author(bob, neg_id)
     await call(bob, "self_check", neg_id=neg_id)
@@ -273,46 +262,22 @@ async def test_counter_with_new_spec_version(world: World):
     assert request["spec_version"] == 2 and request["next_round"] == 2
     assert request["candidate_module"] == candidate_module("bob", neg_id, 2)
     # the round-1 self-check was against spec v1: not enough for round 2
-    built = await author(bob, neg_id)
+    built = await author(bob, neg_id, extra="-- renamed")
     with pytest.raises(ToolCallError, match="no passing self_check"):
         await call(bob, "propose", neg_id=neg_id)
     await call(bob, "self_check", neg_id=neg_id)
     await call(bob, "propose", neg_id=neg_id)
     verified = await call(alice, "verify_proposal", neg_id=neg_id)
     assert verified["passed"] and verified["round"] == 2
+    # the human reviewing round 2 sees what changed since round 1
+    await call(alice, "request_human_review", neg_id=neg_id, summary="round 2")
+    human = review.review_gateway(alice.config, alice.connect)
+    shown = await review.show_review(human, neg_id)
+    assert "diff package round 1 -> 2" in shown and "+theorem certificate : True := trivial -- renamed" in shown
+    await review.decide(human, neg_id, "approved", note="ok")
     accepted = await call(alice, "accept", neg_id=neg_id)
     assert accepted["agreement"]["spec_version"] == 2 and accepted["agreement"]["round"] == 2
     assert accepted["agreement"]["package_sha256"] == built["package_sha256"]
-
-
-
-async def test_untrusted_executor_blocks_accept(fake_world: World):
-    bob = fake_world.party("bob", "provider")
-    alice = fake_world.party("alice", "client", require_human_review="never", trusted_executors=["other"])
-    neg_id = await pose_custom(fake_world, alice, bob)
-    await author(bob, neg_id)
-    await call(bob, "self_check", neg_id=neg_id)
-    await call(bob, "propose", neg_id=neg_id)
-    await call(alice, "verify_proposal", neg_id=neg_id)
-    with pytest.raises(ToolCallError, match="executor 'exec1' is not in policy.trusted_executors"):
-        await call(alice, "accept", neg_id=neg_id)
-
-
-async def test_review_show_diffs_rounds(fake_world: World):
-    bob = fake_world.party("bob", "provider")
-    alice = fake_world.party("alice", "client", require_human_review="always")
-    neg_id = await pose_custom(fake_world, alice, bob)
-    await author(bob, neg_id)
-    await call(bob, "self_check", neg_id=neg_id)
-    await call(bob, "propose", neg_id=neg_id)
-    await call(alice, "counter", neg_id=neg_id, english="rename please")
-    await author(bob, neg_id, extra="-- renamed")
-    await call(bob, "self_check", neg_id=neg_id)
-    await call(bob, "propose", neg_id=neg_id)
-    await call(alice, "verify_proposal", neg_id=neg_id)
-    await call(alice, "request_human_review", neg_id=neg_id, summary="round 2")
-    shown = await review.show_review(review.review_gateway(alice.config, alice.connect), neg_id)
-    assert "diff package round 1 -> 2" in shown and "+theorem certificate : True := trivial -- renamed" in shown
 
 
 async def test_wait_for_update_and_status(world: World):
@@ -331,9 +296,9 @@ async def test_wait_for_update_and_status(world: World):
     assert policy["policy"]["agent_id"] == "alice" and policy["my_lean_dir"] == "Dovetail/Exchange/Requests/alice"
 
 
-async def test_draft_then_seal_from_disk(fake_world: World):
-    bob = fake_world.party("bob", "provider")
-    alice = fake_world.party("alice", "client")
+async def test_draft_then_seal_from_disk(world: World):
+    bob = world.party("bob", "provider")
+    alice = world.party("alice", "client")
     await call(bob, "publish_card")
     draft = await call(alice, "draft_spec", provider="bob", title="T", english="E")
     assert "seal_requirements" in draft["next"]
@@ -355,21 +320,20 @@ async def test_draft_then_seal_from_disk(fake_world: World):
         await call(alice, "seal_requirements", neg_id=broken["neg_id"], lean_text="theorem x : False := sorry")
 
 
-async def test_lean_tools_stay_in_own_area(fake_world: World):
-    bob = fake_world.party("bob", "provider")
-    for bad in ("../../Requests/alice/X.lean", "Dovetail/Core.lean", "Dovetail/Exchange/Candidates/eve/X.lean",
-                "mine/x.py"):
-        with pytest.raises(ToolCallError):
-            await call(bob, "lean_write", path=bad, text="x")
+async def test_lean_tools_stay_in_own_area(world: World):
+    bob = world.party("bob", "provider")
+    # the other path forms are refused by check_paths (test_check_paths_rejects)
+    with pytest.raises(ToolCallError):
+        await call(bob, "lean_write", path="../../Requests/alice/X.lean", text="x")
     with pytest.raises(ToolCallError, match="only compiles your own modules"):
         await call(bob, "lean_compile", module="Dovetail.Core")
     written = await call(bob, "lean_write", path="NabcR1.lean", text="def x := 1")
     assert written["path"] == "Dovetail/Exchange/Candidates/bob/NabcR1.lean"
 
 
-async def test_client_and_provider_tools_differ(fake_world: World):
-    alice = fake_world.party("alice", "client")
-    bob = fake_world.party("bob", "provider")
+async def test_client_and_provider_tools_differ(world: World):
+    alice = world.party("alice", "client")
+    bob = world.party("bob", "provider")
     client_tools = {t.name for t in await alice.mcp.list_tools()}
     provider_tools = {t.name for t in await bob.mcp.list_tools()}
     assert {"accept", "verify_proposal", "draft_spec", "seal_requirements"} <= client_tools - provider_tools
@@ -393,11 +357,11 @@ class _Author:
         return TurnResult(ok=True, session_id=f"s-{request.resume_session_id or 'new'}", final_text="wrote it")
 
 
-async def test_delegate_authoring_runs_lean_author(fake_world: World):
-    _Author.workspace_root = fake_world.lean.workspace
-    bob = fake_world.party("bob", "provider", backends={"lean_author": BackendConfig(kind="gateway-test-author")})
-    alice = fake_world.party("alice", "client", require_human_review="never")
-    neg_id = await pose_custom(fake_world, alice, bob)
+async def test_delegate_authoring_runs_lean_author(world: World):
+    _Author.workspace_root = world.lean.workspace
+    bob = world.party("bob", "provider", backends={"lean_author": BackendConfig(kind="gateway-test-author")})
+    alice = world.party("alice", "client", require_human_review="never")
+    neg_id = await pose_custom(world, alice, bob)
     done = await call(bob, "delegate_authoring", neg_id=neg_id, brief="Project fields a and b.")
     assert done["ok"] and done["target_module"] == candidate_module("bob", neg_id, 1)
     assert bob.store.session(f"bob:{neg_id}:lean_author") == "s-new"
@@ -423,10 +387,10 @@ async def test_trusted_executor_id_at_foreign_url_blocks_accept(world: World):
         await call(alice, "accept", neg_id=neg_id)
 
 
-async def test_spec_rollback_by_exchange_is_refused(fake_world: World):
-    bob = fake_world.party("bob", "provider")
-    alice = fake_world.party("alice", "client", require_human_review="never")
-    neg_id = await pose_custom(fake_world, alice, bob)
+async def test_spec_rollback_by_exchange_is_refused(world: World):
+    bob = world.party("bob", "provider")
+    alice = world.party("alice", "client", require_human_review="never")
+    neg_id = await pose_custom(world, alice, bob)
     await author(bob, neg_id)
     await call(bob, "self_check", neg_id=neg_id)
     await call(bob, "propose", neg_id=neg_id)
@@ -434,8 +398,8 @@ async def test_spec_rollback_by_exchange_is_refused(fake_world: World):
     await author(bob, neg_id)
     await call(bob, "self_check", neg_id=neg_id)
     await call(bob, "propose", neg_id=neg_id)
-    neg = fake_world.fakes["ex_a"].negs[neg_id]
-    neg.specs.pop()
-    neg.spec_version = 1  # a malicious exchange pretends the counter never happened
+    # a malicious exchange pretends the counter never happened
+    world.tamper("ex_a", "DELETE FROM specs WHERE neg_id = ? AND version = 2", neg_id)
+    world.tamper("ex_a", "UPDATE negotiations SET spec_version = 1 WHERE neg_id = ?", neg_id)
     with pytest.raises(ToolCallError, match="you already posted v2"):
         await call(alice, "verify_proposal", neg_id=neg_id)

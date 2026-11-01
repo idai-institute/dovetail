@@ -36,10 +36,7 @@ def test_the_layout_names_the_party_and_its_modules(layout):
 
 def test_a_workspace_without_its_own_folder_is_refused(layout, tmp_path):
     bare = tmp_path / "bare"
-    bare.mkdir()
-    with pytest.raises(WorkspaceError, match="mine/ -> "):
-        Workspace(bare, EDIT_FMT, lambda m: "")
-    (bare / "mine").mkdir()  # a plain folder is not a party's folder in the Dovetail tree
+    (bare / "mine").mkdir(parents=True)  # a plain folder is not a party's folder in the Dovetail tree
     with pytest.raises(WorkspaceError, match="not a party's own folder"):
         Workspace(bare, EDIT_FMT, lambda m: "")
 
@@ -61,13 +58,11 @@ def test_writes_go_to_the_real_file_under_mine(layout):
 @pytest.mark.parametrize("path, error", [
     ("mine/../../Requests/alice/N0123456789abV1.lean", "may not contain '..'"),
     ("mine/notes.md", "only .lean files"),
-    ("mine/run.py", "only .lean files"),
     ("mine/bad-name.lean", "Lean identifier"),
     ("dovetail/Dovetail/Core.lean", "read-only (dovetail/ is the Dovetail library)"),
     ("dovetail/Dovetail/Exchange/Candidates/bob/X.lean", "read-only (dovetail/"),
     ("context/problem.md", "read-only (context/ is for reading)"),
     ("AGENTS.md", "only under mine/"),
-    ("Dovetail/Exchange/Candidates/bob/X.lean", "only under mine/"),
 ])
 def test_nothing_outside_mine_or_other_than_lean_can_be_written(layout, path, error):
     ws = workspace(layout, context={"problem.md": "x\n"})
@@ -107,6 +102,12 @@ def test_a_patch_touching_a_read_only_file_writes_nothing(layout):
     assert not (layout.mine / "N0123456789abR1.lean").exists() and not ws.changed
     out, error = ws.call("apply_patch", {"input": patch.split("*** Update")[0] + "*** End Patch"})
     assert not error and out == "Success. Updated the following files:\nA mine/N0123456789abR1.lean"
+    (layout.mine / "Other.lean").write_text("def other := 1\n")
+    failing = ("*** Begin Patch\n*** Update File: mine/N0123456789abR1.lean\n@@\n-def answer (n : Nat) : Nat := n\n"
+               "+def answer (n : Nat) : Nat := 0\n*** Update File: mine/Other.lean\n@@\n-not there\n+x\n*** End Patch")
+    out, error = ws.call("apply_patch", {"input": failing})  # all or nothing on disk: the first file is untouched
+    assert error and (layout.mine / "N0123456789abR1.lean").read_text() == "def answer (n : Nat) : Nat := n\n"
+    (layout.mine / "Other.lean").unlink()
     patch = ("*** Begin Patch\n*** Update File: mine/N0123456789abR1.lean\n*** Move to: mine/Answer.lean\n@@\n"
              "-def answer (n : Nat) : Nat := n\n+def answer (n : Nat) : Nat := n + 0\n*** End Patch")
     out, error = ws.call("apply_patch", {"input": patch})

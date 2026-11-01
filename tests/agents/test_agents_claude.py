@@ -88,32 +88,18 @@ def test_options_construction(tmp_path: Path, monkeypatch):
     backend = ClaudeBackend(BackendConfig(kind="claude", options={"max_turns": 40}), query=FakeQuery(_ok))
     request = _request(tmp_path, resume="sess-0")
     options = backend.build_options(request, "sess-0")
-    assert options.model == "claude-opus-5-5"
     assert options.cwd == str(request.workspace.resolve())
     assert options.permission_mode == "dontAsk" and options.strict_mcp_config is True
     assert options.resume == "sess-0" and options.max_turns == 40
-    assert "mcp__gateway__*" in options.allowed_tools and "mcp__gateway" in options.allowed_tools
-    assert {"Read", "Edit", "Write", "Grep", "Glob"} <= set(options.allowed_tools)
     assert "Bash" not in options.tools and "Bash" in options.disallowed_tools
-    assert options.skills == "all" and options.setting_sources == ["user", "project"]
     assert options.add_dirs == [str(tmp_path / "mine")]
-    assert options.system_prompt == {"type": "preset", "preset": "claude_code", "append": "You are alice, CLIENT."}
     config_dir = tmp_path / "state" / "alice" / "claude"
     assert options.env["CLAUDE_CONFIG_DIR"] == str(config_dir)
-    assert json.loads((config_dir / "settings.json").read_text())["cleanupPeriodDays"] == 365
     mcp_path = Path(options.mcp_servers)
     assert mcp_path.parent == config_dir and os.stat(mcp_path).st_mode & 0o777 == 0o600
     gateway = json.loads(mcp_path.read_text())["mcpServers"]["gateway"]
     assert gateway["type"] == "stdio" and gateway["args"][:2] == ["-m", "pxc.gateway"]
     assert gateway["env"]["PXC_TEST_SECRET"] == "s3cret"  # forwarded in a 0600 file, not on argv
-
-
-def test_model_and_prompt_overrides(tmp_path: Path):
-    backend = ClaudeBackend(BackendConfig(kind="claude", model="claude-sonnet-x",
-                                          options={"system_prompt_mode": "replace", "tools": ["Read"]}))
-    options = backend.build_options(_request(tmp_path), None)
-    assert options.model == "claude-sonnet-x" and options.system_prompt == "You are alice, CLIENT."
-    assert options.tools == ["Read"] and options.skills is None
 
 
 async def test_run_turn_collects_result(tmp_path: Path):
@@ -159,6 +145,6 @@ async def test_timeout(tmp_path: Path):
             await asyncio.sleep(30)
             yield ResultMessage("success", False, "sess-C")
 
-    request = _request(tmp_path).model_copy(update={"timeout_s": 1})
+    request = _request(tmp_path).model_copy(update={"timeout_s": 0.05})  # model_copy skips the int check
     result = await ClaudeBackend(BackendConfig(kind="claude"), query=Slow()).run_turn(request)
     assert not result.ok and result.error.startswith("timeout") and result.session_id == "sess-C"

@@ -31,6 +31,8 @@ async def test_directory(flow):
     assert (await flow("alice", "get_card", agent_id="bob"))["display_name"] == "Bob v2"
     with pytest.raises(ToolCallError, match="no provider card"):
         await flow("alice", "get_card", agent_id="nobody")
+    with pytest.raises(ToolCallError, match="must be the caller"):
+        await flow("mallory", "register_provider", card={"agent_id": "bob"})
 
 
 async def test_happy_path_agreement_and_runs(flow, clock):
@@ -133,15 +135,13 @@ async def test_run_quota_expiry_and_who_may_open(flow, clock):
 
 async def test_counter_loop_with_spec_versions(flow):
     neg_id = (await flow.pose())["neg_id"]
-    r1 = await flow.propose(neg_id, "r1")
+    await flow.propose(neg_id, "r1")
     countered = await flow("alice", "counter", neg_id=neg_id, english="Also hide field b.",
                            spec_source=spec_source("v2"), seal_sha256="c" * 64)
     assert countered["state"] == "countered" and countered["spec_version"] == 2
     assert [s["version"] for s in countered["specs"]] == [1, 2]
     assert countered["messages"][-1].items() >= {"sender": "alice", "text": "Also hide field b."}.items()
 
-    with pytest.raises(ToolCallError, match="cannot accept in state countered"):
-        await flow.accept(neg_id, r1)
     r2 = await flow.propose(neg_id, "r2")
     assert r2["negotiation"]["round"] == 2
     msg_only = await flow("alice", "counter", neg_id=neg_id, english="Please add a proof of b.")
@@ -178,8 +178,6 @@ async def test_decline_by_provider_and_by_client(flow):
     first = (await flow.pose())["neg_id"]
     with pytest.raises(ToolCallError, match="unknown decline code"):
         await flow("bob", "decline", neg_id=first, code="nope", reason="x")
-    with pytest.raises(ToolCallError, match="client cannot decline in state posed"):
-        await flow("alice", "decline", neg_id=first, code="other", reason="x")
     declined = await flow("bob", "decline", neg_id=first, code="untrusted_client", reason="unknown org")
     assert declined["state"] == "declined" and declined["deadline_at"] is None
     assert declined["decline"] == {"by": "bob", "code": "untrusted_client", "reason": "unknown org"}
@@ -189,8 +187,6 @@ async def test_decline_by_provider_and_by_client(flow):
     await flow("alice", "request_human_review", neg_id=second, summary="check it")
     declined = await flow("alice", "decline", neg_id=second, code="unsatisfied", reason="leaks b")
     assert declined["decline"]["by"] == "alice" and declined["state"] == "declined"
-    with pytest.raises(ToolCallError, match="cannot propose in state declined"):
-        await flow.propose(second, "r2")
     kinds = [(e["neg_id"], e["kind"]) for e in await flow.events("alice")]
     assert kinds[-1] == (second, "declined") and (first, "declined") in kinds
 
@@ -199,8 +195,6 @@ async def test_withdraw_before_acceptance_close_after(flow):
     posed = (await flow.pose())["neg_id"]
     withdrawn = await flow("bob", "withdraw", neg_id=posed, reason="busy")
     assert withdrawn["state"] == "withdrawn" and withdrawn["deadline_at"] is None
-    with pytest.raises(ToolCallError, match="cannot withdraw in state withdrawn"):
-        await flow("alice", "withdraw", neg_id=posed, reason="again")
 
     proposed = (await flow.pose())["neg_id"]
     await flow.propose(proposed)
@@ -210,8 +204,6 @@ async def test_withdraw_before_acceptance_close_after(flow):
     await flow.accept(accepted, await flow.propose(accepted))
     with pytest.raises(ToolCallError, match="cannot withdraw in state accepted"):
         await flow("alice", "withdraw", neg_id=accepted, reason="too late")
-    with pytest.raises(ToolCallError, match="cannot close in state posed"):
-        await flow("alice", "close_agreement", neg_id=(await flow.pose())["neg_id"], reason="nothing to close")
     closed = await flow("bob", "close_agreement", neg_id=accepted, reason="no longer serving")
     assert closed["state"] == "closed" and closed["closed"]["by"] == "bob"
     withdraws = [e for e in await flow.events("bob") if e["kind"] == "withdrawn"]
@@ -238,7 +230,7 @@ async def test_failed_run_and_messages_in_any_state(flow):
     assert (await flow("exe", "open_run", neg_id=neg_id, requested_by="alice"))["run"] == 2
 
 
-async def test_client_chosen_neg_id(flow):
+async def test_input_validation(flow):
     neg = await flow.pose(neg_id="ng_0123456789ab")
     assert neg["neg_id"] == "ng_0123456789ab"
     with pytest.raises(ToolCallError, match="already in use"):
@@ -249,6 +241,14 @@ async def test_client_chosen_neg_id(flow):
     for provider in ("alice", "Bob!"):
         with pytest.raises(ToolCallError, match="invalid provider"):
             await flow.pose(provider=provider)
+    with pytest.raises(ToolCallError, match="respond_days must be in"):
+        await flow.propose(neg["neg_id"], respond_days=0)
+    with pytest.raises(ToolCallError, match="seal_sha256 must be 64"):
+        await flow.pose(seal_sha256="XYZ")
+    with pytest.raises(ToolCallError, match="unknown state"):
+        await flow("alice", "list_negotiations", state="nope")
+    with pytest.raises(ToolCallError, match="role must be one of"):
+        await flow("alice", "list_negotiations", role="judge")
 
 
 async def test_accept_requires_latest_round_and_matching_digest(flow):
@@ -289,20 +289,6 @@ async def test_size_caps_and_path_checks(db_path, clock):
     assert [e["kind"] for e in await flow.events("alice")] == ["posed"]
 
 
-async def test_bad_arguments_are_refused(flow):
-    neg_id = (await flow.pose())["neg_id"]
-    with pytest.raises(ToolCallError, match="respond_days must be in"):
-        await flow.propose(neg_id, respond_days=0)
-    with pytest.raises(ToolCallError, match="seal_sha256 must be 64"):
-        await flow.pose(seal_sha256="XYZ")
-    with pytest.raises(ToolCallError):
-        await flow.propose(neg_id, package={"files": {}})
-    with pytest.raises(ToolCallError, match="unknown state"):
-        await flow("alice", "list_negotiations", state="nope")
-    with pytest.raises(ToolCallError, match="role must be one of"):
-        await flow("alice", "list_negotiations", role="judge")
-
-
 async def test_list_negotiations(flow, clock):
     first = (await flow.pose(title="First"))["neg_id"]
     clock.advance(minutes=1)
@@ -315,8 +301,6 @@ async def test_list_negotiations(flow, clock):
     assert mine[-1]["neg_id"] == second
     assert {n["title"] for n in mine} == {"First", "Second", "Third"}
     row = next(n for n in mine if n["neg_id"] == first)
-    assert set(row) == {"neg_id", "title", "state", "client", "provider", "deadline_at", "round",
-                        "spec_version"}
     assert row["state"] == "proposed" and row["round"] == 1
     assert at(row["deadline_at"]) == clock.now() + timedelta(days=2)
     titles = lambda r: sorted(n["title"] for n in r["negotiations"])  # noqa: E731

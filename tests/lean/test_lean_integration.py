@@ -190,7 +190,3 @@ def test_compile_reports_errors(kit):
     result = kit.compile(module)
     assert not result.ok and "error" in result.diagnostics
     assert "KernelArena" not in result.diagnostics  # upstream noise is filtered
-
-
-def test_print_timings():
-    print("\n" + json.dumps(TIMINGS, indent=2))

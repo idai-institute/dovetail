@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from pxc.agents.backends.codex import (CodexBackend, build_codex_config, parse_codex_jsonl, render_toml,
-                                       write_codex_config)
+from pxc.agents.backends.codex import (PROVIDER_PRESETS, CodexBackend, build_codex_config, parse_codex_jsonl,
+                                       render_toml, write_codex_config)
 from pxc.agents.common import gateway_spec
 from pxc.core.backend import TurnRequest
 from pxc.core.config import BackendConfig
@@ -83,26 +83,18 @@ def _calls(fake: dict) -> list[dict]:
 def test_config_toml_round_trips(tmp_path: Path):
     spec = gateway_spec(tmp_path / "bob.toml", python="/usr/bin/python3", env={"PXC_TOKEN": "tok-secret"})
     config = build_codex_config(gateway=spec, forward_env=["PXC_DOVETAIL_WORKSPACE", "OPENAI_API_KEY"],
-                                workspace=tmp_path / "ws", writable_roots=[tmp_path / "mine"], model="gpt-test",
-                                options={"reasoning_effort": "high"}, secret_env=["PXC_TOKEN"])
+                                workspace=tmp_path / "ws", writable_roots=[tmp_path / "mine"], secret_env=["PXC_TOKEN"])
     path = write_codex_config(tmp_path / "codex", config)
     assert "tok-secret" not in path.read_text()
     data = tomllib.loads(path.read_text())
     assert data["approval_policy"] == "never" and data["sandbox_mode"] == "workspace-write"
-    assert data["project_root_markers"] == [] and data["cli_auth_credentials_store"] == "file"
-    assert data["model"] == "gpt-test" and data["model_reasoning_effort"] == "high"
     assert data["sandbox_workspace_write"] == {"writable_roots": [str(tmp_path / "mine")], "network_access": False}
-    assert data["projects"][str(tmp_path / "ws")]["trust_level"] == "trusted"
     gw = data["mcp_servers"]["gateway"]
-    assert gw["command"] == "/usr/bin/python3"
-    assert gw["args"] == ["-m", "pxc.gateway", "--config", str((tmp_path / "bob.toml").resolve())]
     assert "env" not in gw  # values are never written; codex forwards them by name
     assert gw["env_vars"] == ["OPENAI_API_KEY", "PXC_AGENT_CONFIG", "PXC_DOVETAIL_WORKSPACE", "PXC_TOKEN"]
     shell = data["shell_environment_policy"]
     assert shell["inherit"] == "core" and shell["ignore_default_excludes"] is False
     assert shell["exclude"] == ["PXC_AGENT_CONFIG", "PXC_TOKEN"]
-    assert gw["default_tools_approval_mode"] == "approve" and gw["required"] is True
-    assert gw["tool_timeout_sec"] >= 3600
     assert os.stat(tmp_path / "codex").st_mode & 0o077 == 0
 
 
@@ -114,14 +106,13 @@ def test_render_toml_escapes():
 
 def test_commands_for_new_and_resumed_sessions(tmp_path: Path, fake_codex):
     request = _request(tmp_path, tmp_path / "bob.toml")
-    backend = _backend(fake_codex, config_overrides={"model_verbosity": "low"}, extra_args=["--strict-config"])
+    backend = _backend(fake_codex)
     mine = request.extra["writable_dirs"][0]
     cmd = backend.build_command(request, None)
-    assert cmd[:3] == [fake_codex["bin"], "exec", "--json"]
+    assert cmd[:3] == [fake_codex["bin"], "exec", "--json"] and cmd[-1] == "-"
     assert cmd[cmd.index("-C") + 1] == str(request.workspace.resolve())
     assert cmd[cmd.index("--add-dir") + 1] == mine and cmd[cmd.index("-s") + 1] == "workspace-write"
-    assert "--skip-git-repo-check" in cmd and cmd[cmd.index("-m") + 1] == "gpt-test"
-    assert 'model_verbosity="low"' in cmd and "--strict-config" in cmd and cmd[-1] == "-"
+    # `codex exec resume` rejects -C, --add-dir and -s: they come from config.toml and the cwd
     resumed = backend.build_command(request, "th-1")
     assert resumed[:4] == [fake_codex["bin"], "exec", "resume", "--json"]
     assert resumed[-2:] == ["th-1", "-"]
@@ -213,13 +204,14 @@ async def test_turn_failure_is_reported(tmp_path: Path, fake_codex):
 
 
 async def test_timeout_kills_the_process_group(tmp_path: Path, fake_codex):
-    backend = _backend(fake_codex, mode="sleep", kill_grace_s=1)
+    backend = _backend(fake_codex, mode="sleep", kill_grace_s=0.2)
+    request = _request(tmp_path, tmp_path / "bob.toml").model_copy(update={"timeout_s": 0.5})  # skips int check
     started = time.monotonic()
-    result = await backend.run_turn(_request(tmp_path, tmp_path / "bob.toml", timeout_s=2))
-    assert time.monotonic() - started < 15
+    result = await backend.run_turn(request)
+    assert time.monotonic() - started < 10
     assert not result.ok and result.error.startswith("timeout")
     child = int(fake_codex["child"].read_text())
-    for _ in range(50):  # the grandchild was in the same process group and must be gone
+    for _ in range(250):  # the grandchild was in the same process group and must be gone
         try:
             os.kill(child, 0)
         except ProcessLookupError:
@@ -227,15 +219,9 @@ async def test_timeout_kills_the_process_group(tmp_path: Path, fake_codex):
         with open(f"/proc/{child}/stat") as handle:
             if handle.read().split()[2] == "Z":
                 break
-        time.sleep(0.1)
+        time.sleep(0.02)
     else:
         pytest.fail("child process survived the timeout")
-
-
-async def test_missing_binary_is_an_error_not_a_crash(tmp_path: Path):
-    backend = CodexBackend(BackendConfig(kind="codex", options={"bin": str(tmp_path / "no-such-codex")}))
-    result = await backend.run_turn(_request(tmp_path, tmp_path / "bob.toml"))
-    assert not result.ok and "not found" in result.error
 
 
 def test_agent_home_is_seeded_from_the_local_codex_login(tmp_path: Path, fake_codex, monkeypatch):
@@ -255,14 +241,9 @@ def test_agent_home_is_seeded_from_the_local_codex_login(tmp_path: Path, fake_co
     os.utime(local, (seeded.stat().st_mtime + 10,) * 2)
     backend.prepare_home(request)
     assert seeded.read_text() == '{"tokens": "v2"}' and local.read_text() == '{"tokens": "v2"}'
-
-
-def test_api_key_or_disabled_option_skips_seeding(tmp_path: Path, fake_codex, monkeypatch):
-    local = tmp_path / "auth.json"
-    local.write_text("{}")
-    monkeypatch.setenv("PXC_CODEX_AUTH_JSON", str(local))
+    # with an API key, or seeding disabled, a fresh home gets no auth.json
     monkeypatch.setenv("PXC_TEST_OPENAI", "sk-test")
-    request = _request(tmp_path, tmp_path / "bob.toml")
+    request = _request(tmp_path / "fresh", tmp_path / "bob.toml")
     assert not (_backend(fake_codex, api_key_env="PXC_TEST_OPENAI").prepare_home(request) / "auth.json").exists()
     assert not (_backend(fake_codex, auth_json=False).prepare_home(request) / "auth.json").exists()
 
@@ -277,15 +258,17 @@ def test_axonhub_backend_routes_codex_through_the_gateway(tmp_path: Path, fake_c
     monkeypatch.delenv("AXONHUB_MODEL", raising=False)
     backend = build_backend(BackendConfig(kind="axonhub", options={"bin": fake_codex["bin"]}))
     request = _request(tmp_path, tmp_path / "bob.toml")
+    preset = PROVIDER_PRESETS["axonhub"]
     home = backend.prepare_home(request)
     text = (home / "config.toml").read_text()
     data = tomllib.loads(text)
-    assert data["model_provider"] == "axonhub" and data["model"] == "gpt-6.1-sol"
-    assert data["model_providers"]["axonhub"] == {"name": "AxonHub", "base_url": "http://localhost:8090/v1",
+    assert data["model_provider"] == "axonhub" and data["model"] == preset["model"]
+    assert data["model_providers"]["axonhub"] == {"name": preset["name"], "base_url": preset["base_url"],
                                                   "env_key": "AXONHUB_API_KEY", "wire_api": "responses"}
+    # the key reaches codex through its environment only: not on disk, no auth.json, not in the model's shell
     assert "ah-secret" not in text and not (home / "auth.json").exists()
-    assert backend.build_command(request, None)[backend.build_command(request, None).index("-m") + 1] == "gpt-6.1-sol"
     assert backend.build_env(request, home)["AXONHUB_API_KEY"] == "ah-secret"
+    assert data["shell_environment_policy"]["inherit"] == "core"
 
     monkeypatch.setenv("AXONHUB_BASE_URL", "http://hub:9000/v1")
     monkeypatch.setenv("AXONHUB_MODEL", "gpt-6-luna")

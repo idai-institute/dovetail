@@ -240,13 +240,16 @@ async def run_scenario(name: str, out: Path, *, lean: str = "fake", backend: str
         neg_id: str | None = None
         rogue_done = advanced = False
         deadline = time.monotonic() + timeout_s
+        # Each agent long-polls in turn, so a handoff waits out the idle one's poll. Scripted agents
+        # answer instantly, so a short poll keeps them from spending most of a demo waiting.
+        poll_s = 0.05 if backend == "scripted" else 0.5
         idle_after_terminal = 0
         neg: dict[str, Any] = {}
         decisions = list(scenario.review_decisions)
         expired_session = False
         while time.monotonic() < deadline:
-            record(CLIENT, await alice.run_once(timeout_s=0.5))
-            record(PROVIDER, await bob.run_once(timeout_s=0.5))
+            record(CLIENT, await alice.run_once(timeout_s=poll_s))
+            record(PROVIDER, await bob.run_once(timeout_s=poll_s))
             if neg_id is None:
                 task = alice.task(task_id) or {}
                 neg_id = (task.get("neg_ids") or [None])[0]
@@ -299,7 +302,7 @@ async def run_scenario(name: str, out: Path, *, lean: str = "fake", backend: str
                     break
             elif any(run["status"] in ("opened", "executing") for run in neg.get("runs", [])):
                 await executor.drain()
-                await asyncio.sleep(0.5)
+                await asyncio.sleep(poll_s)
         await executor.drain()
         evidence = await collect(out, scenario, neg_id, exchange_urls, alice, bob, timeline, lean)
     (out / "evidence.json").write_text(json.dumps(evidence, indent=2, default=str))

@@ -24,7 +24,8 @@ turns in this session (1, 2, ...), so a scenario can react differently to e.g. i
 No script found -> an ok turn that does nothing (the event did not need an action).
 
 The gateway is reached through the first `TurnRequest.mcp_servers` entry (stdio or http), or a
-target injected in the constructor (an in-process `MCPServer` in tests).
+target injected in the constructor (an in-process `MCPServer` in tests); with
+`$PXC_GATEWAY_IN_PROCESS=1` the stdio gateway is built in-process (`pxc.gateway.__main__.in_process_server`).
 """
 from __future__ import annotations
 
@@ -43,6 +44,7 @@ from pxc.core.backend import TurnRequest, TurnResult, register_backend
 from pxc.core.clock import Clock, SystemClock
 from pxc.core.config import PROJECT_ROOT, BackendConfig
 from pxc.core.mcp_client import McpClient
+from pxc.gateway.__main__ import in_process_server
 
 from ..common import request_state_dir, transcript_path
 
@@ -142,6 +144,8 @@ class ScriptedBackend:
         if not request.mcp_servers:
             raise ScriptError("no MCP server in the request")
         spec = request.mcp_servers[0]
+        if (server := in_process_server(spec)) is not None:
+            return McpClient(server)
         if spec.transport == "stdio":
             assert spec.command
             env = dict(os.environ)

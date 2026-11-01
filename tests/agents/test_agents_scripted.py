@@ -10,26 +10,6 @@ from pxc.agents.backends.scripted import ScriptedBackend, ScriptError, substitut
 from pxc.core.backend import McpServerSpec, TurnRequest
 from pxc.core.config import BackendConfig
 
-TINY_SERVER = '''
-from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
-server = MCPServer("tiny-gateway")
-
-@server.tool()
-async def draft_spec(provider: str, title: str, english: str) -> dict:
-    return {"neg_id": "ng_00000000abcd", "module": "Dovetail.Exchange.Requests.alice.N00000000abcdV1"}
-
-@server.tool()
-async def pose_problem(neg_id: str) -> dict:
-    if not neg_id.startswith("ng_"):
-        raise ToolError("bad id")
-    return {"neg_id": neg_id, "state": "posed"}
-
-if __name__ == "__main__":
-    server.run("stdio")
-'''
-
-
 def _gateway() -> tuple[MCPServer, list]:
     server = MCPServer("fake-gateway")
     calls: list = []
@@ -110,23 +90,6 @@ async def test_script_selection_order_and_missing_script(tmp_path: Path):
     assert backend.find_script(_request(tmp_path, event_kind="expired")) is None
     result = await backend.run_turn(_request(tmp_path, event_kind="expired"))
     assert result.ok and "nothing to do" in result.final_text
-
-
-async def test_runs_against_a_stdio_server(tmp_path: Path):
-    server_file = tmp_path / "tiny_gateway.py"
-    server_file.write_text(TINY_SERVER)
-    script = tmp_path / "kickoff.json"
-    script.write_text(json.dumps({"steps": [
-        {"tool": "draft_spec", "args": {"provider": "${provider}", "title": "T", "english": "${task}"},
-         "save": "draft"},
-        {"tool": "pose_problem", "args": {"neg_id": "${draft.neg_id}"}},
-    ], "final": "posed ${draft.neg_id}"}))
-    request = _request(tmp_path, event_kind="kickoff", provider="bob", task="English task", script=str(script))
-    request = request.model_copy(update={"mcp_servers": [McpServerSpec(
-        name="gateway", transport="stdio", command=sys.executable, args=[str(server_file)])]})
-    result = await ScriptedBackend(BackendConfig(kind="scripted")).run_turn(request)
-    assert result.ok, result.error
-    assert result.final_text.endswith("posed ng_00000000abcd")
 
 
 async def test_unreachable_gateway_is_an_error(tmp_path: Path):

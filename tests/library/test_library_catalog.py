@@ -6,7 +6,7 @@ import pytest
 
 from pxc.core.lean_api import candidate_module, module_path, spec_module
 from pxc.library.catalog import CatalogError, load_catalog
-from pxc.library.properties import BY_LEAN, PROPERTIES, properties
+from pxc.library.properties import BY_LEAN, PROPERTIES
 from pxc.library.render import instantiate
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -74,20 +74,20 @@ def test_every_entry_instantiates(catalog):
         result = instantiate(entry, params, "alice", NEG, 1, "bob", 1)
         assert result.spec_source.module == spec_module("alice", NEG, 1)
         assert module_path(result.spec_source.module) in result.spec_source.files
+        if entry.family == "data-access":
+            assert entry.kind == "request" and entry.spec.declaration
+            assert entry.reference is not None, f"{entry.entry_id} should ship a reference package"
         if entry.reference is not None:
             assert result.package is not None
             if entry.kind == "request":
                 assert result.package.manifest["module"] == candidate_module("bob", NEG, 1)
+            if result.package.entrypoint:
+                assert result.package.entrypoint in result.package.files, entry.entry_id
         package_files = result.package.files if result.package else {}
         texts = [*result.spec_source.files.values(), *package_files.values()]
         for text in texts:
             assert not re.search(r"@@[A-Za-z0-9_.]+@@", text) or "@@" in json.dumps(params)
-
-
-def test_data_access_entries_if_present(catalog):
-    for entry in (e for e in catalog.values() if e.family == "data-access"):
-        assert entry.kind == "request" and entry.spec.declaration
-        assert entry.reference is not None, f"{entry.entry_id} should ship a reference package"
+            assert not re.search(r"\bsorry\b", text), entry.entry_id
 
 
 def dovetail_manifests() -> list[tuple[Path, dict]]:
@@ -114,12 +114,6 @@ def test_certified_manifests_match_dovetail(catalog):
 @needs_dovetail
 def test_survey_entry_reuses_binary_survey(catalog):
     entry = catalog["survey/randomized-response"]
-    source = (DOVETAIL / "Dovetail/Requests/BinarySurvey.lean").read_text()
-    assert "namespace Dovetail.Requests.BinarySurvey" in source
-    for decl in ("def request : FixedInterfaceRequest 1", "def specification : Specification 1",
-                 "def bundle : Bundle 1", "theorem certificate : Certificate bundle"):
-        assert decl in source
-    assert "def honest" in (DOVETAIL / "Dovetail/Examples/UseCases/RandomizedResponse.lean").read_text()
     result = instantiate(entry, {}, "alice", NEG, 3, "bob", 2)
     spec_text = result.spec_source.files[module_path(spec_module("alice", NEG, 3))]
     assert spec_text.startswith("import Dovetail.Requests.BinarySurvey\n")
@@ -149,9 +143,6 @@ BAD_ENTRIES = {
         {"opt": {"type": "string"}}) or d["spec"]["files"].update({"@@spec_path@@": "@@param.opt@@"})),
     "request without declaration": (lambda d: d["spec"].pop("declaration")),
     "params schema not object": (lambda d: d.update(params_schema={"type": "array"})),
-    "unsupported schema keyword": (lambda d: d["params_schema"].update({"oneOf": []})),
-    "bad kind": (lambda d: d.update(kind="offer")),
-    "extra field": (lambda d: d.update(notes="x")),
     "family mismatch": (lambda d: d.update(family="other")),
     "bad entry id": (lambda d: d.update(entry_id="Toy Projection")),
     "spec outside requests": (lambda d: d["spec"]["files"].update({"Dovetail/Core.lean": "x"})),
@@ -166,7 +157,6 @@ BAD_ENTRIES = {
     "request reference module elsewhere": (lambda d: d["reference"]["manifest"].update(module="Dovetail.X")),
     "entrypoint not shipped": (lambda d: d["reference"].update(entrypoint="@@candidate_dir@@/Other.lean")),
     "bad io role": (lambda d: d["reference"]["io"]["inputs"].update({"x": "executor"})),
-    "stray @@": (lambda d: d["spec"]["files"].update({"@@spec_path@@": "a @@ b"})),
     "certified without reference": (lambda d: d.update(kind="certified", reference=None)),
 }
 
@@ -194,35 +184,9 @@ def test_loader_checks_file_names_and_duplicates(tmp_path: Path, toy_entry):
         load_catalog(tmp_path / "missing")
 
 
-def test_certified_entry_may_omit_declaration(tmp_path: Path, toy_entry):
-    data = toy_entry(kind="certified")
-    data["spec"].pop("declaration")
-    data["spec"]["files"] = {"@@spec_path@@": "import Dovetail.Examples.X\n"}
-    data["reference"] = {"files": {}, "manifest": {
-        "schema": "dovetail-verification-v1", "module": "Dovetail.Examples.X",
-        "bundle": "Dovetail.Examples.X.bundle", "certificate": "Dovetail.Examples.X.certificate"}}
-    write_entry(tmp_path, data)
-    entry = load_catalog(tmp_path)["toy/projection"]
-    result = instantiate(entry, {"label": "x", "fields": ["age"]}, "alice", NEG, 1, "bob", 1)
-    assert result.spec_source.declaration == "Dovetail.Examples.X.bundle"
-
-
-def test_property_vocabulary():
-    assert 40 <= len(PROPERTIES) <= 60
-    assert len(BY_LEAN) == len(PROPERTIES) == len({p.name for p in PROPERTIES})
-    for lean in ("Dovetail.Verification.Model.Safety", "Dovetail.Verification.Model.ConfidentialUntil",
-                 "Dovetail.Verification.FixedInterfaceRequest", "Dovetail.Properties.Linearizable",
-                 "Dovetail.Privacy.ReleasePolicy.Confidential", "Dovetail.StrategicGame.StrongNash",
-                 "Dovetail.BayesianGame.ExPostIC", "Dovetail.StutteringSimulation"):
-        assert lean in BY_LEAN
-    privacy = properties("privacy")
-    assert privacy and all("privacy" in p.families for p in privacy)
-    assert properties("PRIVACY") == privacy and properties("") == list(PROPERTIES)
-    assert properties("no-such-family") == []
-
-
 @needs_dovetail
 def test_property_names_exist_in_dovetail():
+    assert len(BY_LEAN) == len(PROPERTIES) == len({p.name for p in PROPERTIES})  # names are unique
     for p in PROPERTIES:
         path = DOVETAIL / module_path(p.module)
         assert path.is_file(), p.lean

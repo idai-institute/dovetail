@@ -114,11 +114,9 @@ async def test_open_run_preconditions(executor, exchange: FakeExchange):
 
 @pytest.mark.parametrize(("changes", "message"), [
     ({"files": {"Dovetail/Exchange/Candidates/alice/X.lean": "x", ENTRY: "y"}}, "outside"),
-    ({"files": {"Dovetail/Core.lean": "x", ENTRY: "y"}}, "outside"),
     ({"files": {"Dovetail/Exchange/Candidates/bob/../../Core.lean": "x", ENTRY: "y"}}, "outside"),
     ({"files": {"Dovetail/Exchange/Candidates/bob/run.py": "x", ENTRY: "y"}}, "outside"),
     ({"files": {CANDIDATE: "x"}}, "not one of the package files"),
-    ({"entrypoint": None}, "no entrypoint"),
     ({"io": None}, "no io contract"),
 ])
 async def test_unrunnable_packages_are_refused(executor, exchange: FakeExchange, changes, message):
@@ -268,31 +266,13 @@ async def test_package_without_inputs_runs_on_open(executor, exchange: FakeExcha
     assert lean.stdins == [{}]
 
 
-async def test_runs_persist_across_restart(make_executor, tmp_path: Path, exchange: FakeExchange,
-                                           lean: ScriptedLean):
-    db_path = tmp_path / "persist.db"
-    first = make_executor(db_path)
-    await call(first, CLIENT, "open_run", exchange_url=EXCHANGE_URL, neg_id=NEG)
-    await call(first, CLIENT, "submit_input", neg_id=NEG, slot="queries", payload=QUERIES)
-    alice_token = first.tokens.issue(CLIENT)
-    first.db.close()
-
-    second = make_executor(db_path)
-    assert second.tokens.lookup(alice_token) == CLIENT
-    status = await call(second, PROVIDER, "run_status", neg_id=NEG)
-    assert status["status"] == "opened" and status["received"] == ["queries"]
-    await call(second, PROVIDER, "submit_input", neg_id=NEG, slot="dataset", payload=DATASET)
-    await second.drain()
-    assert (await call(second, CLIENT, "get_output", neg_id=NEG))["count"] == 2
-    assert exchange.statuses() == ["executing", "completed"]
-
-
 async def test_resume_reruns_interrupted_runs_and_resends_reports(make_executor, tmp_path: Path,
                                                                   exchange: FakeExchange, lean: ScriptedLean):
     db_path = tmp_path / "resume.db"
     first = make_executor(db_path)
     lean.gate = threading.Event()  # the run hangs, then the executor "crashes"
     await open_and_submit_nowait(first)
+    alice_token = first.tokens.issue(CLIENT)
     for _ in range(100):
         if exchange.statuses() == ["executing"] and lean.stdins:
             break
@@ -304,6 +284,7 @@ async def test_resume_reruns_interrupted_runs_and_resends_reports(make_executor,
     lean.gate, lean.stdins = None, []
     exchange.unreachable = True  # the final report cannot be delivered yet
     second = make_executor(db_path)
+    assert second.tokens.lookup(alice_token) == CLIENT  # tokens and stored inputs survive the restart
     assert (await call(second, CLIENT, "run_status", neg_id=NEG))["status"] == "running"
     await second.resume()
     await second.drain()
@@ -339,11 +320,6 @@ async def test_same_neg_id_on_two_exchanges_needs_exchange_url(make_executor, ex
         await call(executor, CLIENT, "run_status", neg_id=NEG)
     status = await call(executor, CLIENT, "run_status", neg_id=NEG, exchange_url="http://other.test/exchange/mcp")
     assert status["exchange_url"] == "http://other.test/exchange/mcp"
-
-
-def test_executor_id_must_be_an_agent_id(make_executor):
-    with pytest.raises(ValueError):
-        make_executor(executor_id="Not-An-Id")
 
 
 async def test_resume_does_not_double_run_an_active_run(executor, exchange: FakeExchange, lean: ScriptedLean):

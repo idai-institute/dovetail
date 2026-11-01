@@ -79,14 +79,6 @@ DEFAULT_DAYS: dict[Action, str] = {
 }
 
 
-def allowed(state: State, role: Role, action: Action) -> bool:
-    return state in RULES.get((action, role), {})
-
-
-def allowed_actions(state: State, role: Role) -> frozenset[Action]:
-    return frozenset(a for (a, r), table in RULES.items() if r is role and state in table)
-
-
 def next_state(state: State, role: Role, action: Action) -> State:
     table = RULES.get((action, role))
     if table is None:
