@@ -10,8 +10,9 @@ import Lean.Replay
 The traversal follows Lean's replay utility and submits every declaration to
 `Kernel.Environment.addDeclCore` with checking enabled. Unlike the upstream
 utility, a theorem is never skipped because a same-named theorem with the same
-type is already present: duplicates are resolved before replay only when their
-proof values are identical. No target initializer, metaprogram, debug checking
+type is already present: a repeated theorem with an identical statement keeps
+one proof under its name, and every other stored proof is kernel-checked under a
+fresh name. Repeated declarations with different statements are rejected. No target initializer, metaprogram, debug checking
 option, or compiler implementation is executed here.
 
 Dovetail modules are read directly from their `.olean` files; they are not
@@ -154,6 +155,8 @@ private structure Source where
   constants : Constants
   checked : Environment
   preferredRoots : Array Name
+  /-- Further stored proofs of a theorem kept in `constants` under its name. -/
+  alternates : Std.HashMap Name (Array TheoremVal) := {}
 
 private def equivalentTheorem (left right : ConstantInfo) : Bool :=
   match left, right with
@@ -161,6 +164,18 @@ private def equivalentTheorem (left right : ConstantInfo) : Bool :=
       left.name == right.name && left.type == right.type &&
         left.value == right.value && left.levelParams == right.levelParams && left.all == right.all
   | _, _ => false
+
+/-- Same theorem statement, possibly with a different stored proof. Lean
+generates equation lemmas (`eq_def`, `eq_1`, ...) lazily in each module that
+needs them, so one name can carry several proofs of one statement. -/
+private def sameStatement (left right : ConstantInfo) : Option (TheoremVal × TheoremVal) :=
+  match left, right with
+  | .thmInfo left, .thmInfo right =>
+      if left.name == right.name && left.type == right.type &&
+          left.levelParams == right.levelParams && left.all == right.all then
+        some (left, right)
+      else none
+  | _, _ => none
 
 private structure Graph where
   /-- Dovetail modules in discovery order, with their complete module data. -/
@@ -195,15 +210,24 @@ it must not itself contain any Dovetail module. -/
 private def loadSource (imports : Array Import) (preferred : Option Name := none) : IO Source := do
   let (_, graph) ← (imports.forM fun i => visit i.module).run {}
   let mut constants : Constants := {}
+  let mut alternates : Std.HashMap Name (Array TheoremVal) := {}
   let mut preferredRoots := #[]
   for (moduleName, data) in graph.dovetail do
     for info in data.constants do
       if preferred == some moduleName && !info.isUnsafe && !info.isPartial then
         preferredRoots := preferredRoots.push info.name
       if let some previous := constants[info.name]? then
-        unless equivalentTheorem previous info do
+        if equivalentTheorem previous info then
+          if preferred == some moduleName then constants := constants.insert info.name info
+        else if let some (kept, other) := sameStatement previous info then
+          -- Keep one proof under the real name; every other proof is still
+          -- kernel-checked under a fresh name after the replay.
+          let (keep, extra) := if preferred == some moduleName then (other, kept) else (kept, other)
+          constants := constants.insert info.name (.thmInfo keep)
+          alternates := alternates.insert info.name
+            ((alternates.getD info.name #[]).push extra)
+        else
           throw <| IO.userError s!"Conflicting Dovetail declaration {info.name}"
-        if preferred == some moduleName then constants := constants.insert info.name info
       else
         constants := constants.insert info.name info
   let externalImports := graph.external.map fun module => ({module} : Import)
@@ -211,9 +235,26 @@ private def loadSource (imports : Array Import) (preferred : Option Name := none
   for moduleName in checked.header.moduleNames do
     if isDovetailModule moduleName then
       throw <| IO.userError s!"A trusted import transitively imports {moduleName}"
-  return ⟨constants, checked, preferredRoots⟩
+  return ⟨constants, checked, preferredRoots, alternates⟩
 
-private def replay (checked : Environment) (source constants : Constants) : IO Nat := do
+/-- Collect `roots` and, for every collected theorem with alternative stored
+proofs, the dependencies of those proofs too. -/
+private partial def collectWithAlternates (source : Source) (roots : Array Name) :
+    IO (Constants × Array TheoremVal) := do
+  let (_, constants) ← (roots.forM (collect source.constants source.checked)).run {}
+  let mut constants := constants
+  let mut extra : Array TheoremVal := #[]
+  for (name, proofs) in source.alternates.toList do
+    if constants.contains name then
+      for proof in proofs do
+        extra := extra.push proof
+        let deps := proof.type.getUsedConstants ++ proof.value.getUsedConstants
+        let (_, next) ← (deps.forM (collect source.constants source.checked)).run constants
+        constants := next
+  return (constants, extra)
+
+private def replay (checked : Environment) (source constants : Constants)
+    (alternates : Array TheoremVal := #[]) : IO Nat := do
   let mut remaining : NameSet := {}
   let mut count := 0
   for (name, info) in constants.toList do
@@ -225,7 +266,12 @@ private def replay (checked : Environment) (source constants : Constants) : IO N
       for name in remaining do replayConstant name
       checkPostponedConstructors
       checkPostponedRecursors
-  return count
+      -- Every alternative stored proof is checked against the same statement.
+      for h : index in [:alternates.size] do
+        let proof := alternates[index]
+        let fresh := Name.mkNum (`_dovetail_replay_alternate ++ proof.name) index
+        kernelAdd (.thmDecl { proof with name := fresh, all := [fresh] })
+  return count + alternates.size
 
 /-- Recheck complete Dovetail dependency closures from compiled module data.
 Pinned non-Dovetail imports form the initial kernel environment; every requested
@@ -233,8 +279,8 @@ Dovetail declaration is added again with kernel checking enabled. -/
 def check (imports : Array Import) (preferred : Name) (roots : Array Name) : IO Nat := do
   try
     let source ← loadSource imports (some preferred)
-    let (_, constants) ← (roots.forM (collect source.constants source.checked)).run {}
-    replay source.checked source.constants constants
+    let (constants, alternates) ← collectWithAlternates source roots
+    replay source.checked source.constants constants alternates
   catch error =>
     throw <| IO.userError s!"Kernel replay rejected the declarations: {error}"
 
@@ -243,9 +289,9 @@ including that module's own body for an allowed duplicate theorem. -/
 def checkModule (module : Name) : IO (Array Name × Nat) := do
   try
     let source ← loadSource #[{module}] (some module)
-    let (_, constants) ←
-      (source.preferredRoots.forM (collect source.constants source.checked)).run {}
-    return (source.preferredRoots, ← replay source.checked source.constants constants)
+    let (constants, alternates) ← collectWithAlternates source source.preferredRoots
+    return (source.preferredRoots,
+      ← replay source.checked source.constants constants alternates)
   catch error =>
     throw <| IO.userError s!"Kernel replay rejected module {module}: {error}"
 end Dovetail.Verification.KernelReplay
