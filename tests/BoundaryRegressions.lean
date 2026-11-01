@@ -2,6 +2,7 @@ import Dovetail.Examples.TheoreticalAssumptions
 import Dovetail.Protocol.Network
 import Dovetail.Primitives.Hardware
 import Dovetail.Properties.Privacy
+import Dovetail.Protocol.AuditBackend
 
 /-! Checked boundaries of the integrity/sealing primitives and the basic
 stateless network arena. Stateful asynchronous scheduling is provided separately
@@ -64,7 +65,7 @@ theorem sealing_is_not_confidential :
 end Hardware
 
 namespace Scheduling
-def channels : ChannelSystem (Fin 2) Unit where
+abbrev channels : ChannelSystem (Fin 2) Unit where
   Message _ := Unit
   maySend _ _ := True
   mayReceive _ _ := True
@@ -105,13 +106,14 @@ end BoundaryRegressions
 open Lean in
 run_cmd do
   let env ← Lean.getEnv
-  let mut count := 0
-  let mut state : Lean.CollectAxioms.State := {}
+  let mut count : Nat := 0
+  let mut state : NameSet × NameSet := ({}, {})
   for (name, info) in env.constants.toList do
     if name.getRoot == `BoundaryRegressions && !info.isUnsafe then
-      let (_, next) := ((Lean.CollectAxioms.collect name).run env).run state
-      state := next
-      for ax in state.axioms do
+      match (Dovetail.Verification.AuditBackend.collectAxioms env.toKernelEnv name).run state with
+      | .error message => throwError message
+      | .ok (_, next) => state := next
+      for ax in state.2 do
         unless #[`propext, `Classical.choice, `Quot.sound].contains ax do
           throwError "Unexpected axiom {ax} in {name}"
       count := count + 1

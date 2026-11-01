@@ -11,7 +11,7 @@ inductive Request where
   | claim
   | remaining
 
-def api : Interface where
+abbrev api : Interface where
   Call := Request
   Reply
     | .claim => Bool

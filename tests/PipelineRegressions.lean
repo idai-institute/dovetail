@@ -2,6 +2,7 @@ import Dovetail.Examples.SealedAuction
 import Dovetail.Protocol.Network
 import Dovetail.ContinuousBayesian
 import Dovetail.Sequential
+import Dovetail.Protocol.AuditBackend
 
 noncomputable section
 namespace DovetailPipelineTests
@@ -21,7 +22,7 @@ theorem malformed_report_is_rejected :
 
 #check Examples.Auction.release_reveals
 
-def threatGame : FiniteExtensive 1 where
+abbrev threatGame : FiniteExtensive 1 where
   Node := Fin 5
   nodes := inferInstance
   Action := fun _ => Bool
@@ -56,20 +57,8 @@ theorem rejects_noncredible_offpath (assessment : threatGame.Assessment)
   norm_num [FiniteUtility.expected, FiniteExtensive.continuation, FiniteExtensive.next,
     threatGame, offPath, exitPolicy, PMF.pure_bind, PMF.pure_apply,
     apply_ite ENNReal.toReal, Fin.sum_univ_succ] at bound
-  have turn : threatGame.turn (1 : Fin 5) = some 0 := rfl
-  rw [turn] at bound
-  simp only [Function.update_self, exitPolicy, PMF.pure_bind] at bound
-  have good : threatGame.transition 0 (1 : Fin 5) true = PMF.pure (4 : Fin 5) := rfl
-  have bad : threatGame.transition 0 (1 : Fin 5) false = PMF.pure (3 : Fin 5) := rfl
-  rw [good, bad] at bound
-  have value (s : Fin 5) : threatGame.terminalUtility s 0 =
-      if s = 2 then 2 else if s = 4 then 1 else 0 := rfl
-  simp_rw [value] at bound
-  change (∑ x : Fin 5, ((PMF.pure (4 : Fin 5)) x).toReal *
-      (if x = 2 then (2 : ℝ) else if x = 4 then 1 else 0)) ≤
-    (∑ x : Fin 5, ((PMF.pure (3 : Fin 5)) x).toReal *
-      (if x = 2 then (2 : ℝ) else if x = 4 then 1 else 0)) at bound
-  norm_num [PMF.pure_apply, apply_ite ENNReal.toReal, Fin.sum_univ_succ, Fin.ext_iff, show (4 : Fin 5).val = 4 from rfl, show (3 : Fin 5).val = 3 from rfl] at bound
+  simp [Fin.sum_univ_five] at bound
+  norm_num at bound
 
 
 def threatAssessment : threatGame.Assessment where
@@ -92,13 +81,14 @@ end DovetailPipelineTests
 open Lean in
 run_cmd do
   let env ← Lean.getEnv
-  let mut checked := 0
-  let mut state : Lean.CollectAxioms.State := {}
+  let mut checked : Nat := 0
+  let mut state : NameSet × NameSet := ({}, {})
   for (name, info) in env.constants.toList do
     if name.getRoot == `DovetailPipelineTests && !info.isUnsafe then
-      let (_, nextState) := ((Lean.CollectAxioms.collect name).run env).run state
-      state := nextState
-      for ax in state.axioms do
+      match (Dovetail.Verification.AuditBackend.collectAxioms env.toKernelEnv name).run state with
+      | .error message => throwError message
+      | .ok (_, nextState) => state := nextState
+      for ax in state.2 do
         unless #[`propext, `Classical.choice, `Quot.sound].contains ax do
           throwError "Unexpected pipeline regression axiom {ax} in {name}"
       checked := checked + 1

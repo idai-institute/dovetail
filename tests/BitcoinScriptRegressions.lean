@@ -2,6 +2,7 @@ import Dovetail.Consensus.Bitcoin.Scenarios
 import Dovetail.Consensus.Bitcoin.ScriptNumbers
 import Dovetail.Consensus.Bitcoin.ScriptHash
 import Lean.Util.CollectAxioms
+import Dovetail.Protocol.AuditBackend
 
 /-! Script decoding and resource accounting regressions. The Core counting
 examples are translated from the pinned v30.0 sigopcount_tests.cpp. These tests
@@ -103,13 +104,14 @@ end Dovetail.Tests.BitcoinScript
 open Lean in
 run_cmd do
   let env ← Lean.getEnv
-  let mut checked := 0
-  let mut state : Lean.CollectAxioms.State := {}
+  let mut checked : Nat := 0
+  let mut state : NameSet × NameSet := ({}, {})
   for (name, info) in env.constants.toList do
     if (`Dovetail.Tests.BitcoinScript).isPrefixOf name && !info.isUnsafe then
-      let (_, nextState) := ((Lean.CollectAxioms.collect name).run env).run state
-      state := nextState
-      for ax in state.axioms do
+      match (Dovetail.Verification.AuditBackend.collectAxioms env.toKernelEnv name).run state with
+      | .error message => throwError message
+      | .ok (_, nextState) => state := nextState
+      for ax in state.2 do
         unless #[`propext, `Classical.choice, `Quot.sound].contains ax do
           throwError "Unexpected Script regression axiom {ax} in {name}"
       checked := checked + 1
