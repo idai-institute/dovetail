@@ -8,7 +8,7 @@ namespace Dovetail.Examples.AuditExtensions.Adaptive
 open Protocol.Adaptive
 
 -- Participant zero knows a private bit. Participant one must guess its action.
-def guessing : Machine 2 where
+abbrev guessing : Machine 2 where
   Input := Bool
   State := Bool × Bool
   Action _ := Bool
@@ -63,7 +63,7 @@ structure VaultState where
   holder : Fin 2
   contents : Option Bool
 
-def vault (eraseBeforeAnnouncement : Bool) : Machine 2 where
+abbrev vault (eraseBeforeAnnouncement : Bool) : Machine 2 where
   Input := Fin 2 × Bool
   State := VaultState
   Action _ := Unit

@@ -57,7 +57,7 @@ def outcome (s : M.State) : Option M.Outcome :=
 
 def view (s : M.State) (i : Fin n) := (s.phase, s.reports i, M.outcome s)
 
-def arena : Arena n where
+abbrev arena : Arena n where
   State := M.State
   Event := Unit
   Action := fun _ => Message M.Report
@@ -224,7 +224,7 @@ def model (prior : PMF M.arena.Types) (bound : ℝ) (nonnegative : 0 ≤ bound)
 same admission and settlement operations as the arena. -/
 def interface : Protocol.Interface := ⟨Bool × (Fin n → Message M.Report), fun _ => Unit⟩
 
-def roundService : Protocol.Service M.interface where
+abbrev roundService : Protocol.Service M.interface where
   State := M.State
   initial := PMF.pure M.initial
   invoke request s := PMF.pure (M.transition s request.1 request.2, ())

@@ -31,7 +31,7 @@ theorem choose_step (s target : M.State) : M.Step s (M.choose s target) := by
 /-- The executable IR is embedded into the existing stochastic arena. All
     nondeterminism is assigned to an observing scheduler; this embedding is
     for universal trace properties, not an assertion about strategic utilities. -/
-noncomputable def arena : Arena 0 where
+noncomputable abbrev arena : Arena 0 where
   State := M.State
   Event := Unit
   Action := fun _ => Unit
@@ -74,12 +74,13 @@ theorem certificate_arena_invariant {safe : M.State → Prop} {states : Finset M
     M.arena.Invariant θ (· ∈ states) := by
   constructor
   · intro s hs
-    have : s = M.initial := by simpa [arena] using hs
-    simpa [this] using cert.1
+    have : s = M.initial := (PMF.mem_support_pure_iff _ _).mp hs
+    subst this
+    exact cert.1
   · intro s t hs ht
     obtain ⟨target, actions, events, he⟩ := ht
-    have hp : (t, events) = (M.choose s target, ([] : List Unit)) := by
-      simpa [arena] using he
+    have hp : (t, events) = (M.choose s target, ([] : List Unit)) :=
+      (PMF.mem_support_pure_iff _ _).mp he
     have hstate : t = M.choose s target := congrArg Prod.fst hp
     rw [hstate]
     exact M.certificate_invariant cert hs (M.choose_step s target)
@@ -94,7 +95,7 @@ theorem certificate_run {safe : M.State → Prop} {states : Finset M.State}
 /-- A finite bad prefix is a counterexample even when the protocol subsequently
     recovers. Reflexive closure supplies an infinite continuation. -/
 def BadPrefix (safe : M.State → Prop) (path : List M.State) : Prop :=
-  path.head? = some M.initial ∧ List.Chain' M.Step path ∧
+  path.head? = some M.initial ∧ List.IsChain M.Step path ∧
   ∃ s ∈ path, ¬ safe s
 
 end FiniteMachine

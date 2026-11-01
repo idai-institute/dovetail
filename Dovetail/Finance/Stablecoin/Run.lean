@@ -58,7 +58,7 @@ or dishonest validator is needed for this witness. -/
 def nextRedemption (s : Terra.State) : Terra.State :=
   if 1 ≤ s.ust ∧ s.market.Valid then redeem s 1 s.market.spot 0 else s
 
-def api : Interface where
+abbrev api : Interface where
   Call := Unit
   Reply _ := Unit
 
@@ -91,7 +91,7 @@ def payoff (carry : ℝ) (actions : Fin 2 → Bool) (i : Fin 2) : ℝ :=
   else
     (if actions (other i) then lateCash else sharedCash) + carry
 
-def game (carry : ℝ) : StrategicGame (Fin 2) where
+abbrev game (carry : ℝ) : StrategicGame (Fin 2) where
   Strategy _ := Bool
   payoff := payoff carry
 

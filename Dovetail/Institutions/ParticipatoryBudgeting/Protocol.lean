@@ -21,7 +21,7 @@ inductive Request (m : ℕ) where
   | restart
   deriving DecidableEq
 
-def api (m : ℕ) : Interface where
+abbrev api (m : ℕ) : Interface where
   Call := Request m
   Reply
     | .finalize => Projects m

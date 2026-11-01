@@ -40,7 +40,7 @@ theorem update_value (p : Platform) (safe : dataIntegrity p) (s : Protected) (va
 
 def reference : Platform := ⟨fun s _ => s, fun s => s.cell.version, fun _ => true, 0⟩
 def genesis : Protected := ⟨0, ⟨0, 0⟩⟩
-def arena : Arena 1 where
+abbrev arena : Arena 1 where
   State := Protected
   Event := Unit
   Action _ := ℕ

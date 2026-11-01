@@ -43,7 +43,7 @@ theorem finish_terminal (σ : G.Profile) (fuel : ℕ) (s : G.State)
       exact ih (G.step s (σ (G.turn s) s)) (by have := G.decreases s (σ (G.turn s) s) hs; omega)
     | true => simpa using hs
 
-noncomputable def gameAt (s : G.State) : StrategicGame Player where
+noncomputable abbrev gameAt (s : G.State) : StrategicGame Player where
   Strategy i := G.State → G.Action i
   payoff σ i := G.utility (G.finish σ s (G.rank s)) i
 

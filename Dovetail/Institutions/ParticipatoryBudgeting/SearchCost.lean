@@ -48,7 +48,7 @@ theorem residualLevelMetered_work (h fuel : ℕ) (s : ResidualState n m) :
     | some p =>
       have fresh := (E.affordableProject_some h s p found).1
       have card : (E.buy h s p).chosen.card = s.chosen.card + 1 := by
-        simp [Finset.card_insert_of_not_mem fresh]
+        simp [Finset.card_insert_of_notMem fresh]
       have next := ih (E.buy h s p)
       simp only [residualLevelMetered, found]
       omega

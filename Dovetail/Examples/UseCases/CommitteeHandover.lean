@@ -8,7 +8,7 @@ open Consensus.Quorum (Node)
 set_option maxRecDepth 32768
 set_option maxHeartbeats 0
 
-noncomputable def arena : Arena 4 where
+noncomputable abbrev arena : Arena 4 where
   State := State
   Event := Unit
   Action := fun _ => Action

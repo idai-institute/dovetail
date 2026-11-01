@@ -13,7 +13,7 @@ abbrev PublicResult := Protocol.PrivateService.State (Query Row 3) (Fin 3) × Li
 
 def actual (input : Data) : PMF PublicResult := Protocol.Program.run (service tuning input 2) adaptiveClient
 
-def arena : Arena 1 where
+abbrev arena : Arena 1 where
   State := Data × Option PublicResult
   Event := Unit
   Action := fun _ => Unit

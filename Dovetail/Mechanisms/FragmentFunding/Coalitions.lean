@@ -44,7 +44,7 @@ theorem honest_incomplete_free {v : Values n} {bids : Values k} {C : Set (Fin n)
     (honest : A.HonestOutside v bids C) (T : Participants k) (i : Fin n)
     (outside : i ∉ C) (missing : i ∉ A.completed T) : A.charge T i = 0 := by
   have empty : A.owned T i = ∅ := by
-    apply Finset.eq_empty_iff_forall_not_mem.mpr
+    apply Finset.eq_empty_iff_forall_notMem.mpr
     intro a member
     obtain ⟨member, owner⟩ := Finset.mem_filter.mp member
     have complete := A.honest_complete honest T a member (by simpa [owner] using outside)

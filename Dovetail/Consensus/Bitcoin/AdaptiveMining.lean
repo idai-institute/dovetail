@@ -37,7 +37,7 @@ theorem weighted_map {X Y : Type} (p : PMF X) (g : X → Y) (f : Y → ℝ≥0�
 
 theorem weighted_mono {X : Type} (p : PMF X) (f g : X → ℝ≥0∞)
     (h : ∀ x, f x ≤ g x) : weighted p f ≤ weighted p g := by
-  exact ENNReal.tsum_le_tsum fun x => mul_le_mul_left' (h x) _
+  exact ENNReal.tsum_le_tsum fun x => mul_le_mul_right (h x) _
 
 theorem weighted_scale {X : Type} (p : PMF X) (f : X → ℝ≥0∞) (c : ℝ≥0∞) :
     weighted p (fun x => c * f x) = c * weighted p f := by
@@ -135,7 +135,7 @@ theorem one_trial_moment (step : S → Seed → S × Bool) (s : S)
       rw [tsub_add_cancel_of_le hz, one_mul]
     _ = (1 - z) * p false + z * (p false + p true) := by ring
     _ = z + (1 - z) * p false := by rw [hsum, mul_one, add_comm]
-    _ ≤ factor δ z := add_le_add_left (mul_le_mul_left' hp _) _
+    _ ≤ factor δ z := add_le_add_right (mul_le_mul_right hp _) _
 
 /-- A finite-horizon premise on local query outcomes at every reachable state.
 It does not require a positive success rate after the requested horizon. -/
@@ -160,12 +160,12 @@ theorem run_moment (step : S → Seed → S × Bool)
           simp only [run, weighted_bind, weighted_map, pow_add, weighted_scale]
         _ ≤ weighted (PMF.uniformOfFintype Seed) (fun seed =>
               z ^ indicator (step s seed).2 * factor δ z ^ t) :=
-          weighted_mono _ _ _ fun seed => mul_le_mul_left' (ih _ (bound.2 seed)) _
+          weighted_mono _ _ _ fun seed => mul_le_mul_right (ih _ (bound.2 seed)) _
         _ = factor δ z ^ t * weighted (PMF.uniformOfFintype Seed)
               (fun seed => z ^ indicator (step s seed).2) := by
           simp only [mul_comm (z ^ _) (factor δ z ^ t), weighted_scale]
         _ ≤ factor δ z ^ t * factor δ z :=
-          mul_le_mul_left' (one_trial_moment step s δ z hz bound.1) _
+          mul_le_mul_right (one_trial_moment step s δ z hz bound.1) _
         _ = factor δ z ^ (t + 1) := (pow_succ _ _).symm
 
 theorem count_lower_tail_weighted (step : S → Seed → S × Bool)
@@ -180,7 +180,7 @@ theorem count_lower_tail_weighted (step : S → Seed → S × Bool)
   by_cases h : out.2 ≤ k
   · simp only [Set.indicator, Set.mem_setOf_eq, h, if_true]
     rw [mul_comm (z ^ k)]
-    exact mul_le_mul_left' (pow_le_pow_right_of_le_one' hz h) _
+    exact mul_le_mul_right (pow_le_pow_right_of_le_one' hz h) _
   · simp [Set.indicator, h]
 
 /-- Explicit finite-horizon lower-tail bound for the number of successful

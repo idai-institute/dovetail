@@ -22,7 +22,7 @@ def blockedCommit : CommitState := ⟨[1, 1], "", true⟩
 def blockingPath : List CommitState :=
   [TwoPC.machine.initial, ⟨[1, 0], "", false⟩, ⟨[1, 1], "", false⟩, blockedCommit]
 theorem reachable_block :
-    blockingPath.head? = some TwoPC.machine.initial ∧ blockingPath.Chain' TwoPC.machine.Step := by decide
+    blockingPath.head? = some TwoPC.machine.initial ∧ blockingPath.IsChain TwoPC.machine.Step := by decide
 
 theorem coordinator_crash_blocks : commitNext false blockedCommit = [] ∧
     blockedCommit.participants = [1, 1] := by decide

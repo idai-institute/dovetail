@@ -53,7 +53,7 @@ theorem observed {X View : Type} (p : Program I X)
 
 /-- Simulators compose over all concrete calls, including calls absent from the
 middle interface. No surjectivity or honest-client restriction is used. -/
-def comp {K : Interface} {B : Service K} (S : OpenRefinement A B) : OpenRefinement C B where
+abbrev comp {K : Interface} {B : Service K} (S : OpenRefinement A B) : OpenRefinement C B where
   project := S.project ∘ R.project
   simulateCall c := (R.simulateCall c).link S.simulateCall
   initial := by rw [← PMF.map_comp, R.initial, S.initial]

@@ -63,7 +63,7 @@ theorem raw_release_has_no_finite_DP (epsilon : ℝ) :
   have bound := claim.2 true false trivial {true}
   simpa using bound
 
-def arena : Arena 1 where
+abbrev arena : Arena 1 where
   State := Option Bool
   Event := Unit
   Action := fun _ => Option Bool

@@ -69,7 +69,7 @@ theorem closes_in_two (plans : Player → Plan) : (runPlans plans 2).clock = 2 :
 theorem settles_in_three (plans : Player → Plan) : (runPlans plans 3).clock = 3 := rfl
 theorem final_reports (plans : Player → Plan) : reports (runPlans plans 3) = finalReports plans := rfl
 
-def game (values : Player → Bid) : RationalGame Player where
+abbrev game (values : Player → Bid) : RationalGame Player where
   Strategy := fun _ => Plan
   payoff plans i := terminalUtility (values i) (runPlans plans 3) i
 
@@ -102,7 +102,7 @@ theorem operational_nash (values : Player → Bid) : (game values).Nash (recomme
     · simp [hj]
   simpa only [RationalGame.change, unchanged] using h
 
-noncomputable def arena : Arena 4 where
+noncomputable abbrev arena : Arena 4 where
   State := State
   Event := Unit
   Action := fun _ => Action

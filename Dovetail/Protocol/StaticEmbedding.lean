@@ -12,7 +12,7 @@ namespace Dovetail.Protocol.Adaptive.StaticEmbedding
 open Machine
 variable {n : ℕ} (A : Arena n) (θ : A.Types) (honest : A.Profile)
 
-def machine : Machine n where
+abbrev machine : Machine n where
   Input := Unit
   State := A.Hist
   Action := A.Action

@@ -7,7 +7,7 @@ set_option maxHeartbeats 0
 abbrev Strategies := Fin 2 → Fin 4
 
 def identities (a : Strategies) (p : Fin 2) : ℕ := (a p).val + 1
-def game : RationalGame (Fin 2) where
+abbrev game : RationalGame (Fin 2) where
   Strategy := fun _ => Fin 4
   payoff a p := 12 * (identities a p : ℚ) / (identities a 0 + identities a 1) - (a p).val
 

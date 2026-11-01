@@ -12,7 +12,8 @@ variable {X : Type} [Fintype X]
 def expected (p : PMF X) (u : X → ℝ) : ℝ := ∑ x, (p x).toReal * u x
 
 theorem weights_sum (p : PMF X) : ∑ x, (p x).toReal = 1 := by
-  rw [← tsum_fintype, ← ENNReal.tsum_toReal_eq (fun x => p.apply_ne_top x), p.tsum_coe]
+  rw [← tsum_fintype (L := .unconditional _), ← ENNReal.tsum_toReal_eq (fun x => p.apply_ne_top x),
+    p.tsum_coe]
   norm_num
 
 theorem upper (p : PMF X) (u : X → ℝ) (bound : ℝ) (h : ∀ x, u x ≤ bound) :

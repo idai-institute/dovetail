@@ -43,11 +43,11 @@ theorem weighted_event_bound (p q : PMF X) (factor delta : ℝ≥0∞)
       simp only [add_mul, Finset.sum_add_distrib]
     _ ≤ delta + factor * (∑ x, q x * test x) := by
       apply add_le_add
-      · exact (Finset.sum_le_sum (fun x _ => (mul_le_mul_left' (bounded x) _).trans_eq (mul_one _))).trans excess
+      · exact (Finset.sum_le_sum (fun x _ => (mul_le_mul_right (bounded x) _).trans_eq (mul_one _))).trans excess
       · rw [Finset.mul_sum]
         apply Finset.sum_le_sum
         intro x _
-        simpa only [mul_assoc] using mul_le_mul_right' (min_le_right (p x) (factor * q x)) (test x)
+        simpa only [mul_assoc] using mul_le_mul_left (min_le_right (p x) (factor * q x)) (test x)
     _ = _ := add_comm _ _
 end Dovetail.Properties
 namespace Dovetail.Properties
@@ -92,13 +92,13 @@ theorem differential_adaptive_approximate (adjacent : Input → Input → Prop)
     _ ≤ delta₂ + (a * (∑ x, first input' x * clipped x) + delta₁) := by
       apply add_le_add _ firstBound
       calc
-        _ ≤ ∑ x, first input x * delta₂ := Finset.sum_le_sum (fun x _ => mul_le_mul_left' (excess x) _)
+        _ ≤ ∑ x, first input x * delta₂ := Finset.sum_le_sum (fun x _ => mul_le_mul_right (excess x) _)
         _ = delta₂ := by rw [← Finset.sum_mul, norm, one_mul]
     _ ≤ delta₂ + ((a*b) * (∑ x, first input' x * right x) + delta₁) := by
-      apply add_le_add_left (add_le_add_right _ _) _
+      apply add_le_add_right (add_le_add_left _ _) _
       calc
-        _ ≤ a * (∑ x, first input' x * (b * right x)) := mul_le_mul_left' (Finset.sum_le_sum
-          (fun x _ => mul_le_mul_left' (min_le_right _ _) _)) a
+        _ ≤ a * (∑ x, first input' x * (b * right x)) := mul_le_mul_right (Finset.sum_le_sum
+          (fun x _ => mul_le_mul_right (min_le_right _ _) _)) a
         _ = _ := by simp only [Finset.mul_sum]; apply Finset.sum_congr rfl; intro x _; ac_rfl
     _ = _ := by ac_rfl
   simpa only [PMF.toOuterMeasure_bind_apply, tsum_fintype, a, b, left, right,
@@ -163,10 +163,10 @@ theorem event_bound_of_excess (p q : PMF X) (factor delta : ℝ≥0∞)
       by_cases member : x ∈ event
       · simp only [Set.indicator_of_mem member]
         simpa only [add_comm] using (le_tsub_add : p x ≤ p x - factor * q x + factor * q x)
-      · simp [Set.indicator_of_not_mem member]
+      · simp [Set.indicator_of_notMem member]
     _ = factor * (∑ x, event.indicator q x) + ∑ x, (p x - factor * q x) := by
       rw [Finset.sum_add_distrib, Finset.mul_sum]
-    _ ≤ _ := add_le_add_left bound _
+    _ ≤ _ := add_le_add_right bound _
 
 theorem event_bound_iff_excess (p q : PMF X) (factor delta : ℝ≥0∞) :
     (∀ event : Set X, p.toOuterMeasure event ≤ factor * q.toOuterMeasure event + delta) ↔

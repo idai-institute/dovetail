@@ -8,7 +8,7 @@ abbrev Choices := Fin 2 → Bool
 def utility (v c : Fin 5) (a : Choices) (i : Fin 2) : ℚ :=
   if a 0 && a 1 then if i = 0 then (v.val : ℚ) - 2 else 2 - c.val else 0
 def truthful (v c : Fin 5) : Choices := ![decide (2 ≤ v.val), decide (c.val ≤ 2)]
-def game (v c : Fin 5) : RationalGame (Fin 2) where
+abbrev game (v c : Fin 5) : RationalGame (Fin 2) where
   Strategy := fun _ => Bool
   payoff := utility v c
 

@@ -94,7 +94,7 @@ theorem clock_run (values : arena.Types) (σ : arena.Profile) (t : ℕ) (ht : t 
 
 /-- The service-level authoring language executes the same auction transition. -/
 def roundInterface : Protocol.Interface := ⟨Bool × (Player → Action), fun _ => Unit⟩
-def roundService : Protocol.Service roundInterface where
+abbrev roundService : Protocol.Service roundInterface where
   State := State
   initial := PMF.pure initial
   invoke request s := PMF.pure (transition s request.1 request.2, ())

@@ -1,7 +1,7 @@
 import Dovetail.GameDynamics
 import Dovetail.Examples.UseCases.CongestionRouting
 namespace Dovetail.Examples.UseCases.CongestionRouting
-noncomputable def routeGame : StrategicGame Player where
+noncomputable abbrev routeGame : StrategicGame Player where
   Strategy _ := Bool
   payoff routes i := -(cost true routes i : ℝ)
 def potential (routes : Routes) : ℕ := (countA routes)^2 + 3 * (3 - countA routes)

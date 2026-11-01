@@ -24,7 +24,7 @@ inductive Request where
   | demand (newBudget : ℕ)
   deriving DecidableEq
 
-def api : Interface where
+abbrev api : Interface where
   Call := Request
   Reply _ := Bool
 

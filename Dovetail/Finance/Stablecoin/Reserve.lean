@@ -42,7 +42,7 @@ inductive Request (n : ℕ) where
   | restart
   deriving DecidableEq
 
-def api (n : ℕ) : Interface where
+abbrev api (n : ℕ) : Interface where
   Call := Request n
   Reply _ := Bool
 

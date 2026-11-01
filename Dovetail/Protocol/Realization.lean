@@ -32,7 +32,7 @@ theorem advance_history (h : History R.State A.EnvAction (Joint A.Action) A.Even
     R.history (History.advance h e a out) =
       History.advance (R.history h) e a (R.project out.1, out.2) := rfl
 
-def arena : Arena n where
+abbrev arena : Arena n where
   State := R.State
   Event := A.Event
   Action := A.Action

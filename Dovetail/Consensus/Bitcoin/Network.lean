@@ -14,7 +14,7 @@ def deliver {nodes : ℕ} (p : Primitives) (now : ℕ)
   | none => s
   | some (i, chain) => Function.update s i (submit p now chain (s i)).1
 
-def arena (nodes : ℕ) (p : Primitives) (now : ℕ) : Arena nodes where
+abbrev arena (nodes : ℕ) (p : Primitives) (now : ℕ) : Arena nodes where
   State := Fin nodes → Node
   Event := Fin nodes × Admission
   Action := fun _ => Unit

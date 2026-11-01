@@ -14,7 +14,7 @@ open Finance.Stablecoin Protocol Verification
 
 def cash : Fin 2 → ℕ := ![10, 20]
 
-def arena : Arena 1 where
+abbrev arena : Arena 1 where
   State := Reserve.State 2
   Event := Unit
   Action _ := Reserve.Request 2

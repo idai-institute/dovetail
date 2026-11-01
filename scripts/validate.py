@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
-"""Portable full validation: run under the pinned Lean toolchain (see README)."""
+"""Portable full validation: run under the pinned Lean toolchain (see README).
+
+With --core, stop after the library build and axiom audit: source inventory,
+generated catalog and exploration checks, `lake build` and `Audit.lean`. This is
+the fast check run on every push. Without it, also run every regression,
+executable demonstration, CLI test, whole-library kernel replay and protocol
+manifest, and rewrite the recorded reports."""
+import argparse
 import json
 import importlib.util
 import tempfile
@@ -8,6 +15,10 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--core', action='store_true',
+                    help='stop after the library build and axiom audit')
+ARGS = parser.parse_args()
 
 def command(args, log=None):
     result = subprocess.run(args, cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -50,6 +61,10 @@ if actual != expected:
 command(['lake','build','Duper'])
 command(['lake','build'], 'build-output.txt')
 command(['lake','env','lean','Audit.lean'], 'audit-output.txt')
+if ARGS.core:
+    print((ROOT/'audit-output.txt').read_text().splitlines()[-1])
+    print('Core validation passed: inventory, catalog, exploration, library build and axiom audit.')
+    raise SystemExit(0)
 command(['lake','build','dovetail-audit'])
 command(['lake','env','lean','Catalog.lean'], 'catalog-output.txt')
 command(['lake','env','lean','tests/SemanticRegressions.lean'])

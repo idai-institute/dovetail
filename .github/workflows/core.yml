@@ -1,0 +1,33 @@
+name: Core
+# Fast check on every push and pull request: source snapshot, inventory and
+# generated-catalog checks, the library build and the axiom audit
+# (scripts/validate.py --core). The complete check is the manual Validate workflow.
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: core-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  core:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      LEAN_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check source snapshot
+        run: sha256sum -c --quiet source-manifest.sha256
+      - uses: ./.github/actions/lean-setup
+        id: setup
+      - name: Core validation (library build and axiom audit)
+        run: python3 -u scripts/validate.py --core
+      - uses: actions/cache/save@v6
+        if: always() && steps.setup.outputs.cache-hit != 'true'
+        with:
+          path: |
+            .lake/build
+            .lake/packages/*/.lake/build/ir
+          key: ${{ steps.setup.outputs.cache-primary-key }}

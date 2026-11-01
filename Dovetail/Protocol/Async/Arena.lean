@@ -10,7 +10,7 @@ noncomputable section
 namespace Dovetail.Protocol.Async
 variable {State Action : Type}
 
-def arena (n : ℕ) (initial : State) (step : State → Action → State) : Arena n where
+abbrev arena (n : ℕ) (initial : State) (step : State → Action → State) : Arena n where
   State := State
   Event := Unit
   Action _ := Unit
@@ -47,7 +47,8 @@ theorem history_state (n : ℕ) (initial : State) (step : State → Action → S
   induction t with
   | zero => rfl
   | succ t ih =>
-    simp only [history, History.current_advance, ih]
+    show step (History.current (history n initial step schedule t)) (schedule t) = _
+    rw [ih]
     rfl
 
 /-- Every command schedule has exactly its expected probability-one arena run.
@@ -59,7 +60,7 @@ theorem run_schedule (n : ℕ) (initial : State) (step : State → Action → St
   induction t with
   | zero => simp [Arena.run, arena, history, PMF.pure_map]
   | succ t ih =>
-    rw [Arena.run, ih, PMF.pure_bind]
+    rw [Arena.run.eq_2, ih, PMF.pure_bind]
     simp only [Arena.next, arena, scheduleEnvironment, profile, history_length, PMF.pure_bind,
       independent_pure, PMF.pure_map]
     rw [history_length]
@@ -70,12 +71,12 @@ theorem arena_invariant (n : ℕ) (initial : State) (step : State → Action →
     (types : (arena n initial step).Types) : (arena n initial step).Invariant types I := by
   constructor
   · intro s hs
-    have eq : s = initial := by simpa [arena] using hs
+    have eq : s = initial := (PMF.mem_support_pure_iff _ _).mp hs
     subst s
     exact start
   · intro s t safe possible
     obtain ⟨a, _, events, witness⟩ := possible
-    have eq : (t, events) = (step s a, []) := by simpa [arena] using witness
+    have eq : (t, events) = (step s a, []) := (PMF.mem_support_pure_iff _ _).mp witness
     have state : t = step s a := congrArg Prod.fst eq
     rw [state]
     exact preserved s a safe
@@ -94,7 +95,7 @@ theorem next_step (n : ℕ) (initial : State) (step : State → Action → State
   obtain ⟨a, _, ha⟩ := (PMF.mem_support_bind_iff _ _ _).mp possible
   obtain ⟨joint, _, hj⟩ := (PMF.mem_support_bind_iff _ _ _).mp ha
   obtain ⟨out, ho, rfl⟩ := (PMF.mem_support_map_iff _ _ _).mp hj
-  have eq : out = (step (History.current h) a, []) := by simpa [arena] using ho
+  have eq : out = (step (History.current h) a, []) := (PMF.mem_support_pure_iff _ _).mp ho
   subst out
   rfl
 

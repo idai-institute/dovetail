@@ -47,7 +47,7 @@ theorem bellman_upper (V : ℕ → S → ℝ)
           intro a _
           apply mul_le_mul_of_nonneg_left _ (π.nonnegative n s a)
           apply le_trans _ (step n s a)
-          apply add_le_add_left
+          apply add_le_add_right
           exact Finset.sum_le_sum (fun t _ =>
             mul_le_mul_of_nonneg_left (ih t) (D.nonnegative s a t))
         _ = V (n + 1) s := by rw [← Finset.sum_mul, π.normalized, one_mul]

@@ -64,7 +64,7 @@ theorem expected_drift_completion (μ : Measure X) (done : ℕ → X → Prop)
     | zero => simp
     | succ n ih =>
       rw [Finset.sum_range_succ, mul_add, add_assoc]
-      exact (add_le_add_left (drift n) _).trans ih
+      exact (add_le_add_right (drift n) _).trans ih
   have bound : (∫⁻ x, waitingTime done x ∂μ) ≤ potential 0 / d := by
     rw [expected_waitingTime μ done measurable]
     apply ENNReal.tsum_le_of_sum_range_le

@@ -15,6 +15,8 @@ def paused : StutteringSimulation cInit (fun s t => cStep s t ∨ t = s) aInit a
   initial := S.initial
   step s t h := h.elim (S.step s t) (fun eq => Or.inr (congrArg S.project eq))
 
+@[simp] theorem paused_project : S.paused.project = S.project := rfl
+
 theorem progress_when_serviced {ρ : Trace C}
     (execution : Temporal.Execution cInit (fun s t => cStep s t ∨ t = s) ρ)
     (fair : ∀ start, ∃ offset, cStep (ρ (start + offset)) (ρ (start + offset + 1))) :
@@ -39,7 +41,7 @@ theorem progress_when_serviced {ρ : Trace C}
     · refine ⟨start + offset + 1, by omega, ?_, ?_⟩
       · intro t ht ht'
         have equal := flat (t - start) (by omega)
-        simpa only [Nat.add_sub_of_le ht] using congrArg S.project equal
+        simpa only [Nat.add_sub_of_le ht, paused_project] using congrArg S.project equal
       · simpa only [paused, before] using abstract
     · rw [before] at same smaller
       obtain ⟨finish, later, laterFlat, advance⟩ :=
@@ -48,7 +50,7 @@ theorem progress_when_serviced {ρ : Trace C}
       · intro t ht ht'
         by_cases earlier : t < start + offset + 1
         · have equal := flat (t - start) (by omega)
-          simpa only [Nat.add_sub_of_le ht] using congrArg S.project equal
+          simpa only [Nat.add_sub_of_le ht, paused_project] using congrArg S.project equal
         · exact (laterFlat t (by omega) ht').trans same
       · simpa only [paused, same] using advance
 end Dovetail.StutteringSimulation.Ranked

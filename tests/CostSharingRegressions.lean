@@ -26,7 +26,7 @@ theorem free_service_serves_willing_zero_values :
     freeService.rule.choose (fun _ => 0) = Finset.univ := by decide +kernel
 
 theorem empty_population (R : Rule 0) (v : Values 0) : R.choose v = ∅ := by
-  apply Finset.eq_empty_iff_forall_not_mem.mpr
+  apply Finset.eq_empty_iff_forall_notMem.mpr
   intro i
   exact Fin.elim0 i
 

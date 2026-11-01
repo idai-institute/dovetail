@@ -36,7 +36,7 @@ theorem minority_funded : (3 : Fin 4) ∈ majority.allocate := by
   by_contra absent
   have empty : majority.allocate ∩ {3} = ∅ := by
     ext p
-    simp only [Finset.mem_inter, Finset.mem_singleton, Finset.not_mem_empty, iff_false,
+    simp only [Finset.mem_inter, Finset.mem_singleton, Finset.notMem_empty, iff_false,
       not_and]
     intro hp eq
     subst p

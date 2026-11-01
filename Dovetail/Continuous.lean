@@ -19,7 +19,7 @@ instance (next : Kernel S S) [IsMarkovKernel next] (t : ℕ) :
 
 def pathKernel (next : Kernel S S) [IsMarkovKernel next] : Kernel S (ℕ → S) :=
   (Kernel.traj (X := fun _ => S) (stepKernel next) 0).comap
-    (fun s => fun _ : Finset.Iic 0 => s) (measurable_pi_lambda _ (fun _ => measurable_id))
+    (fun s => fun _ : Finset.Iic 0 => s) (Measurable.of_eval (fun _ => measurable_id))
 
 instance (next : Kernel S S) [IsMarkovKernel next] : IsMarkovKernel (pathKernel next) := by
   unfold pathKernel; infer_instance
@@ -36,7 +36,7 @@ instance (initial : Measure S) [IsProbabilityMeasure initial]
 theorem infinite_prefix (initial : Measure S) (next : Kernel S S) [IsMarkovKernel next] (t : ℕ) :
     (infinite initial next).map (frestrictLe t) =
       (Kernel.partialTraj (X := fun _ => S) (stepKernel next) 0 t).comap
-        (fun s => fun _ : Finset.Iic 0 => s) (measurable_pi_lambda _ (fun _ => measurable_id)) ∘ₘ initial := by
+        (fun s => fun _ : Finset.Iic 0 => s) (Measurable.of_eval (fun _ => measurable_id)) ∘ₘ initial := by
   rw [infinite, Measure.map_comp _ _ (measurable_frestrictLe t)]
   congr 1
   ext s B hB
@@ -63,7 +63,7 @@ structure InfiniteGame (Player : Type) (S : Type) [MeasurableSpace S] where
 namespace InfiniteGame
 variable {Player : Type} (G : InfiniteGame Player S)
 
-def toGame : StrategicGame Player where
+abbrev toGame : StrategicGame Player where
   Strategy := G.Strategy
   payoff σ i := ∫ path, G.utility path i ∂(@infinite S _ (G.initial σ) (G.next σ) (G.markov σ))
 end InfiniteGame
@@ -80,7 +80,7 @@ def typeJoint (prior : Measure TypeSpace) (own : TypeSpace → OwnType) : Measur
 def typePosterior (prior : Measure TypeSpace) [IsProbabilityMeasure prior]
     (own : TypeSpace → OwnType) (measurableOwn : Measurable own) : Kernel OwnType TypeSpace := by
   haveI : IsProbabilityMeasure (typeJoint prior own) :=
-    isProbabilityMeasure_map (measurableOwn.prodMk measurable_id).aemeasurable
+    inferInstance
   exact (typeJoint prior own).condKernel
 
 /-- Disintegration connects posterior and prior; posterior beliefs are not an
@@ -89,7 +89,7 @@ theorem typePosterior_disintegrates (prior : Measure TypeSpace) [IsProbabilityMe
     (own : TypeSpace → OwnType) (measurableOwn : Measurable own) :
     (typeJoint prior own).fst ⊗ₘ typePosterior prior own measurableOwn = typeJoint prior own := by
   haveI : IsProbabilityMeasure (typeJoint prior own) :=
-    isProbabilityMeasure_map (measurableOwn.prodMk measurable_id).aemeasurable
+    inferInstance
   change (typeJoint prior own).fst ⊗ₘ (typeJoint prior own).condKernel = _
   exact Measure.disintegrate _ _
 
@@ -100,7 +100,7 @@ theorem interim_averages (prior : Measure TypeSpace) [IsProbabilityMeasure prior
     (∫ t, ∫ θ, payoff (t, θ) ∂typePosterior prior own measurableOwn t
       ∂(typeJoint prior own).fst) = ∫ pair, payoff pair ∂typeJoint prior own := by
   haveI : IsProbabilityMeasure (typeJoint prior own) :=
-    isProbabilityMeasure_map (measurableOwn.prodMk measurable_id).aemeasurable
+    inferInstance
   exact Measure.integral_condKernel integrable
 end Conditioning
 end Dovetail.MeasureSemantics

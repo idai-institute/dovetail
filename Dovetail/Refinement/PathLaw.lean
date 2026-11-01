@@ -30,7 +30,7 @@ theorem measure_eq_of_prefixes (μ ν : Measure (ℕ → A)) [IsFiniteMeasure ν
   have h := congrArg (fun law => law.map (Finset.restrict₂ (π := fun _ => A) inclusion))
     (prefixes (I.sup id))
   have hm : Measurable (Finset.restrict₂ (π := fun _ => A) inclusion) :=
-    measurable_pi_lambda _ (fun _ => measurable_pi_apply _)
+    Measurable.of_eval (fun _ => measurable_pi_apply _)
   dsimp only at h
   rw [Measure.map_map hm (measurable_frestrictLe _),
     Measure.map_map hm (measurable_frestrictLe _)] at h
@@ -48,7 +48,7 @@ def projectPrefix (t : ℕ) (h : Prefix C t) : Prefix A t := fun i => R.project 
 def path (ρ : ℕ → C) : ℕ → A := fun i => R.project (ρ i)
 
 theorem measurable_path : Measurable R.path :=
-  measurable_pi_lambda _ fun i => (measurable_of_countable R.project).comp (measurable_pi_apply i)
+  Measurable.of_eval fun i => (measurable_of_countable R.project).comp (measurable_pi_apply i)
 
 theorem extend (t : ℕ) (h : Prefix C t) (c : C) :
     R.projectPrefix (t + 1) (extendPrefix t h c) = extendPrefix t (R.projectPrefix t h) (R.project c) := by

@@ -12,7 +12,7 @@ open Institutions.ParticipatoryBudgeting Institutions.ParticipatoryBudgeting.Sce
 open Protocol Verification
 open scoped BigOperators
 
-def arena : Arena 1 where
+abbrev arena : Arena 1 where
   State := State 4
   Event := Unit
   Action _ := Request 4

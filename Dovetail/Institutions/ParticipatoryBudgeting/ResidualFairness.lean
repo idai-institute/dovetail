@@ -38,7 +38,7 @@ theorem residual_sum_insert (f : Fin m → ℚ) (T P : Projects m) (p : Fin m) (
   by_cases member : p ∈ T
   · rw [if_pos member, Finset.sdiff_insert]
     exact Finset.sum_erase_add _ _ (Finset.mem_sdiff.mpr ⟨member, fresh⟩)
-  · rw [if_neg member, Finset.sdiff_insert_of_not_mem member, add_zero]
+  · rw [if_neg member, Finset.sdiff_insert_of_notMem member, add_zero]
 
 def Underrepresented (S : Voters n) (beta : ℕ) (s : ResidualState n m) : Prop :=
   ∀ i ∈ S, E.utility i s.chosen < beta
