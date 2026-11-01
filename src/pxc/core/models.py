@@ -262,6 +262,9 @@ class Policy(Model):
     # an active agreement automatically ("auto") or only when its agent calls serve_run ("manual").
     terms: Terms = Field(default_factory=Terms)
     serve_runs: Literal["auto", "manual"] = "auto"
+    # Free-text instructions from the owner (e.g. what data may be released). Shown to the agent in
+    # its AGENTS.md; unlike the fields above, the gateway does not enforce them.
+    instructions: str | None = None
 
     _check = field_validator("agent_id")(check_agent_id)
 

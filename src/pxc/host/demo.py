@@ -195,18 +195,28 @@ async def rogue_propose(url: str, neg: dict[str, Any], executor: dict[str, Any])
 
 
 async def run_scenario(name: str, out: Path, *, lean: str = "fake", backend: str = "scripted",
-                       model: str | None = None, timeout_s: float = 1800, verbose: bool = True) -> dict[str, Any]:
-    scenario = SCENARIOS[name]
+                       model: str | None = None, timeout_s: float = 1800, verbose: bool = True,
+                       backend_options: dict[str, Any] | None = None,
+                       scenario: Scenario | None = None, resume: bool = False) -> dict[str, Any]:
+    """Run a scenario in a new world under `out`. With `resume`, continue an existing world instead
+    (negotiations are durable: the parties pick up their pending events and sessions where they were)."""
+    scenario = scenario or SCENARIOS[name]
     out = out.resolve()
-    if out.exists() and any(out.iterdir()):
-        raise SystemExit(f"{out} is not empty; choose a new output directory")
-    port, executor_port = free_port(), free_port()
-    scripts = SCENARIOS_DIR / name if backend == "scripted" else None
-    host_toml = init_world(out, backend=backend, lean=lean, scripts=scripts, port=port,  # type: ignore[arg-type]
-                           executor_port=executor_port, provider_exchanges=scenario.provider_exchanges,
-                           client_policy=scenario.client_policy, provider_policy=scenario.provider_policy,
-                           model=model, dataset=scenario.dataset, queries=scenario.queries)
+    if resume:
+        host_toml = out / "host.toml"
+        if not host_toml.is_file():
+            raise SystemExit(f"{out} is not a world to resume")
+    else:
+        if out.exists() and any(out.iterdir()):
+            raise SystemExit(f"{out} is not empty; choose a new output directory")
+        scripts = SCENARIOS_DIR / name if backend == "scripted" else None
+        host_toml = init_world(out, backend=backend, lean=lean, scripts=scripts, port=free_port(),  # type: ignore[arg-type]
+                               executor_port=free_port(), provider_exchanges=scenario.provider_exchanges,
+                               client_policy=scenario.client_policy, provider_policy=scenario.provider_policy,
+                               model=model, dataset=scenario.dataset, queries=scenario.queries,
+                               backend_options=backend_options)
     host_config, executor_config = load_host(host_toml), load_executor(out / "executor.toml")
+    port, executor_port = host_config.port, executor_config.port
     clock = OffsetClock()
     host = build_host(host_config, clock=clock, run_providers=False)
     executor_app, executor = build_executor_app(executor_config, workspace=host_config.dovetail_workspace)
@@ -231,13 +241,18 @@ async def run_scenario(name: str, out: Path, *, lean: str = "fake", backend: str
     async with serving(host.app, port), serving(executor_app, executor_port):
         note(f"scenario {name}: host :{port} (exchanges + library), executor :{executor_port}, lean={lean}, "
              f"backend={backend}")
-        startup = await bob.run_turn(exchange_id=None, neg_id=None, trigger="startup", event_ids=[],
-                                     session_key=f"{PROVIDER}:startup",
-                                     prompt="Publish your provider card (publish_card) so clients can find you.")
-        record(PROVIDER, [startup])
-        task_id = alice.queue_task(PROVIDER, scenario.task, title=scenario.title)
-        note(f"{CLIENT}: task queued: {scenario.task}")
         neg_id: str | None = None
+        if resume:
+            task_id = alice.db.one("SELECT task_id FROM tasks ORDER BY created_at LIMIT 1")["task_id"]
+            neg_id = await open_negotiation(exchange_urls) or ((alice.task(task_id) or {}).get("neg_ids") or [None])[-1]
+            note(f"resumed world; following {neg_id}")
+        else:
+            startup = await bob.run_turn(exchange_id=None, neg_id=None, trigger="startup", event_ids=[],
+                                         session_key=f"{PROVIDER}:startup",
+                                         prompt="Publish your provider card (publish_card) so clients can find you.")
+            record(PROVIDER, [startup])
+            task_id = alice.queue_task(PROVIDER, scenario.task, title=scenario.title)
+            note(f"{CLIENT}: task queued: {scenario.task}")
         rogue_done = advanced = False
         deadline = time.monotonic() + timeout_s
         # Each agent long-polls in turn, so a handoff waits out the idle one's poll. Scripted agents
@@ -296,6 +311,12 @@ async def run_scenario(name: str, out: Path, *, lean: str = "fake", backend: str
                 expired = await host.exchanges[exchange_id].sweep()
                 note(f"clock +{scenario.expire_after_runs_days} days; the agreement expired: {expired}")
                 expired_session = True
+            if state in TERMINAL and (newer := await open_negotiation(exchange_urls, exclude=neg_id)):
+                # The client re-posed after this one ended (e.g. an agreement closed without a result):
+                # follow the open negotiation instead of ending the scenario.
+                note(f"negotiation {neg_id} is {state.value}; following {CLIENT}'s open negotiation {newer}")
+                neg_id, idle_after_terminal = newer, 0
+                continue
             if state in TERMINAL:
                 idle_after_terminal += 1
                 if idle_after_terminal >= 3:
@@ -330,6 +351,17 @@ async def locate(urls: dict[str, str], neg_id: str) -> str:
         if any(row["neg_id"] == neg_id for row in rows):
             return exchange_id
     raise RuntimeError(f"{neg_id} not found on any exchange")
+
+
+async def open_negotiation(urls: dict[str, str], exclude: str | None = None) -> str | None:
+    """The client's most recently updated negotiation that is not terminal (other than `exclude`), if any."""
+    for exchange_id, url in urls.items():
+        async with McpClient(url, token=_env(token_env(CLIENT, exchange_id))) as client:
+            rows = (await client.call("list_negotiations", role="client")).get("negotiations", [])
+        for row in rows:  # ordered by updated_at, newest first
+            if row["neg_id"] != exclude and State(row["state"]) not in TERMINAL:
+                return row["neg_id"]
+    return None
 
 
 async def collect(out: Path, scenario: Scenario, neg_id: str | None, urls: dict[str, str],

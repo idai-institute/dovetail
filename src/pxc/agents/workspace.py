@@ -111,6 +111,10 @@ def render_agents_md(config: AgentConfig) -> str:
     exchanges = ", ".join(f"`{e.exchange_id}`" for e in config.exchanges) or "none"
     executors = ", ".join(f"`{e.executor_id}`" for e in config.executors) or "none configured"
     d = policy.deadlines
+    instructions = ""
+    if policy.instructions:
+        instructions = ("\n## Owner instructions (from your human; follow them, the gateway does not check them)\n"
+                        + policy.instructions.strip() + "\n")
     clients = ""
     if role == "provider":
         clients = (f"- Clients served: {listing(policy.trusted_clients, 'anyone not banned')}; "
@@ -152,7 +156,7 @@ negotiation itself (messages, specs, packages) or in the files under `mine/`.
 - Verification budget: {policy.max_verify_seconds} s per check
 - Response windows: provider {d.provider_respond_days:g} d, client {d.client_respond_days:g} d, \
 review up to {d.review_max_days:g} d
-
+{instructions}
 ## Golden rules
 1. Never run `lake`, `lean` or Dovetail scripts yourself. Compile and check only through the gateway
    (`lean_compile`, `self_check`, `verify_proposal`); it serializes Lean and records receipts.

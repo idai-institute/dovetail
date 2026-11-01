@@ -117,8 +117,9 @@ def write_secrets(path: Path, values: dict[str, str]) -> None:
     os.chmod(path, 0o600)
 
 
-def negotiator_backend(backend: str, lean: str, scripts: Path | None, model: str | None) -> dict[str, Any]:
-    options: dict[str, Any] = {"retry_backoff_s": 5}
+def negotiator_backend(backend: str, lean: str, scripts: Path | None, model: str | None,
+                       extra_options: dict[str, Any] | None = None) -> dict[str, Any]:
+    options: dict[str, Any] = {"retry_backoff_s": 5, **(extra_options or {})}
     if lean == "fake":
         options["gateway_args"] = ["--fake-lean"]
     if backend == "scripted":
@@ -135,7 +136,8 @@ def init_world(root: Path, *, backend: str = "scripted", lean: Literal["real", "
                provider_exchanges: tuple[str, ...] = ("exchange-x",),
                client_policy: dict[str, Any] | None = None, provider_policy: dict[str, Any] | None = None,
                model: str | None = None, lean_author: dict[str, Any] | None = None,
-               dataset: list[dict[str, str]] | None = None, queries: list[list[str]] | None = None) -> Path:
+               dataset: list[dict[str, str]] | None = None, queries: list[list[str]] | None = None,
+               backend_options: dict[str, Any] | None = None) -> Path:
     """Create the world under `root` (must be new or empty) and return the host.toml path."""
     root = root.resolve()
     root.mkdir(parents=True, exist_ok=True)
@@ -177,7 +179,7 @@ def init_world(root: Path, *, backend: str = "scripted", lean: Literal["real", "
         PROVIDER: ("provider", list(provider_exchanges), {"allowed_families": None, **(provider_policy or {})}),
     }
     for agent, (role, listed, policy) in parties.items():
-        backends: dict[str, Any] = {"negotiator": negotiator_backend(backend, lean, scripts, model)}
+        backends: dict[str, Any] = {"negotiator": negotiator_backend(backend, lean, scripts, model, backend_options)}
         if lean_author:
             backends["lean_author"] = lean_author
         config = {

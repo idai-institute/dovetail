@@ -48,7 +48,9 @@ STDERR_CAP = 2 * 1024 * 1024
 # our own settings and model-provider credentials (the gateway may run a `lean_author` backend).
 FORWARD_PREFIXES = ("PXC_",)
 FORWARD_SUFFIXES = ("_API_KEY", "_BASE_URL")
-FORWARD_EXACT = ("ASDF_NODEJS_VERSION",)
+# The Lean runner goes through Dovetail's resource limiter (`systemd-run --user`), which needs the user
+# session bus; codex starts MCP servers with a minimal environment, so these must be forwarded by name.
+FORWARD_EXACT = ("ASDF_NODEJS_VERSION", "DBUS_SESSION_BUS_ADDRESS", "XDG_RUNTIME_DIR", "ELAN_HOME")
 
 
 @dataclass(frozen=True)
