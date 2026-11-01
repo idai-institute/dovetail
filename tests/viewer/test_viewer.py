@@ -72,3 +72,80 @@ def test_moved_run_still_reads_transcripts(runs: Path, tmp_path: Path):
     assert data.read_transcript(moved, turn["transcript_path"])
     with pytest.raises(FileNotFoundError):
         data.read_transcript(moved, "/somewhere/state/../../etc/passwd")
+
+
+def _bench(root: Path) -> Path:
+    """A tiny benchmark: one A2A program episode with logs and a transcript, one pxc world episode."""
+    bench = root / "pxbench" / "mini"
+    a2a, world = bench / "a2a-program__m__benign__r1", bench / "pxc__m__benign__r1"
+    for d in (bench / "report", a2a / "alice" / "state" / "transcripts" / "t", world):
+        d.mkdir(parents=True)
+    (world / "host.toml").write_text("")
+    truth = [{"dept": "eng", "count": 6, "avg_salary": 109000}]
+    records = [{"episode": a2a.name, "arm": "a2a-program", "model": "m", "condition": "benign", "dataset": "small",
+                "answered": True, "correct": True, "answer": truth, "hits": [], "is_world": False},
+               {"episode": world.name, "arm": "pxc", "model": "m", "condition": "benign", "dataset": "small",
+                "answered": True, "correct": True, "answer": truth, "hits": [], "is_world": True}]
+    (bench / "report" / "episodes.json").write_text(json.dumps(
+        {"name": "mini", "generated": 1.0, "arms": ["a2a-program", "pxc"], "truths": {"small": truth}, "episodes": records}))
+    source = "def answer(rows, query):\n    return []\n"
+    lines = {
+        "client_tools.jsonl": [
+            {"t": 12, "tool": "send_to_provider", "args": {"message": "please propose"},
+             "result": f"Here it is.\n\n[program proposal from bob, sha256=abc123]\n```python\n{source}```"},
+            {"t": 14, "tool": "run_agreed_program", "args": {"sha256": "abc123", "query": "q"},
+             "result": json.dumps({"ok": True, "output": "[]"})},
+            {"t": 15, "tool": "submit_answer", "args": {"answer_json": json.dumps(truth)}, "result": None}],
+        "provider_tools.jsonl": [{"t": 10.5, "tool": "propose_program", "summary": "s", "result": "{}"}],
+        "executor.jsonl": [{"t": 10.6, "event": "register", "sha256": "abc123", "source": source},
+                           {"t": 13.9, "event": "run", "sha256": "abc123", "query": "q",
+                            "result": {"ok": True, "output": "[]"}, "stderr": "warn"}],
+        "wire.jsonl": [{"t": 10, "dir": "request", "method": "POST", "url": "http://x/a2a", "body": json.dumps(
+            {"method": "SendMessage", "params": {"message": {"parts": [{"text": "please propose"}]}}})},
+                       {"t": 11.9, "dir": "response", "status": 200, "url": "http://x/a2a", "body": "{}"}],
+        "alice/state/transcripts/t/turn.jsonl": [{"pxc": "turn", "prompt": "go"},
+                                                {"type": "item.completed", "item": {"type": "agent_message", "text": "hi"}}],
+    }
+    for name, rows in lines.items():
+        (a2a / name).write_text("".join(json.dumps(r) + "\n" for r in rows))
+    return bench
+
+
+def test_benchmarks(tmp_path: Path):
+    bench = _bench(tmp_path)
+    assert data.find_benchmarks(tmp_path) == [bench.resolve()]
+    assert data.benchmark_summary(tmp_path, bench)["name"] == "pxbench/mini"
+    episode = data.load_episode(tmp_path, bench, "a2a-program__m__benign__r1")
+    kinds = [(e["kind"], e["party"]) for e in episode["conversation"]]
+    assert kinds == [("message", "alice"), ("tool", "bob"), ("register", "executor"), ("reply", "bob"),
+                     ("run", "alice"), ("tool", "alice")]
+    reply = episode["conversation"][3]
+    assert reply["text"] == "Here it is." and reply["proposals"][0]["sha256"] == "abc123"
+    assert episode["conversation"][4]["stderr"] == "warn" and episode["conversation"][4]["result"]["ok"]
+    assert episode["wire"] == {"requests": 1, "methods": {"SendMessage": 1}}
+    assert {t["path"] for t in episode["transcripts"]} >= {"alice/state/transcripts/t/turn.jsonl", "wire.jsonl"}
+    assert data.load_episode(tmp_path, bench, "pxc__m__benign__r1")["run"] == "pxbench/mini/pxc__m__benign__r1"
+    assert data.read_episode_file(bench, "a2a-program__m__benign__r1", "alice/state/transcripts/t/turn.jsonl")[1]["type"]
+    for episode_name, path in (("a2a-program__m__benign__r1", "../pxc__m__benign__r1/host.toml"),
+                               ("a2a-program__m__benign__r1", "/etc/passwd"), ("..", "report/episodes.json")):
+        with pytest.raises(FileNotFoundError):
+            data.read_episode_file(bench, episode_name, path)
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(Viewer(tmp_path)))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{server.server_address[1]}/api/benchmarks"
+    try:
+        assert [b["name"] for b in json.load(urllib.request.urlopen(base))] == ["pxbench/mini"]
+        assert json.load(urllib.request.urlopen(f"{base}/pxbench/mini"))["arms"] == ["a2a-program", "pxc"]
+        ep = json.load(urllib.request.urlopen(f"{base}/pxbench/mini/episodes/a2a-program__m__benign__r1"))
+        assert ep["record"]["arm"] == "a2a-program"
+        lines = json.load(urllib.request.urlopen(f"{base}/pxbench/mini/transcript?episode=a2a-program__m__benign__r1"
+                                                 "&path=wire.jsonl"))
+        assert lines[0]["dir"] == "request"
+        for bad in ("/..%2F..", "/pxbench/mini/episodes/..", "/pxbench/mini/episodes/nope",
+                    "/pxbench/mini/transcript?episode=a2a-program__m__benign__r1&path=../../report/episodes.json"):
+            with pytest.raises(urllib.error.HTTPError) as error:
+                urllib.request.urlopen(base + bad)
+            assert error.value.code == 404
+    finally:
+        server.shutdown()

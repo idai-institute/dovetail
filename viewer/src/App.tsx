@@ -3,6 +3,7 @@ import { api } from "./api";
 import { StateBadge, Verdict } from "./components/common";
 import { CodeTab } from "./components/CodeTab";
 import { LibraryPage } from "./components/LibraryPage";
+import { BenchmarkPage } from "./components/BenchmarkPage";
 import { Conversation } from "./components/Conversation";
 import { Timeline, TurnDetail } from "./components/Timeline";
 import { Agents, Gates, Overview, Proposals, Specs } from "./components/Views";
@@ -22,7 +23,8 @@ export function App() {
   const [turn, setTurn] = useState<{ party: string; turn: Obj } | null>(null);
   const [query, setQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [view, setView] = useState<"runs" | "library">(url.get("view") === "library" ? "library" : "runs");
+  type View = "runs" | "library" | "benchmark";
+  const [view, setView] = useState<View>((["library", "benchmark"].includes(url.get("view") ?? "") ? url.get("view") : "runs") as View);
 
   const loadRuns = useCallback(() => api.runs().then(setRuns, (e) => setError(String(e))), []);
   useEffect(() => { loadRuns(); }, [loadRuns]);
@@ -41,7 +43,7 @@ export function App() {
 
   useEffect(() => {
     const p = new URLSearchParams();
-    if (view === "library") return;
+    if (view !== "runs") return;
     if (runName) p.set("run", runName);
     if (sel) p.set("neg", sel.neg.neg_id);
     p.set("tab", tab);
@@ -55,6 +57,21 @@ export function App() {
     groups.set(g, [...(groups.get(g) ?? []), r]);
   }
 
+  if (view === "benchmark") return (
+    <div className="app lib">
+      <div className="topbar"><div className="bar-row">
+        <span className="title">Cooperation Machine</span>
+        <span className="controls">
+          <button className="btn" onClick={() => setView("runs")}>Runs</button>
+          <button className="btn" onClick={() => setView("library")}>📚 Library</button>
+          <button className="btn on">📊 Benchmark</button>
+        </span>
+        <span className="muted">Evaluation episodes: A2A baselines vs pxc, benign and adversarial</span>
+      </div></div>
+      <main className="main"><BenchmarkPage onOpenRun={(r) => { setRunName(r); setNegId(null); setView("runs"); }} /></main>
+    </div>
+  );
+
   if (view === "library") return (
     <div className="app lib">
       <div className="topbar"><div className="bar-row">
@@ -62,6 +79,7 @@ export function App() {
         <span className="controls">
           <button className="btn" onClick={() => setView("runs")}>Runs</button>
           <button className="btn on">📚 Library</button>
+          <button className="btn" onClick={() => setView("benchmark")}>📊 Benchmark</button>
         </span>
         <span className="muted">Dovetail properties, proofs, primitives and request templates</span>
       </div></div>
@@ -77,6 +95,7 @@ export function App() {
           <span className="controls">
             <button className="btn on">Runs</button>
             <button className="btn" onClick={() => setView("library")}>📚 Library</button>
+            <button className="btn" onClick={() => setView("benchmark")}>📊 Benchmark</button>
           </span>
           {run && <span className="badge mode">{runName}</span>}
           {sel && <><span className="badge">{sel.neg.client} → {sel.neg.provider}</span><span className="badge mode">{sel.exchange_id}</span><StateBadge state={sel.neg.state} /></>}

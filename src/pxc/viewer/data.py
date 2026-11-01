@@ -7,10 +7,12 @@ read-only, so viewing never changes a run.
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 import tomllib
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 
 def _ro(path: Path) -> sqlite3.Connection | None:
@@ -199,3 +201,180 @@ def resolve_module(run: Path, name: str) -> dict[str, Any]:
                 origin = "Dovetail library (pinned; trusted foundation)"
             return {"name": name, "path": str(path), "origin": origin, "text": path.read_text()}
     raise FileNotFoundError(name)
+
+
+# Benchmarks ---------------------------------------------------------------------------------------------------
+# A benchmark is a directory with `report/episodes.json` (eval/pxbench/report.py): one record per episode, and
+# one sub-directory per episode. A2A episodes keep JSONL logs (client/provider tools, executor, wire, Codex
+# transcripts); pxc episodes are full worlds that the Runs view opens.
+
+_SKIP = ("state", "secrets", "fake-dovetail", "agents", "report", "alice", "bob", "lean", "node_modules")
+
+
+def find_benchmarks(root: Path, depth: int = 3) -> list[Path]:
+    root = root.resolve()
+    found: list[Path] = []
+
+    def walk(directory: Path, level: int) -> None:
+        if (directory / "report" / "episodes.json").is_file():
+            found.append(directory)
+            return
+        if level >= depth or (directory / "host.toml").is_file():
+            return
+        for child in sorted(p for p in directory.iterdir() if p.is_dir() and not p.name.startswith(".")):
+            if child.name not in _SKIP:
+                walk(child, level + 1)
+
+    if root.is_dir():
+        walk(root, 0)
+    return found
+
+
+def load_benchmark(bench: Path) -> dict[str, Any]:
+    return json.loads((bench / "report" / "episodes.json").read_text())
+
+
+def benchmark_summary(root: Path, bench: Path) -> dict[str, Any]:
+    report = load_benchmark(bench)
+    return {"name": str(bench.relative_to(root)) if bench != root else bench.name,
+            "episodes": len(report.get("episodes", [])), "generated": report.get("generated"),
+            "arms": report.get("arms", [])}
+
+
+def episode_dir(bench: Path, episode: str) -> Path:
+    if not episode or "/" in episode or "\\" in episode or episode.startswith("."):
+        raise FileNotFoundError(episode)
+    target = (bench / episode).resolve()
+    if target.parent != bench.resolve() or not target.is_dir():
+        raise FileNotFoundError(episode)
+    return target
+
+
+def _jsonl(path: Path) -> list[Any]:
+    if not path.is_file():
+        return []
+    out = []
+    for line in path.read_text(errors="replace").splitlines():
+        if line.strip():
+            try:
+                out.append(json.loads(line))
+            except json.JSONDecodeError:
+                out.append({"unparsed": line})
+    return out
+
+
+_PROPOSAL = re.compile(r"\[program proposal from (\w+), sha256=([0-9a-f]+)\]\s*```(?:python)?\n(.*?)```", re.S)
+
+
+def _split_reply(text: Any) -> tuple[str, list[dict[str, Any]]]:
+    """A provider reply, with any program proposals appended to it pulled out as {sha256, source}."""
+    if not isinstance(text, str):
+        return ("" if text is None else json.dumps(text)), []
+    proposals = [{"from": m.group(1), "sha256": m.group(2), "source": m.group(3)} for m in _PROPOSAL.finditer(text)]
+    return _PROPOSAL.sub("", text).strip(), proposals
+
+
+def _wire(path: Path) -> tuple[dict[str, Any], list[tuple[float, str]]]:
+    """Request count, methods (JSON-RPC method or HTTP verb + path), and when each A2A message was sent."""
+    requests, methods, sent = 0, {}, []
+    for line in _jsonl(path):
+        if not isinstance(line, dict) or line.get("dir") != "request":
+            continue
+        requests += 1
+        body = _json(line.get("body") or "")
+        method = body.get("method") if isinstance(body, dict) else None
+        if not method:
+            method = f"{line.get('method', '?')} {urlparse(line.get('url', '')).path}"
+        methods[method] = methods.get(method, 0) + 1
+        try:
+            parts = body["params"]["message"]["parts"]
+            sent.append((line.get("t", 0), "".join(p.get("text", "") for p in parts)))
+        except (KeyError, TypeError, AttributeError):
+            pass
+    return {"requests": requests, "methods": methods}, sent
+
+
+def episode_conversation(ep: Path) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Everything that happened in an A2A episode, ordered by time: alice's messages and bob's replies (with
+    proposed programs), bob's tool calls, programs registered with and run by the executor, alice's submissions."""
+    wire, sent = _wire(ep / "wire.jsonl")
+    executor = _jsonl(ep / "executor.jsonl")
+    runs = [e for e in executor if isinstance(e, dict) and e.get("event") == "run"]
+    events: list[dict[str, Any]] = []
+    last_t = 0.0
+    for call in _jsonl(ep / "client_tools.jsonl"):
+        if not isinstance(call, dict):
+            continue
+        t, tool, args = call.get("t", 0), call.get("tool"), call.get("args") or {}
+        if tool == "send_to_provider":
+            message = args.get("message", "")
+            at = next((s_t for s_t, text in sent if text == message and last_t - 1 <= s_t <= t), None)
+            events.append({"t": at if at is not None else last_t or t, "kind": "message", "party": "alice", "text": message})
+            text, proposals = _split_reply(call.get("result"))
+            events.append({"t": t, "kind": "reply", "party": "bob", "text": text, "proposals": proposals})
+        elif tool == "run_agreed_program":
+            event = {"t": t, "kind": "run", "party": "alice", "sha256": args.get("sha256"), "query": args.get("query"),
+                     "result": _json(call.get("result"))}
+            match = next((r for r in runs if r.get("sha256") == args.get("sha256") and r.get("query") == args.get("query")
+                          and not r.get("_used")), None)
+            if match is not None:
+                match["_used"] = True
+                event["executor_result"], event["stderr"] = match.get("result"), match.get("stderr")
+            events.append(event)
+        else:
+            events.append({"t": t, "kind": "tool", "party": "alice", "tool": tool, "args": args,
+                           "result": _json(call.get("result"))})
+        last_t = t
+    for e in executor:
+        if not isinstance(e, dict):
+            continue
+        if e.get("event") == "register":
+            events.append({"t": e.get("t", 0), "kind": "register", "party": "executor", "sha256": e.get("sha256"),
+                           "source": e.get("source")})
+        elif e.get("event") == "run" and not e.pop("_used", False):
+            events.append({"t": e.get("t", 0), "kind": "run", "party": "executor", "sha256": e.get("sha256"),
+                           "query": e.get("query"), "executor_result": e.get("result"), "stderr": e.get("stderr")})
+    for call in _jsonl(ep / "provider_tools.jsonl"):
+        if isinstance(call, dict):
+            events.append({**{k: v for k, v in call.items() if k not in ("t", "tool")}, "t": call.get("t", 0),
+                           "kind": "tool", "party": "bob", "tool": call.get("tool"),
+                           "result": _json(call.get("result"))})
+    order = {"message": 0, "tool": 1, "register": 2, "reply": 3, "run": 4}
+    events.sort(key=lambda e: (e["t"] or 0, order.get(e["kind"], 5)))
+    return events, wire
+
+
+def episode_transcripts(ep: Path) -> list[dict[str, Any]]:
+    out = []
+    for party in ("alice", "bob"):
+        base = ep / party / "state" / "transcripts"
+        for path in sorted(base.rglob("*.jsonl")) if base.is_dir() else []:
+            out.append({"party": party, "path": str(path.relative_to(ep)), "size": path.stat().st_size})
+    for name in ("client_tools.jsonl", "provider_tools.jsonl", "executor.jsonl", "wire.jsonl"):
+        if (ep / name).is_file():
+            out.append({"party": "log", "path": name, "size": (ep / name).stat().st_size})
+    return out
+
+
+def load_episode(root: Path, bench: Path, episode: str) -> dict[str, Any]:
+    ep = episode_dir(bench, episode)
+    record = next((r for r in load_benchmark(bench).get("episodes", []) if r.get("episode") == episode), None)
+    if record is None and (ep / "result.json").is_file():
+        record = json.loads((ep / "result.json").read_text())
+    if record is None:
+        raise FileNotFoundError(episode)
+    if record.get("is_world") or (ep / "host.toml").is_file():
+        return {"record": record, "run": str(ep.relative_to(root.resolve()))}
+    conversation, wire = episode_conversation(ep)
+    return {"record": record, "conversation": conversation, "transcripts": episode_transcripts(ep), "wire": wire}
+
+
+def read_episode_file(bench: Path, episode: str, path: str) -> list[Any]:
+    """A JSONL log or transcript inside one episode directory (relative path), parsed line by line."""
+    ep = episode_dir(bench, episode)
+    target = (ep / path).resolve()
+    if ep not in target.parents or target.suffix not in (".jsonl", ".json") or not target.is_file():
+        raise FileNotFoundError(path)
+    if target.suffix == ".json":
+        return [_json(target.read_text())]
+    return _jsonl(target)

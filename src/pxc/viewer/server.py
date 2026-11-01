@@ -11,6 +11,11 @@ Endpoints (all JSON):
   GET /api/library/entries/<id>          one library entry (review and machine-check status included)
   GET /api/library/module?name=<M>       Lean source of a library module
   GET /api/module?run=<name>&name=<M>    source of Lean module M (run tree, pxc lean/, work tree, Dovetail)
+  GET /api/benchmarks                    every benchmark (a dir with report/episodes.json): name, episodes, generated
+  GET /api/benchmarks/<name>             its report/episodes.json
+  GET /api/benchmarks/<name>/episodes/<episode>   one episode: record, merged conversation, transcripts, wire
+                                         summary (a pxc episode is a world: {record, run})
+  GET /api/benchmarks/<name>/transcript?episode=&path=   a JSONL file inside that episode, parsed
 """
 from __future__ import annotations
 
@@ -48,6 +53,25 @@ class Viewer:
         if target != self.root and self.root not in target.parents or not (target / "host.toml").is_file():
             raise FileNotFoundError(name)
         return target
+
+    def bench_dir(self, name: str) -> Path:
+        target = (self.root / name).resolve()
+        if target != self.root and self.root not in target.parents or not (target / "report" / "episodes.json").is_file():
+            raise FileNotFoundError(name)
+        return target
+
+    def benchmarks(self) -> list[dict[str, Any]]:
+        return [data.benchmark_summary(self.root, bench) for bench in data.find_benchmarks(self.root)]
+
+    def benchmark(self, rest: str, query: str) -> Any:
+        """Route /api/benchmarks/<name>[/episodes/<episode> | /transcript]; <name> may contain slashes."""
+        if rest.endswith("/transcript"):
+            q = parse_qs(query)
+            return data.read_episode_file(self.bench_dir(rest[:-len("/transcript")]), q["episode"][0], q["path"][0])
+        if "/episodes/" in rest:
+            name, episode = rest.rsplit("/episodes/", 1)
+            return data.load_episode(self.root, self.bench_dir(name), episode)
+        return data.load_benchmark(self.bench_dir(rest))
 
     def runs(self) -> list[dict[str, Any]]:
         out = [data.run_summary(self.root, run) for run in data.find_runs(self.root)]
@@ -101,6 +125,10 @@ def make_handler(viewer: Viewer) -> type[BaseHTTPRequestHandler]:
                         "info": lib.info(),
                         "results": lib.search(query.get("q", ""), kind=query.get("kind", ""),
                                               reviewed=reviewed, checked=query.get("checked", ""))})
+                if url.path == "/api/benchmarks":
+                    return self.send_json(viewer.benchmarks())
+                if url.path.startswith("/api/benchmarks/"):
+                    return self.send_json(viewer.benchmark(unquote(url.path[len("/api/benchmarks/"):]), url.query))
                 if url.path.startswith("/api/library/entries/"):
                     entry = viewer.library.get(unquote(url.path[len("/api/library/entries/"):]))
                     if entry is None:

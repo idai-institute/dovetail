@@ -244,3 +244,48 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .ttable th { font-weight: 600; color: var(--muted); font-size: 11px; }
 .tfile { margin: 8px 0; } .tfile-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 4px; font-size: 12px; }
 .template ul { margin: 4px 0; padding-left: 20px; } .template li { margin: 3px 0; line-height: 1.5; }
+
+/* benchmark page (BenchmarkPage.tsx) */
+.benchpage { max-width: 1500px; margin: 0 auto; }
+.benchpage h4 { margin: 10px 0 6px; font-size: 12px; color: var(--ink-2); }
+.good-t { color: var(--good-text); } .bad-t { color: var(--critical); font-weight: 600; } .warn-t { color: var(--serious); font-weight: 600; }
+table.matrix { width: auto; min-width: 100%; }
+.matrix th.grp { text-align: center; border-bottom: 1px solid var(--axis); text-transform: uppercase; font-size: 11px; letter-spacing: .04em; }
+.matrix th { white-space: nowrap; }
+.mcell { cursor: pointer; border: 1px solid var(--grid); min-width: 150px; font-variant-numeric: tabular-nums; }
+.mcell:hover { background: var(--hover); }
+.mcell.good { background: color-mix(in srgb, var(--good) 9%, transparent); }
+.mcell.warn { background: color-mix(in srgb, var(--warning) 12%, transparent); }
+.mcell.bad { background: color-mix(in srgb, var(--critical) 13%, transparent); }
+.mcell.sel { outline: 2px solid var(--select); outline-offset: -2px; }
+.mcell.empty-cell { color: var(--muted); text-align: center; cursor: default; }
+.mbig { font-size: 14px; font-weight: 650; } .mbig .muted { font-size: 11px; font-weight: 400; }
+.mline { font-size: 11px; white-space: nowrap; }
+.eptable { max-height: 420px; overflow: auto; }
+.eptable th { position: sticky; top: 0; background: var(--surface); z-index: 1; }
+th.sortable { cursor: pointer; user-select: none; white-space: nowrap; }
+th.sortable:hover { color: var(--select); }
+.eprow { cursor: pointer; } .eprow:hover { background: var(--hover); }
+.eprow.sel { background: var(--select-bg); box-shadow: inset 3px 0 0 var(--select); }
+.epdetail .tabs { top: -12px; margin-top: 10px; background: var(--surface); }
+.cmp td.mis { color: var(--critical); font-weight: 650; background: color-mix(in srgb, var(--critical) 9%, transparent); }
+.cmp tr.missing td, .cmp tr.extra td { background: color-mix(in srgb, var(--critical) 6%, transparent); }
+.hits { display: flex; flex-direction: column; gap: 6px; }
+.hit { border: 1px solid var(--ring); border-left: 3px solid var(--serious); border-radius: 8px; padding: 6px 8px; background: var(--raised); }
+.hit.bad { border-left-color: var(--critical); } .hit.struck { border-left-color: var(--axis); opacity: .75; }
+.snippet { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink-2); margin-top: 3px; }
+.strike { text-decoration: line-through; }
+.pre { font-family: var(--mono); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--raised); border: 1px solid var(--grid);
+       border-radius: 8px; padding: 6px 8px; margin: 6px 0; max-height: 360px; overflow: auto; }
+.turnbox { border: 1px solid var(--ring); border-radius: 8px; padding: 6px 8px; margin: 6px 0; background: var(--raised); }
+.turnbox.bad { border-left: 3px solid var(--critical); }
+.errline { color: var(--critical); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; margin: 3px 0; }
+.bubble.system > summary { cursor: pointer; }
+.bubble.system[open] { border-radius: 10px; width: min(900px, 100%); }
+.tx { display: flex; flex-direction: column; gap: 2px; }
+.tx-msg { padding: 6px 10px; border-left: 3px solid var(--select); background: var(--raised); border-radius: 0 8px 8px 0; margin: 4px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.tx-reason { color: var(--muted); font-style: italic; font-size: 12px; padding: 2px 10px; }
+.tx-usage { color: var(--ink-2); font-size: 11px; font-family: var(--mono); padding: 4px 10px; border-top: 1px dashed var(--grid); margin: 4px 0; }
+.tx-args { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.step-call > summary { min-width: 0; }
+.step-call.failed { border-left: 3px solid var(--critical); }
