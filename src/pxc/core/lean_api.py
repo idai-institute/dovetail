@@ -68,6 +68,10 @@ class LeanToolkit(Protocol):
         spec and its digest, and return a receipt bound to both digests."""
         ...
 
+    def check_spec_format(self, spec_module: str, spec_declaration: str) -> CompileResult:
+        """Whether the spec is stated over the executor's data format (`pxc.core.exec_format`)."""
+        ...
+
     def run_entrypoint(self, entrypoint: str, stdin: str, timeout_s: int = 600,
                        env: dict[str, Any] | None = None) -> RunResult:
         """`lake env lean --run <entrypoint>` through the limiter, feeding stdin."""

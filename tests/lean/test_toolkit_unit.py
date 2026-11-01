@@ -11,11 +11,13 @@ from pathlib import Path
 
 import pytest
 
+from pxc.core.exec_format import DATA_ACCESS_IO, canonical_entrypoint, entrypoint_path
+
 from pxc.core.clock import FakeClock
 from pxc.core.digest import digest
 from pxc.core.fakes import FakeLeanToolkit
 from pxc.core.lean_api import LeanError, candidate_module, module_path, spec_module
-from pxc.core.models import Package, SealResult
+from pxc.core.models import Package, PackageIO, SealResult
 from pxc.lean import runner, toolkit as toolkit_module, workspace as workspace_module
 from pxc.lean.lock import LOCK_NAME, workspace_lock
 from pxc.lean.runner import Completed
@@ -226,11 +228,15 @@ def test_run_entrypoint_rejects_bad_paths(kit):
 
 # --- check_request: binding, parsing and refusal ------------------------------------------------
 
-def make_package(ws: Path, module: str | None = None) -> Package:
+SPEC_DECL = "Dovetail.Exchange.Requests.alice.N00000000c0deV1.specification"
+
+
+def make_package(ws: Path, module: str | None = None, entry_text: str | None = None) -> Package:
     module = module or candidate_module("bob", NEG, 1)
+    entry = entrypoint_path(module)
     files = {module_path(module): "import Dovetail.Exchange.Requests.alice.N00000000c0deV1\n",
-             "Dovetail/Exchange/Candidates/bob/N00000000c0deR1Exec.lean": "def main : IO Unit := pure ()\n"}
-    return Package(files=files, entrypoint="Dovetail/Exchange/Candidates/bob/N00000000c0deR1Exec.lean",
+             entry: entry_text if entry_text is not None else canonical_entrypoint(module, SPEC_DECL)}
+    return Package(files=files, entrypoint=entry, io=PackageIO.model_validate(DATA_ACCESS_IO),
                    manifest={"schema": "dovetail-verification-v1", "module": module,
                              "bundle": module + ".bundle", "certificate": module + ".certificate",
                              "assumptions": []})
@@ -256,12 +262,16 @@ def test_check_request_satisfied_from_recorded_report(kit, ws, tmp_path, monkeyp
     package = make_package(ws)
     seal = make_seal(tmp_path, "Dovetail.Exchange.Requests.alice.N00000000c0deV1.specification")
     report = recorded_report(package, seal)
-    rec = Recorder([Completed([], 0, json.dumps(report), "Build limits: ...", 34.9)])
+    rec = Recorder([Completed([], 0, json.dumps(report), "Build limits: ...", 34.9),
+                    Completed([], 0, "Build completed successfully.", "", 3.0)])  # the executor-format check
     monkeypatch.setattr(toolkit_module, "run", rec)
     receipt = kit.check_request(package, digest(package), seal, "s" * 64, timeout_s=123)
     assert receipt.ok and receipt.request_satisfied and receipt.error is None
     assert receipt.package_sha256 == digest(package) and receipt.spec_seal_sha256 == seal.sha256
-    assert receipt.spec_source_sha256 == "s" * 64 and receipt.report == report
+    assert receipt.spec_source_sha256 == "s" * 64 and receipt.report == report | {"executor_format": "satisfied"}
+    check = rec.calls[1]["argv"]  # a generated module is compiled, and its source is gone afterwards
+    assert check[-2] == "build" and check[-1].startswith("Dovetail.Exchange.FormatChecks.C")
+    assert not list((ws / "Dovetail" / "Exchange" / "FormatChecks").glob("*.lean"))
     argv = rec.calls[0]["argv"]
     manifest = argv[argv.index("check-request") + 1]
     assert argv == limited(sys.executable, "scripts/dovetail.py", "check-request", manifest,
@@ -273,6 +283,26 @@ def test_check_request_satisfied_from_recorded_report(kit, ws, tmp_path, monkeyp
         assert (ws / rel).read_text() == text
     stored = json.loads((Path(manifest).parent / "receipt.json").read_text())
     assert stored["ok"] is True and stored["package_sha256"] == digest(package)
+
+
+def test_check_request_refuses_a_handwritten_entrypoint(kit, ws, tmp_path, monkeypatch):
+    package = make_package(ws, entry_text="def main : IO UInt32 := pure 0\n")
+    seal = make_seal(tmp_path, SPEC_DECL)
+    rec = Recorder([Completed([], 0, json.dumps(recorded_report(package, seal)), "", 1.0)])
+    monkeypatch.setattr(toolkit_module, "run", rec)
+    receipt = kit.check_request(package, digest(package), seal, "s" * 64)
+    assert not receipt.ok and "not the canonical one" in receipt.error and len(rec.calls) == 1
+
+
+def test_check_request_refuses_a_spec_off_the_executor_format(kit, ws, tmp_path, monkeypatch):
+    package = make_package(ws)
+    seal = make_seal(tmp_path, SPEC_DECL)
+    rec = Recorder([Completed([], 0, json.dumps(recorded_report(package, seal)), "", 1.0),
+                    Completed([], 1, "error: application type mismatch", "", 2.0)])
+    monkeypatch.setattr(toolkit_module, "run", rec)
+    receipt = kit.check_request(package, digest(package), seal, "s" * 64)
+    assert not receipt.ok and "executor's data format" in receipt.error
+    assert receipt.report["executor_format"] == "violated"
 
 
 @pytest.mark.parametrize("mutation,expect", [

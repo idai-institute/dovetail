@@ -32,6 +32,8 @@ from typing import Any
 from pxc.core.clock import Clock, SystemClock
 from pxc.core.config import dovetail_workspace
 from pxc.core.digest import digest
+from pxc.core.exec_format import (CHECKS_PACKAGE, SPEC_FORMAT_HELP, format_check_module, is_executable,
+                                  spec_check_module, structural_problems)
 from pxc.core.lean_api import Area, LeanError, module_path, relative_dir
 from pxc.core.models import AGENT_ID, CheckReceipt, CompileResult, Package, RunResult, SealResult
 
@@ -243,6 +245,9 @@ class LeanToolkit:
             except json.JSONDecodeError:
                 raise LeanError("check-request produced no JSON report:\n" + done.output[-4000:])
             ok, error = self._judge(report, package.manifest, seal)
+            if ok and is_executable(package):
+                ok, error = self._executor_format(package, seal)
+                report["executor_format"] = "satisfied" if ok else "violated"
         except (LeanError, OSError, ValueError) as exc:
             ok, error = False, str(exc)
         receipt = CheckReceipt(kind="check-request", ok=ok, request_satisfied=ok,
@@ -350,6 +355,38 @@ class LeanToolkit:
             raise LeanError("the manifest module is not one of the package files")
         if package.entrypoint is not None and package.entrypoint not in package.files:
             raise LeanError("the entrypoint is not one of the package files")
+
+    # --- the executor's data format (pxc.core.exec_format) ---------------------------------
+
+    def _compile_generated(self, text: str, label: str, timeout_s: int = 600) -> CompileResult:
+        """Compile a generated check module outside both parties' areas, then delete its source."""
+        name = f"{CHECKS_PACKAGE}.C{uuid.uuid4().hex[:12]}"
+        path = self.workspace / module_path(name)
+        with workspace_lock(self.workspace):
+            self._write(module_path(name), text)
+        try:
+            return self.compile(name, timeout_s)
+        finally:
+            path.unlink(missing_ok=True)
+
+    def check_spec_format(self, spec_module: str, spec_declaration: str) -> CompileResult:
+        """Is the specification stated over the executor's data format? (Compile-time; see exec_format.)"""
+        check_module_name(spec_module)
+        if not NAME.fullmatch(spec_declaration):
+            raise LeanError(f"invalid declaration name {spec_declaration!r}")
+        return self._compile_generated(spec_check_module("", spec_module, spec_declaration), spec_module)
+
+    def _executor_format(self, package: Package, seal: SealResult) -> tuple[bool, str | None]:
+        problems = structural_problems(package, seal.declaration)
+        if problems:
+            return False, "executor format: " + "; ".join(problems)
+        module = package.manifest["module"]
+        done = self._compile_generated(format_check_module("", seal.module, seal.declaration, module), module)
+        if not done.ok:
+            return False, ("executor format: the specification is not stated over the executor's data format, or "
+                           "the certified bundle is not the one the entrypoint runs. " + SPEC_FORMAT_HELP
+                           + "\n" + done.diagnostics[-2000:])
+        return True, None
 
     def _postcheck(self, package: Package, seal: SealResult) -> None:
         for rel, text in package.files.items():

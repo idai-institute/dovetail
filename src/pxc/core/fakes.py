@@ -7,7 +7,8 @@ from typing import Any
 
 from .clock import Clock, SystemClock
 from .digest import sha256_text
-from .lean_api import Area, LeanError, relative_dir
+from .exec_format import is_executable, structural_problems
+from .lean_api import Area, LeanError, module_path, relative_dir
 from .models import CheckReceipt, CompileResult, Package, RunResult, SealResult
 
 
@@ -69,6 +70,14 @@ class FakeLeanToolkit:
         self.calls.append(("check_request", package_sha256))
         start = self.clock.now()
         leaky = any("FAKE_LEAK" in t or "sorry" in t for t in package.files.values())
+        format_problems = structural_problems(package, seal.declaration) if is_executable(package) else []
+        if format_problems and not leaky:
+            return CheckReceipt(kind="check-request", ok=False, request_satisfied=False,
+                                package_sha256=package_sha256, spec_seal_sha256=seal.sha256,
+                                spec_source_sha256=spec_source_sha256,
+                                report={"status": "verified", "executor_format": "violated"},
+                                error="executor format: " + "; ".join(format_problems),
+                                started_at=start, finished_at=self.clock.now())
         report = {"status": "failed" if leaky else "verified",
                   "specification_status": "self-declared" if leaky else "matched",
                   "request_satisfied": not leaky, "specification_sha256": seal.sha256}
@@ -77,6 +86,14 @@ class FakeLeanToolkit:
                             spec_source_sha256=spec_source_sha256, report=report,
                             error="fake: requirement mismatch" if leaky else None,
                             started_at=start, finished_at=self.clock.now())
+
+    def check_spec_format(self, spec_module: str, spec_declaration: str) -> CompileResult:
+        """Fake: the spec is off-format iff its source says FAKE_OFF_FORMAT."""
+        self.calls.append(("check_spec_format", spec_module))
+        path = self.workspace / module_path(spec_module)
+        off = path.is_file() and "FAKE_OFF_FORMAT" in path.read_text()
+        return CompileResult(ok=not off, module=spec_module,
+                             diagnostics="fake: not on the executor format" if off else "")
 
     def run_entrypoint(self, entrypoint: str, stdin: str, timeout_s: int = 600,
                        env: dict[str, Any] | None = None) -> RunResult:

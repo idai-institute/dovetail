@@ -31,7 +31,7 @@ async def author(provider, neg_id: str, extra: str = "") -> dict[str, Any]:
     await call(provider, "lean_write", path=request["candidate_path"], text=candidate_text(module, extra))
     assert (await call(provider, "lean_compile", module=module))["ok"]
     return await call(provider, "build_package", neg_id=neg_id, notes="projection",
-                      io={"inputs": {"rows": "provider"}, "outputs": {"answers": "client"}})
+                      io={"inputs": {"dataset": "provider", "queries": "client"}, "outputs": {"answers": "client"}})
 
 
 async def test_library_trust_accept(world: World):
@@ -403,3 +403,37 @@ async def test_spec_rollback_by_exchange_is_refused(world: World):
     world.tamper("ex_a", "UPDATE negotiations SET spec_version = 1 WHERE neg_id = ?", neg_id)
     with pytest.raises(ToolCallError, match="you already posted v2"):
         await call(alice, "verify_proposal", neg_id=neg_id)
+
+
+async def test_seal_refuses_a_spec_off_the_executor_format(world: World):
+    bob = world.party("bob", "provider")
+    alice = world.party("alice", "client")
+    await call(bob, "publish_card", display_name="Bob")
+    with pytest.raises(ToolCallError, match="executor's data format"):
+        await call(alice, "draft_spec", provider="bob", title="Benchmark", english="Stats over my own row types.",
+                   lean_text=spec_text("PLACEHOLDER", "-- FAKE_OFF_FORMAT"))
+
+
+async def test_gateway_writes_the_entrypoint_and_refuses_a_handwritten_one(world: World):
+    from pxc.core.exec_format import canonical_entrypoint, entrypoint_path
+    bob = world.party("bob", "provider")
+    alice = world.party("alice", "client", require_human_review="never")
+    neg_id = await pose_custom(world, alice, bob)
+    spec = next(r for r in (await call(bob, "list_requests"))["requests"] if r["neg_id"] == neg_id)["spec_declaration"]
+    built = await author(bob, neg_id)
+    module = built["manifest"]["module"]
+    assert built["entrypoint"] == entrypoint_path(module)
+    package = bob.store.package(neg_id, 1)[0]
+    assert package.files[built["entrypoint"]] == canonical_entrypoint(module, spec)
+    assert (await call(bob, "self_check", neg_id=neg_id))["passed"]
+
+    # A provider that bypasses its gateway with its own entrypoint (here: `main` inside a namespace).
+    rogue = package.model_copy(update={"files": package.files | {
+        built["entrypoint"]: f"namespace X\n{canonical_entrypoint(module, spec)}end X\n"}})
+    async with world.as_agent("ex_a", "bob") as raw:
+        await raw.call("propose", neg_id=neg_id, package=rogue.model_dump(mode="json"), executor=EXEC.model_dump())
+    (world.lean.workspace / built["entrypoint"]).unlink()  # the parties share one tree here; Alice has her own
+    verified = await call(alice, "verify_proposal", neg_id=neg_id)
+    assert not verified["passed"] and "executor format" in str(verified["receipt"])
+    with pytest.raises(ToolCallError, match="no passing receipt"):
+        await call(alice, "accept", neg_id=neg_id)
