@@ -4,3 +4,6 @@
 *.trace
 __pycache__/
 *.py[cod]
+
+# Documentation site build output
+/site/

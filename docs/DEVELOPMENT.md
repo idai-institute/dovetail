@@ -121,6 +121,15 @@ Superseded experiments and intermediate logs should remain in Git history rather
 than accumulate alongside current evidence. Preserve useful boundary witnesses
 as maintained regressions before removing their old audit copies.
 
+## Documentation site
+
+`mkdocs.yml` builds a website that mounts this `docs/` tree, unchanged, under a
+Developers section, beside user-facing pages in `website/content/`. When you add a
+page here, list it in the `nav` of `mkdocs.yml`; `mkdocs build --strict` fails on
+pages missing from navigation, broken relative links and missing anchors. The site
+toolchain is the only pip dependency and does not invoke Lean. See
+[`website/README.md`](../website/README.md).
+
 ## Source checksums
 
 `source-manifest.sha256` records the source snapshot, excluding itself and generated

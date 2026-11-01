@@ -1,0 +1,179 @@
+/*
+ * Dovetail site theme.
+ *
+ * Colors and type follow presentations/theme.typ so the site, the PDF slides
+ * and the mathematical guides read as one family. Edit tokens here, not
+ * individual rules.
+ */
+
+:root {
+  /* Palette from presentations/theme.typ */
+  --dt-ink: #142d3c;
+  --dt-teal: #087f80;
+  --dt-teal-deep: #06696a;
+  --dt-pale: #e5f1ef;
+  --dt-paper: #faf9f5;
+  --dt-muted: #536874;
+  --dt-amber: #a85c18;
+  --dt-amber-pale: #faeedf;
+  --dt-rule: #d4dfdd;
+  --dt-code: #edf0f1;
+
+  --md-text-font-family: "DejaVu Sans", Verdana, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --md-code-font-family: "DejaVu Sans Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* ---------- Light scheme ---------- */
+[data-md-color-scheme="dovetail"] {
+  color-scheme: light;
+  --md-default-bg-color: var(--dt-paper);
+  --md-default-fg-color: var(--dt-ink);
+  --md-default-fg-color--light: var(--dt-muted);
+  --md-default-fg-color--lighter: #8a9aa3;
+  --md-default-fg-color--lightest: var(--dt-rule);
+
+  --md-primary-fg-color: var(--dt-ink);
+  --md-primary-fg-color--light: #2a4757;
+  --md-primary-fg-color--dark: #0c1e28;
+  --md-primary-bg-color: #ffffff;
+  --md-primary-bg-color--light: rgba(255, 255, 255, 0.72);
+  --md-accent-fg-color: var(--dt-teal);
+  --md-accent-fg-color--transparent: rgba(8, 127, 128, 0.1);
+
+  --md-typeset-color: var(--dt-ink);
+  --md-typeset-a-color: var(--dt-teal);
+  --md-code-bg-color: var(--dt-code);
+  --md-code-fg-color: var(--dt-ink);
+  --md-typeset-table-color: var(--dt-rule);
+  --md-footer-bg-color: var(--dt-ink);
+  --md-footer-bg-color--dark: #0c1e28;
+
+  --dt-card-bg: var(--dt-pale);
+  --dt-caution-bg: var(--dt-amber-pale);
+  --dt-caution-fg: var(--dt-amber);
+}
+
+/* ---------- Dark scheme ---------- */
+[data-md-color-scheme="slate"] {
+  --md-hue: 200;
+  --md-default-bg-color: #0f1d26;
+  --md-primary-fg-color: #0b1820;
+  --md-primary-bg-color: #e8f0f0;
+  --md-accent-fg-color: #3fbcbc;
+  --md-typeset-a-color: #4fc3c3;
+  --md-code-bg-color: #172a35;
+  --md-footer-bg-color: #0b1820;
+
+  --dt-teal: #4fc3c3;
+  --dt-card-bg: #16303a;
+  --dt-caution-bg: #33261a;
+  --dt-caution-fg: #e2a465;
+}
+
+body { background-color: var(--md-default-bg-color); }
+
+/* ---------- Typography ---------- */
+.md-typeset { font-size: 0.78rem; line-height: 1.65; }
+.md-typeset h1 { color: var(--md-default-fg-color); font-weight: 700; letter-spacing: -0.01em; }
+.md-typeset h2 {
+  font-weight: 700;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--md-default-fg-color--lightest);
+}
+.md-typeset h3 { font-weight: 700; color: var(--dt-teal); }
+.md-typeset code { border-radius: 4px; }
+.md-typeset pre > code { border-radius: 4px; }
+
+/* Small uppercase teal label: the slide "section" style. */
+.md-typeset .dt-eyebrow {
+  display: block;
+  margin: 0 0 0.3rem;
+  color: var(--dt-teal);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* Section headings in the sidebar echo the same label. */
+.md-nav--primary .md-nav__item--section > .md-nav__link {
+  color: var(--dt-teal);
+  font-size: 0.62rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* ---------- Tables ---------- */
+.md-typeset table:not([class]) {
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 4px;
+  font-size: 0.72rem;
+}
+.md-typeset table:not([class]) th {
+  background: var(--dt-card-bg);
+  color: var(--md-default-fg-color);
+}
+
+/* ---------- Admonitions: card / callout / caution ---------- */
+.md-typeset .admonition,
+.md-typeset details {
+  border: none;
+  border-radius: 5px;
+  background: var(--dt-card-bg);
+  box-shadow: none;
+  font-size: 0.74rem;
+}
+.md-typeset .admonition > .admonition-title,
+.md-typeset details > summary {
+  background: transparent;
+  color: var(--dt-teal);
+  font-weight: 700;
+}
+.md-typeset .admonition > .admonition-title::before,
+.md-typeset details > summary::before { background-color: var(--dt-teal); }
+
+.md-typeset .admonition.warning,
+.md-typeset .admonition.caution,
+.md-typeset details.warning {
+  background: var(--dt-caution-bg);
+  color: var(--dt-caution-fg);
+}
+.md-typeset .admonition.warning > .admonition-title,
+.md-typeset .admonition.caution > .admonition-title { color: var(--dt-caution-fg); }
+.md-typeset .admonition.warning > .admonition-title::before,
+.md-typeset .admonition.caution > .admonition-title::before { background-color: var(--dt-caution-fg); }
+
+/* ---------- Landing page ---------- */
+.dt-hero { padding: 1.2rem 0 0.4rem; }
+.md-typeset .dt-hero h1 { font-size: 2rem; margin-bottom: 0.6rem; }
+.md-typeset .dt-hero .dt-lede {
+  max-width: 38rem;
+  color: var(--md-default-fg-color--light);
+  font-size: 0.95rem;
+}
+
+/* Two-up cards on wide screens; one column on phones. */
+.md-typeset .grid.cards {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+}
+.md-typeset .grid.cards > ul > li,
+.md-typeset .grid > .card {
+  border: none;
+  border-radius: 5px;
+  background: var(--dt-card-bg);
+}
+.md-typeset .grid.cards > ul > li:hover { box-shadow: 0 0 0 1px var(--dt-teal); }
+
+/* Audience badge shown on developer pages (see overrides/main.html). */
+.dt-audience {
+  display: inline-block;
+  margin-bottom: 0.6rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 3px;
+  background: var(--dt-card-bg);
+  color: var(--dt-teal);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
