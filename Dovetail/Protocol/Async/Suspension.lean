@@ -28,7 +28,7 @@ def transition (step : State → Action → State) (owner : Action → Option No
   | .restart i => {s with stopped := s.stopped.erase i}
   | .task a => if available owner s a then {s with durable := step s.durable a} else s
 
-def initial (start : State) : Machine State Node := ⟨start, ∅⟩
+abbrev initial (start : State) : Machine State Node := ⟨start, ∅⟩
 
 abbrev Run (start : State) (step : State → Action → State) (owner : Action → Option Node) :=
   Execution (initial start) (transition step owner)

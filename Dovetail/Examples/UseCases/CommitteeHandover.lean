@@ -85,7 +85,7 @@ noncomputable def context : OperationalContext arena where
     intros
     simpa only [mul_zero] using (summable_zero : Summable (fun _ : arena.Hist => (0 : ℝ)))
 
-noncomputable def model : Verification.Model 4 :=
+noncomputable abbrev model : Verification.Model 4 :=
   ⟨arena, context, fun _ value _ => PMF.pure (.vote 7 value),
     "Crash-fault handover at height 7: old committee 0,1,2 and new 1,2,3 use majorities of two; no Byzantine equivocation; persistent vote locks and ideal authenticated board; new commits require an installed joint checkpoint; arbitrary scheduling."⟩
 
@@ -104,7 +104,7 @@ noncomputable def requirements : List (Verification.Requirement model) := [
   ⟨"settlement/decision-finality", ∀ s caller i action value, s.decided i = some value →
     (invoke s caller action).decided i = some value⟩,
   ⟨"safety/original-cross-time-guarded-agreement", AllGuardedPathsAgree⟩]
-noncomputable def bundle : Verification.Bundle 4 := ⟨model, requirements, by simp [requirements], by decide⟩
+noncomputable abbrev bundle : Verification.Bundle 4 := ⟨model, requirements, by simp [requirements], by decide⟩
 theorem certificate : Verification.Certificate bundle := by
   change ∀ r ∈ requirements, r.statement
   refine Verification.certify_cons ?_ (Verification.certify_cons ?_ (Verification.certify_cons ?_ (Verification.certify_cons ?_ (Verification.certify_cons ?_ (Verification.certify_cons ?_ (Verification.certify_cons ?_ (Verification.certify_cons ?_ (Verification.certify_cons ?_ (Verification.certify_cons ?_ (Verification.certify_nil))))))))))

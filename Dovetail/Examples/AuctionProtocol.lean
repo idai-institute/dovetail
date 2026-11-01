@@ -44,7 +44,7 @@ def context : OperationalContext arena where
   integrable θ σ η _ i := Probability.bounded_summable (arena.run θ σ η 3)
     (fun h => utility θ h i) 3 (fun h => utility_bounded θ h i)
 
-def verificationModel : Verification.Model 4 :=
+abbrev verificationModel : Verification.Model 4 :=
   ⟨arena, context, honest,
     "Authenticated fixed bidder identities; sealed binding admission; atomic collectible settlement; enabled service rounds."⟩
 
@@ -93,7 +93,7 @@ theorem clock_run (values : arena.Types) (σ : arena.Profile) (t : ℕ) (ht : t 
     simpa [clock] using clock_service (History.current previous) actions (by omega)
 
 /-- The service-level authoring language executes the same auction transition. -/
-def roundInterface : Protocol.Interface := ⟨Bool × (Player → Action), fun _ => Unit⟩
+abbrev roundInterface : Protocol.Interface := ⟨Bool × (Player → Action), fun _ => Unit⟩
 abbrev roundService : Protocol.Service roundInterface where
   State := State
   initial := PMF.pure initial

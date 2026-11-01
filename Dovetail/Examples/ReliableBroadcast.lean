@@ -25,7 +25,7 @@ def context : OperationalContext (arena config) where
     intros
     simpa only [mul_zero] using (summable_zero : Summable (fun _ : (arena config).Hist => (0 : ℝ)))
 
-def model : Model 4 := ⟨arena config, context, Protocol.Async.profile 4 initial (step config),
+abbrev model : Model 4 := ⟨arena config, context, Protocol.Async.profile 4 initial (step config),
   "Session-scoped validated Bracha reliable broadcast; arbitrary adaptive full-history scheduling; authenticated asynchronous links; fixed common membership and fault set; honest guarded local code with durable send/decision slots. Fair honest delivery and local processing are required only for liveness. The designated sender may be Byzantine. No economic, secrecy, cryptographic implementation, clock deadline or consensus-ordering claim."⟩
 
 def requirements : List (Requirement model) := [
@@ -72,7 +72,7 @@ def requirements : List (Requirement model) := [
   ⟨"boundary/too-many-faults-can-fork", outputs (execute excessive forkScript) = [none, none, some true, some false]⟩,
   ⟨"mutation/removing-ready-relay-breaks-recovery", outputs (recoveredScript.foldl (noRelayStep malicious) initial) = [none, some true, none, none]⟩]
 
-def bundle : Bundle 4 := ⟨model, requirements, by simp [requirements], by decide⟩
+abbrev bundle : Bundle 4 := ⟨model, requirements, by simp [requirements], by decide⟩
 
 theorem certificate : Certificate bundle := by
   change ∀ r ∈ requirements, r.statement

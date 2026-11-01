@@ -170,7 +170,7 @@ theorem premises_satisfiable : ∀ premise ∈ premises, premise.holds reference
   · exact fun _ => rfl
   · exact ⟨fun _ => le_rfl, by simp [referenceDeployment, referencePlatform]⟩
 
-def assurance : Verification.Assurance bundle where
+abbrev assurance : Verification.Assurance bundle where
   Subject := Deployment
   premises := premises
   established := [

@@ -73,7 +73,7 @@ def InteractiveContext.Allowed {State : Type} (C : InteractiveContext State)
     (allowed : StatefulOracle State → Prop) (inputBound : ℕ → ℕ) : Prop :=
   ∀ security, allowed (C.oracle security) ∧ (C.input security).length ≤ inputBound security
 
-def interactiveExperiment {State : Type} (initial : ℕ → PMF State)
+abbrev interactiveExperiment {State : Type} (initial : ℕ → PMF State)
     (allowed : StatefulOracle State → Prop) (inputBound : ℕ → ℕ) :
     Primitives.Experiment (InteractiveContext State) where
   Attack := InteractiveAdversary State allowed inputBound

@@ -5,7 +5,7 @@ namespace Dovetail.Protocol.Processes
 open scoped Classical
 variable {n : ℕ} (A : Arena n) {Memory : Fin n → Type}
 
-def game (θ : A.Types) (η : A.Environment) (schedule : A.Activation)
+abbrev game (θ : A.Types) (η : A.Environment) (schedule : A.Activation)
     (horizon : ℕ) (utility : A.Hist → Fin n → ℝ)
     (integrable : ∀ (σ : A.ControllerProfile Memory) i,
       Summable (fun w => (A.runControllers θ σ η schedule horizon w).toReal * utility w.1 i)) :
@@ -25,6 +25,15 @@ theorem payoff_execution (θ : A.Types) (η : A.Environment) (schedule : A.Activ
   rw [execution_agreement]
   rfl
 
+theorem game_payoff (θ : A.Types) (η : A.Environment) (schedule : A.Activation)
+    (horizon : ℕ) (utility : A.Hist → Fin n → ℝ)
+    (integrable : ∀ (σ : A.ControllerProfile Memory) i,
+      Summable (fun w => (A.runControllers θ σ η schedule horizon w).toReal * utility w.1 i))
+    (programs : Profile A Memory) (i : Fin n) :
+    (game A θ η schedule horizon utility integrable).payoff programs i =
+      (A.controllerGame θ η schedule horizon utility integrable).payoff
+        (compile A schedule programs) i := rfl
+
 theorem nash_iff (θ : A.Types) (η : A.Environment) (schedule : A.Activation)
     (horizon : ℕ) (utility : A.Hist → Fin n → ℝ)
     (integrable : ∀ (σ : A.ControllerProfile Memory) i,
@@ -36,11 +45,12 @@ theorem nash_iff (θ : A.Types) (η : A.Environment) (schedule : A.Activation)
   · intro equilibrium i attack
     obtain ⟨deviation, eq⟩ := all_deviations A schedule i attack
     have h := equilibrium i deviation
-    simp only [game, StrategicGame.change_eq_update] at h
-    rw [compile_update, eq] at h
-    simpa only [StrategicGame.change_eq_update] using h
+    rw [game_payoff, game_payoff, StrategicGame.change_eq_update, compile_update, eq] at h
+    rw [StrategicGame.change_eq_update]
+    exact h
   · intro equilibrium i deviation
-    simp only [game, StrategicGame.change_eq_update, compile_update]
-    simpa only [StrategicGame.change_eq_update] using
-      equilibrium i (deviation.compile (schedule.idle i))
+    rw [game_payoff, game_payoff, StrategicGame.change_eq_update, compile_update]
+    have h := equilibrium i (deviation.compile (schedule.idle i))
+    rw [StrategicGame.change_eq_update] at h
+    exact h
 end Dovetail.Protocol.Processes

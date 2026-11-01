@@ -64,7 +64,7 @@ theorem all_nodes_supply_cap (nodes : ℕ) (p : Primitives) (now : ℕ)
   have hv := (arena nodes p now).run_invariant (validation_invariant nodes p now θ) σ η t h hh i
   exact replay_supply_cap p now _ _ hv
 
-def model (nodes : ℕ) (p : Primitives) (now : ℕ) : Verification.Model nodes where
+abbrev model (nodes : ℕ) (p : Primitives) (now : ℕ) : Verification.Model nodes where
   arena := arena nodes p now
   context := {
     prior := PMF.pure (fun _ => ())

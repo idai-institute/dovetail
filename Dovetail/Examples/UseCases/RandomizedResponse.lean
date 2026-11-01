@@ -38,7 +38,7 @@ theorem privacy : Properties.DifferentialPrivacy (Real.log 3) 0 (fun _ _ : Bool 
     have likelihood := fun output => Sampling.likelihood_of_counts
       (randomize input) (randomize input') 3 output (finite_ratio input input' output)
     have bound := Sampling.event_bound likelihood event
-    simpa only [response, Real.exp_log (by norm_num : (0 : ℝ) < 3), ENNReal.ofReal_ofNat, add_zero] using bound
+    simpa only [response, Real.exp_log (by norm_num : (0 : ℝ) < 3), ENNReal.ofReal_ofNat, Nat.cast_ofNat, add_zero] using bound
 
 theorem transcript_privacy : Properties.DifferentialPrivacy (Real.log 3) 0 (fun _ _ : Bool => True) transcript := by
   have bound := Properties.differential_postprocess (fun _ _ : Bool => True) response
@@ -95,7 +95,7 @@ def context : OperationalContext arena where
   integrable := by
     intros
     simpa only [mul_zero] using (summable_zero : Summable (fun _ : arena.Hist => (0 : ℝ)))
-def model : Verification.Model 1 := ⟨arena, context, honest,
+abbrev model : Verification.Model 1 := ⟨arena, context, honest,
   "One survey participant, one binary report, independent private uniform seed in Fin 4, public collector log and no seed leakage; the model proves exact information-theoretic randomized response, not a physical random-number generator."⟩
 
 def requirements : List (Verification.Requirement model) := [
@@ -109,7 +109,7 @@ def requirements : List (Verification.Requirement model) := [
   ⟨"accuracy/three-quarters-correct", ∀ input, response input input = 3 / 4⟩,
   ⟨"boundary/raw-release-no-finite-DP", ∀ epsilon,
     ¬ Properties.DifferentialPrivacy epsilon 0 (fun _ _ : Bool => True) (fun b => PMF.pure b)⟩]
-def bundle : Verification.Bundle 1 := ⟨model, requirements, by simp [requirements], by decide⟩
+abbrev bundle : Verification.Bundle 1 := ⟨model, requirements, by simp [requirements], by decide⟩
 theorem certificate : Verification.Certificate bundle := by
   intro r member
   simp only [bundle, requirements, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at member

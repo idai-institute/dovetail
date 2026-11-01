@@ -87,7 +87,7 @@ theorem tape_semantics (code : Resources.Program) (table : Table) (fuel : ℕ) (
     simpa only [Function.comp_def, runTape, List.headD_cons, List.tail_cons] using
       ih (nativeStep code table c bit)
 
-def ports : Interface := ⟨ℕ × Bits, fun _ => Bits⟩
+abbrev ports : Interface := ⟨ℕ × Bits, fun _ => Bits⟩
 noncomputable abbrev service (table : Table) : Service ports where
   State := Unit
   initial := PMF.pure ()

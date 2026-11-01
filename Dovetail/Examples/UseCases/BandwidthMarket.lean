@@ -17,7 +17,7 @@ def demand (out : Bids) : ℕ := ∑ i, (out i).val
 def share (out : Bids) (i : Player) : ℚ := (out i).val / (demand out : ℚ)
 def payoff (out : Bids) (i : Player) : ℚ := 3 * share out i - (out i).val
 
-def mechanism : Sealed 2 :=
+abbrev mechanism : Sealed 2 :=
   ⟨Unit, Bid, Bids, settle, fun _ out i => payoff out i, fun _ _ => .submit 1⟩
 
 abbrev PureNash (out : Bids) : Prop := ∀ i alternative,

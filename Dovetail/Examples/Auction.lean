@@ -88,7 +88,9 @@ theorem honest_plan_report (v : Bid) : planReport (honestPlan v) = some v := rfl
 theorem operational_dominance (values : Player → Bid) (plans : Player → Plan) (i : Player) (d : Plan) :
     (game values).payoff ((game values).change plans i d) i ≤
       (game values).payoff ((game values).change plans i (honestPlan (values i))) i := by
-  simp only [RationalGame.change, payoff_execution, reports_change, honest_plan_report]
+  show reportUtility (values i) (finalReports (Function.update plans i d)) i ≤
+    reportUtility (values i) (finalReports (Function.update plans i (honestPlan (values i)))) i
+  rw [reports_change, reports_change, honest_plan_report]
   exact truthful_report_dominant (values i) (finalReports plans) i (planReport d)
 
 theorem operational_nash (values : Player → Bid) : (game values).Nash (recommendations values) := by

@@ -29,7 +29,9 @@ theorem equivocation_evidence_sound (C : Config n Value) (s : State n Value) (sa
   have r := safe.authenticated receiver _ right
   cases p with
   | init =>
-    simp only [Sent, message, if_neg honest, true_and] at l r
+    dsimp only [Sent, message] at l r
+    rw [if_neg honest] at l r
+    simp only [true_and] at l r
     exact different (l.2.2.trans r.2.2.symm)
   | echo => exact different (Option.some.inj ((honest_echo honest l).symm.trans (honest_echo honest r)))
   | ready => exact different (Option.some.inj ((honest_ready honest l).symm.trans (honest_ready honest r)))

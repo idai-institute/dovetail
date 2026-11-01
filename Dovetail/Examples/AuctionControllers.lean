@@ -72,7 +72,8 @@ theorem operational_ir (values : Player → Bid) (i : Player) :
   have eq : Function.update (finalReports (recommendations values)) i (some (values i)) =
       finalReports (recommendations values) := by
     apply Function.update_eq_self
-  simpa only [eq, payoff_execution] using h
+  show 0 ≤ reportUtility (values i) (finalReports (recommendations values)) i
+  simpa only [eq] using h
 
 /-- Covers every distribution on actual two-action executions, hence every controller
     with arbitrary private memory under the stated two-opportunity service schedule. -/

@@ -1,10 +1,12 @@
 name: Core
-# Fast check on every push and pull request: source snapshot, inventory and
+# Fast check on pushes to main and on every pull request: source snapshot, inventory and
 # generated-catalog checks, the library build and the axiom audit
 # (scripts/validate.py --core). The complete check is the manual Validate workflow.
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:

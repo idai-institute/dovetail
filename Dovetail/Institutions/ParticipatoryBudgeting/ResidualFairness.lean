@@ -76,7 +76,9 @@ theorem residualInitial_claim (approval : E.IsApproval) : E.ResidualClaim m E.re
     have total := Finset.sum_le_sum per
     have affordable : (n : ℚ) * E.expense T ≤ (S.card : ℚ) * E.budget := by
       exact_mod_cast cohesive.2.1
-    simpa [residualCost, residualInitial, potential] using affordable.trans (by simpa using total)
+    have total' := total
+    simp only [residualInitial] at total' ⊢
+    simpa [residualCost, residualInitial, potential] using affordable.trans (by simpa using total')
   · intro S T beta cohesive above
     obtain ⟨i, hi⟩ := cohesive.1
     have bound := E.approval_utility_bound approval i T

@@ -44,7 +44,7 @@ def handle (c : Request) (s : State) : State × Bool :=
   | .demand newBudget => ({s with buyerBudget := newBudget}, true)
 
 def initial (support : ℕ) : State := ⟨0, support, 0, 0⟩
-noncomputable def service (support : ℕ) : Service api :=
+noncomputable abbrev service (support : ℕ) : Service api :=
   Service.deterministic (initial support) handle
 
 /-- Precisely the external demand contract: a downward shock is tolerated only

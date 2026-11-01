@@ -50,7 +50,7 @@ structure Machine where
 
 def active (s : Machine) : Bool := s.conditions.all id
 def boolean (b : Bool) : Bytes := if b then [1] else []
-def push (s : Machine) (value : Bytes) : Machine := {s with stack := value :: s.stack}
+abbrev push (s : Machine) (value : Bytes) : Machine := {s with stack := value :: s.stack}
 def stackBound (s : Machine) : Bool := decide (s.stack.length + s.alt.length ≤ 1000)
 def numeric (c : Context) (value : Bytes) (limit : ℕ := 4) : Option ℤ :=
   number limit c.flags.minimalData value
@@ -344,7 +344,7 @@ theorem step_stack_bound (c : Context) (script rest : Bytes) (op : Instruction) 
     | none => simp [he] at h
     | some result =>
         simp only [he, Option.bind_some] at h
-        dsimp only [Option.bind] at h
+        try dsimp only [Option.bind] at h
         split at h
         · cases h
           simpa [stackBound] using (by assumption : stackBound result = true)

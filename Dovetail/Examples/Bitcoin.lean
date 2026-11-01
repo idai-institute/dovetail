@@ -202,7 +202,7 @@ def requirements : List (Requirement model) := [
   ⟨"validation/wrong-difficulty-rejected", replay Scenarios.primitives Scenarios.now
     [{Scenarios.blockA with header.bits := 0x1c00ffff}] = none⟩]
 
-def bundle : Bundle 2 where
+abbrev bundle : Bundle 2 where
   model := model
   requirements := requirements
   nonempty := by intro h; cases h

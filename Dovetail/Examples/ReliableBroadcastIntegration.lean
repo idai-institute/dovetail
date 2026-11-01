@@ -44,7 +44,7 @@ def requirements : List (Requirement model) := [
     Contracts.initialized ⟨C, run.state, run.action⟩ ∧ Contracts.networkConforms ⟨C, run.state, run.action⟩ ∧
       Contracts.processorsConform ⟨C, run.state, run.action⟩⟩]
 
-def bundle : Bundle 4 := ⟨model, requirements, by simp [requirements], by decide⟩
+abbrev bundle : Bundle 4 := ⟨model, requirements, by simp [requirements], by decide⟩
 
 theorem certificate : Certificate bundle := by
   intro r member
@@ -63,7 +63,7 @@ theorem certificate : Certificate bundle := by
 abbrev Subject := Contracts.Subject 4 Bool
 def premises : List (Premise Subject) := Contracts.premises
 
-def assurance : Assurance bundle where
+abbrev assurance : Assurance bundle where
   Subject := Subject
   premises := premises
   established := [⟨"mathematics/program-and-composition-certificate", "The registered bundle proves generic program, transport, interleaving, scheduling and recovery refinements.", Certificate bundle, certificate⟩]

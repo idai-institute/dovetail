@@ -24,5 +24,5 @@ theorem fixed_utility_law (values : M.arena.Types) (messages : Fin n → Message
     PMF.pure (M.reportUtility values (fun j => decode (messages j)) i) := by
   have law := congrArg (PMF.map (fun s => M.terminalUtility values s i)) (M.fixed_law values messages)
   simpa only [PMF.map_comp, Function.comp_def, PMF.pure_map, terminalUtility, finalState,
-    outcome, if_pos rfl, Option.elim_some, reportUtility] using law
+    outcome, if_pos rfl, ↓reduceIte, Option.elim_some, reportUtility] using law
 end Dovetail.Mechanisms.Sealed

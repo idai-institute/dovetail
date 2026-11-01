@@ -52,7 +52,7 @@ def handle (c : Request m) (s : State m) : State m × (api m).Reply c :=
   | .status => (s, (s.outcome, s.cash))
   | .restart => (s, ())
 
-noncomputable def service : Service (api m) := Service.deterministic E.initial E.handle
+noncomputable abbrev service : Service (api m) := Service.deterministic E.initial E.handle
 
 /-- Credits and cash are independent state fields, updated by actual transfers.
 The invariant links them to the unique paid-project ledger. -/

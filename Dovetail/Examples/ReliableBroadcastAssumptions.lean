@@ -86,7 +86,7 @@ def validityArgument : Argument Subject premises where
 def reference : Subject :=
   ⟨Scenarios.correct, (fairRun Scenarios.correct).state, (fairRun Scenarios.correct).action⟩
 
-def assurance : Assurance bundle where
+abbrev assurance : Assurance bundle where
   Subject := Subject
   premises := premises
   established := [⟨"mathematics/reliable-broadcast-contract", "The full symbolic contract is proved in Lean for every resilient configuration.",

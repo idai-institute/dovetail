@@ -31,7 +31,7 @@ theorem measure_eq_of_prefixes (μ ν : Measure (ℕ → A)) [IsFiniteMeasure ν
     (prefixes (I.sup id))
   have hm : Measurable (Finset.restrict₂ (π := fun _ => A) inclusion) :=
     Measurable.of_eval (fun _ => measurable_pi_apply _)
-  dsimp only at h
+  try dsimp only at h
   rw [Measure.map_map hm (measurable_frestrictLe _),
     Measure.map_map hm (measurable_frestrictLe _)] at h
   exact h
@@ -61,7 +61,8 @@ theorem prefixes (t : ℕ) :
   induction t with
   | zero =>
     have h := congrArg (fun law : PMF A => law.map (fun x => fun _ : Finset.Iic 0 => x)) R.initial
-    simpa only [prefixLaw, PMF.map_comp, projectPrefix, Function.comp_def] using h
+    simp only [prefixLaw, PMF.map_comp, projectPrefix, Function.comp_def] at h ⊢
+    exact h
   | succ t ih =>
     simp only [prefixLaw, PMF.map_bind, PMF.map_comp]
     rw [← ih, PMF.bind_map]

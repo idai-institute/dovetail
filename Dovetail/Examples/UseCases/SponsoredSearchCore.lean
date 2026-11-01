@@ -39,7 +39,7 @@ def settle (r : Reports) : Outcome := settleBids (fun i => (r i).getD 0)
 def payoff (value : Value) (out : Outcome) (i : Player) : ℚ :=
   value.val * ((out.1 i).val : ℚ) - (out.2 i).val
 
-def mechanism : Sealed 3 :=
+abbrev mechanism : Sealed 3 :=
   ⟨Value, Value, Outcome, settle, fun values out i => payoff (values i) out i,
     fun _ value => .submit value⟩
 

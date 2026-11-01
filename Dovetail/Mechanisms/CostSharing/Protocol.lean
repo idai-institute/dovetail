@@ -22,7 +22,7 @@ def valueProfile (v : Fin n → Bid bound) : Values n := fun i => (v i).val
 namespace Rule
 variable (R : Rule n)
 
-def mechanism (bound : ℕ) : Sealed n :=
+abbrev mechanism (bound : ℕ) : Sealed n :=
   ⟨Bid bound, Bid bound, Participants n, fun r => R.choose (reported r),
     fun v out => R.utility (valueProfile v) out, fun _ v => .submit v⟩
 

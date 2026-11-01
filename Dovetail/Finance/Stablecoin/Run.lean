@@ -62,7 +62,7 @@ abbrev api : Interface where
   Call := Unit
   Reply _ := Unit
 
-def service : Service api := Service.deterministic start (fun _ s => (nextRedemption s, ()))
+abbrev service : Service api := Service.deterministic start (fun _ s => (nextRedemption s, ()))
 def runProgram : Program api Unit := Program.requests [(), ()]
 
 theorem runProgram_executes : runProgram.run service = PMF.pure (last, ()) := by

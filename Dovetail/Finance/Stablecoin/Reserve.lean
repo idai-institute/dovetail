@@ -86,7 +86,7 @@ def handle {n : ℕ} (c : Request n) (s : State n) : State n × Bool :=
   | .restart => (s, true)
 
 def initial {n : ℕ} (cash : Fin n → ℕ) : State n := ⟨0, cash, fun _ => 0⟩
-noncomputable def service {n : ℕ} (cash : Fin n → ℕ) : Service (api n) :=
+noncomputable abbrev service {n : ℕ} (cash : Fin n → ℕ) : Service (api n) :=
   Service.deterministic (initial cash) handle
 
 theorem initial_valid {n : ℕ} (cash : Fin n → ℕ) : Valid (total cash) (initial cash) := by
@@ -163,10 +163,10 @@ theorem every_client_valid {n : ℕ} {X : Type} (cash : Fin n → ℕ)
     ∀ out ∈ (client.run (service cash)).support, Valid (total cash) out.1 := by
   apply Program.run_invariant (service cash) (Valid (total cash))
   · intro s hs
-    have eq : s = initial cash := by simpa [service, Service.deterministic] using hs
+    have eq : s = initial cash := (PMF.mem_support_pure_iff _ _).mp hs
     simpa [eq] using initial_valid cash
   · intro c s hs out ho
-    have eq : out = handle c s := by simpa [service, Service.deterministic] using ho
+    have eq : out = handle c s := (PMF.mem_support_pure_iff _ _).mp ho
     simpa [eq] using handle_valid c s hs
 
 /-- No solvent holder is refused for lack of reserves, even in a complete run.

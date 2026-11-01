@@ -33,7 +33,7 @@ def dsicArgument : Argument Subject premises where
     rw [execution, execution, utilities, utilities]
     exact dominant menu 20 v r i d
 
-def assurance : Assurance bundle where
+abbrev assurance : Assurance bundle where
   Subject := Subject
   premises := premises
   established := [⟨"mathematics/symbolic-truthfulness", "The optimizer and the unilateral incentive theorem are proved, not assumed.",

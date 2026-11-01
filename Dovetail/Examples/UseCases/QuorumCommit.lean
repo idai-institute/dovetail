@@ -73,7 +73,7 @@ noncomputable def context : OperationalContext (arena config) where
     intros
     simpa only [mul_zero] using (summable_zero : Summable (fun _ : (arena config).Hist => (0 : ℝ)))
 
-noncomputable def model : Verification.Model 4 :=
+noncomputable abbrev model : Verification.Model 4 :=
   ⟨arena config, context, honest,
     "Four authenticated validators at height 7; node 0 may equivocate; honest persistent vote-once state, public authentication board and local certificate verification; arbitrary scheduling; no blanket termination or economic incentive claim."⟩
 
@@ -96,7 +96,7 @@ noncomputable def requirements : List (Verification.Requirement model) := [
   ⟨"boundary/split-honest-votes-stall", ∀ i : Node, (execute ⟨7, {0}⟩ splitHonest).decided i = none⟩,
   ⟨"safety/arbitrary-memory-fault-coalitions", AllCoalitionsAgree⟩,
   ⟨"safety/original-cross-time-agreement", AllCoalitionPathsAgree⟩]
-noncomputable def bundle : Verification.Bundle 4 := ⟨model, requirements, by simp [requirements], by decide⟩
+noncomputable abbrev bundle : Verification.Bundle 4 := ⟨model, requirements, by simp [requirements], by decide⟩
 theorem certificate : Verification.Certificate bundle := by
   intro r member
   simp only [bundle, requirements, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at member

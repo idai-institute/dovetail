@@ -80,7 +80,8 @@ def typeJoint (prior : Measure TypeSpace) (own : TypeSpace → OwnType) : Measur
 def typePosterior (prior : Measure TypeSpace) [IsProbabilityMeasure prior]
     (own : TypeSpace → OwnType) (measurableOwn : Measurable own) : Kernel OwnType TypeSpace := by
   haveI : IsProbabilityMeasure (typeJoint prior own) :=
-    inferInstance
+    (Measure.isProbabilityMeasure_map_iff (measurableOwn.prodMk measurable_id).aemeasurable).mpr
+      inferInstance
   exact (typeJoint prior own).condKernel
 
 /-- Disintegration connects posterior and prior; posterior beliefs are not an
@@ -89,7 +90,8 @@ theorem typePosterior_disintegrates (prior : Measure TypeSpace) [IsProbabilityMe
     (own : TypeSpace → OwnType) (measurableOwn : Measurable own) :
     (typeJoint prior own).fst ⊗ₘ typePosterior prior own measurableOwn = typeJoint prior own := by
   haveI : IsProbabilityMeasure (typeJoint prior own) :=
-    inferInstance
+    (Measure.isProbabilityMeasure_map_iff (measurableOwn.prodMk measurable_id).aemeasurable).mpr
+      inferInstance
   change (typeJoint prior own).fst ⊗ₘ (typeJoint prior own).condKernel = _
   exact Measure.disintegrate _ _
 
@@ -100,7 +102,8 @@ theorem interim_averages (prior : Measure TypeSpace) [IsProbabilityMeasure prior
     (∫ t, ∫ θ, payoff (t, θ) ∂typePosterior prior own measurableOwn t
       ∂(typeJoint prior own).fst) = ∫ pair, payoff pair ∂typeJoint prior own := by
   haveI : IsProbabilityMeasure (typeJoint prior own) :=
-    inferInstance
+    (Measure.isProbabilityMeasure_map_iff (measurableOwn.prodMk measurable_id).aemeasurable).mpr
+      inferInstance
   exact Measure.integral_condKernel integrable
 end Conditioning
 end Dovetail.MeasureSemantics

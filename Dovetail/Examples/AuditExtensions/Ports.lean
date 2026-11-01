@@ -33,7 +33,7 @@ theorem all_clients {X : Type} (client : Program concreteInterface X) :
   client.traced_refines batchingRefinement
 
 abbrev debugInterface : Interface := ⟨Bool, fun _ => Bool⟩
-def noPorts : Interface := ⟨Empty, Empty.elim⟩
+abbrev noPorts : Interface := ⟨Empty, Empty.elim⟩
 abbrev leakingService : Service debugInterface where
   State := Bool
   initial := PMF.pure false

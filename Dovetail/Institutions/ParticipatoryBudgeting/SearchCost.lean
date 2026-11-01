@@ -110,7 +110,8 @@ theorem single_voter_fjr_optimal {m : ℕ} (E : Election 1 m) (W : Projects m)
     E.utility 0 T ≤ E.utility 0 W := by
   have cohesive : E.Cohesive Finset.univ T (E.utility 0 T) := by
     refine ⟨Finset.univ_nonempty, ?_, ?_⟩
-    · simpa using feasible
+    · have bound : E.expense T ≤ E.budget := feasible
+      simpa using bound
     · intro i _
       have equal : i = 0 := Subsingleton.elim _ _
       simp [equal]

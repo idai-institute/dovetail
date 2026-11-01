@@ -130,9 +130,9 @@ theorem robust_nash : verificationModel.ViewIncentive 0 := by
   subst η
   refine ⟨le_rfl, ?_⟩
   intro i deviation
-  dsimp only [verificationModel]
   rw [StrategicGame.change_eq_update]
   conv_rhs => rw [honest_payoff, add_zero]
+  dsimp only [verificationModel]
   simp only [OperationalContext.game, Probability.finiteGame, context]
   exact Probability.expectation_upper
     (arena.run values (Function.update honest i deviation) service 3)

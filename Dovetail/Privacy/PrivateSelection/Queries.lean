@@ -36,7 +36,7 @@ theorem score_change (query : Query Record k) (input : Database N Record) (i : F
     intro j hj
     rw [Function.update_of_ne (Finset.mem_erase.mp hj).1]
   rw [same] at right
-  dsimp only at left right
+  try dsimp only at left right
   unfold score
   have small : (if query o (input i) then 1 else 0 : ℕ) ≤ 1 := by split <;> omega
   omega

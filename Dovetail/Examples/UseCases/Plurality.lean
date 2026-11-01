@@ -19,7 +19,7 @@ def choose (r : Reports) : Candidate :=
     if tally r 2 > tally r 1 then 2 else 1
   else if tally r 2 > tally r 0 then 2 else 0
 
-def mechanism : Sealed 3 :=
+abbrev mechanism : Sealed 3 :=
   ⟨Preference, Candidate, Candidate, choose, fun values out i => Housing.payoff (values i) out,
     fun _ preference => .submit (Housing.order preference 0)⟩
 

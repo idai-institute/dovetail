@@ -48,7 +48,8 @@ theorem posterior_integrable (σ : G.Policy) (i : Player) :
     ∀ᵐ value ∂G.ownLaw i, Integrable (fun θ => G.payoff θ σ i)
       (typePosterior G.prior (G.own i) (G.measurableOwn i) value) := by
   haveI : IsProbabilityMeasure (typeJoint G.prior (G.own i)) :=
-    inferInstance
+    (Measure.isProbabilityMeasure_map_iff
+      ((G.measurableOwn i).prodMk measurable_id).aemeasurable).mpr inferInstance
   exact (G.prior_integrable σ i).condKernel_ae
 
 theorem interim_averages (σ : G.Policy) (i : Player) :

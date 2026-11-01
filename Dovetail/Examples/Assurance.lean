@@ -245,7 +245,7 @@ theorem randomized_payoff_bounded (p : PMF State) (i : Player) : outcomePayoff p
         (terminal_utility_bounded s i) ENNReal.toReal_nonneg)
     _ = 6 := by rw [← Finset.sum_mul, probability_weights_sum, one_mul]
 
-noncomputable def outcomeCoalitions : CoalitionModel game where
+noncomputable abbrev outcomeCoalitions : CoalitionModel game where
   Deviation := fun _ => PMF State
   payoff := fun _ _ p i => outcomePayoff p i
 

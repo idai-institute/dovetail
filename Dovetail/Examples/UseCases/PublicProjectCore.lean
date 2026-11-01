@@ -25,7 +25,7 @@ def settle (r : Reports) : Outcome := (build r, fun i => ⟨charge r i, charge_b
 def payoff (value : Value) (out : Outcome) (i : Player) : ℚ :=
   if out.1 then (value.val : ℚ) - (out.2 i).val else 0
 
-def mechanism : Sealed 3 :=
+abbrev mechanism : Sealed 3 :=
   ⟨Value, Value, Outcome, settle, fun values out i => payoff (values i) out i, fun _ value => .submit value⟩
 
 set_option maxRecDepth 32768

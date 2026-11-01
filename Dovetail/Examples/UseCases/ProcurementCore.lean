@@ -25,7 +25,7 @@ def settle (r : Reports) : Outcome := (winner r, payment r)
 def payoff (cost : Cost) (out : Outcome) (i : Player) : ℚ :=
   if out.1 = some i then (out.2.val : ℚ) - cost.val else 0
 
-def mechanism : Sealed 3 :=
+abbrev mechanism : Sealed 3 :=
   ⟨Cost, Cost, Outcome, settle, fun values out i => payoff (values i) out i, fun _ c => .submit c⟩
 
 set_option maxRecDepth 32768
@@ -60,7 +60,9 @@ theorem truthful_nonnegative (r : Reports) (i : Player) (cost : Cost) :
   by_cases wins : winner (Function.update r i (some cost)) = some i
   · have h := (threshold_cases (Function.update r i (some cost)) i (by simp)).1 wins
     simp only [Function.update_self, Option.getD_some] at h
-    have bound : cost.val ≤ (threshold r i).val := by simpa only [threshold_update] using h
+    have bound : cost.val ≤ (threshold r i).val := by
+      simp only [threshold_update] at h
+      exact h
     simp only [payoff, settle, wins, if_pos rfl, payment_threshold _ i wins, threshold_update]
     exact sub_nonneg.mpr (by exact_mod_cast bound)
   · simp [payoff, settle, wins]
@@ -80,14 +82,15 @@ theorem report_dominance : ∀ (cost : Cost) (r : Reports) (i : Player) (d : Opt
       simp only [payoff, settle, dev, if_pos rfl, truth, if_neg truth,
         payment_threshold _ i dev, threshold_update]
       exact sub_nonpos.mpr (by exact_mod_cast bound)
-  · simpa only [payoff, settle, if_neg dev] using truthful_nonnegative r i cost
+  · simpa [payoff, settle, dev] using truthful_nonnegative r i cost
 
 theorem dominant : mechanism.Dominant := fun values r i d => report_dominance (values i) r i d
 
 theorem participation : mechanism.IndividuallyRational := by
   intro values i
   have h := truthful_nonnegative (fun j => some (values j)) i (values i)
-  simpa only [Function.update_eq_self] using h
+  simp only [Function.update_eq_self] at h
+  exact h
 
 theorem efficient : ∀ (r : Reports) (i : Player), winner r = some i →
     ∃ cost, r i = some cost ∧ ∀ j c, r j = some c → cost ≤ c := by decide +kernel

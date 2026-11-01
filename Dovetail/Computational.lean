@@ -26,7 +26,7 @@ def Context.Allowed (C : Context) (allowedOracle : Oracle → Prop) (inputBound 
 
 /-- An executable instantiation of the emulation interface. The run uses finite
     adversary code and its proved polynomial budget. -/
-def experiment (allowedOracle : Oracle → Prop) (inputBound : ℕ → ℕ) : Primitives.Experiment Context where
+abbrev experiment (allowedOracle : Oracle → Prop) (inputBound : ℕ → ℕ) : Primitives.Experiment Context where
   Attack := Adversary allowedOracle inputBound
   allowedAttack := fun _ => True
   run security adversary context :=
