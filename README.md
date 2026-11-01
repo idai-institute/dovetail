@@ -72,7 +72,13 @@ The 18-row dataset has `eng` (6 usable salaries, plus one `withheld`), `sales` (
 ```sh
 .venv/bin/pxc host demo benchmark --out runs/real/benchmark --lean real                      # scripted agents
 .venv/bin/pxc host demo benchmark --out runs/models/benchmark --lean real --backend claude   # Opus 5.5 negotiates
+.venv/bin/pxc host demo benchmark --out runs/codex/benchmark --lean real --backend codex    # your local Codex negotiates
+.venv/bin/pxc host demo benchmark --out runs/axonhub/benchmark --lean real --backend axonhub --model gpt-6-sol  # Codex via AxonHub
 ```
+
+`--backend axonhub` is the Codex backend routed through an AxonHub gateway (OpenAI Responses API): key from `AXONHUB_API_KEY` (put it in `.env`), server `$AXONHUB_BASE_URL` (default `http://localhost:8090/v1`), model `--model`, else `$AXONHUB_MODEL`, else `gpt-6.1-sol`. In an agent TOML, use `kind = "axonhub"`, or `kind = "codex"` with `options = { provider = "axonhub" }`.
+
+`--backend codex` runs the Codex CLI on this machine (`codex`, or `$PXC_CODEX_BIN`) with your existing `codex login`: each agent has its own `CODEX_HOME`, and its `auth.json` is copied from `~/.codex/auth.json` (or `$CODEX_HOME`, or `$PXC_CODEX_AUTH_JSON`) before every turn if missing or older. Add `--model` to pick a Codex model; otherwise Codex's default is used.
 
 The client's `get_negotiation` includes `counter_spec` (version, module, path) while a counter is possible, so a model knows where spec v2 must live.
 

@@ -14,7 +14,24 @@ Resume:       codex exec resume --json --skip-git-repo-check [-m M] <session-id>
 The prompt goes on stdin (`-`). `resume` accepts neither -C, --add-dir nor -s, so the sandbox and
 writable roots come from config.toml and the working directory from the process cwd.
 
-Options (`BackendConfig.options`): bin, asdf_nodejs_version, sandbox, network_access,
+Credentials: the per-agent CODEX_HOME starts empty. Unless an API key is configured (`api_key_env`),
+each turn seeds `auth.json` from the local Codex login, so a `codex login` on this machine (ChatGPT or
+API key) is enough to run agents and demos. Source, first match: option `auth_json` (a path, or false
+to disable), `$PXC_CODEX_AUTH_JSON` (empty disables), `$CODEX_HOME/auth.json`, `~/.codex/auth.json`.
+It is copied (0600) when the agent has none or the local one is newer, so the agent never writes
+back to the user's login and a token codex refreshed inside the agent home is kept.
+
+Model provider: by default codex uses OpenAI with the credentials above. Option `provider` routes
+it through an OpenAI-compatible gateway instead (Responses API), written as `model_provider` and
+`[model_providers.<id>]` in config.toml; codex reads the key from the variable `env_key` names, so
+the key is never written to disk, and no auth.json is seeded. `provider` is a preset name from
+`PROVIDER_PRESETS` (e.g. "axonhub") or a table {id, name, base_url, env_key, model}; options
+`base_url` / `provider_env_key` override the preset. The `axonhub` backend kind is `codex` with
+`provider = "axonhub"`: base URL `$AXONHUB_BASE_URL` (default http://localhost:8090/v1), key
+`$AXONHUB_API_KEY`, model `--model`, else `$AXONHUB_MODEL`, else the preset's default.
+
+Options (`BackendConfig.options`): bin, asdf_nodejs_version, sandbox, network_access, auth_json, provider,
+base_url, provider_env_key,
 skip_git_repo_check, reasoning_effort, extra_args, config_overrides {key: value} (-> `-c`),
 env {NAME: value}, api_key_env (copied into CODEX_API_KEY), mcp_startup_timeout_s,
 mcp_tool_timeout_s, kill_grace_s, fresh_on_resume_failure (default true), shell_inherit ("core").
@@ -37,6 +54,50 @@ from ..common import (AgentPaths, ProcessOutcome, request_state_dir, run_process
                       transcript_path)
 
 DEFAULT_ASDF_NODEJS = "25.0.0"
+
+# OpenAI-compatible gateways codex can route through (see the module docstring). `*_env` fields name
+# environment variables that override the plain field when set.
+PROVIDER_PRESETS: dict[str, dict[str, str]] = {
+    "axonhub": {"name": "AxonHub", "base_url": "http://localhost:8090/v1", "base_url_env": "AXONHUB_BASE_URL",
+                "env_key": "AXONHUB_API_KEY", "model": "gpt-6.1-sol", "model_env": "AXONHUB_MODEL"},
+}
+
+
+@dataclass(frozen=True)
+class ModelProvider:
+    id: str
+    name: str
+    base_url: str
+    env_key: str
+    model: str | None = None
+
+    def table(self) -> dict[str, Any]:
+        return {"name": self.name, "base_url": self.base_url, "env_key": self.env_key, "wire_api": "responses"}
+
+
+def resolve_provider(options: dict[str, Any]) -> ModelProvider | None:
+    """The custom model provider the options select, or None for codex's default (OpenAI)."""
+    spec = options.get("provider")
+    if not spec:
+        return None
+    if isinstance(spec, str):
+        if spec not in PROVIDER_PRESETS:
+            raise ValueError(f"unknown codex provider {spec!r}; presets: {sorted(PROVIDER_PRESETS)}")
+        preset: dict[str, Any] = {"id": spec, **PROVIDER_PRESETS[spec]}
+    else:
+        preset = dict(spec)
+
+    def pick(key: str) -> Any:
+        env_name = preset.get(f"{key}_env")
+        return (os.environ.get(env_name) if env_name else None) or preset.get(key)
+
+    provider_id = str(preset.get("id") or "custom")
+    base_url = options.get("base_url") or pick("base_url")
+    env_key = options.get("provider_env_key") or preset.get("env_key")
+    if not base_url or not env_key:
+        raise ValueError(f"codex provider {provider_id!r} needs base_url and env_key")
+    return ModelProvider(id=provider_id, name=str(preset.get("name") or provider_id), base_url=str(base_url),
+                         env_key=str(env_key), model=pick("model"))
 ASDF_SHIM = Path.home() / ".asdf" / "shims" / "codex"
 
 
@@ -206,6 +267,41 @@ def resolve_codex_bin(options: dict[str, Any]) -> str:
     return shutil.which("codex") or "codex"
 
 
+def local_auth_json(options: dict[str, Any]) -> Path | None:
+    """The local Codex login to seed agent homes from (see the module docstring), if any."""
+    if "auth_json" in options:
+        configured = options["auth_json"]
+        return Path(str(configured)).expanduser() if configured else None
+    if "PXC_CODEX_AUTH_JSON" in os.environ:
+        value = os.environ["PXC_CODEX_AUTH_JSON"]
+        return Path(value).expanduser() if value else None
+    if os.environ.get("CODEX_HOME"):
+        candidate = Path(os.environ["CODEX_HOME"]).expanduser() / "auth.json"
+        if candidate.is_file():
+            return candidate
+    return Path.home() / ".codex" / "auth.json"
+
+
+def seed_auth(home: Path, source: Path | None) -> bool:
+    """Copy `source` to `home/auth.json` if the agent has none or `source` is newer. True if copied."""
+    if source is None or not source.is_file():
+        return False
+    destination = home / "auth.json"
+    try:
+        if source.resolve() == destination.resolve():
+            return False
+        if destination.is_file() and destination.stat().st_mtime >= source.stat().st_mtime:
+            return False
+    except OSError:
+        return False
+    home.mkdir(parents=True, exist_ok=True)
+    tmp = destination.with_suffix(".json.tmp")
+    shutil.copyfile(source, tmp)
+    os.chmod(tmp, 0o600)
+    os.replace(tmp, destination)
+    return True
+
+
 def build_codex_config(*, gateway: McpServerSpec | None, forward_env: list[str], workspace: Path,
                        writable_roots: list[Path], model: str | None = None,
                        options: dict[str, Any] | None = None, secret_env: Iterable[str] = ()) -> dict[str, Any]:
@@ -224,6 +320,9 @@ def build_codex_config(*, gateway: McpServerSpec | None, forward_env: list[str],
     }
     if model:
         config["model"] = model
+    if (provider := resolve_provider(options)) is not None:
+        config["model_provider"] = provider.id
+        config["model_providers"] = {provider.id: provider.table()}
     if options.get("reasoning_effort"):
         config["model_reasoning_effort"] = options["reasoning_effort"]
     config["sandbox_workspace_write"] = {
@@ -282,7 +381,10 @@ class CodexBackend:
         return AgentPaths(request_state_dir(request)).codex_home
 
     def model(self, request: TurnRequest) -> str | None:
-        return request.model or self.config.model
+        if request.model or self.config.model:
+            return request.model or self.config.model
+        provider = resolve_provider(self.options)
+        return provider.model if provider else None
 
     def writable_roots(self, request: TurnRequest) -> list[Path]:
         return [Path(p) for p in request.extra.get("writable_dirs", []) if Path(p).is_dir()]
@@ -295,6 +397,9 @@ class CodexBackend:
                                     writable_roots=self.writable_roots(request), model=self.model(request),
                                     options=self.options, secret_env=secret_env_names(request))
         write_codex_config(home, config)
+        key_env = self.options.get("api_key_env")
+        if resolve_provider(self.options) is None and not (key_env and os.environ.get(key_env)):
+            seed_auth(home, local_auth_json(self.options))
         return home
 
     def build_command(self, request: TurnRequest, resume_id: str | None) -> list[str]:
@@ -342,8 +447,21 @@ class CodexBackend:
             prompt = f"{note}\n\n{prompt}"
         return prompt
 
+    def check_provider_key(self) -> str | None:
+        """An error message if the selected provider's key is missing from the environment."""
+        provider = resolve_provider(self.options)
+        if provider is not None and not os.environ.get(provider.env_key):
+            return f"{provider.env_key} is not set (needed by the codex provider {provider.id!r} at {provider.base_url})"
+        return None
+
     # the turn ------------------------------------------------------------------------------
     async def run_turn(self, request: TurnRequest) -> TurnResult:
+        try:
+            missing = self.check_provider_key()
+        except ValueError as error:
+            missing = str(error)
+        if missing:
+            return TurnResult(ok=False, session_id=request.resume_session_id, final_text="", error=missing)
         home = self.prepare_home(request)
         resume_id = request.resume_session_id
         run, outcome, path = await self._attempt(request, home, resume_id,
@@ -398,3 +516,13 @@ class CodexBackend:
         return TurnResult(ok=not errors, session_id=run.thread_id or fallback_session,
                           final_text=run.final_text, transcript_path=str(path), usage=usage,
                           error="; ".join(errors) or None)
+
+
+@register_backend("axonhub")
+class AxonHubBackend(CodexBackend):
+    """`codex` routed through a local AxonHub gateway (`provider = "axonhub"` unless overridden)."""
+    name = "axonhub"
+
+    def __init__(self, config: BackendConfig, clock: Clock | None = None):
+        super().__init__(config, clock)
+        self.options.setdefault("provider", "axonhub")

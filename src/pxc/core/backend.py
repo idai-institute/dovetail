@@ -5,7 +5,7 @@ from __future__ import annotations
 import importlib
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Literal, Protocol
+from typing import Any, Literal, Protocol, TypeVar
 
 from pydantic import Field
 
@@ -55,12 +55,15 @@ class AgentBackend(Protocol):
 BackendFactory = Callable[[BackendConfig], AgentBackend]
 _REGISTRY: dict[str, BackendFactory] = {}
 # Modules that register the built-in kinds, imported on first use so callers need not import them.
-_PROVIDERS = {"codex": "pxc.agents.backends", "claude": "pxc.agents.backends",
+_PROVIDERS = {"codex": "pxc.agents.backends", "axonhub": "pxc.agents.backends", "claude": "pxc.agents.backends",
               "scripted": "pxc.agents.backends", "workbench": "pxc.coding.backend"}
 
 
-def register_backend(kind: str) -> Callable[[BackendFactory], BackendFactory]:
-    def decorate(factory: BackendFactory) -> BackendFactory:
+_F = TypeVar("_F", bound=BackendFactory)
+
+
+def register_backend(kind: str) -> Callable[[_F], _F]:
+    def decorate(factory: _F) -> _F:
         _REGISTRY[kind] = factory
         return factory
     return decorate

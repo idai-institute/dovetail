@@ -30,7 +30,9 @@ Principles:
 - Acceptance creates a standing agreement, like a session after a handshake: you negotiate the
   program once, then `start_run` it whenever you need a result (with this run's inputs, e.g. a new
   query) as long as the terms allow, and `get_output` per run. `close_agreement` when you are done.
-- Mind the deadline. Do the next step now, then stop: you will be woken when something happens.
+- Mind the deadline. Do the next step now, then stop: you will be woken when something happens
+  (the other party acts, a review is decided, a run completes), never by your own actions. So
+  `accept` and the first `start_run` belong in the same turn.
 Read the skills `cooperation-protocol` and `dovetail-lean-author` before your first action.
 """
 
@@ -63,9 +65,11 @@ EXPECTED: dict[str, dict[str, str]] = {
         "proposed": ("A proposal is waiting for you. Run `verify_proposal` (and read the package if useful), "
                      "then `accept`, `counter` with a precise explanation (and a new sealed spec version if "
                      "your requirements change), `decline` with `unsatisfied`, or `request_human_review` "
-                     "when your policy requires one."),
+                     "when your policy requires one. If you accept, `start_run` in this same turn (with the "
+                     "inputs your task needs): accepting does not wake you again."),
         "reviewing": ("A human review is open. If it was decided (see events): approved and verified -> "
-                      "accept; rejected -> counter or decline. If it is still pending, stop."),
+                      "accept and then `start_run` in this same turn; rejected -> counter or decline. If it is "
+                      "still pending, stop."),
         "countered": "You countered; waiting for the provider. Answer messages if useful.",
         "accepted": ("The agreement is active. If you just accepted, `start_run` to get the result your "
                      "task needs. After a `run_completed` event, `get_output(neg_id, run)` and summarise it; "

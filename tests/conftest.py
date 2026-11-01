@@ -8,6 +8,12 @@ def pytest_configure(config):
     config.addinivalue_line("markers", "live: calls a real model API")
 
 
+@pytest.fixture(autouse=True)
+def no_local_codex_login(monkeypatch):
+    """Never seed test CODEX_HOMEs from the developer's own Codex login."""
+    monkeypatch.setenv("PXC_CODEX_AUTH_JSON", "")
+
+
 @pytest.fixture
 def unused_tcp_port() -> int:
     with socket.socket() as sock:

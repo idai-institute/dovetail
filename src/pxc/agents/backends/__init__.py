@@ -1,4 +1,4 @@
-"""Importing this package registers the agent backends: `codex`, `claude`, `scripted`.
+"""Importing this package registers the agent backends: `codex`, `axonhub`, `claude`, `scripted`.
 
 Agent TOML (one backend per role; `negotiator` is required, `lean_author` is used by the gateway):
 
@@ -7,6 +7,10 @@ Agent TOML (one backend per role; `negotiator` is required, `lean_author` is use
     model = "gpt-5-codex"            # optional; else Codex's own default
     timeout_s = 3600
     options = { reasoning_effort = "high", api_key_env = "OPENAI_API_KEY" }
+
+    [backends.negotiator]            # Codex through an AxonHub gateway (AXONHUB_API_KEY, AXONHUB_BASE_URL)
+    kind = "axonhub"                 # = kind "codex" with options.provider = "axonhub"
+    model = "gpt-6-sol"
 
     [backends.negotiator]            # Claude Agent SDK; CLAUDE_CONFIG_DIR = state/<agent>/claude
     kind = "claude"

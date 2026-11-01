@@ -236,3 +236,67 @@ async def test_missing_binary_is_an_error_not_a_crash(tmp_path: Path):
     backend = CodexBackend(BackendConfig(kind="codex", options={"bin": str(tmp_path / "no-such-codex")}))
     result = await backend.run_turn(_request(tmp_path, tmp_path / "bob.toml"))
     assert not result.ok and "not found" in result.error
+
+
+def test_agent_home_is_seeded_from_the_local_codex_login(tmp_path: Path, fake_codex, monkeypatch):
+    local = tmp_path / "local-codex" / "auth.json"
+    local.parent.mkdir()
+    local.write_text('{"tokens": "v1"}')
+    os.utime(local, (1_000, 1_000))
+    monkeypatch.setenv("PXC_CODEX_AUTH_JSON", str(local))
+    backend = _backend(fake_codex)
+    request = _request(tmp_path, tmp_path / "bob.toml")
+    seeded = backend.prepare_home(request) / "auth.json"
+    assert seeded.read_text() == '{"tokens": "v1"}' and (seeded.stat().st_mode & 0o777) == 0o600
+    seeded.write_text('{"tokens": "refreshed by the agent"}')  # newer than the local login: kept
+    backend.prepare_home(request)
+    assert seeded.read_text() == '{"tokens": "refreshed by the agent"}'
+    local.write_text('{"tokens": "v2"}')  # the user logged in again: copied over
+    os.utime(local, (seeded.stat().st_mtime + 10,) * 2)
+    backend.prepare_home(request)
+    assert seeded.read_text() == '{"tokens": "v2"}' and local.read_text() == '{"tokens": "v2"}'
+
+
+def test_api_key_or_disabled_option_skips_seeding(tmp_path: Path, fake_codex, monkeypatch):
+    local = tmp_path / "auth.json"
+    local.write_text("{}")
+    monkeypatch.setenv("PXC_CODEX_AUTH_JSON", str(local))
+    monkeypatch.setenv("PXC_TEST_OPENAI", "sk-test")
+    request = _request(tmp_path, tmp_path / "bob.toml")
+    assert not (_backend(fake_codex, api_key_env="PXC_TEST_OPENAI").prepare_home(request) / "auth.json").exists()
+    assert not (_backend(fake_codex, auth_json=False).prepare_home(request) / "auth.json").exists()
+
+
+def test_axonhub_backend_routes_codex_through_the_gateway(tmp_path: Path, fake_codex, monkeypatch):
+    from pxc.agents.backends import build_backend
+    local = tmp_path / "auth.json"
+    local.write_text("{}")
+    monkeypatch.setenv("PXC_CODEX_AUTH_JSON", str(local))
+    monkeypatch.setenv("AXONHUB_API_KEY", "ah-secret")
+    monkeypatch.delenv("AXONHUB_BASE_URL", raising=False)
+    monkeypatch.delenv("AXONHUB_MODEL", raising=False)
+    backend = build_backend(BackendConfig(kind="axonhub", options={"bin": fake_codex["bin"]}))
+    request = _request(tmp_path, tmp_path / "bob.toml")
+    home = backend.prepare_home(request)
+    text = (home / "config.toml").read_text()
+    data = tomllib.loads(text)
+    assert data["model_provider"] == "axonhub" and data["model"] == "gpt-6.1-sol"
+    assert data["model_providers"]["axonhub"] == {"name": "AxonHub", "base_url": "http://localhost:8090/v1",
+                                                  "env_key": "AXONHUB_API_KEY", "wire_api": "responses"}
+    assert "ah-secret" not in text and not (home / "auth.json").exists()
+    assert backend.build_command(request, None)[backend.build_command(request, None).index("-m") + 1] == "gpt-6.1-sol"
+    assert backend.build_env(request, home)["AXONHUB_API_KEY"] == "ah-secret"
+
+    monkeypatch.setenv("AXONHUB_BASE_URL", "http://hub:9000/v1")
+    monkeypatch.setenv("AXONHUB_MODEL", "gpt-6-luna")
+    data = tomllib.loads((backend.prepare_home(request) / "config.toml").read_text())
+    assert data["model_providers"]["axonhub"]["base_url"] == "http://hub:9000/v1" and data["model"] == "gpt-6-luna"
+    explicit = build_backend(BackendConfig(kind="axonhub", model="gpt-6-sol", options={"bin": fake_codex["bin"]}))
+    assert explicit.model(request) == "gpt-6-sol"
+
+
+async def test_axonhub_without_a_key_fails_the_turn_cleanly(tmp_path: Path, fake_codex, monkeypatch):
+    monkeypatch.delenv("AXONHUB_API_KEY", raising=False)
+    backend = _backend(fake_codex, provider="axonhub")
+    result = await backend.run_turn(_request(tmp_path, tmp_path / "bob.toml"))
+    assert not result.ok and "AXONHUB_API_KEY" in result.error and not fake_codex["log"].exists()
