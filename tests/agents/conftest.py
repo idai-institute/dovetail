@@ -156,6 +156,7 @@ class FakeBackend:
         self.config = config
         self.requests: list[TurnRequest] = []
         self.fail_next = 0
+        self.fail_error = "transient: tool crashed"
         self.on_turn: Callable[[TurnRequest], None] | None = None
         self._n = itertools.count(1)
 
@@ -166,7 +167,7 @@ class FakeBackend:
         if self.fail_next:
             self.fail_next -= 1
             return TurnResult(ok=False, session_id=request.resume_session_id, final_text="",
-                              error="transient: rate limited")
+                              error=self.fail_error)
         session = request.resume_session_id or f"sess-{next(self._n)}"
         return TurnResult(ok=True, session_id=session, final_text=f"handled {request.extra.get('event_kind')}")
 

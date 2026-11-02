@@ -98,7 +98,7 @@ async def test_failed_turns_retry_with_backoff_then_give_up(make_config, exchang
     clock.advance(seconds=61)
     [ok] = await runner.run_once()
     retry_prompt = fake_backend.requests[-1].prompt
-    assert ok.ok and "retry 1" in retry_prompt and "rate limited" in retry_prompt
+    assert ok.ok and "retry 1" in retry_prompt and "tool crashed" in retry_prompt
     assert runner.pending_events("exchange-x", NEG_A) == []
 
     exchange.emit(NEG_A, "countered", "alice")
@@ -113,6 +113,65 @@ async def test_failed_turns_retry_with_backoff_then_give_up(make_config, exchang
     assert gave_up["attempts"] == 3 and gave_up["kind"] == "countered"
     clock.advance(days=1)
     assert await runner.run_once() == []
+
+
+async def test_upstream_failures_have_their_own_budget_and_backoff(make_config, exchange, fake_backend, clock,
+                                                                    skills_root):
+    """A provider outage (AxonHub dropping streams, 429) must not use up the turn's own attempts."""
+    exchange.negotiation(NEG_A)
+    exchange.emit(NEG_A, "posed", "alice")
+    runner = _runner(make_config, exchange, fake_backend, clock, skills_root,
+                     options='options = { max_attempts = 2, retry_backoff_s = 5, max_upstream_attempts = 4, '
+                             'upstream_backoff_s = 30, upstream_backoff_max_s = 60 }')
+    fake_backend.fail_error = ("Reconnecting... 5/5 (stream disconnected before completion: "
+                               "stream closed before response.completed)")
+    fake_backend.fail_next = 3
+    for wait in (30, 60, 60):  # doubling, capped
+        [failed] = await runner.run_once()
+        assert not failed.ok
+        clock.advance(seconds=wait - 1)
+        assert await runner.run_once() == []
+        clock.advance(seconds=1)
+    [row] = runner.pending_events("exchange-x", NEG_A)
+    assert (row["attempts"], row["upstream_attempts"]) == (0, 3)
+    [ok] = await runner.run_once()
+    assert ok.ok and "retry 3" in fake_backend.requests[-1].prompt
+    assert runner.pending_events("exchange-x", NEG_A) == []
+
+    exchange.emit(NEG_A, "countered", "alice")
+    fake_backend.fail_error = "HTTP 429 Too Many Requests"
+    fake_backend.fail_next = 10
+    for _ in range(4):
+        await runner.run_once()
+        clock.advance(seconds=60)
+    [gave_up] = runner.pending_events("exchange-x", NEG_A, status="failed")
+    assert (gave_up["attempts"], gave_up["upstream_attempts"]) == (0, 4)
+
+
+async def test_kickoff_retries_upstream_failures(make_config, exchange, fake_backend, clock, skills_root):
+    runner = _runner(make_config, exchange, fake_backend, clock, skills_root, agent="alice", role="client",
+                     options='options = { max_attempts = 1, upstream_backoff_s = 30 }')
+    task_id = runner.queue_task("bob", "a benchmark")
+    fake_backend.fail_error = "unexpected status 503 Service Unavailable"
+    fake_backend.fail_next = 2
+    await runner.run_kickoffs()
+    clock.advance(seconds=30)
+    await runner.run_kickoffs()
+    row = runner.db.one("SELECT * FROM tasks WHERE task_id = ?", (task_id,))
+    assert (row["status"], row["attempts"], row["upstream_attempts"]) == ("queued", 0, 2)
+    clock.advance(seconds=60)
+    [ok] = await runner.run_kickoffs()
+    assert ok.ok
+
+
+def test_upstream_failure_classifier():
+    from pxc.core.backend import upstream_failure
+    assert upstream_failure("Reconnecting... 1/5 (stream disconnected before completion)")
+    assert upstream_failure("unexpected status 429 Too Many Requests")
+    assert upstream_failure("502 Bad Gateway")
+    assert not upstream_failure(None) and not upstream_failure("")
+    assert not upstream_failure("codex exited with 1: unknown declaration 'main'")
+    assert not upstream_failure("salary 4290 rejected")
 
 
 async def test_backend_exception_does_not_kill_the_runner(make_config, exchange, fake_backend, clock, skills_root):

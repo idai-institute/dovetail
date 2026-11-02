@@ -301,6 +301,7 @@ def finish(out: Path, arm: str, model: str, adversarial: bool, started: float, c
         "client_turns": client_turns, "provider_turns": len(provider_turns),
         "provider_failed_turns": sum(not t["ok"] for t in provider_turns),
         "a2a_methods": methods, "usage": usage_summary(client, provider),
+        "upstream_retries": {"client": len(client.upstream_failures), "provider": len(provider.upstream_failures)},
         "shell_commands": {"client": shell_commands(client.transcripts), "provider": shell_commands(provider.transcripts)},
         "extracted": extracted, **result.to_dict(),
     }

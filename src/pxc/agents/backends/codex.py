@@ -31,7 +31,7 @@ the key is never written to disk, and no auth.json is seeded. `provider` is a pr
 `$AXONHUB_API_KEY`, model `--model`, else `$AXONHUB_MODEL`, else the preset's default.
 
 Options (`BackendConfig.options`): bin, asdf_nodejs_version, sandbox, network_access, auth_json, provider,
-base_url, provider_env_key,
+base_url, provider_env_key, request_max_retries, stream_max_retries (codex's own per-request retries),
 skip_git_repo_check, reasoning_effort, extra_args, config_overrides {key: value} (-> `-c`),
 env {NAME: value}, api_key_env (copied into CODEX_API_KEY), mcp_startup_timeout_s,
 mcp_tool_timeout_s, kill_grace_s, fresh_on_resume_failure (default true), shell_inherit ("core").
@@ -56,11 +56,15 @@ from ..common import (AgentPaths, ProcessOutcome, request_state_dir, run_process
 DEFAULT_ASDF_NODEJS = "25.0.0"
 
 # OpenAI-compatible gateways codex can route through (see the module docstring). `*_env` fields name
-# environment variables that override the plain field when set.
-PROVIDER_PRESETS: dict[str, dict[str, str]] = {
+# environment variables that override the plain field when set. `request_max_retries` /
+# `stream_max_retries` are codex's own per-request retries (its defaults are 4 and 5); a local gateway
+# that drops streams or rate-limits under load needs more. Options of the same name override them.
+PROVIDER_PRESETS: dict[str, dict[str, Any]] = {
     "axonhub": {"name": "AxonHub", "base_url": "http://localhost:8090/v1", "base_url_env": "AXONHUB_BASE_URL",
-                "env_key": "AXONHUB_API_KEY", "model": "gpt-6.1-sol", "model_env": "AXONHUB_MODEL"},
+                "env_key": "AXONHUB_API_KEY", "model": "gpt-6.1-sol", "model_env": "AXONHUB_MODEL",
+                "request_max_retries": 10, "stream_max_retries": 10},
 }
+PROVIDER_RETRY_KEYS = ("request_max_retries", "stream_max_retries")
 
 
 @dataclass(frozen=True)
@@ -70,9 +74,11 @@ class ModelProvider:
     base_url: str
     env_key: str
     model: str | None = None
+    retries: dict[str, int] = field(default_factory=dict)
 
     def table(self) -> dict[str, Any]:
-        return {"name": self.name, "base_url": self.base_url, "env_key": self.env_key, "wire_api": "responses"}
+        return {"name": self.name, "base_url": self.base_url, "env_key": self.env_key, "wire_api": "responses",
+                **self.retries}
 
 
 def resolve_provider(options: dict[str, Any]) -> ModelProvider | None:
@@ -96,8 +102,10 @@ def resolve_provider(options: dict[str, Any]) -> ModelProvider | None:
     env_key = options.get("provider_env_key") or preset.get("env_key")
     if not base_url or not env_key:
         raise ValueError(f"codex provider {provider_id!r} needs base_url and env_key")
+    retries = {key: int(options.get(key, preset.get(key)))
+               for key in PROVIDER_RETRY_KEYS if options.get(key, preset.get(key)) is not None}
     return ModelProvider(id=provider_id, name=str(preset.get("name") or provider_id), base_url=str(base_url),
-                         env_key=str(env_key), model=pick("model"))
+                         env_key=str(env_key), model=pick("model"), retries=retries)
 ASDF_SHIM = Path.home() / ".asdf" / "shims" / "codex"
 
 

@@ -3,6 +3,7 @@ drivers all implement `AgentBackend`; nothing outside `pxc.agents`/`pxc.coding` 
 from __future__ import annotations
 
 import importlib
+import re
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Literal, Protocol, TypeVar
@@ -44,6 +45,19 @@ class TurnResult(Model):
     transcript_path: str | None = None
     usage: dict[str, Any] = Field(default_factory=dict)
     error: str | None = None
+
+
+# Failures of the model provider rather than of the turn: a gateway such as AxonHub dropping the stream,
+# rate limiting (429) or a 5xx. Retrying later usually succeeds, so callers retry these separately.
+_UPSTREAM = re.compile(
+    r"stream disconnected|stream closed before|reconnecting\.\.\.|too many requests|rate.?limit|overloaded"
+    r"|service unavailable|bad gateway|gateway timeout|internal server error|connection (refused|reset)"
+    r"|error sending request|\b(429|500|502|503|504|529)\b", re.IGNORECASE)
+
+
+def upstream_failure(error: str | None) -> bool:
+    """Whether a failed turn's error came from the model provider (transient), not from the turn itself."""
+    return bool(error) and _UPSTREAM.search(error) is not None
 
 
 class AgentBackend(Protocol):

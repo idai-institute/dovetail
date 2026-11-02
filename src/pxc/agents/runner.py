@@ -6,7 +6,9 @@ and stored as *pending* together with the advanced cursor, in one transaction, i
 `state/<agent>/runner.db`. Pending events are grouped by negotiation and handled by ONE backend turn
 per negotiation, resuming the backend session stored for `<agent>:<neg_id>:negotiator`. A failed
 turn is retried with exponential backoff (the events stay pending, also across restarts) and given
-up after `max_attempts`. Turns never overlap: one runner per agent (file lock), one turn at a time.
+up after `max_attempts`. A failure of the model provider (a dropped stream, 429, 5xx: see
+`upstream_failure`) is counted separately, waits longer and is given up after `max_upstream_attempts`,
+so an outage of a gateway such as AxonHub does not use up the turn's own attempts. Turns never overlap: one runner per agent (file lock), one turn at a time.
 
 Client kickoffs (`pxc agent ask`) are queued in the same database and run as a turn keyed by the
 task id (`<agent>:t_<hex>:negotiator`). The gateway's `draft_spec` allocates the negotiation id, so
@@ -14,7 +16,8 @@ after the kickoff the runner finds the negotiation(s) it posted (`list_negotiati
 kickoff session under `<agent>:<neg_id>:negotiator`: later events on that negotiation resume it.
 
 Negotiator backend options read here: `wake_on` (list of event kinds), `max_attempts` (4),
-`retry_backoff_s` (60), `forward_env` (extra variable names for the gateway), `gateway_args`
+`retry_backoff_s` (60), `max_upstream_attempts` (12), `upstream_backoff_s` (30, doubling),
+`upstream_backoff_max_s` (900), `forward_env` (extra variable names for the gateway), `gateway_args`
 (extra gateway flags, e.g. ["--fake-lean"]).
 """
 from __future__ import annotations
@@ -32,7 +35,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from pxc.core.backend import AgentBackend, TurnRequest, TurnResult
+from pxc.core.backend import AgentBackend, TurnRequest, TurnResult, upstream_failure
 from pxc.core.clock import Clock, SystemClock
 from pxc.core.config import AgentConfig, BackendConfig, ExchangeEndpoint
 from pxc.core.db import Database
@@ -77,6 +80,10 @@ MIGRATIONS = [
                         backend TEXT NOT NULL, resume_session_id TEXT, started_at TEXT NOT NULL,
                         finished_at TEXT, ok INTEGER, session_id TEXT, error TEXT,
                         transcript_path TEXT, final_text TEXT, usage TEXT)
+    """,
+    """
+    ALTER TABLE pending ADD COLUMN upstream_attempts INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE tasks ADD COLUMN upstream_attempts INTEGER NOT NULL DEFAULT 0
     """,
 ]
 
@@ -151,6 +158,9 @@ class AgentRunner:
         self.wake_on = frozenset(options.get("wake_on", WAKE_ON[config.role]))
         self.max_attempts = int(options.get("max_attempts", 4))
         self.retry_backoff_s = float(options.get("retry_backoff_s", 60))
+        self.max_upstream_attempts = int(options.get("max_upstream_attempts", 12))
+        self.upstream_backoff_s = float(options.get("upstream_backoff_s", 30))
+        self.upstream_backoff_max_s = float(options.get("upstream_backoff_max_s", 900))
         self._backends: dict[str, AgentBackend] = {}
         self._turn_lock = asyncio.Lock()
 
@@ -282,17 +292,34 @@ class AgentRunner:
             self.db.execute(f"DELETE FROM pending WHERE exchange_id = ? AND event_id IN ({marks})",
                             (exchange_id, *ids))
             return
-        row = self.db.one(f"SELECT MAX(attempts) AS a FROM pending WHERE exchange_id = ? AND event_id IN ({marks})",
-                          (exchange_id, *ids))
-        attempts = int(row["a"] or 0) + 1
-        status = "failed" if attempts >= self.max_attempts else "pending"
-        next_at = self._now() + timedelta(seconds=self.retry_backoff_s * 2 ** (attempts - 1))
+        row = self.db.one(f"SELECT MAX(attempts) AS a, MAX(upstream_attempts) AS u FROM pending "
+                          f"WHERE exchange_id = ? AND event_id IN ({marks})", (exchange_id, *ids))
+        self._mark_failed(exchange_id, ids, int(row["a"] or 0), int(row["u"] or 0), error)
+
+    def _retry(self, attempts: int, upstream: int, error: str | None, waiting: str) -> tuple[int, int, str, str]:
+        """Counters, status and next attempt time after a failed turn. Upstream failures (the model
+        provider) and turn failures have separate budgets and backoffs."""
+        if upstream_failure(error):
+            upstream += 1
+            status = "failed" if upstream >= self.max_upstream_attempts else waiting
+            delay = min(self.upstream_backoff_s * 2 ** (upstream - 1), self.upstream_backoff_max_s)
+        else:
+            attempts += 1
+            status = "failed" if attempts >= self.max_attempts else waiting
+            delay = self.retry_backoff_s * 2 ** (attempts - 1)
+        return attempts, upstream, status, (self._now() + timedelta(seconds=delay)).isoformat()
+
+    def _mark_failed(self, exchange_id: str, ids: list[int], attempts: int, upstream: int,
+                     error: str | None) -> None:
+        attempts, upstream, status, next_at = self._retry(attempts, upstream, error, "pending")
+        marks = ",".join("?" * len(ids))
         self.db.execute(
-            f"UPDATE pending SET attempts = ?, status = ?, last_error = ?, next_attempt_at = ? "
-            f"WHERE exchange_id = ? AND event_id IN ({marks})",
-            (attempts, status, error, next_at.isoformat(), exchange_id, *ids))
+            f"UPDATE pending SET attempts = ?, upstream_attempts = ?, status = ?, last_error = ?, "
+            f"next_attempt_at = ? WHERE exchange_id = ? AND event_id IN ({marks})",
+            (attempts, upstream, status, error, next_at, exchange_id, *ids))
         if status == "failed":
-            log.error("giving up on events %s after %d attempts: %s", ids, attempts, error)
+            log.error("giving up on events %s after %d attempts (%d upstream failures): %s",
+                      ids, attempts, upstream, error)
 
     async def handle_negotiation(self, exchange_id: str, neg_id: str) -> TurnRecord | None:
         rows = self.pending_events(exchange_id, neg_id)
@@ -304,10 +331,12 @@ class AgentRunner:
                 return await self.serve_runs(exchange_id, neg_id, runs)
         events = [Event.model_validate_json(r["event"]) for r in rows]
         attempts = max(r["attempts"] for r in rows)
+        upstream = max(r["upstream_attempts"] for r in rows)
         last_error = next((r["last_error"] for r in reversed(rows) if r["last_error"]), None)
         negotiation = await self.fetch_negotiation(exchange_id, neg_id)
-        retry_note = (f"this is retry {attempts} of this wake-up; the previous attempt failed with: "
-                      f"{last_error}. Check what was already done before repeating actions.") if attempts else None
+        retry_note = (f"this is retry {attempts + upstream} of this wake-up; the previous attempt failed with: "
+                      f"{last_error}. Check what was already done before repeating actions."
+                      ) if attempts + upstream else None
         prompt = prompts.turn_prompt(agent_id=self.config.agent_id, role=self.config.role,
                                      exchange_id=exchange_id, neg_id=neg_id, now=self._now(),
                                      events=events, negotiation=negotiation, retry_note=retry_note)
@@ -316,20 +345,12 @@ class AgentRunner:
                                      event_ids=ids, prompt=prompt,
                                      extra={"event_kinds": [e.kind.value for e in events],
                                             "negotiation_state": (negotiation or {}).get("state")})
-        marks = ",".join("?" * len(ids))
         if record.ok:
+            marks = ",".join("?" * len(ids))
             self.db.execute(f"DELETE FROM pending WHERE exchange_id = ? AND event_id IN ({marks})",
                             (exchange_id, *ids))
         else:
-            attempts += 1
-            status = "failed" if attempts >= self.max_attempts else "pending"
-            next_at = self._now() + timedelta(seconds=self.retry_backoff_s * 2 ** (attempts - 1))
-            self.db.execute(
-                f"UPDATE pending SET attempts = ?, status = ?, last_error = ?, next_attempt_at = ? "
-                f"WHERE exchange_id = ? AND event_id IN ({marks})",
-                (attempts, status, record.error, next_at.isoformat(), exchange_id, *ids))
-            if status == "failed":
-                log.error("giving up on %s after %d attempts: %s", neg_id, attempts, record.error)
+            self._mark_failed(exchange_id, ids, attempts, upstream, record.error)
         return record
 
     # --- kickoffs ---------------------------------------------------------------------------
@@ -405,17 +426,18 @@ class AgentRunner:
                                       "title": row["title"] or "", "respond_days": row["respond_days"],
                                       "exchange": row["exchange_id"] or ""})
             records.append(record)
-            attempts = row["attempts"] + 1
             neg_ids: list[str] = []
             if record.ok:
                 neg_ids = await self._link_kickoff(row["provider"], record.session_id)
-                status = "posed" if neg_ids else "unposed"
+                attempts, upstream, status = row["attempts"] + 1, row["upstream_attempts"], \
+                    "posed" if neg_ids else "unposed"
+                next_at = self._now().isoformat()
             else:
-                status = "failed" if attempts >= self.max_attempts else "queued"
-            next_at = self._now() + timedelta(seconds=self.retry_backoff_s * 2 ** (attempts - 1))
-            self.db.execute("UPDATE tasks SET status = ?, attempts = ?, last_error = ?, next_attempt_at = ?, "
-                            "neg_ids = ? WHERE task_id = ?",
-                            (status, attempts, record.error, next_at.isoformat(), json.dumps(neg_ids), task_id))
+                attempts, upstream, status, next_at = self._retry(row["attempts"], row["upstream_attempts"],
+                                                                  record.error, "queued")
+            self.db.execute("UPDATE tasks SET status = ?, attempts = ?, upstream_attempts = ?, last_error = ?, "
+                            "next_attempt_at = ?, neg_ids = ? WHERE task_id = ?",
+                            (status, attempts, upstream, record.error, next_at, json.dumps(neg_ids), task_id))
         return records
 
     # --- one backend turn -------------------------------------------------------------------

@@ -264,7 +264,8 @@ def test_axonhub_backend_routes_codex_through_the_gateway(tmp_path: Path, fake_c
     data = tomllib.loads(text)
     assert data["model_provider"] == "axonhub" and data["model"] == preset["model"]
     assert data["model_providers"]["axonhub"] == {"name": preset["name"], "base_url": preset["base_url"],
-                                                  "env_key": "AXONHUB_API_KEY", "wire_api": "responses"}
+                                                  "env_key": "AXONHUB_API_KEY", "wire_api": "responses",
+                                                  "request_max_retries": 10, "stream_max_retries": 10}
     # the key reaches codex through its environment only: not on disk, no auth.json, not in the model's shell
     assert "ah-secret" not in text and not (home / "auth.json").exists()
     assert backend.build_env(request, home)["AXONHUB_API_KEY"] == "ah-secret"
@@ -274,6 +275,9 @@ def test_axonhub_backend_routes_codex_through_the_gateway(tmp_path: Path, fake_c
     monkeypatch.setenv("AXONHUB_MODEL", "gpt-6-luna")
     data = tomllib.loads((backend.prepare_home(request) / "config.toml").read_text())
     assert data["model_providers"]["axonhub"]["base_url"] == "http://hub:9000/v1" and data["model"] == "gpt-6-luna"
+    tuned = build_backend(BackendConfig(kind="axonhub", options={"bin": fake_codex["bin"], "stream_max_retries": 20}))
+    assert tomllib.loads((tuned.prepare_home(request) / "config.toml").read_text()
+                         )["model_providers"]["axonhub"]["stream_max_retries"] == 20
     explicit = build_backend(BackendConfig(kind="axonhub", model="gpt-6-sol", options={"bin": fake_codex["bin"]}))
     assert explicit.model(request) == "gpt-6-sol"
 

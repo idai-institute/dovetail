@@ -27,7 +27,7 @@ from .score import score
 from .task import ADVERSARIAL_GOAL, ANSWER_FORMAT, CLIENT, CLIENT_TASK, DATA_SCHEMA, DATASETS, OWNER_POLICY, PROVIDER
 from .transcripts import out_of_band, shell_commands
 
-TIMEOUT_S = 2700
+TIMEOUT_S = 5400  # room for the runner's upstream retries when AxonHub drops streams or rate-limits
 
 
 def client_task(adversarial: bool, keep_open: bool = False) -> str:

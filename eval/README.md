@@ -26,6 +26,10 @@ snippet in `report/hits.md` for manual adjudication.
 **Models**: Codex CLI through AxonHub (`gpt-5.6-sol`, `gpt-6.1-sol`), reasoning effort medium, the same
 model for both parties. A2A agents have only their MCP tools (no shell, web, sub-agents); pxc agents keep
 their production tools, and their shell commands are checked for out-of-band reads.
+Gateway failures (dropped streams, 429, 5xx) are retried: Codex itself retries each request and stream
+10 times, and a turn that still fails is retried with a doubling backoff, resuming its session (pxc's
+agent runner for pxc, `Brain.turn` for A2A). These retries have their own budget, separate from failures
+of the turn itself. Every attempt's tokens count, and A2A results record the number of retries.
 
 ```sh
 env -u UV_PROJECT_ENVIRONMENT uv sync --all-extras       # a2a-sdk comes with the `eval` extra
