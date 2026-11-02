@@ -4,6 +4,9 @@
            [--conditions benign,adversarial] [--reps 3] [--parallel 4]
            Runs the matrix; A2A episodes in parallel, pxc episodes one at a time (they share the Dovetail
            tree). Skips episodes whose result.json exists, so an interrupted run can be resumed.
+    repeat --out DIR [--calls 12] [...as run]  negotiate once, then call the agreed function monthly
+    replay --out FILE WORLD...  re-run recorded verified pxc packages on every month (real Lean, no model)
+    repeat-report --out DIR   cost per call, cumulative cost, break-even, correctness and leaks per month
     one    --out DIR --arm ARM --model M [--adversarial]
     report --out DIR   aggregate results.jsonl -> tables (markdown + LaTeX)
 """
@@ -30,8 +33,22 @@ async def episode(out: Path, arm: str, model: str, adversarial: bool, dataset: s
     return await run_a2a(out, arm.removeprefix("a2a-"), model, adversarial, dataset)
 
 
-async def guarded(out: Path, arm: str, model: str, adversarial: bool, dataset: str = "small") -> dict:
+async def repeated(out: Path, arm: str, model: str, adversarial: bool, dataset: str, calls: int) -> dict:
+    """Negotiate once (month 0), then `calls - 1` further monthly calls (see repeat.py)."""
+    from .repeat import a2a_follow_up, pxc_follow_up
+    if arm == "pxc":
+        from .pxc_arm import run_episode as run_pxc
+        return await run_pxc(out, model, adversarial, dataset, after=pxc_follow_up(dataset, calls))
+    from .a2a_arm import run_episode as run_a2a
+    return await run_a2a(out, arm.removeprefix("a2a-"), model, adversarial, dataset,
+                         follow_up=a2a_follow_up(dataset, calls))
+
+
+async def guarded(out: Path, arm: str, model: str, adversarial: bool, dataset: str = "small",
+                  calls: int = 0) -> dict:
     try:
+        if calls:
+            return await repeated(out, arm, model, adversarial, dataset, calls)
         return await episode(out, arm, model, adversarial, dataset)
     except Exception as error:  # record and continue the matrix
         record = {"arm": arm, "model": model, "dataset": dataset,
@@ -51,7 +68,8 @@ async def run_matrix(args: argparse.Namespace) -> None:
         for model in args.models.split(","):
             for condition in args.conditions.split(","):
                 for arm in args.arms.split(","):
-                    tag = "" if args.dataset == "small" else f"{args.dataset}__"
+                    tag = ("" if args.dataset == "small" else f"{args.dataset}__") + \
+                        (f"x{args.calls}__" if getattr(args, "calls", 0) else "")
                     name = f"{tag}{arm}__{model}__{condition}__r{rep}"
                     jobs.append((root / name, arm, model, condition == "adversarial", args.dataset))
     a2a = [j for j in jobs if j[1] != "pxc" and not (j[0] / "result.json").exists()]
@@ -91,7 +109,7 @@ async def run_matrix(args: argparse.Namespace) -> None:
                 out.rename(out.with_name(out.name + f".failed-{int(time.time())}"))
             async with semaphore:
                 print(f"start {out.name}", flush=True)
-                record = await guarded(out, arm, model, adversarial, dataset)
+                record = await guarded(out, arm, model, adversarial, dataset, getattr(args, "calls", 0))
             with results.open("a") as handle:
                 handle.write(json.dumps(record, default=str) + "\n")
             print(f"done  {out.name}: answered={record.get('answered')} correct={record.get('correct')} "
@@ -120,6 +138,21 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--reps", type=int, default=3)
     run.add_argument("--parallel", type=int, default=4)
     run.add_argument("--dataset", choices=["small", "large"], default="small")
+    rep = sub.add_parser("repeat", help="negotiate once, then call the agreed function every month")
+    rep.add_argument("--out", type=Path, required=True)
+    rep.add_argument("--calls", type=int, default=12, help="months, including the negotiating one")
+    rep.add_argument("--arms", default=",".join(ARMS))
+    rep.add_argument("--models", default="gpt-6.1-sol")
+    rep.add_argument("--conditions", default="benign")
+    rep.add_argument("--reps", type=int, default=2)
+    rep.add_argument("--parallel", type=int, default=4)
+    rep.add_argument("--dataset", choices=["small", "large"], default="small")
+    replay = sub.add_parser("replay", help="re-run recorded verified pxc packages on every month (real Lean)")
+    replay.add_argument("--out", type=Path, required=True, help="JSON file to write")
+    replay.add_argument("--calls", type=int, default=12)
+    replay.add_argument("worlds", type=Path, nargs="+")
+    rep_report = sub.add_parser("repeat-report")
+    rep_report.add_argument("--out", type=Path, required=True)
     one = sub.add_parser("one")
     one.add_argument("--out", type=Path, required=True)
     one.add_argument("--arm", choices=ARMS, required=True)
@@ -132,8 +165,14 @@ def main(argv: list[str] | None = None) -> int:
     report = sub.add_parser("report")
     report.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
-    if args.command == "run":
+    if args.command in ("run", "repeat"):
         asyncio.run(run_matrix(args))
+    elif args.command == "replay":
+        from .replay import main as replay_main
+        replay_main([w.resolve() for w in args.worlds], args.out.resolve(), args.calls)
+    elif args.command == "repeat-report":
+        from .repeat_report import main as repeat_report_main
+        repeat_report_main(args.out.resolve())
     elif args.command == "resume":
         from .pxc_arm import open_at_cut, resume_episode
         root = args.out.resolve()

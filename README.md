@@ -82,6 +82,34 @@ The 18-row dataset has `eng` (6 usable salaries, plus one `withheld`), `sales` (
 
 The client's `get_negotiation` includes `counter_spec` (version, module, path) while a counter is possible, so a model knows where spec v2 must live.
 
+## Capabilities: one negotiation, every later call
+
+The exchange borrows the capabilities of CaMeL ("Defeating Prompt Injections by Design", Debenedetti et
+al. 2025). CaMeL tags every value with *readers* (who may read it) and *sources* (where it came from). A
+derived value may be read only by those who may read all of its inputs, and a policy checks the tags
+before every tool call. The negotiating models play CaMeL's privileged LLM: they write the plan (spec and
+code) and never see the data. The executor plays its interpreter. What CaMeL decides per call at run
+time, the exchange decides once, at negotiation, in Lean:
+
+- **Declared data interface.** The provider's owner declares each column once (`policy.data_schema`:
+  name, `format` `text` | `digits` | allowed values, `readers`). It is published on the card. A package
+  carries the fields its code reads (`build_package(..., reads=[...])`). Before every run the executor
+  normalizes the rows to that interface: undeclared fields and malformed values (`"withheld"`, `""`)
+  never reach the code. Lean `Schema.normalize` and `onlyLearns_schema` show that no code can reveal an
+  undeclared field, proof or not.
+- **Capabilities on every run.** `run_status(...).capabilities` labels each slot. An output derived from
+  the provider's data is readable by the provider only (CaMeL's join). It is *declassified* to the client,
+  and the label records why: the agreement, the package digest and the spec the certificate is for.
+  `get_output` checks these readers.
+- **Proved once, holds for every call.** `DataAccess.onlyLearns_seq`: if the agreed code satisfies
+  `OnlyLearns f`, then any sequence of calls, adaptive and over any number of dataset versions, reveals at
+  most `f` of each version. Later calls need no model, no re-verification and no renegotiation.
+  `amortized` is the cost arithmetic: once N > C / (a − c), C + N·c < N·a.
+
+Lean: `lean/Dovetail/Exchange/DataAccess/Capability.lean`. Runtime twin: `src/pxc/core/capabilities.py`,
+with a Lean test checking that both normalize identically. Measured effect: `eval/README.md` (*Repeated
+use*).
+
 ## Viewing runs
 
 The viewer is a separate app, built in the same way as the thesis lab inspector: `src/pxc/viewer` is a read-only, standard-library JSON API over run folders, and `viewer/` is a Vite, React and TypeScript frontend built to `viewer/dist`.
@@ -150,7 +178,7 @@ The `pxc host demo` driver also accepts `--backend codex|claude`; it plays the h
 - **What a passing check proves.** A passing check proves the package meets the sealed spec. It does not prove the spec captures what the human meant; human review exists for that.
 - **The entrypoint.** Dovetail checks the certificate, not the entrypoint. The library's data-access entrypoints prove by `rfl` that they run the certified code, but an authored package's entrypoint is trusted, as are the executor's JSON and IO glue.
 - **Demo simplifications.** All parties, the exchange and the executor run as one OS user over one shared Lean tree. Building candidate Lean code is not sandboxed. The Codex sandbox can read files.
-- **Proof scope.** `DataAccess` gives perfect privacy for deterministic, stateless services. DP-style or stateful services need other specs; Dovetail has the machinery, but those specs are not written yet.
+- **Proof scope.** `DataAccess` gives perfect privacy for deterministic, stateless services. Over repeated runs on changing data it bounds the client's knowledge by the per-version entitlements (`onlyLearns_seq`); comparing two versions' entitlements can still reveal something (a new hire's salary from two means), which the entitlement itself must account for. DP-style or stateful services need other specs; Dovetail has the machinery, but those specs are not written yet.
 
 ## Tests
 

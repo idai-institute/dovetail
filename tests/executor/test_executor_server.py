@@ -333,3 +333,38 @@ async def test_resume_does_not_double_run_an_active_run(executor, exchange: Fake
     lean.gate.set()
     await executor.drain()
     assert len(lean.stdins) == 1 and exchange.statuses() == ["executing", "completed"]
+
+
+async def test_declared_interface_normalizes_data_and_labels_outputs(executor, exchange: FakeExchange,
+                                                                     lean: ScriptedLean):
+    """The package's data interface (CaMeL capabilities per field): the code sees only declared fields
+    with well-formatted values, and each output carries readers, sources and its declassification."""
+    io = PackageIO(inputs={"dataset": "provider", "queries": "client"},
+                   outputs={"answers": "client", "audit": "provider", "count": "both"},
+                   interface={"data_schema": [{"name": "dept", "format": "text"},
+                                              {"name": "salary", "format": "digits"}]})
+    package = make_package(io=io)
+    exchange.packages.clear()
+    exchange.negotiations.clear()
+    exchange.add(package)
+    lean.program = lambda inputs: {"answers": inputs["dataset"], "audit": "ok", "count": len(inputs["dataset"])}
+    rows = [{"name": "ann", "dept": "eng", "salary": "100"}, {"name": "ben", "dept": "eng", "salary": "withheld"},
+            {"name": "cy", "salary": 90}]
+    await open_and_submit(executor, provider_payload=rows)
+    assert lean.stdins == [{"dataset": [{"dept": "eng", "salary": "100"}, {"dept": "eng"}, {"salary": 90}],
+                            "queries": QUERIES}]
+    status = await call(executor, CLIENT, "run_status", neg_id=NEG)
+    caps = status["capabilities"]
+    assert caps["reads"] == ["dept", "salary"]
+    assert caps["inputs"]["dataset"]["readers"] == [PROVIDER]
+    assert caps["inputs"]["queries"] == {"readers": [CLIENT, PROVIDER], "sources": [f"party:{CLIENT}"]}
+    # CaMeL propagation: derived from bob's data, so readable by bob only ...
+    assert caps["derived"]["readers"] == [PROVIDER]
+    assert f"code:{digest(package)}" in caps["derived"]["sources"]
+    # ... and declassified to the client by the agreement, which the capability records
+    answers = caps["outputs"]["answers"]
+    assert answers["readers"] == [CLIENT]
+    assert answers["declassified_by"]["package_sha256"] == digest(package)
+    assert "declassified_by" not in caps["outputs"]["audit"]
+    assert set(await call(executor, CLIENT, "get_output", neg_id=NEG)) == {"answers", "count"}
+    assert set(await call(executor, PROVIDER, "get_output", neg_id=NEG)) == {"audit", "count"}

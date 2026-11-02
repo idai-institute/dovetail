@@ -38,6 +38,7 @@ EXCHANGE_MODULES = (
     "Dovetail.Exchange.DataAccess",
     "Dovetail.Exchange.DataAccess.Exec",
     "Dovetail.Exchange.DataAccess.Format",
+    "Dovetail.Exchange.DataAccess.Capability",
     "Dovetail.Exchange.Reference.Projection",
     "Dovetail.Exchange.Fixtures.Spec",
     "Dovetail.Exchange.Fixtures.Leaky",

@@ -37,6 +37,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import ValidationError
 
+from pxc.core import capabilities
 from pxc.core.auth import BearerAuthMiddleware, TokenStore, require_agent
 from pxc.core.clock import Clock, SystemClock
 from pxc.core.db import Database
@@ -195,7 +196,9 @@ class ExecutorServer:
         return {"neg_id": found.neg_id, "run": found.run, "exchange_url": found.exchange_url,
                 "status": found.status, "received": self.store.received(found.key),
                 "started_at": _iso(found.started_at), "finished_at": _iso(found.finished_at),
-                "error": found.error, "reported": found.reported_status}
+                "error": found.error, "reported": found.reported_status,
+                "capabilities": capabilities.run_capabilities(found.package, found.package_sha256, found.agreement,
+                                                              found.run)}
 
     def list_runs(self, caller: str, neg_id: str, exchange_url: str = "") -> dict[str, Any]:
         latest = self._resolve(caller, neg_id, exchange_url, None)
@@ -208,9 +211,10 @@ class ExecutorServer:
         if found.status != "completed" or found.outputs is None:
             detail = f": {found.error}" if found.error else ""
             raise ToolError(f"no outputs: run {found.run} is {found.status}{detail}")
-        roles = found.roles(caller) | {"both"}
-        return {slot: found.outputs[slot] for slot, role in found.outputs_spec.items()
-                if role in roles and slot in found.outputs}
+        # CaMeL's readers check on each output's capability (the slot's role, declassified by the agreement).
+        caps = capabilities.run_capabilities(found.package, found.package_sha256, found.agreement, found.run)
+        return {slot: found.outputs[slot] for slot in found.outputs_spec
+                if slot in found.outputs and capabilities.allows(caps["outputs"][slot]["readers"], caller)}
 
     # --- execution ------------------------------------------------------------------------------
 
@@ -242,7 +246,7 @@ class ExecutorServer:
                 self._finish_failed(run, f"cannot materialize the agreed package: {error}")
                 return await self._report_final(key)
 
-            stdin = json.dumps(self.store.inputs(key), sort_keys=True, ensure_ascii=False)
+            stdin = json.dumps(prepared_inputs(run, self.store.inputs(key)), sort_keys=True, ensure_ascii=False)
             assert run.package.entrypoint is not None
             try:
                 result = await asyncio.to_thread(self.lean.run_entrypoint, run.package.entrypoint, stdin,
@@ -337,7 +341,9 @@ class ExecutorServer:
         return {"neg_id": run.neg_id, "run": run.run, "exchange_url": run.exchange_url, "round": run.round,
                 "package_sha256": run.package_sha256, "inputs": run.inputs_spec,
                 "outputs": run.outputs_spec, "status": run.status,
-                "received": self.store.received(run.key)}
+                "received": self.store.received(run.key),
+                "capabilities": capabilities.run_capabilities(run.package, run.package_sha256, run.agreement,
+                                                              run.run)}
 
     def _build_mcp(self) -> MCPServer:
         mcp = MCPServer("pxc-executor", instructions=INSTRUCTIONS)
@@ -361,7 +367,9 @@ class ExecutorServer:
 
         @mcp.tool()
         async def run_status(neg_id: str, run: int | None = None, exchange_url: str = "") -> dict[str, Any]:
-            """{run, status: opened|running|completed|failed, received: [slot], started_at, finished_at, error}."""
+            """{run, status: opened|running|completed|failed, received: [slot], started_at, finished_at, error,
+            capabilities}: `capabilities` gives each input and output slot its CaMeL capability (readers,
+            sources, and for outputs released to the client the declassification that justified it)."""
             return self.run_status(require_agent(), neg_id, exchange_url, run)
 
         @mcp.tool()
@@ -399,6 +407,20 @@ def runnable_problem(package: Package, provider: str) -> str | None:
     if package.entrypoint not in package.files:
         return f"the entrypoint {package.entrypoint!r} is not one of the package files"
     return None
+
+
+def prepared_inputs(run: Run, inputs: dict[str, Any]) -> dict[str, Any]:
+    """The entrypoint's stdin. With a declared data interface, each provider input that is a list of
+    rows is normalized to it first (Lean `Schema.normalize`): the code sees only declared fields with
+    values of the declared format."""
+    io = run.package.io
+    if io is None or io.interface is None:
+        return inputs
+    out = dict(inputs)
+    for slot, owner in io.inputs.items():
+        if owner == "provider" and isinstance(out.get(slot), list):
+            out[slot] = capabilities.normalize(io.interface.data_schema, out[slot])
+    return out
 
 
 def parse_outputs(stdout: str, outputs_spec: dict[str, str]) -> tuple[dict[str, Any] | None, str | None]:

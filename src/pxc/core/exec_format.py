@@ -120,4 +120,6 @@ SPEC_FORMAT_HELP = (
     "or the spec must be `Dovetail.Exchange.DataAccess.entitles f` for your entitlement `f : Dataset → K` "
     "(import Dovetail.Exchange.DataAccess.Format), or a library data-access spec. Parse salaries, dates etc. "
     "from the strings inside `f`, so the parsing is part of what is proved. A spec over your own row types or "
-    "arena is not about the data that is actually run on.")
+    "arena is not about the data that is actually run on. If the provider's card declares a `data_schema`, the "
+    "executor drops undeclared fields and values that do not have their declared format before the code runs, "
+    "so `f` may rely on the declared formats.")

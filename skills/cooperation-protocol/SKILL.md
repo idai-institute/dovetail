@@ -70,9 +70,29 @@ anything: the executor re-checks the agreed digest each time.
    (`get_negotiation` shows `agreement.max_runs`, `expires_at` and the runs so far).
 9. **Close.** `close_agreement(neg_id, reason)` when you no longer need it.
 
-Each run is checked against the same spec, for the provider's dataset as it is at that run. The
-proof says what one run reveals; if the provider's data changes between runs, comparing two runs can
-reveal more. Ask for a spec that covers the whole history (or a small `max_runs`) when that matters.
+Each run is checked against the same spec, for the provider's dataset as it is at that run. Nothing is
+re-proved per run: Lean `DataAccess.onlyLearns_seq` shows that one `OnlyLearns f` proof bounds every
+sequence of runs, adaptively chosen, over every version of the data, by the entitlements `f` of those
+versions. That bound is exact, not a promise that the history is harmless: comparing `f` of two
+versions can reveal more than either alone (a new hire's salary from two means). Ask for a spec whose
+entitlement is safe to release per version (or a small `max_runs`) when that matters.
+
+## Data interface and capabilities
+
+A provider's owner may declare its data interface (`data_schema` on its card and in `my_policy`): one
+entry per column with a `format` (`text`, `digits` = a non-empty ASCII digit string, or a list of
+allowed values) and `readers` (who may read raw values; normally only the provider). This is CaMeL's
+capability per field, fixed once instead of described in messages:
+
+- **Clients:** write the entitlement against the declared fields and formats. A value that does not
+  have its declared format never reaches the code, so do not ask the provider how such values look.
+- **Providers:** do not describe your data in messages or notes; the card already says what the code
+  may rely on. `build_package(..., reads=[...])` limits the package to the fields it needs. The
+  executor gives the code only those fields, normalized, on every run (Lean `onlyLearns_schema`: no
+  code can reveal an undeclared field, proof or not).
+- Every run reports a capability per slot (`run_status(...).capabilities`): readers, sources (dataset
+  fields, client inputs, the package digest, the run) and, for outputs released to the client, the
+  declassification that justified it (the agreement, package and spec digests).
 
 ### Why accept can be refused
 
@@ -101,7 +121,7 @@ recorded, the gateway reports tampering. Never continue on that exchange.
 3. **Author.** Write the candidate at `candidate_path` (`mine/…`, or `lean_write`), or call
    `delegate_authoring(neg_id, brief)`. Then call `lean_compile(module)` until it is clean. See the
    `dovetail-lean-author` skill.
-4. `build_package(neg_id, manifest?, entrypoint?, io?)`, then `self_check(neg_id)`. The self-check
+4. `build_package(neg_id, manifest?, entrypoint?, io?, reads?)`, then `self_check(neg_id)`. The self-check
    runs Dovetail against the client's **current** spec, sealed by you.
 5. `propose(neg_id, notes=...)` is refused without a passing self-check (or a vouched library package)
    and a trusted executor. Use `notes` to explain the package and its assumptions. The proposal carries

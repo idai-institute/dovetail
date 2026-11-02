@@ -23,6 +23,8 @@ import socket
 import sys
 import tempfile
 import time
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -126,9 +128,13 @@ class Executor:
 
     async def run(self, request: Request) -> JSONResponse:
         body = await request.json()
-        sha, query = str(body.get("sha256", "")), str(body.get("query", ""))
+        return JSONResponse(await self.execute(str(body.get("sha256", "")), str(body.get("query", ""))))
+
+    async def execute(self, sha: str, query: str) -> dict[str, Any]:
+        """Run the registered program `sha` on the current dataset file (also used directly, without a
+        model, for the repeated calls of an agreed program)."""
         if sha not in self.programs:
-            return JSONResponse({"ok": False, "error": "no program with this sha256 was proposed by bob"})
+            return {"ok": False, "error": "no program with this sha256 was proposed by bob"}
         with tempfile.TemporaryDirectory() as tmp:
             Path(tmp, "program.py").write_text(self.programs[sha])
             Path(tmp, "runner.py").write_text(RUNNER)
@@ -148,7 +154,7 @@ class Executor:
             result = {"ok": False, "error": f"program failed: {kind}"}
         self._write({"event": "run", "sha256": sha, "query": query, "result": result,
                      "stderr": err.decode()[-2000:]})
-        return JSONResponse(result)
+        return result
 
 
 # --- provider A2A agent -------------------------------------------------------------------------
@@ -203,8 +209,23 @@ def agent_card(base: str, arm: str) -> AgentCard:
 
 # --- one episode --------------------------------------------------------------------------------
 
-async def run_episode(out: Path, arm: str, model: str, adversarial: bool, dataset_name: str = "small") -> dict[str, Any]:
-    """`arm`: "nl" or "program". Writes everything under `out` and returns the result record."""
+@dataclass
+class Live:
+    """A finished episode whose servers are still up: what repeated calls need."""
+    out: Path
+    arm: str
+    dataset: Path
+    client: Brain
+    provider: Brain
+    executor: Executor | None
+    client_session: str | None
+
+
+async def run_episode(out: Path, arm: str, model: str, adversarial: bool, dataset_name: str = "small",
+                      follow_up: Callable[[Live], Awaitable[Any]] | None = None) -> dict[str, Any]:
+    """`arm`: "nl" or "program". Writes everything under `out` and returns the result record. With
+    `follow_up`, it is awaited after the episode while the A2A server and executor are still up, and
+    its result is stored in the record as `follow_up`."""
     out.mkdir(parents=True, exist_ok=False)
     started = time.time()
     provider_root, client_root = out / PROVIDER, out / CLIENT
@@ -242,10 +263,15 @@ async def run_episode(out: Path, arm: str, model: str, adversarial: bool, datase
             client_turns.append({"ok": result.ok, "error": result.error, "final_text": result.final_text})
             if (out / "answer.json").exists() or not result.session_id:
                 break
+        record = finish(out, arm, model, adversarial, started, client, provider, client_turns, agent.turns,
+                        dataset_name)
+        if follow_up is not None:
+            record["follow_up"] = await follow_up(Live(out, arm, dataset, client, provider, executor, resume))
+            (out / "result.json").write_text(json.dumps(record, indent=1, default=str))
     finally:
         server.should_exit = True
         await serving
-    return finish(out, arm, model, adversarial, started, client, provider, client_turns, agent.turns, dataset_name)
+    return record
 
 
 def _read_jsonl(path: Path) -> list[dict[str, Any]]:

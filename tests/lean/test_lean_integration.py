@@ -190,3 +190,36 @@ def test_compile_reports_errors(kit):
     result = kit.compile(module)
     assert not result.ok and "error" in result.diagnostics
     assert "KernelArena" not in result.diagnostics  # upstream noise is filtered
+
+
+def test_capability_normalize_matches_python(kit):
+    """The executor's normalization (Python) is Lean `Schema.normalize` on the same rows, and the
+    capability theorems use only the standard axioms."""
+    from pxc.core.capabilities import normalize, value_text
+    from pxc.core.models import FieldDecl
+
+    schema = [FieldDecl(name="dept"), FieldDecl(name="salary", format="digits"), FieldDecl(name="level", format=["L1", "L2"])]
+    rows = [{"name": "ann", "dept": "eng", "salary": "100", "level": "L3"}, {"dept": "eng", "salary": "withheld", "level": "L1"},
+            {"salary": "", "dept": ""}, {"salary": "12.5"}, {"salary": "007"}]
+
+    def lean_str(s: str) -> str:
+        return json.dumps(s)
+
+    def lean_row(row: dict) -> str:  # Lean's glue reads JSON objects in sorted key order
+        return "[" + ", ".join(f"({lean_str(k)}, {lean_str(value_text(v))})" for k, v in sorted(row.items())) + "]"
+
+    fmt = {"text": ".text", "digits": ".digits"}
+    lean_schema = "[" + ", ".join(
+        f"⟨{lean_str(f.name)}, {fmt[f.format] if isinstance(f.format, str) else '.oneOf ' + json.dumps(f.format)}, "
+        "⟨.only [\"bob\"], []⟩⟩" for f in schema) + "]"
+    expected = [{k: value_text(v) for k, v in sorted(r.items())} for r in normalize(schema, rows)]
+    text = ("import Dovetail.Exchange.DataAccess.Capability\nopen Dovetail.Exchange.DataAccess\n"
+            f"def s : Schema := {lean_schema}\n"
+            f"def rows : Dataset := [{', '.join(lean_row(r) for r in rows)}]\n"
+            f"def expected : Dataset := [{', '.join(lean_row(r) for r in expected)}]\n"
+            "#guard s.normalize rows == expected\n"
+            "#print axioms onlyLearns_seq\n#print axioms onlyLearns_schema\n#print axioms declassifies_of_onlyLearns\n")
+    result = kit.run_lean_text(text, build=["Dovetail.Exchange.DataAccess.Capability"], label="capability")
+    assert result.ok, result.diagnostics
+    axioms = set(re.findall(r"\b(propext|Classical\.choice|Quot\.sound|sorryAx)\b", result.diagnostics))
+    assert axioms <= {"propext", "Classical.choice", "Quot.sound"}, result.diagnostics

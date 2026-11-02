@@ -6,7 +6,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, SerializerFunctionWrapHandler, field_validator, model_serializer
 
 AGENT_ID = re.compile(r"^[a-z][a-z0-9_]{0,31}$")
 NEG_ID = re.compile(r"^ng_[0-9a-f]{12}$")
@@ -86,6 +86,17 @@ class ExecutorRef(Model):
     url: str
 
 
+class FieldDecl(Model):
+    """One column of the provider's declared data interface (a CaMeL capability per field; Lean
+    `Capability.Field`). `format`: "text", "digits" (a non-empty ASCII digit string) or a list of
+    allowed values. `readers`: roles ("provider", "client", "both", "anyone") or agent ids that may
+    read the raw values; by default only the provider."""
+    name: str = Field(min_length=1)
+    format: Literal["text", "digits"] | list[str] = "text"
+    readers: Literal["anyone"] | list[str] = Field(default_factory=lambda: ["provider"])
+    description: str = ""
+
+
 class AgentCard(Model):
     """What a provider advertises. Clients pick an exchange and executor both sides list."""
     agent_id: str
@@ -95,6 +106,8 @@ class AgentCard(Model):
     exchanges: list[ExchangeRef] = Field(default_factory=list)
     executors: list[ExecutorRef] = Field(default_factory=list)
     libraries: list[str] = Field(default_factory=list)
+    # The owner's declared data interface (public: field names, formats, who may read raw values).
+    data_schema: list[FieldDecl] | None = None
 
     _check = field_validator("agent_id")(check_agent_id)
 
@@ -127,11 +140,27 @@ class Spec(Model):
     seal_sha256: str | None = None  # informative copy; each party trusts only its own sealed digest
 
 
+class DataInterface(Model):
+    """The fields the agreed code may read (Lean `Schema`). The executor normalizes the provider's
+    rows to it before every run: undeclared fields and malformed values never reach the code."""
+    data_schema: list[FieldDecl]
+
+
 class PackageIO(Model):
     """Execution contract. The entrypoint reads one JSON object {slot: payload} on stdin and prints
-    one JSON object {slot: value}. Roles: "client", "provider" or "both"."""
+    one JSON object {slot: value}. Roles: "client", "provider" or "both". `interface` (optional, left
+    out of the serialization when absent so older package digests are unchanged) is the declared data
+    interface of the provider's input."""
     inputs: dict[str, Literal["client", "provider"]] = Field(default_factory=dict)
     outputs: dict[str, Literal["client", "provider", "both"]] = Field(default_factory=dict)
+    interface: DataInterface | None = None
+
+    @model_serializer(mode="wrap")
+    def _drop_absent_interface(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        data = handler(self)
+        if data.get("interface") is None:
+            data.pop("interface", None)
+        return data
 
 
 class Package(Model):
@@ -265,6 +294,10 @@ class Policy(Model):
     # Free-text instructions from the owner (e.g. what data may be released). Shown to the agent in
     # its AGENTS.md; unlike the fields above, the gateway does not enforce them.
     instructions: str | None = None
+    # Provider side: the declared data interface of its private dataset (CaMeL capabilities per
+    # field). Published on its card; packages built by its gateway carry the fields they read, and the
+    # executor normalizes the data to them before every run.
+    data_schema: list[FieldDecl] | None = None
 
     _check = field_validator("agent_id")(check_agent_id)
 

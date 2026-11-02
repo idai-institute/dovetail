@@ -16,6 +16,7 @@ import time
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 import uvicorn
@@ -56,6 +57,23 @@ class Scenario:
     allowed_fields: frozenset[str] | None = None
     expect_answers: tuple[Any, ...] | None = None
     expire_after_runs_days: float = 0  # once expect_runs completed, push the clock past the agreement
+    # Stop once the agreement is active, expect_runs completed and the client handled them (instead of
+    # waiting for a terminal state): the agreement stays open for `after`.
+    stop_when_served: bool = False
+    # Called inside the live world after the negotiation loop, before evidence is collected: for driving
+    # further runs of the agreement as an API (no agent turns). Its result is stored as evidence["after"].
+    after: Callable[[DemoContext], Awaitable[Any]] | None = None
+
+
+@dataclass
+class DemoContext:
+    out: Path
+    neg_id: str | None
+    exchange_urls: dict[str, str]
+    alice: AgentRunner
+    bob: AgentRunner
+    executor: Any
+    note: Callable[[str], None]
 
 
 BENCHMARK_TASK = (
@@ -317,7 +335,9 @@ async def run_scenario(name: str, out: Path, *, lean: str = "fake", backend: str
                 note(f"negotiation {neg_id} is {state.value}; following {CLIENT}'s open negotiation {newer}")
                 neg_id, idle_after_terminal = newer, 0
                 continue
-            if state in TERMINAL:
+            served = (scenario.stop_when_served and state == State.ACCEPTED and done >= scenario.expect_runs
+                      and _handled(alice, "run_completed") >= done)
+            if state in TERMINAL or served:
                 idle_after_terminal += 1
                 if idle_after_terminal >= 3:
                     break
@@ -325,7 +345,12 @@ async def run_scenario(name: str, out: Path, *, lean: str = "fake", backend: str
                 await executor.drain()
                 await asyncio.sleep(poll_s)
         await executor.drain()
+        after = None
+        if scenario.after is not None:
+            after = await scenario.after(DemoContext(out, neg_id, exchange_urls, alice, bob, executor, note))
         evidence = await collect(out, scenario, neg_id, exchange_urls, alice, bob, timeline, lean)
+        if after is not None:
+            evidence["after"] = after
     (out / "evidence.json").write_text(json.dumps(evidence, indent=2, default=str))
     note(f"result: state={evidence['state']} expected={scenario.expect.value}; completed runs "
          f"{evidence.get('completed_runs')} expected {scenario.expect_runs} -> "

@@ -183,9 +183,9 @@ Tokens: `pxc library add-agent <agent>` / `add-admin <name>`, stored hashed in
 |---|---|---|
 | `open_run(exchange_url, neg_id)` | the agreement's client | Starts a new run. The executor reads the agreement and package from the exchange using its own exchange token, recomputes `digest(package) == agreement.package_sha256`, asks the exchange to `open_run` (which enforces expiry and quota) and materializes the files. Returns `{neg_id, run, inputs, outputs, status}` |
 | `submit_input(neg_id, slot, payload, run=None)` | the party whose role `package.io.inputs[slot]` names | stores the payload for that run (default: the latest). Once every input is present, it runs the entrypoint and reports to the exchange |
-| `run_status(neg_id, run=None)` | parties | `{run, status, received: [slot], started_at, finished_at, error}` |
+| `run_status(neg_id, run=None)` | parties | `{run, status, received: [slot], started_at, finished_at, error, capabilities}`. `capabilities` = `{inputs, derived, outputs: {slot: {readers, sources, declassified_by?}}, reads}` (`core.capabilities.run_capabilities`) |
 | `list_runs(neg_id)` | parties | `{runs: [{run, status, opened_at, finished_at, error}]}` |
-| `get_output(neg_id, run=None)` | parties | `{slot: value}` restricted to the outputs for the caller's role, plus those marked `"both"` |
+| `get_output(neg_id, run=None)` | parties | `{slot: value}` restricted to the outputs whose capability's readers include the caller (the slot's role, or both) |
 
 The entrypoint reads one JSON object on stdin, `{slot: payload}`, and prints one JSON object, `{slot: value}`. Inputs are private to the executor.
 
@@ -203,7 +203,7 @@ The entrypoint reads one JSON object on stdin, `{slot: payload}`, and prints one
 - **Only connection.** The gateway is the LLM's only MCP server.
 - **Proxying.** It proxies the exchange tools (adding an `exchange` argument where a choice exists) and the library tools.
 - **Local tools.** It adds the local Lean tools: client `seal_requirements` and `verify_proposal`; provider `lean_write`, `lean_compile` and `self_check`.
-- **Policy.** `my_policy` returns the party's `core.models.Policy`.
+- **Policy.** `my_policy` returns the party's `core.models.Policy`. A provider's optional `data_schema` (`[FieldDecl{name, format: "text"|"digits"|[values], readers, description}]`) is published on its card (`AgentCard.data_schema`), and `build_package(..., reads=None)` puts the named fields into `PackageIO.interface.data_schema`. `PackageIO.interface` is omitted from the serialization when absent, so older digests are unchanged. When it is present, the executor normalizes every provider input that is a list of rows with `core.capabilities.normalize` (= Lean `Schema.normalize`) before running.
 - **Accept gate.** `accept` is denied unless all of these hold:
   - a stored `CheckReceipt` exists for exactly `(package_sha256, spec_source_sha256)` with `request_satisfied`, or a library-trust receipt does;
   - the executor is in `policy.trusted_executors`;

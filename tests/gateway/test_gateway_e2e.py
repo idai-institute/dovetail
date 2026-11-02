@@ -437,3 +437,22 @@ async def test_gateway_writes_the_entrypoint_and_refuses_a_handwritten_one(world
     assert not verified["passed"] and "executor format" in str(verified["receipt"])
     with pytest.raises(ToolCallError, match="no passing receipt"):
         await call(alice, "accept", neg_id=neg_id)
+
+
+async def test_declared_data_schema_reaches_card_and_package(world: World):
+    schema = [{"name": "dept"}, {"name": "salary", "format": "digits"}, {"name": "name"}]
+    bob = world.party("bob", "provider", data_schema=schema)
+    alice = world.party("alice", "client", require_human_review="never")
+    card = (await call(bob, "publish_card", display_name="Bob", description="hr"))["card"]
+    assert [f["name"] for f in card["data_schema"]] == ["dept", "salary", "name"]
+    neg_id = await pose_custom(world, alice, bob)
+    request = next(r for r in (await call(bob, "list_requests"))["requests"] if r["neg_id"] == neg_id)
+    await call(bob, "lean_write", path=request["candidate_path"], text=candidate_text(request["candidate_module"]))
+    with pytest.raises(ToolCallError, match="not declared fields"):
+        await call(bob, "build_package", neg_id=neg_id, io={"inputs": {"dataset": "provider", "queries": "client"},
+                                                            "outputs": {"answers": "client"}}, reads=["age"])
+    await call(bob, "build_package", neg_id=neg_id, reads=["dept", "salary"],
+               io={"inputs": {"dataset": "provider", "queries": "client"}, "outputs": {"answers": "client"}})
+    package = bob.store.package(neg_id, 1)[0]
+    assert package.io is not None and package.io.interface is not None
+    assert [(f.name, f.format) for f in package.io.interface.data_schema] == [("dept", "text"), ("salary", "digits")]

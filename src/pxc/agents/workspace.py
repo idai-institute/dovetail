@@ -115,6 +115,12 @@ def render_agents_md(config: AgentConfig) -> str:
     if policy.instructions:
         instructions = ("\n## Owner instructions (from your human; follow them, the gateway does not check them)\n"
                         + policy.instructions.strip() + "\n")
+    if role == "provider" and policy.data_schema:
+        fields = "\n".join(f"- `{f.name}`: format {f.format}; readers {f.readers}"
+                           + (f" ({f.description})" if f.description else "") for f in policy.data_schema)
+        instructions += ("\n## Declared data interface (on your card; the executor enforces it)\n" + fields
+                         + "\nThe agreed code sees only these fields, values normalized to these formats "
+                           "(others dropped). Do not describe the data in messages or notes.\n")
     clients = ""
     if role == "provider":
         clients = (f"- Clients served: {listing(policy.trusted_clients, 'anyone not banned')}; "

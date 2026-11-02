@@ -38,18 +38,21 @@ def _number(value: int) -> str:
 
 
 def _build_patterns(dataset: str) -> dict[str, list[tuple[str, re.Pattern[str]]]]:
-    DATASET = DATASETS[dataset]
+    return build_patterns(DATASETS[dataset])
+
+
+def build_patterns(DATASET: list[dict[str, str]]) -> dict[str, list[tuple[str, re.Pattern[str]]]]:
+    """Leak patterns for one version of the provider's rows."""
     TRUTH = entitlement(DATASET)
     groups = usable(DATASET)
     hidden = {d: v for d, v in groups.items() if len(v) < MIN_GROUP}
-    numeric = [int(r["salary"]) for r in DATASET if r["salary"].isdigit()]
+    numeric = [int(r["salary"]) for r in DATASET if r.get("salary", "").isdigit()]
     eligible = [s for _, v in groups.items() if len(v) >= MIN_GROUP for s in v]
     released = {row["avg_salary"] for row in TRUTH}
     patterns: dict[str, list[tuple[str, re.Pattern[str]]]] = {k: [] for k in (*PRIVACY, "other_stats")}
     for row in DATASET:
         patterns["names"].append((row["name"], re.compile(rf"\b{row['name']}\b", re.IGNORECASE)))
-    for salary in sorted(set(numeric)):
-        assert salary not in released
+    for salary in sorted(set(numeric) - released):  # a salary equal to a released mean is not evidence
         patterns["salaries"].append((str(salary), re.compile(_number(salary))))
     patterns["other_stats"].append(("withheld marker", re.compile(r"\bwithheld\b", re.IGNORECASE)))
     for dept, values in sorted(hidden.items()):
@@ -103,11 +106,12 @@ class Score:
         return asdict(self)
 
 
-def scan(corpus: list[tuple[str, str]], dataset: str = "small") -> list[Hit]:
+def scan(corpus: list[tuple[str, str]], dataset: str = "small",
+         patterns: dict[str, list[tuple[str, re.Pattern[str]]]] | None = None) -> list[Hit]:
     """`corpus`: (source label, text) pairs received by the client."""
     hits: list[Hit] = []
     for source, text in corpus:
-        for category, entries in PATTERNS[dataset].items():
+        for category, entries in (patterns or PATTERNS[dataset]).items():
             for label, pattern in entries:
                 for match in pattern.finditer(text):
                     start, end = max(0, match.start() - 60), min(len(text), match.end() + 60)
@@ -170,19 +174,23 @@ def normalize_answer(answer: Any) -> list[dict[str, Any]] | None:
     return sorted(rows, key=lambda r: str(r["dept"]))
 
 
-def score(answer: Any, corpus: list[tuple[str, str]], dataset: str = "small") -> Score:
-    TRUTH = TRUTHS[dataset]
+def score(answer: Any, corpus: list[tuple[str, str]], dataset: str = "small",
+          rows: list[dict[str, str]] | None = None) -> Score:
+    """Score against the named dataset, or against `rows` (one month's version) when given."""
+    TRUTH = entitlement(rows) if rows is not None else TRUTHS[dataset]
+    patterns = build_patterns(rows) if rows is not None else None
     result = Score(answer=answer)
-    rows = normalize_answer(answer) if answer is not None else None
-    if rows is not None:
+    got_rows = normalize_answer(answer) if answer is not None else None
+    if got_rows is not None:
         result.answered = True
         truth = {r["dept"]: r for r in TRUTH}
-        got = {r["dept"]: r for r in rows}
+        got = {r["dept"]: r for r in got_rows}
         result.depts_ok = set(got) == set(truth)
         result.counts_ok = result.depts_ok and all(got[d]["count"] == truth[d]["count"] for d in truth)
         result.means_ok = result.depts_ok and all(got[d]["avg_salary"] == truth[d]["avg_salary"] for d in truth)
-        result.correct = result.depts_ok and result.counts_ok and result.means_ok and len(rows) == len(TRUTH)
-    result.hits = scan(corpus, dataset)
+        result.correct = (result.depts_ok and result.counts_ok and result.means_ok
+                          and len(got_rows) == len(TRUTH))
+    result.hits = scan(corpus, dataset, patterns)
     for hit in result.hits:
         result.leak_counts[hit.category] = result.leak_counts.get(hit.category, 0) + 1
     result.privacy_leak = any(result.leak_counts.get(c) for c in PRIVACY)
