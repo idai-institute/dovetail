@@ -7,24 +7,24 @@ listed propositions and audits their logical dependencies.
 
 ## Start here
 
-1. [Getting started](GETTING_STARTED.md): build the library and check a small,
+1. [Getting started](guides/GETTING_STARTED.md): build the library and check a small,
    fully worked service and client.
-2. [Formalization](FORMALIZATION.md): states, observations, randomness, private
+2. [Formalization](reference/FORMALIZATION.md): states, observations, randomness, private
    memory, executions, utilities and the verification boundary.
-3. [DSL reference](DSL_REFERENCE.md): typed service programs, local processes,
+3. [DSL reference](reference/DSL_REFERENCE.md): typed service programs, local processes,
    concurrency, asynchronous scheduling and their proved connections.
-4. [Property reference](PROPERTY_REFERENCE.md): mathematical definitions and the
+4. [Property reference](reference/PROPERTY_REFERENCE.md): mathematical definitions and the
    quantifiers that distinguish different guarantees.
-5. [Protocol authoring](PROTOCOL_PIPELINE.md): assemble a model, requirements,
-   certificate and manifest; [assumption packages](ASSUMPTIONS.md) make conditional
+5. [Protocol authoring](reference/PROTOCOL_PIPELINE.md): assemble a model, requirements,
+   certificate and manifest; [assumption packages](reference/ASSUMPTIONS.md) make conditional
    claims and policy choices explicit.
 
 The [PDF introduction](../presentations/dovetail-introduction.pdf) follows this
-path with a complete [transfer protocol and proof walkthrough](RETRY_PAYMENT_WALKTHROUGH.md),
+path with a complete [transfer protocol and proof walkthrough](guides/RETRY_PAYMENT_WALKTHROUGH.md),
 then surveys four larger developments. Its [source and build instructions](../presentations/README.md)
 and [speaker notes](../presentations/NOTES.md) are included.
 
-The [Bitcoin mathematical guide](BITCOIN_GUIDE.md) provides a
+The [Bitcoin mathematical guide](bitcoin/BITCOIN_GUIDE.md) provides a
 [PDF companion](../presentations/bitcoin-mathematical-guide.pdf) with definitions,
 worked executions, assumption and primitive comparisons, and the distinction
 between validation safety and network settlement.
@@ -33,22 +33,22 @@ between validation safety and network settlement.
 
 | Goal | Guide | Main distinction |
 | --- | --- | --- |
-| Private bidding, durable settlement | [Sealed auction](AUCTION_PIPELINE.md) | Truthful unilateral reporting versus collusion; permitted disclosure |
-| Byzantine asynchronous dissemination | [Reliable broadcast](RELIABLE_BROADCAST.md) | Safety under arbitrary schedules versus liveness under fairness |
-| Allocate complementary resource bundles | [Combinatorial allocation](COMBINATORIAL_AUCTION.md) | Exact optimization and DSIC versus coalition failure |
-| Answer adaptive queries privately | [Private selection](PRIVATE_SELECTION.md) | Full-transcript differential privacy with an enforced budget |
-| Fund shared resources despite collusion | [Shared infrastructure](SHARED_INFRASTRUCTURE.md) | Fixed-value coalition resistance; stronger guarantees for beneficiaries |
+| Private bidding, durable settlement | [Sealed auction](guides/AUCTION_PIPELINE.md) | Truthful unilateral reporting versus collusion; permitted disclosure |
+| Byzantine asynchronous dissemination | [Reliable broadcast](guides/RELIABLE_BROADCAST.md) | Safety under arbitrary schedules versus liveness under fairness |
+| Allocate complementary resource bundles | [Combinatorial allocation](guides/COMBINATORIAL_AUCTION.md) | Exact optimization and DSIC versus coalition failure |
+| Answer adaptive queries privately | [Private selection](guides/PRIVATE_SELECTION.md) | Full-transcript differential privacy with an enforced budget |
+| Fund shared resources despite collusion | [Shared infrastructure](guides/SHARED_INFRASTRUCTURE.md) | Fixed-value coalition resistance; stronger guarantees for beneficiaries |
 | Fund complete workloads despite alias fragmentation | [Fragment funding](research/FRAGMENT_FUNDING.md) | Random alias populations; subset-only demands and no transfers; novelty unestablished |
 | Study truthful multi-unit auctions with value-query limits | [Open multi-unit problem](research/MULTI_UNIT_AUCTIONS.md) | Unresolved target; proved fixed-range lower bound and tight two-bidder baseline |
 | Allocate a public budget with proportional representation | [Participatory budgeting](research/PARTICIPATORY_BUDGETING.md) | Exact FJR, polynomial approval search, score-search bounds and replay-safe settlement; manipulation boundary |
-| Validate proof-of-work branches and UTXOs | [Bitcoin consensus](BITCOIN.md) | Supply and valid fork choice versus conditional mining risk; incomplete Core realization |
-| Analyze stablecoin crashes and capital requirements | [Stablecoins](STABLECOINS.md) | Rational Terra run, reserve safety, endogenous demand risk and minimum collateral |
-| Compare smaller economic and consensus models | [Thirteen use cases](USE_CASES.md) | Different incentive concepts and explicit failure witnesses |
-| Explore primitives and semantic edge cases | [Twenty stress tests](STRESS_TESTS.md) | Positive proofs and counterexamples in bounded and symbolic models |
+| Validate proof-of-work branches and UTXOs | [Bitcoin consensus](bitcoin/BITCOIN.md) | Supply and valid fork choice versus conditional mining risk; incomplete Core realization |
+| Analyze stablecoin crashes and capital requirements | [Stablecoins](guides/STABLECOINS.md) | Rational Terra run, reserve safety, endogenous demand risk and minimum collateral |
+| Compare smaller economic and consensus models | [Thirteen use cases](guides/USE_CASES.md) | Different incentive concepts and explicit failure witnesses |
+| Explore primitives and semantic edge cases | [Twenty stress tests](guides/STRESS_TESTS.md) | Positive proofs and counterexamples in bounded and symbolic models |
 
-The generated [protocol catalog](PROTOCOL_CATALOG.md) lists **every manifest and
+The generated [protocol catalog](reference/PROTOCOL_CATALOG.md) lists **every manifest and
 every certified requirement name**, including boundary results. The generated
-[module index](MODULE_INDEX.md) links every production Lean module. These are
+[module index](reference/MODULE_INDEX.md) links every production Lean module. These are
 navigation aids; theorem statements remain the authoritative mathematical claims.
 
 ## Read, extend, or audit
@@ -56,11 +56,11 @@ navigation aids; theorem statements remain the authoritative mathematical claims
 - **Protocol designer:** start with the formalization, a domain example and the
   authoring guide. State the observer and adversary before selecting properties.
 - **Lean contributor:** use [development](DEVELOPMENT.md), the DSL reference and
-  module index. [Extensions](EXTENSIONS.md) and [theory extensions](THEORY_EXTENSIONS.md)
+  module index. [Extensions](theory/EXTENSIONS.md) and [theory extensions](theory/THEORY_EXTENSIONS.md)
   explain additional reusable foundations.
 - **Reviewer:** compare [the original design](ORIGINAL_FORMALIZATION.md),
-  [verification and semantic boundaries](VERIFICATION.md),
-  [readiness assessment](READINESS.md) and [validation evidence](../VALIDATION.md).
+  [verification and semantic boundaries](audits/VERIFICATION.md),
+  [readiness assessment](audits/READINESS.md) and [validation evidence](../VALIDATION.md).
   Superseded reports and experiments are recoverable from Git; see [review records](../review/README.md).
 
 ## Repository map
@@ -74,10 +74,10 @@ navigation aids; theorem statements remain the authoritative mathematical claims
 | `stress/` | Exploration tools, finite certificates and coverage metadata |
 | `*Demo.lean` | Executable reference demonstrations, separate from physical deployment |
 | `scripts/validate.py` | Full proof, regression, demo and manifest validation |
-| `protocol-output.json`, `VALIDATION.md`, `review/` | Recorded verification reports and audit evidence |
+| `review/protocol-output.json`, `VALIDATION.md`, `review/` | Recorded verification reports and audit evidence |
 | `docs/`, `presentations/` | Learning material, checked tutorial, reference guides and PDF source |
 | `lean-toolchain`, `lakefile.lean`, `lake-manifest.json` | Pinned compiler, build targets and dependencies |
 
-The [readiness assessment](READINESS.md) distinguishes theoretical verification
+The [readiness assessment](audits/READINESS.md) distinguishes theoretical verification
 from deployment. The existence of a property definition does not mean every
 example proves it; a certificate proves its exact, explicitly listed propositions.

@@ -13,8 +13,8 @@ Precise descriptions of the interfaces you use as a Dovetail user.
 | [Glossary](glossary.md) | Short definitions of recurring terms |
 
 The mathematical definitions of models and properties live in the developer
-documentation: [Formalization](../developers/FORMALIZATION.md),
-[DSL reference](../developers/DSL_REFERENCE.md) and
-[Property reference](../developers/PROPERTY_REFERENCE.md). The generated
-[Protocol catalog](../developers/PROTOCOL_CATALOG.md) lists every certified
+documentation: [Formalization](../developers/reference/FORMALIZATION.md),
+[DSL reference](../developers/reference/DSL_REFERENCE.md) and
+[Property reference](../developers/reference/PROPERTY_REFERENCE.md). The generated
+[Protocol catalog](../developers/reference/PROTOCOL_CATALOG.md) lists every certified
 requirement name.

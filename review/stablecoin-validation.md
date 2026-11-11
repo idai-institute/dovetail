@@ -35,7 +35,7 @@ declaration counts.
 The new v1 manifest intentionally reports assumption policy **not audited**:
 there is no v3 deployment assumption package. The equations and explicit
 economic/operational premises are documented in
-[the stablecoin guide](../docs/STABLECOINS.md). The certificate proves a rational
+[the stablecoin guide](../docs/guides/STABLECOINS.md). The certificate proves a rational
 Terra-like run witness, reserve-ledger solvency and redemption, a conditional
 endogenous guarantee, a sharp funding frontier and explicit failures outside
 those conditions. It does not prove historical inevitability or an unconditional

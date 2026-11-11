@@ -2,7 +2,7 @@
 
 For the Bitcoin-specific mathematical companion, see
 [Bitcoin in Dovetail](bitcoin-mathematical-guide.pdf) and its
-[scope, source, and build guide](../docs/BITCOIN_GUIDE.md).
+[scope, source, and build guide](../docs/bitcoin/BITCOIN_GUIDE.md).
 
 Open [dovetail-introduction.pdf](dovetail-introduction.pdf).
 
@@ -33,7 +33,7 @@ validation is recorded in [the repository validation record](../VALIDATION.md).
 It summarizes existing results and does not introduce additional production
 protocol claims. [RetryPayment.lean](../docs/examples/RetryPayment.lean) is a
 teaching example checked by the full validator; the deck imports its definitions and complete
-proofs directly. The [walkthrough](../docs/RETRY_PAYMENT_WALKTHROUGH.md) gives the
+proofs directly. The [walkthrough](../docs/guides/RETRY_PAYMENT_WALKTHROUGH.md) gives the
 same example in prose, mathematics and source references. The shorter
 [quota tutorial](../docs/examples/Quota.lean) remains available in the repository.
 
@@ -83,7 +83,7 @@ scale. Check subscripts, fractions and quantifier scopes in the rendered PDF;
 successful typesetting alone does not establish mathematical fidelity.
 
 The footer on each slide identifies its source definitions or theorems. The
-[property reference](../docs/PROPERTY_REFERENCE.md),
-[module index](../docs/MODULE_INDEX.md) and
-[protocol catalog](../docs/PROTOCOL_CATALOG.md) provide clickable source navigation.
+[property reference](../docs/reference/PROPERTY_REFERENCE.md),
+[module index](../docs/reference/MODULE_INDEX.md) and
+[protocol catalog](../docs/reference/PROTOCOL_CATALOG.md) provide clickable source navigation.
 For proof changes, follow the full [development validation](../docs/DEVELOPMENT.md).

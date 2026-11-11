@@ -266,7 +266,7 @@
 ]
 
 #slide("Scope of the worked example", section: "03 / Interpreting the theorems",
-  source: "docs/examples/RetryPayment.lean · docs/RETRY_PAYMENT_WALKTHROUGH.md")[
+  source: "docs/examples/RetryPayment.lean · docs/guides/RETRY_PAYMENT_WALKTHROUGH.md")[
   #set text(size: 19pt)
   #table(columns: (180pt, 1fr), inset: 12pt, stroke: 0.5pt + rgb("D4DFDD"),
     [*Quantified over*], [Every initial funding, every client return type, every terminating DSL client and every supported final outcome.],
@@ -411,10 +411,10 @@ python3 scripts/dovetail.py check protocols/shared-infrastructure.json
   #v(18pt)
   #set text(size: 17pt)
   #table(columns: (230pt, 1fr), inset: 10pt, stroke: 0.5pt + rgb("D4DFDD"),
-    [Worked transfer example], [`docs/RETRY_PAYMENT_WALKTHROUGH.md`],
-    [Model, DSL, property definitions], [`docs/FORMALIZATION.md` · `DSL_REFERENCE.md` · `PROPERTY_REFERENCE.md`],
-    [All source modules and requirements], [`docs/MODULE_INDEX.md` · `PROTOCOL_CATALOG.md`],
-    [Assumptions and limitations], [`docs/ASSUMPTIONS.md` · `READINESS.md`])
+    [Worked transfer example], [`docs/guides/RETRY_PAYMENT_WALKTHROUGH.md`],
+    [Model, DSL, property definitions], [`docs/reference/FORMALIZATION.md` · `DSL_REFERENCE.md` · `PROPERTY_REFERENCE.md`],
+    [All source modules and requirements], [`docs/reference/MODULE_INDEX.md` · `PROTOCOL_CATALOG.md`],
+    [Assumptions and limitations], [`docs/reference/ASSUMPTIONS.md` · `audits/READINESS.md`])
   #v(13pt)
   #small[The slides import the transfer definitions and proofs from the Lean file. Detailed speaker notes explain the notation, proof cases and scope of each example.]
 ]

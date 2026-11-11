@@ -66,7 +66,7 @@ python3 scripts/dovetail.py check protocols/theoretical-assumptions.json \
 
 Both must be given together, and `check-request` requires them. The candidate
 module must be inside the `Dovetail` library and import the sealed specification
-module. See [Requester-owned specifications](../developers/VERIFICATION.md#requester-owned-specifications).
+module. See [Requester-owned specifications](../developers/audits/VERIFICATION.md#requester-owned-specifications).
 
 ### Logical axioms
 

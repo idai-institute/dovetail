@@ -74,7 +74,7 @@ lake env lean docs/examples/Quota.lean
 
 It defines a typed interface, a stateful service and a client program, and proves
 that **every** terminating client leaves the quota no larger than it started.
-The [developer tutorial](../developers/GETTING_STARTED.md) walks through it line
+The [developer tutorial](../developers/guides/GETTING_STARTED.md) walks through it line
 by line.
 
 ## Next

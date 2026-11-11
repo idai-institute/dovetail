@@ -36,19 +36,19 @@ jobs:
         run: python3 scripts/documentation.py
       - name: Report evidence that differs from the committed record
         run: |
-          git diff --stat -- protocol-output.json '*-output.txt' review/kernel.txt docs/MODULE_INDEX.md docs/PROTOCOL_CATALOG.md
+          git diff --stat -- review/protocol-output.json 'review/*-output.txt' review/kernel.txt docs/reference/MODULE_INDEX.md docs/reference/PROTOCOL_CATALOG.md
       - name: Upload regenerated evidence
         uses: actions/upload-artifact@v7
         with:
           name: validation-evidence
           path: |
-            protocol-output.json
-            build-output.txt
-            audit-output.txt
-            catalog-output.txt
+            review/protocol-output.json
+            review/build-output.txt
+            review/audit-output.txt
+            review/catalog-output.txt
             review/kernel.txt
-            docs/MODULE_INDEX.md
-            docs/PROTOCOL_CATALOG.md
+            docs/reference/MODULE_INDEX.md
+            docs/reference/PROTOCOL_CATALOG.md
       - uses: actions/cache/save@v6
         if: always() && steps.setup.outputs.cache-hit != 'true'
         with:

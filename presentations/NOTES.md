@@ -40,12 +40,12 @@ survey; keep the worked proof intact.
    without introducing economic players, utilities or an arbitrary arena wrapper.
 
 Sources: [Core](../Dovetail/Core.lean), [Controllers](../Dovetail/Controllers.lean),
-[Language](../Dovetail/Protocol/Language.lean), [DSL reference](../docs/DSL_REFERENCE.md).
+[Language](../Dovetail/Protocol/Language.lean), [DSL reference](../docs/reference/DSL_REFERENCE.md).
 
 ## 7–13: the transfer protocol, in mathematics and code
 
 The complete source is [RetryPayment.lean](../docs/examples/RetryPayment.lean);
-the longer explanation is [the walkthrough](../docs/RETRY_PAYMENT_WALKTHROUGH.md).
+the longer explanation is [the walkthrough](../docs/guides/RETRY_PAYMENT_WALKTHROUGH.md).
 
 7. **Problem.** State the scope before the result: a trusted atomic two-account
    ledger. The balances are natural numbers, and H records successful keys. There
@@ -192,8 +192,8 @@ Sources: [Temporal](../Dovetail/Temporal.lean), [Trace properties](../Dovetail/P
     questions. The source includes every displayed theorem and the delayed-replay
     bridge. The module index and catalog lead to larger developments.
 
-Sources: [broadcast](../docs/RELIABLE_BROADCAST.md),
-[allocation](../docs/COMBINATORIAL_AUCTION.md),
-[private selection](../docs/PRIVATE_SELECTION.md),
-[funding](../docs/SHARED_INFRASTRUCTURE.md),
-[assumptions](../docs/ASSUMPTIONS.md), [certificate API](../Dovetail/Protocol/Verification.lean).
+Sources: [broadcast](../docs/guides/RELIABLE_BROADCAST.md),
+[allocation](../docs/guides/COMBINATORIAL_AUCTION.md),
+[private selection](../docs/guides/PRIVATE_SELECTION.md),
+[funding](../docs/guides/SHARED_INFRASTRUCTURE.md),
+[assumptions](../docs/reference/ASSUMPTIONS.md), [certificate API](../Dovetail/Protocol/Verification.lean).

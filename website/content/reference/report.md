@@ -53,6 +53,6 @@ On failure, the report is only `{"status": "failed", "error": "..."}` and the
 exit status is `1`.
 
 !!! note "Recorded reports"
-    The repository's `protocol-output.json` stores the reports from the last full
+    The repository's `review/protocol-output.json` stores the reports from the last full
     validation. Those entries additionally record the whole-library kernel replay
     that full validation performs.

@@ -260,7 +260,7 @@ This guide develops those questions from the executable Bitcoin model in Dovetai
   The theorem holds for every accepted branch and every reorganization depth. It needs no mining majority or delivery-fairness premise.
 ]
 
-#guidepage("Properties / P03", "A consumed outpoint is unavailable in that state", "P03", [Proved: takeCoin_absent, takeCoin_missing. Checked examples: Scenarios.valid_reorganization; BitcoinDemo.lean.])[
+#guidepage("Properties / P03", "A consumed outpoint is unavailable in that state", "P03", [Proved: takeCoin_absent, takeCoin_missing. Checked examples: Scenarios.valid_reorganization; demos/BitcoinDemo.lean.])[
   Let $"Unique"(u)$ say that u has no duplicate outpoint keys. If removing outpoint o succeeds,
   $ "takeCoin"(o,u)=(c,u'), quad "Unique"(u)
     => o in.not "keys"(u'). $
@@ -507,7 +507,7 @@ This guide develops those questions from the executable Bitcoin model in Dovetai
   This is a proposed alternative contract, not a checked Bitcoin package. It permits a server to refuse forever, so it loses behavioral equality and any progress guarantee. It makes the tradeoff visible without assuming the desired final supply inequality as a premise.
 ]
 
-#guidepage("Assumptions / A02", "Initialization and rule identity are model choices", "A02", [Sources: Chain.initialState, Monetary, Scheduled; ForkChoice.every_program_validated; docs/BITCOIN_OPEN_OBLIGATIONS.md.])[
+#guidepage("Assumptions / A02", "Initialization and rule identity are model choices", "A02", [Sources: Chain.initialState, Monetary, Scheduled; ForkChoice.every_program_validated; docs/bitcoin/BITCOIN_OPEN_OBLIGATIONS.md.])[
   The initial node is anchored at the specified genesis header and has no spendable coins. Supply safety combines amount preservation with the schedule derived from this start. An arbitrary imported UTXO snapshot is not automatically a state covered by replay.
 
   == Some conditions live in definitions
@@ -531,7 +531,7 @@ This guide develops those questions from the executable Bitcoin model in Dovetai
   *Historical boundary.* The model contains selected activation rules and two Script-flag exception hashes. It does not claim complete historical-mainnet replay or all-input Core equivalence. That limitation applies even when every Lean proof checks.
 ]
 
-#guidepage("Assumptions / A03", "Ownership needs a policy and a security experiment", "A03", [Sources: Primitives; Concrete; ScriptVerify; Secp256k1; docs/BITCOIN_OPEN_OBLIGATIONS.md. No authorization package is currently certified.])[
+#guidepage("Assumptions / A03", "Ownership needs a policy and a security experiment", "A03", [Sources: Primitives; Concrete; ScriptVerify; Secp256k1; docs/bitcoin/BITCOIN_OPEN_OBLIGATIONS.md. No authorization package is currently certified.])[
   There is no theorem here saying “every accepted spend was approved by its rightful owner.” Such a statement first needs a spending policy, a definition of approval, an adversary’s capabilities, and an observation boundary.
 
   A possible target for a single-key policy is
@@ -770,7 +770,7 @@ This guide develops those questions from the executable Bitcoin model in Dovetai
   *Proof obligation that matters.* The reward guard uses all coinbase output value, while UTXO accounting uses only retained value. Both burn terms are necessary to connect these quantities correctly.
 ]
 
-#guidepage("Worked study / S02", "A valid reorganization reverses a payment", "study-reorg", [Sources: Scenarios.common, alice, bob, paidAlice, paidBob; BitcoinDemo.lean; tests/test_bitcoin.py.])[
+#guidepage("Worked study / S02", "A valid reorganization reverses a payment", "study-reorg", [Sources: Scenarios.common, alice, bob, paidAlice, paidBob; demos/BitcoinDemo.lean; tests/test_bitcoin.py.])[
   *Requirement.* Reject two spends of the same available coin within one branch; correctly replace the UTXO when a stronger competing branch is adopted. Do not promise permanent settlement from those two facts.
 
   The compiled example first constructs 100 accepted post-genesis blocks. Their coinbases each claim ten satoshis using unique tags. The first coinbase, created at height 1, is mature for a spend at height 101.
@@ -849,7 +849,7 @@ This guide develops those questions from the executable Bitcoin model in Dovetai
   The current finite and infinite walk results could become lemmas in such an analysis. They do not supply its missing observation and strategy semantics.
 ]
 
-#guidepage("Open development", "What a network settlement proof still needs", "open", [These are target definitions and obligations, not completed Bitcoin results. See docs/BITCOIN_OPEN_OBLIGATIONS.md.])[
+#guidepage("Open development", "What a network settlement proof still needs", "open", [These are target definitions and obligations, not completed Bitcoin results. See docs/bitcoin/BITCOIN_OPEN_OBLIGATIONS.md.])[
   Let $C_(i)(t)$ be honest node i’s selected chronological chain at time t. Let $"trim"_(k)(C)$ remove its last k blocks, and let $prec.eq$ denote prefix. Representative security targets are:
 
   *Common prefix.* Except on an event of probability at most ε, for the specified honest nodes and times $t<=t'$,
@@ -924,7 +924,7 @@ This guide develops those questions from the executable Bitcoin model in Dovetai
 
   #src("Dovetail/Examples/BitcoinAssumptions.lean")[Dovetail/Examples/BitcoinAssumptions.lean] defines both raw-law premises, the two conditional deployment arguments, the satisfying reference subject, and the separately selectable packages. A01 and A05 describe the implemented packages. A02–A04 and A06 discuss other modeling/security conditions, not four additional installed packages.
 
-  The continuing implementation guide is #src("docs/BITCOIN.md")[docs/BITCOIN.md]. Use #src("docs/BITCOIN_AUDIT.md")[docs/BITCOIN_AUDIT.md] for the rule review, #src("docs/BITCOIN_OPEN_OBLIGATIONS.md")[docs/BITCOIN_OPEN_OBLIGATIONS.md] for missing proofs, and #src("VALIDATION.md")[VALIDATION.md] for validation evidence.
+  The continuing implementation guide is #src("docs/bitcoin/BITCOIN.md")[docs/bitcoin/BITCOIN.md]. Use #src("docs/bitcoin/BITCOIN_AUDIT.md")[docs/bitcoin/BITCOIN_AUDIT.md] for the rule review, #src("docs/bitcoin/BITCOIN_OPEN_OBLIGATIONS.md")[docs/bitcoin/BITCOIN_OPEN_OBLIGATIONS.md] for missing proofs, and #src("VALIDATION.md")[VALIDATION.md] for validation evidence.
 
   == Primary Bitcoin references
   The implementation reference is Bitcoin Core v30.0, commit

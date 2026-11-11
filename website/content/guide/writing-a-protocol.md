@@ -3,7 +3,7 @@
 Lean is the authoring and specification language. There is no separate text
 format or natural-language interpretation between your definitions and the
 checker. This page outlines the path; the
-[Protocol pipeline](../developers/PROTOCOL_PIPELINE.md) gives the exact
+[Protocol pipeline](../developers/reference/PROTOCOL_PIPELINE.md) gives the exact
 interfaces.
 
 ## Before you start
@@ -81,7 +81,7 @@ properties to the model's real executions.
 
 The `...` placeholders stand for your development. Start from a working example
 instead of a blank file: the
-[transfer walkthrough](../developers/RETRY_PAYMENT_WALKTHROUGH.md) builds a
+[transfer walkthrough](../developers/guides/RETRY_PAYMENT_WALKTHROUGH.md) builds a
 complete protocol with proofs, and the [example gallery](../reference/examples.md)
 lists larger ones.
 
@@ -92,7 +92,7 @@ storage, do not hide it in the model. Use schema v2 to add a typed
 **assurance** record, and v3 to add an **assumption audit** with packages.
 The checker then reports which premises each claim depends on, and a reviewer
 can allow or ban them. See the [Manifest format](../reference/manifest.md) and
-[Assumption packages](../developers/ASSUMPTIONS.md).
+[Assumption packages](../developers/reference/ASSUMPTIONS.md).
 
 ## Checking against someone else's requirements
 
@@ -105,11 +105,11 @@ python3 scripts/dovetail.py check-request protocols/candidate.json \
 ```
 
 Success requires `request_satisfied: true` in the JSON report. See
-[Requester-owned specifications](../developers/VERIFICATION.md#requester-owned-specifications).
+[Requester-owned specifications](../developers/audits/VERIFICATION.md#requester-owned-specifications).
 
 ## Getting help from Lean
 
 Keep proofs close to the definitions they use, and prefer the library's reusable
 bridges (execution invariants, refinement, coalition safety) over re-deriving
-semantics. The [DSL reference](../developers/DSL_REFERENCE.md) and
-[module index](../developers/MODULE_INDEX.md) list what exists.
+semantics. The [DSL reference](../developers/reference/DSL_REFERENCE.md) and
+[module index](../developers/reference/MODULE_INDEX.md) list what exists.

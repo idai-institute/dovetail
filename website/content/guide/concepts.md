@@ -37,7 +37,7 @@ together with a horizon, a prior over private types and an outside option.
 !!! note "Mathematical semantics"
     Executions are probability distributions (`PMF`) over histories, including
     infinite executions for liveness. They are not a production runtime, network
-    server or smart contract. See the [Formalization](../developers/FORMALIZATION.md).
+    server or smart contract. See the [Formalization](../developers/reference/FORMALIZATION.md).
 
 ## The requirements
 
@@ -46,7 +46,7 @@ together with a horizon, a prior over private types and an outside option.
 A **property** is a precise Lean definition: safety, liveness, privacy,
 incentive compatibility, coalition resistance and others. Different properties
 quantify differently; for example, truthfulness against unilateral deviations is
-weaker than resistance to coalitions. The [Property reference](../developers/PROPERTY_REFERENCE.md)
+weaker than resistance to coalitions. The [Property reference](../developers/reference/PROPERTY_REFERENCE.md)
 states each definition and its quantifiers.
 
 ### Bundle
@@ -71,7 +71,7 @@ Domain assumptions, such as authenticated channels or durable storage, are
 **assurance** record separates established contracts, external obligations that
 a deployment must still meet, and conditional arguments that depend on named
 premises. **Assumption packages** group premises so a checker policy can allow or
-ban them. See [Assumption packages](../developers/ASSUMPTIONS.md).
+ban them. See [Assumption packages](../developers/reference/ASSUMPTIONS.md).
 
 ### Manifest
 
