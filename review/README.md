@@ -19,8 +19,8 @@
   declaration in fresh kernel environments.
 
 The [validation record](../VALIDATION.md) states the checked revision's scope,
-counts and limits. [Verification and semantic boundaries](../docs/VERIFICATION.md)
-consolidates the current findings; [the Bitcoin audit](../docs/BITCOIN_AUDIT.md)
+counts and limits. [Verification and semantic boundaries](../docs/audits/VERIFICATION.md)
+consolidates the current findings; [the Bitcoin audit](../docs/bitcoin/BITCOIN_AUDIT.md)
 records its additional implementation boundaries.
 
 The maintained witnesses from earlier audits are in

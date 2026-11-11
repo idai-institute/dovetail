@@ -46,5 +46,5 @@ what it establishes and what it leaves to review.
 4. Do `boundary/` or `mutation/` requirements prove a *failure*? Many intentionally
    certify counterexamples.
 
-For the full account, see [Verification and semantic boundaries](../developers/VERIFICATION.md)
-and the [Readiness assessment](../developers/READINESS.md).
+For the full account, see [Verification and semantic boundaries](../developers/audits/VERIFICATION.md)
+and the [Readiness assessment](../developers/audits/READINESS.md).

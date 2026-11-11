@@ -483,5 +483,5 @@
     },
     "atomicCloneStates": 4
   },
-  "verification": "JavaScript assertions only; Lean results are recorded in coverage.json and audit-output.txt"
+  "verification": "JavaScript assertions only; Lean results are recorded in coverage.json and review/audit-output.txt"
 }

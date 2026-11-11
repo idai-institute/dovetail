@@ -477,5 +477,5 @@ const examples = [
   ...privacyHardwareExamples(H)
 ];
 const composition = compositionChecks(H);
-console.log(JSON.stringify({examples, composition, verification: "JavaScript assertions only; Lean results are recorded in coverage.json and audit-output.txt"}, null, 2));
+console.log(JSON.stringify({examples, composition, verification: "JavaScript assertions only; Lean results are recorded in coverage.json and review/audit-output.txt"}, null, 2));
 

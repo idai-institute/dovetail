@@ -18,30 +18,39 @@ lean_lib Dovetail
 
 lean_exe «auction-demo» where
   root := `AuctionDemo
+  srcDir := "demos"
 
 lean_exe «use-cases-demo» where
   root := `UseCasesDemo
+  srcDir := "demos"
 
 lean_exe «reliable-broadcast-demo» where
   root := `ReliableBroadcastDemo
+  srcDir := "demos"
 
 lean_exe «frontier-demo» where
   root := `FrontierDemo
+  srcDir := "demos"
 
 lean_exe «cost-sharing-demo» where
   root := `CostSharingDemo
+  srcDir := "demos"
 
 lean_exe «fragment-funding-demo» where
   root := `FragmentFundingDemo
+  srcDir := "demos"
 
 lean_exe «bitcoin-demo» where
   root := `BitcoinDemo
+  srcDir := "demos"
 
 lean_exe «bitcoin-wire-demo» where
   root := `BitcoinWireDemo
+  srcDir := "demos"
 
 lean_exe «dovetail-audit» where
   root := `DovetailAudit
 
 lean_exe «participatory-budgeting-demo» where
   root := `ParticipatoryBudgetingDemo
+  srcDir := "demos"

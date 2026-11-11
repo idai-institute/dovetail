@@ -34,12 +34,12 @@ def module_index():
              f'{len(paths)} production Lean modules, all linked below. Import `Dovetail`',
              'for the complete library, or import a specific module and its dependencies.',
              'Module summaries, where available, quote the leading module documentation.',
-             'See the [documentation hub](README.md) and [DSL reference](DSL_REFERENCE.md).', '']
+             'See the [documentation hub](../README.md) and [DSL reference](DSL_REFERENCE.md).', '']
     for group, modules in sorted(groups.items()):
         lines += [f'## {group} ({len(modules)})', '']
         for path in modules:
             name = str(path.with_suffix('')).replace('/', '.')
-            lines.append(f'- [`{name}`](../{path})')
+            lines.append(f'- [`{name}`](../../{path})')
             match = re.search(r'/\-!(.*?)\-/', (ROOT / path).read_text(), re.S)
             if match:
                 summary = ' '.join(match[1].split())
@@ -49,10 +49,10 @@ def module_index():
 
 
 def protocol_catalog():
-    reports = json.loads((ROOT / 'protocol-output.json').read_text())
+    reports = json.loads((ROOT / 'review/protocol-output.json').read_text())
     manifests = sorted(str(p.relative_to(ROOT)) for p in (ROOT / 'protocols').rglob('*.json'))
     if sorted(r['manifest'] for r in reports) != manifests:
-        raise ValueError('Manifest inventory differs from protocol-output.json; run full validation.')
+        raise ValueError('Manifest inventory differs from review/protocol-output.json; run full validation.')
     digest = source_digest()
     for report in reports:
         if report['source_sha256'] != digest or report['status'] != 'verified':
@@ -77,23 +77,23 @@ def protocol_catalog():
              f'**{len(reports)-audited}** report package policy as not audited. All listed certificates',
              'passed the logical dependency audit. These are different kinds of coverage.', '',
              f'Lean input fingerprint: `{digest}`.', '',
-             'This index reads [protocol-output.json](../protocol-output.json), checks its',
+             'This index reads [protocol-output.json](../../review/protocol-output.json), checks its',
              'fingerprint against the current Lean inputs, and links the selected proof modules.',
              'A requirement name is navigation, not a substitute for its proposition.',
              '`boundary/` and `mutation/` entries frequently prove failures or counterexamples.',
              'See [properties](PROPERTY_REFERENCE.md), [assumptions](ASSUMPTIONS.md) and',
-             '[example guides](README.md#choose-an-example) for interpretation.', '',
+             '[example guides](../README.md#choose-an-example) for interpretation.', '',
              '| Manifest | Requirements | Package policy |', '| --- | ---: | --- |']
     for report in reports:
         path = report['manifest']
-        lines.append(f"| [{Path(path).stem}](../{path}) | {report['requirement_count']} | {report['assumption_policy']['status']} |")
+        lines.append(f"| [{Path(path).stem}](../../{path}) | {report['requirement_count']} | {report['assumption_policy']['status']} |")
     lines.append('')
     for report in reports:
         path = report['manifest']
         module = report['module']
         source = module.replace('.', '/') + '.lean'
         lines += [f'## {Path(path).stem}', '',
-                  f'[Manifest](../{path}) · [Lean entry module](../{source})', '',
+                  f'[Manifest](../../{path}) · [Lean entry module](../../{source})', '',
                   f"Bundle: `{report['bundle']}`. Certificate: `{report['certificate']}`.", '',
                   f"Package policy: **{report['assumption_policy']['status']}**. "
                   f"Requirements: **{report['requirement_count']}**.", '',
@@ -109,8 +109,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true')
     args = parser.parse_args()
-    outputs = {'docs/MODULE_INDEX.md': module_index(),
-               'docs/PROTOCOL_CATALOG.md': protocol_catalog()}
+    outputs = {'docs/reference/MODULE_INDEX.md': module_index(),
+               'docs/reference/PROTOCOL_CATALOG.md': protocol_catalog()}
     for name, content in outputs.items():
         path = ROOT / name
         if args.check:

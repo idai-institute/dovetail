@@ -33,7 +33,7 @@ library is needed, `lake build` suffices after cache installation. The full vali
 also checks umbrella coverage and catalog regeneration, then runs exploration, certificate
 comparison, the library axiom audit, the reference catalog, audited semantic and boundary
 regressions, and both checked tutorials.
-It stops on the first failure and overwrites the three root-level `*-output.txt` logs and `protocol-output.json`
+It stops on the first failure and overwrites the three `review/*-output.txt` logs and `review/protocol-output.json`
 when their corresponding stages run. A successful build alone does not run the audit
 or catalog, and does not check that generated sources match their inputs.
 
@@ -48,9 +48,9 @@ or catalog, and does not check that generated sources match their inputs.
 | `Dovetail/Examples/` | Worked proofs, finite certificates, and counterexamples |
 | `Dovetail/Examples/UseCases/`, `protocols/use-cases/` | Thirteen operational cross-domain examples and manifests |
 | `Dovetail/Mechanisms/`, `Dovetail/Consensus/` | Shared mechanism execution/incentive/privacy bridges and quorum interpreters |
-| `UseCasesDemo.lean` | Executable cross-domain reference traces and attack witnesses |
+| `demos/UseCasesDemo.lean` | Executable cross-domain reference traces and attack witnesses |
 | `Dovetail/Protocol/Async/`, `Dovetail/Consensus/ReliableBroadcast/` | Asynchronous execution/fairness foundations and symbolic Byzantine broadcast |
-| `ReliableBroadcastDemo.lean` | Executable equivocation recovery, duplicate-flood and fault-bound witnesses |
+| `demos/ReliableBroadcastDemo.lean` | Executable equivocation recovery, duplicate-flood and fault-bound witnesses |
 | `Audit.lean` | Module-origin and dependency-closure axiom audit, including private declarations |
 | `Catalog.lean`, `stress/coverage.json` | Generated navigation and checked theorem references |
 | `stress/suite.js`, `stress/results.json` | Supplementary exploration and recorded results |
@@ -142,7 +142,7 @@ python3 - <<'PY'
 import hashlib
 from pathlib import Path
 import subprocess
-excluded = {'source-manifest.sha256', 'audit-output.txt', 'build-output.txt', 'catalog-output.txt', 'protocol-output.json'}
+excluded = {'source-manifest.sha256', 'review/audit-output.txt', 'review/build-output.txt', 'review/catalog-output.txt', 'review/protocol-output.json'}
 paths = subprocess.check_output(['git', 'ls-files', '-z']).decode().split('\0')
 lines = [f'{hashlib.sha256(Path(p).read_bytes()).hexdigest()}  {p}\n'
          for p in sorted(filter(None, paths)) if p not in excluded]
@@ -222,7 +222,7 @@ modules, confirm rejection, and verify that module-defined command macros and
 delaborators cannot forge output or hide a banned dependency, then remove the sources.
 Lake artifacts stay in ignored `.lake`. The `model_assumptions` prose remains descriptive metadata; v3 additionally reports
 proof-connected packages and conditional-premise policy coverage. Review the
-exact Lean requirement statements and [pipeline guide](PROTOCOL_PIPELINE.md).
+exact Lean requirement statements and [pipeline guide](reference/PROTOCOL_PIPELINE.md).
 
 
 ## Auction reference executable and structured reports
@@ -230,7 +230,7 @@ exact Lean requirement statements and [pipeline guide](PROTOCOL_PIPELINE.md).
 `lake exe auction-demo [bid0 bid1 bid2 bid3]` builds and runs the four-bidder reference
 service. Without arguments it uses `3 2 0 0`. The first native build compiles imported
 mathlib C objects and can take substantially longer and more disk space than a Lean-only
-build; subsequent runs use the cache. `lake env lean --run AuctionDemo.lean 3 2 0 0` is
+build; subsequent runs use the cache. `lake env lean --run demos/AuctionDemo.lean 3 2 0 0` is
 an interpreter alternative. Both execute simulated durable storage, not a disk backend.
 
 The full validator builds this executable and runs `tests/test_auction_demo.py`, plus
@@ -238,7 +238,7 @@ The full validator builds this executable and runs `tests/test_auction_demo.py`,
 `Dovetail/CliRejectionFixture.lean`; they check forged and unfinished assurance records
 as well as certificates. V2 manifests require a typed `assurance` declaration. Its data
 summary is structurally decoded by the audit backend and reported independently
-of author-written assumption descriptions. Read [AUCTION_PIPELINE.md](AUCTION_PIPELINE.md)
+of author-written assumption descriptions. Read [AUCTION_PIPELINE.md](guides/AUCTION_PIPELINE.md)
 for contract semantics and the five remaining physical-platform obligations.
 
 
@@ -267,8 +267,8 @@ cover allowances, bans, unknown names, strict legacy rejection, and forged/unfin
 package records. `tests/TheoryRegressions.lean` checks semantic separation of hardware
 properties, response versus integrity, actual delegation/join behavior, the sign premise
 for Groves participation, and nonzero-delta adaptive privacy. Its safe declarations have
-an independent recursive axiom audit. Read [ASSUMPTIONS.md](ASSUMPTIONS.md) and
-[THEORY_EXTENSIONS.md](THEORY_EXTENSIONS.md) before extending these APIs.
+an independent recursive axiom audit. Read [ASSUMPTIONS.md](reference/ASSUMPTIONS.md) and
+[THEORY_EXTENSIONS.md](theory/THEORY_EXTENSIONS.md) before extending these APIs.
 
 ## Combinatorial allocation and private selection
 
@@ -305,7 +305,7 @@ No new dependency or toolchain change is needed.
 
 ## Fragment-funding research example
 
-`FragmentFundingDemo.lean` executes full-or-half resource prices and reports physical
+`demos/FragmentFundingDemo.lean` executes full-or-half resource prices and reports physical
 owner charges and utilities, including losses on incomplete fragments. Its guide is
 [fragment funding](research/FRAGMENT_FUNDING.md). Five Lean regression theorems check
 unbounded alias populations, zero-resource value accounting, opt-out, nonvacuous
@@ -318,7 +318,7 @@ No additional dependency or logical axiom is required.
 
 ## Bitcoin validation and wire fixtures
 
-The [Bitcoin guide](BITCOIN.md) describes the partial consensus verifier, byte-level
+The [Bitcoin guide](bitcoin/BITCOIN.md) describes the partial consensus verifier, byte-level
 DSL and probability proofs. `lake exe bitcoin-demo` runs hashing, maturity and
 conflicting-spend/reorganization scenarios. `lake build bitcoin-wire-demo` builds
 a JSON fixture driver; `python3 tests/test_bitcoin_wire.py` sends it the pinned Core

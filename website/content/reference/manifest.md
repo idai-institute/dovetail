@@ -50,6 +50,6 @@ The complete file is
 ## Adding a manifest to the repository
 
 Every manifest under `protocols/` is discovered and checked by full validation,
-and listed in the generated [Protocol catalog](../developers/PROTOCOL_CATALOG.md).
+and listed in the generated [Protocol catalog](../developers/reference/PROTOCOL_CATALOG.md).
 Adding one is a contribution to the library: see
 [Development](../developers/DEVELOPMENT.md) for the full checklist.

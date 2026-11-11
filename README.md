@@ -8,7 +8,7 @@ supplies the design and proofs; the checker verifies the named claims and audits
 their logical dependencies.
 
 Start with the [documentation hub](docs/README.md), the
-[checked tutorial](docs/GETTING_STARTED.md), or the
+[checked tutorial](docs/guides/GETTING_STARTED.md), or the
 [technical introduction PDF](presentations/dovetail-introduction.pdf).
 The [original formalization](docs/ORIGINAL_FORMALIZATION.md) is the design reference.
 
@@ -30,7 +30,7 @@ python3 scripts/resource_limited_run.py -- python3 -u scripts/validate.py
 `--model-only` checks the mathematical certificate. Conditional deployment claims
 require explicitly allowed assumptions or packages. To check a generated protocol
 against a requester-owned specification, use
-[`check-request`](docs/VERIFICATION.md#requester-owned-specifications).
+[`check-request`](docs/audits/VERIFICATION.md#requester-owned-specifications).
 
 The limiter gives the process tree 2 GiB RAM, no swap, two cores' CPU quota and
 one Lean worker. Run one build or check at a time. Other environments can run
@@ -40,39 +40,39 @@ checks generated certificates and tutorials, and discovers every protocol manife
 
 ## Model and proof interfaces
 
-- [Formalization](docs/FORMALIZATION.md): states, private types, observations,
+- [Formalization](docs/reference/FORMALIZATION.md): states, private types, observations,
   probabilistic transitions, controller memory, finite and infinite executions.
-- [DSL reference](docs/DSL_REFERENCE.md): typed service programs, local processes,
+- [DSL reference](docs/reference/DSL_REFERENCE.md): typed service programs, local processes,
   concurrency and asynchronous scheduling. Lean is the authoring language.
-- [Property reference](docs/PROPERTY_REFERENCE.md): precise safety, liveness,
+- [Property reference](docs/reference/PROPERTY_REFERENCE.md): precise safety, liveness,
   privacy, incentive and coalition definitions, with their quantifier scopes.
-- [Protocol pipeline](docs/PROTOCOL_PIPELINE.md): bundle a model, requirements,
+- [Protocol pipeline](docs/reference/PROTOCOL_PIPELINE.md): bundle a model, requirements,
   proofs and a manifest for checking.
-- [Assumption packages](docs/ASSUMPTIONS.md): group typed premises and check
+- [Assumption packages](docs/reference/ASSUMPTIONS.md): group typed premises and check
   allow/ban policies for conditional claims.
 
 Import `Dovetail` for the complete library. The generated
-[module index](docs/MODULE_INDEX.md) and [protocol catalog](docs/PROTOCOL_CATALOG.md)
+[module index](docs/reference/MODULE_INDEX.md) and [protocol catalog](docs/reference/PROTOCOL_CATALOG.md)
 link production modules and every certified requirement.
 
 ## Examples and scope
 
 | Development | What the guide covers |
 | --- | --- |
-| [Retrying transfer](docs/RETRY_PAYMENT_WALKTHROUGH.md) | End-to-end mathematics, DSL and Lean proofs of conservation and duplicate suppression |
-| [Sealed auction](docs/AUCTION_PIPELINE.md) | Settlement, disclosure privacy, unilateral incentives and explicit collusion failures |
-| [Reliable broadcast](docs/RELIABLE_BROADCAST.md) | Asynchronous Byzantine agreement and integrity; progress under stated fairness premises |
-| [Combinatorial allocation](docs/COMBINATORIAL_AUCTION.md) | Executable optimization, bundle truthfulness, welfare and coalition failure |
-| [Private selection](docs/PRIVATE_SELECTION.md) | Accuracy and full-transcript differential privacy for adaptive clients with enforced budgets |
-| [Shared infrastructure](docs/SHARED_INFRASTRUCTURE.md) | Exact cost recovery and coalition resistance, with explicit transfer and insurance boundaries |
+| [Retrying transfer](docs/guides/RETRY_PAYMENT_WALKTHROUGH.md) | End-to-end mathematics, DSL and Lean proofs of conservation and duplicate suppression |
+| [Sealed auction](docs/guides/AUCTION_PIPELINE.md) | Settlement, disclosure privacy, unilateral incentives and explicit collusion failures |
+| [Reliable broadcast](docs/guides/RELIABLE_BROADCAST.md) | Asynchronous Byzantine agreement and integrity; progress under stated fairness premises |
+| [Combinatorial allocation](docs/guides/COMBINATORIAL_AUCTION.md) | Executable optimization, bundle truthfulness, welfare and coalition failure |
+| [Private selection](docs/guides/PRIVATE_SELECTION.md) | Accuracy and full-transcript differential privacy for adaptive clients with enforced budgets |
+| [Shared infrastructure](docs/guides/SHARED_INFRASTRUCTURE.md) | Exact cost recovery and coalition resistance, with explicit transfer and insurance boundaries |
 | [Fragment funding](docs/research/FRAGMENT_FUNDING.md) | Coalition resistance under alias fragmentation of fixed workloads; novelty unestablished |
 | [Multi-unit auctions](docs/research/MULTI_UNIT_AUCTIONS.md) | Fixed-range lower bound and a tight baseline; unrestricted research target unresolved |
 | [Public budgeting](docs/research/PARTICIPATORY_BUDGETING.md) | Exact FJR, bounded approval search, exhaustive allocation and replay-safe settlement; strategic manipulation is possible |
-| [Bitcoin](docs/BITCOIN.md) | UTXO/supply safety, wire and Script execution, fork choice and a separate IID mining-race bound; network consensus incomplete |
-| [Stablecoins](docs/STABLECOINS.md) | Rational Terra run, reserve-backed redemption, conditional endogenous design and a sharp collateral minimum |
-| [Thirteen use cases](docs/USE_CASES.md) and [twenty stress tests](docs/STRESS_TESTS.md) | Smaller mechanisms, primitives, semantic boundaries and checked counterexamples |
+| [Bitcoin](docs/bitcoin/BITCOIN.md) | UTXO/supply safety, wire and Script execution, fork choice and a separate IID mining-race bound; network consensus incomplete |
+| [Stablecoins](docs/guides/STABLECOINS.md) | Rational Terra run, reserve-backed redemption, conditional endogenous design and a sharp collateral minimum |
+| [Thirteen use cases](docs/guides/USE_CASES.md) and [twenty stress tests](docs/guides/STRESS_TESTS.md) | Smaller mechanisms, primitives, semantic boundaries and checked counterexamples |
 
-The [Bitcoin mathematical guide](docs/BITCOIN_GUIDE.md) develops its notation,
+The [Bitcoin mathematical guide](docs/bitcoin/BITCOIN_GUIDE.md) develops its notation,
 properties, assumptions, primitives, and worked examples in a
 [37-page PDF](presentations/bitcoin-mathematical-guide.pdf).
 
@@ -89,9 +89,9 @@ It permits only Lean's standard `propext`,
 `Classical.choice` and `Quot.sound` axioms. Domain assumptions are explicit
 premises, while choices built into the model still require semantic review.
 
-See [verification and semantic boundaries](docs/VERIFICATION.md), the
+See [verification and semantic boundaries](docs/audits/VERIFICATION.md), the
 [current validation record](VALIDATION.md) and the
-[readiness assessment](docs/READINESS.md). The library supports theoretical
+[readiness assessment](docs/audits/READINESS.md). The library supports theoretical
 protocol work; its reference services are not deployed implementations.
 Bitcoin algorithm correspondence and network settlement remain incomplete.
 

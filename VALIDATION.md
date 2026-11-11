@@ -18,7 +18,7 @@ also has a [focused validation record](review/bitcoin-proof-validation.md). The 
 below passed under the same resource limits. The September 28
 audit found that the earlier `-t0 Audit.lean` command checked axiom dependencies but
 did not independently replay imported proof bodies. The compiled replacement passed
-all 264 production modules; see the [current audit](docs/AUDIT_2026_09_28.md).
+all 264 production modules; see the [current audit](docs/audits/AUDIT_2026_09_28.md).
 
 The local environment is Linux ARM64 with official Lean 4.19.0 (commit
 `6caaee842e94`), Lake 5.0.0, Python 3.13.5 and Node.js 22.22.1.
@@ -42,7 +42,7 @@ See the [full workflow log](review/validation.txt) and
 | Checked tutorials | Passed; `docs/examples/Quota.lean` and `docs/examples/RetryPayment.lean`, including printed axiom dependencies |
 | `tests/PipelineRegressions.lean` | Passed; disabled-service, malformed-action and off-path sequential-rationality regressions, with dependency audit |
 | `scripts/dovetail.py check protocols/sealed-auction.json` | Passed; all 33 named requirements, typed assurance record and dependency closures checked |
-| All discovered protocol manifests | Passed; 25 manifests, 428 named requirement checks (33 auction, 163 cross-domain, 8 concurrent, 2 protected-register, 24 reliable-broadcast, 9 broadcast integration, 23 combinatorial allocation, 11 private selection, 29 shared infrastructure, 24 fragment funding, 20 participatory budgeting, 17 stablecoin and 65 Bitcoin), recorded in `protocol-output.json` |
+| All discovered protocol manifests | Passed; 25 manifests, 428 named requirement checks (33 auction, 163 cross-domain, 8 concurrent, 2 protected-register, 24 reliable-broadcast, 9 broadcast integration, 23 combinatorial allocation, 11 private selection, 29 shared infrastructure, 24 fragment funding, 20 participatory budgeting, 17 stablecoin and 65 Bitcoin), recorded in `review/protocol-output.json` |
 | `tests/test_pipeline_cli.py` | Passed; 33 checks, including v1/v2 compatibility, allow/ban policies, strict legacy rejection, hostile target syntax, forged/unfinished/wrong-typed records, and rejection of an unchecked proof body through a dependent theorem |
 | `tests/AuctionRegressions.lean` | Passed; 12 theorem regressions, 28 safe declarations audited, including crashes, cache recovery, activation and platform-contract failures |
 | `lake build auction-demo` and `tests/test_auction_demo.py` | Passed; 8 compiled executable checks covering settlement, ties, budget limits and invalid input |
@@ -85,11 +85,11 @@ See the [full workflow log](review/validation.txt) and
 
 The 428 requirement checks include common requirements instantiated in multiple
 models; they are not 428 distinct abstract property definitions. The generated
-[protocol catalog](docs/PROTOCOL_CATALOG.md) names them all. Typed assumption
+[protocol catalog](docs/reference/PROTOCOL_CATALOG.md) names them all. Typed assumption
 policies are checked for ten v3 manifests. Fifteen manifests report
 `not-audited` package coverage; their logical proof dependencies are still audited.
 
-The [verification guide](docs/VERIFICATION.md) explains the audit mechanism,
+The [verification guide](docs/audits/VERIFICATION.md) explains the audit mechanism,
 maintained semantic regressions and limitations. Nonfatal build warnings concern
 unused section instances and unnecessary tactic sequencing. Regression proofs
 include both positive witnesses and failures of stronger candidate guarantees.
@@ -98,8 +98,8 @@ the production declaration count.
 
 Bitcoin fixture agreement does not establish complete algorithm correspondence,
 cryptographic authorization security, historical fidelity or network settlement.
-The [Bitcoin audit](docs/BITCOIN_AUDIT.md) and
-[open obligations](docs/BITCOIN_OPEN_OBLIGATIONS.md) state the remaining work.
+The [Bitcoin audit](docs/bitcoin/BITCOIN_AUDIT.md) and
+[open obligations](docs/bitcoin/BITCOIN_OPEN_OBLIGATIONS.md) state the remaining work.
 The [multi-unit research target](docs/research/MULTI_UNIT_AUCTIONS.md) is unresolved;
 the proved lower bound is restricted to fixed-range optimization.
 
@@ -115,5 +115,5 @@ not been established.
 
 No successful remote x86_64 CI run has been established. See
 [development](docs/DEVELOPMENT.md) for reproduction and
-[readiness](docs/READINESS.md) for the supported scope. Earlier validation
+[readiness](docs/audits/READINESS.md) for the supported scope. Earlier validation
 snapshots remain in Git; [review records](review/README.md) identifies the archive.

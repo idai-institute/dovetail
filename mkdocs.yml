@@ -148,48 +148,48 @@ nav:
   - Developers:
       - developers/README.md
       - Learn:
-          - Getting started: developers/GETTING_STARTED.md
-          - Transfer walkthrough: developers/RETRY_PAYMENT_WALKTHROUGH.md
+          - Getting started: developers/guides/GETTING_STARTED.md
+          - Transfer walkthrough: developers/guides/RETRY_PAYMENT_WALKTHROUGH.md
       - Model and proof interfaces:
-          - Formalization: developers/FORMALIZATION.md
-          - DSL reference: developers/DSL_REFERENCE.md
-          - Property reference: developers/PROPERTY_REFERENCE.md
-          - Protocol pipeline: developers/PROTOCOL_PIPELINE.md
-          - Assumption packages: developers/ASSUMPTIONS.md
+          - Formalization: developers/reference/FORMALIZATION.md
+          - DSL reference: developers/reference/DSL_REFERENCE.md
+          - Property reference: developers/reference/PROPERTY_REFERENCE.md
+          - Protocol pipeline: developers/reference/PROTOCOL_PIPELINE.md
+          - Assumption packages: developers/reference/ASSUMPTIONS.md
           - Original formalization: developers/ORIGINAL_FORMALIZATION.md
       - Domain guides:
-          - Sealed auction: developers/AUCTION_PIPELINE.md
-          - Reliable broadcast: developers/RELIABLE_BROADCAST.md
-          - Combinatorial allocation: developers/COMBINATORIAL_AUCTION.md
-          - Private selection: developers/PRIVATE_SELECTION.md
-          - Shared infrastructure: developers/SHARED_INFRASTRUCTURE.md
-          - Stablecoins: developers/STABLECOINS.md
-          - Use cases: developers/USE_CASES.md
-          - Stress tests: developers/STRESS_TESTS.md
+          - Sealed auction: developers/guides/AUCTION_PIPELINE.md
+          - Reliable broadcast: developers/guides/RELIABLE_BROADCAST.md
+          - Combinatorial allocation: developers/guides/COMBINATORIAL_AUCTION.md
+          - Private selection: developers/guides/PRIVATE_SELECTION.md
+          - Shared infrastructure: developers/guides/SHARED_INFRASTRUCTURE.md
+          - Stablecoins: developers/guides/STABLECOINS.md
+          - Use cases: developers/guides/USE_CASES.md
+          - Stress tests: developers/guides/STRESS_TESTS.md
       - Bitcoin:
-          - Mathematical guide: developers/BITCOIN_GUIDE.md
-          - Consensus formalization: developers/BITCOIN.md
-          - Mining and delivered work: developers/BITCOIN_MINING.md
-          - Open obligations: developers/BITCOIN_OPEN_OBLIGATIONS.md
-          - Implementation review: developers/BITCOIN_AUDIT.md
+          - Mathematical guide: developers/bitcoin/BITCOIN_GUIDE.md
+          - Consensus formalization: developers/bitcoin/BITCOIN.md
+          - Mining and delivered work: developers/bitcoin/BITCOIN_MINING.md
+          - Open obligations: developers/bitcoin/BITCOIN_OPEN_OBLIGATIONS.md
+          - Implementation review: developers/bitcoin/BITCOIN_AUDIT.md
       - Research:
           - Fragment funding: developers/research/FRAGMENT_FUNDING.md
           - Multi-unit auctions: developers/research/MULTI_UNIT_AUCTIONS.md
           - Participatory budgeting: developers/research/PARTICIPATORY_BUDGETING.md
           - Budgeting requirements: developers/research/PARTICIPATORY_BUDGETING_REQUIREMENTS.md
       - Theory:
-          - Extensions: developers/EXTENSIONS.md
-          - Theory extensions: developers/THEORY_EXTENSIONS.md
-          - Threats, privacy, refinement: developers/THREAT_PRIVACY_REFINEMENT.md
-          - Ranked properties and primitives: developers/RANKED_PROPERTIES_PROOFS_PRIMITIVES.md
+          - Extensions: developers/theory/EXTENSIONS.md
+          - Theory extensions: developers/theory/THEORY_EXTENSIONS.md
+          - Threats, privacy, refinement: developers/theory/THREAT_PRIVACY_REFINEMENT.md
+          - Ranked properties and primitives: developers/theory/RANKED_PROPERTIES_PROOFS_PRIMITIVES.md
       - Generated catalogs:
-          - Protocol catalog: developers/PROTOCOL_CATALOG.md
-          - Module index: developers/MODULE_INDEX.md
+          - Protocol catalog: developers/reference/PROTOCOL_CATALOG.md
+          - Module index: developers/reference/MODULE_INDEX.md
       - Verification and audits:
-          - Verification boundaries: developers/VERIFICATION.md
-          - Readiness assessment: developers/READINESS.md
-          - Dovetail audit: developers/DOVETAIL_AUDIT.md
-          - Repository audit 2026-09-28: developers/AUDIT_2026_09_28.md
-          - Extension validation: developers/AUDIT_EXTENSION_VALIDATION.md
+          - Verification boundaries: developers/audits/VERIFICATION.md
+          - Readiness assessment: developers/audits/READINESS.md
+          - Dovetail audit: developers/audits/DOVETAIL_AUDIT.md
+          - Repository audit 2026-09-28: developers/audits/AUDIT_2026_09_28.md
+          - Extension validation: developers/audits/AUDIT_EXTENSION_VALIDATION.md
       - Contributing:
           - Development: developers/DEVELOPMENT.md
