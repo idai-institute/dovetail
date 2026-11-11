@@ -56,7 +56,7 @@ theorem expectedCost [IsProbabilityMeasure concrete]
       rw [integral_add (integrable.const_mul _) (integrable_const _), integral_const_mul,
         R.integral abstractBound.1]
       simp
-    _ ≤ factor * bound + overhead := add_le_add_right (mul_le_mul_of_nonneg_left
+    _ ≤ factor * bound + overhead := add_le_add_left (mul_le_mul_of_nonneg_left
       abstractBound.2 factorNonnegative) _
 end PathTransport
 
@@ -79,9 +79,9 @@ def delay (factor : ℕ) (ρ : ℕ → A) : ℕ → A := fun time => ρ (time / 
 def sampleClock (factor : ℕ) (ρ : ℕ → A) : ℕ → A := fun time => ρ (time * factor)
 
 theorem delay_measurable (factor : ℕ) : Measurable (delay (A := A) factor) :=
-  measurable_pi_lambda _ (fun _ => measurable_pi_apply _)
+  Measurable.of_eval (fun _ => measurable_pi_apply _)
 theorem sampleClock_measurable (factor : ℕ) : Measurable (sampleClock (A := A) factor) :=
-  measurable_pi_lambda _ (fun _ => measurable_pi_apply _)
+  Measurable.of_eval (fun _ => measurable_pi_apply _)
 
 theorem sample_delay (factor : ℕ) (positive : 0 < factor) :
     sampleClock (A := A) factor ∘ delay factor = id := by

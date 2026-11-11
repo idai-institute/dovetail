@@ -20,10 +20,10 @@ structure OperationalContext {n : ℕ} (A : Arena n) where
 namespace OperationalContext
 variable {n : ℕ} {A : Arena n} (C : OperationalContext A)
 
-def game (θ : A.Types) (η : A.Environment) (hη : η ∈ C.environments) : StrategicGame (Fin n) :=
+abbrev game (θ : A.Types) (η : A.Environment) (hη : η ∈ C.environments) : StrategicGame (Fin n) :=
   Probability.finiteGame A θ η C.horizon (C.utility θ) (fun σ i => C.integrable θ σ η hη i)
 
-def bayesianGame (η : A.Environment) (hη : η ∈ C.environments) : BayesianGame (Fin n) :=
+abbrev bayesianGame (η : A.Environment) (hη : η ∈ C.environments) : BayesianGame (Fin n) :=
   Probability.bayesianFiniteGame A η C.horizon C.utility (fun θ σ i => C.integrable θ σ η hη i)
 
 /-- The Bayesian prior is the prior declared by this operational context. -/

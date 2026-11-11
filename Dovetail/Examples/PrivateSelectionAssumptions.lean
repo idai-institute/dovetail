@@ -39,7 +39,7 @@ def privacyArgument : Argument Subject premises where
     rw [same]
     exact protected_adaptive_client
 
-def assurance : Assurance bundle where
+abbrev assurance : Assurance bundle where
   Subject := Subject
   premises := premises
   established := [⟨"mathematics/query-sensitivity", "Replacing one complete record changes every candidate's score by at most one; this is proved for all Boolean query families.",

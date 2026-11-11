@@ -68,18 +68,43 @@ private def checkedReport (schema moduleName bundleName : Name)
     fields := fields ++ [("packages", packages)]
   pure (Json.mkObj fields)
 
+/-- Axiom dependencies recomputed from the constants themselves. Lean's own
+collector is module-private and reuses per-module axiom summaries stored in an
+environment extension; the target is loaded with extensions disabled, and no
+summary written by a target is trusted here. Unknown constants fail closed.
+The library-wide `Audit.lean` uses the same traversal. -/
+partial def collectAxioms (kernel : Kernel.Environment) (name : Name) :
+    StateT (NameSet × NameSet) (Except String) Unit := do
+  if (← get).1.contains name then return
+  modify fun (seen, axioms) => (seen.insert name, axioms)
+  let visit (e : Expr) := e.getUsedConstants.forM (collectAxioms kernel)
+  match kernel.find? name with
+  | some (.axiomInfo v) =>
+    modify fun (seen, axioms) => (seen, axioms.insert name)
+    visit v.type
+  | some (.defnInfo v) => visit v.type; visit v.value
+  | some (.thmInfo v) => visit v.type; visit v.value
+  | some (.opaqueInfo v) => visit v.type; visit v.value
+  | some (.quotInfo _) => pure ()
+  | some (.ctorInfo v) => visit v.type
+  | some (.recInfo v) => visit v.type
+  | some (.inductInfo v) => visit v.type; v.ctors.forM (collectAxioms kernel)
+  | none => throw s!"Unknown constant {name} reached by the axiom audit"
+
 private def checkAxioms (env : Environment) (roots banned : Array Name) : IO (Array Name) := do
   let allowed := #[`propext, `Classical.choice, `Quot.sound]
-  let mut state : CollectAxioms.State := {}
+  let kernel := env.toKernelEnv
+  let mut state : NameSet × NameSet := ({}, {})
   for root in roots do
-    let (_, nextState) := ((CollectAxioms.collect root).run env).run state
-    state := nextState
-    for ax in state.axioms do
+    match ((collectAxioms kernel root).run state) with
+    | .error message => throw <| IO.userError message
+    | .ok (_, nextState) => state := nextState
+    for ax in state.2 do
       unless allowed.contains ax do
         throw <| IO.userError s!"Unexpected axiom {ax} in {root}"
       if banned.contains ax then
         throw <| IO.userError s!"Banned logical axiom {ax} in {root}"
-  pure state.axioms
+  pure state.2.toArray
 
 private def usage : String :=
   "usage: dovetail-audit --module MODULE | --replay MODULE ROOT ... | --specification MODULE DECL | SCHEMA MODULE BUNDLE CERTIFICATE ASSURANCE|- AUDIT|- [--specification MODULE DECL] [BANNED_AXIOM ...]"

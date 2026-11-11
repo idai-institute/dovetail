@@ -19,7 +19,12 @@ inductive Message (Report : Type) where
 
 inductive Phase where
   | admission | settlement | closed
-  deriving DecidableEq, Fintype
+  deriving DecidableEq
+
+-- Written by hand: Mathlib's derived `Fintype` instance for this enum fails to
+-- elaborate under Lean 4.34.1.
+instance : Fintype Phase :=
+  ⟨{.admission, .settlement, .closed}, fun phase => by cases phase <;> simp⟩
 
 def decode {Report : Type} : Message Report → Option Report
   | .submit report => some report
@@ -57,7 +62,7 @@ def outcome (s : M.State) : Option M.Outcome :=
 
 def view (s : M.State) (i : Fin n) := (s.phase, s.reports i, M.outcome s)
 
-def arena : Arena n where
+abbrev arena : Arena n where
   State := M.State
   Event := Unit
   Action := fun _ => Message M.Report
@@ -152,7 +157,7 @@ theorem coalition_settled {C : Set (Fin n)} {Memory : Type} (values : M.arena.Ty
   obtain ⟨out, ho, rfl⟩ := eq1
   have outEq : out = (M.transition M.initial true
       (fun j => if hj : j ∈ C then choice.1 ⟨j, hj⟩ else M.recommend j (values j)), []) := by
-    simpa using ho
+    simpa [initial] using ho
   subst out
   simp only [Arena.coalitionNext, service, arena, honest, view, History.current_advance,
     transition, initial, Bool.true_eq, ↓reduceIte, independent_pure, PMF.pure_bind] at hw
@@ -215,16 +220,16 @@ def context (prior : PMF M.arena.Types) (bound : ℝ) (nonnegative : 0 ≤ bound
   integrable values _ _ _ i := Probability.bounded_summable _ _ bound
     (fun h => M.terminal_bounded bound nonnegative bounded values (History.current h) i)
 
-def model (prior : PMF M.arena.Types) (bound : ℝ) (nonnegative : 0 ≤ bound)
+abbrev model (prior : PMF M.arena.Types) (bound : ℝ) (nonnegative : 0 ≤ bound)
     (bounded : ∀ values result i, |(M.utility values result i : ℝ)| ≤ bound)
     (substrate : String) : Verification.Model n :=
   ⟨M.arena, M.context prior bound nonnegative bounded, M.honest, substrate⟩
 
 /-- Concrete client program for a batch of raw participant messages. It uses the
 same admission and settlement operations as the arena. -/
-def interface : Protocol.Interface := ⟨Bool × (Fin n → Message M.Report), fun _ => Unit⟩
+abbrev interface : Protocol.Interface := ⟨Bool × (Fin n → Message M.Report), fun _ => Unit⟩
 
-def roundService : Protocol.Service M.interface where
+abbrev roundService : Protocol.Service M.interface where
   State := M.State
   initial := PMF.pure M.initial
   invoke request s := PMF.pure (M.transition s request.1 request.2, ())
@@ -243,7 +248,8 @@ theorem honest_utility_law (values : M.arena.Types) (i : Fin n) :
       (fun h => (M.terminalUtility values (History.current h) i : ℝ)) =
       PMF.pure (M.reportUtility values (M.honestReports values) i : ℝ) := by
   have eq := congrArg (fun p => p.map (fun s => (M.terminalUtility values s i : ℝ))) (M.honest_law values)
-  simpa only [PMF.map_comp, PMF.pure_map, Function.comp_def] using eq
+  simp only [PMF.map_comp, PMF.pure_map, Function.comp_def] at eq
+  exact eq
 
 structure Setup where
   prior : PMF M.arena.Types
@@ -255,7 +261,7 @@ structure Setup where
 namespace Setup
 variable {M}
 
-def model (S : M.Setup) : Verification.Model n :=
+abbrev model (S : M.Setup) : Verification.Model n :=
   M.model S.prior S.bound S.bound_nonnegative S.utility_bounded S.substrate
 
 /-- Honest payoff is derived from the same execution used by the generic property. -/
@@ -295,8 +301,8 @@ theorem memory_incentive_of_bound (S : M.Setup)
       (fun w => M.terminal_bounded S.bound S.bound_nonnegative S.utility_bounded values
         (History.current w.1) i), ?_⟩
     change _ ≤ (S.model.context.game values M.service (by rfl)).payoff M.honest i + 0
-    rw [S.honest_payoff, add_zero]
-    exact bound values i Memory attack
+    rw [add_zero]
+    exact (bound values i Memory attack).trans_eq (S.honest_payoff values i).symm
 
 theorem memory_incentive (S : M.Setup) (dominance : M.Dominant) : S.MemoryIncentive :=
   S.memory_incentive_of_bound
@@ -332,7 +338,7 @@ theorem core_certificate (S : M.Setup) : ∀ r ∈ S.core, r.statement := by
     exact (M.coalition_settled values attack w hw).1
   · exact M.honest_utility_law
 
-def bundle (S : M.Setup) (extra : List (Verification.Requirement S.model))
+abbrev bundle (S : M.Setup) (extra : List (Verification.Requirement S.model))
     (unique : ((S.core ++ extra).map Verification.Requirement.name).Nodup) : Verification.Bundle n where
   model := S.model
   requirements := S.core ++ extra

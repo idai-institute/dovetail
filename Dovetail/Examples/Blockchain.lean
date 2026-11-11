@@ -140,7 +140,7 @@ theorem chain_conservation (blocks : List (Option Bool)) (s : Ledger) :
 
 /-- Feasible proposal choices can both satisfy BFT while creating different
     external payoffs. The proposer really controls the selected block in this game. -/
-def orderingGame : RationalGame (Fin 4) where
+abbrev orderingGame : RationalGame (Fin 4) where
   Strategy := fun _ => Bool
   payoff profile i := if profile 0 then if i = 0 then 4 else if i = 1 then 3 else 1 else 1
 

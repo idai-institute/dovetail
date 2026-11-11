@@ -32,7 +32,7 @@ theorem advance_history (h : History R.State A.EnvAction (Joint A.Action) A.Even
     R.history (History.advance h e a out) =
       History.advance (R.history h) e a (R.project out.1, out.2) := rfl
 
-def arena : Arena n where
+abbrev arena : Arena n where
   State := R.State
   Event := A.Event
   Action := A.Action
@@ -77,7 +77,8 @@ theorem next_coalition {C : Set (Fin n)} {Memory : Type} (θ : A.Types)
     (History.advance (R.history w.1) e
       (fun i => if hi : i ∈ C then b.1 ⟨i, hi⟩ else a i) out, b.2)))
       (R.step_eq (History.current w.1) e (fun i => if hi : i ∈ C then b.1 ⟨i, hi⟩ else a i))
-  simpa only [PMF.map_comp, Function.comp_def, ← current_history] using eq
+  simp only [PMF.map_comp, Function.comp_def, ← current_history] at eq ⊢
+  exact eq
 
 theorem run_coalition {C : Set (Fin n)} {Memory : Type} (θ : A.Types)
     (honest : A.Profile) (η : A.Environment) (attack : R.arena.CoalitionPolicy C Memory)
@@ -89,7 +90,8 @@ theorem run_coalition {C : Set (Fin n)} {Memory : Type} (θ : A.Types)
     simp only [Arena.runCoalition, Arena.coalitionInitial, arena, PMF.map_bind, PMF.map_comp, policy]
     have eq := congrArg (fun law : PMF A.State => law.bind (fun s =>
       (attack.initial (fun i => θ i.val)).map (fun m => ((History.start s : A.Hist), m)))) (R.initial_eq θ)
-    simpa only [PMF.bind_map, Function.comp_def] using eq
+    simp only [PMF.bind_map, Function.comp_def] at eq ⊢
+    exact eq
   | succ time ih =>
     simp only [Arena.runCoalition, PMF.map_bind]
     simp_rw [R.next_coalition]
@@ -128,7 +130,8 @@ theorem next_controllers {Memory : Fin n → Type} (θ : A.Types)
   have eq := congrArg (fun law => law.map (fun out =>
     (History.advance (R.history w.1) e (fun i => (choices i).1) out, fun i => (choices i).2)))
       (R.step_eq (History.current w.1) e (fun i => (choices i).1))
-  simpa only [PMF.map_comp, Function.comp_def, ← current_history] using eq
+  simp only [PMF.map_comp, Function.comp_def, ← current_history] at eq ⊢
+  exact eq
 
 theorem run_controllers {Memory : Fin n → Type} (θ : A.Types)
     (code : R.arena.ControllerProfile Memory) (η : A.Environment) (schedule : A.Activation) (time : ℕ) :
@@ -140,7 +143,8 @@ theorem run_controllers {Memory : Fin n → Type} (θ : A.Types)
     have eq := congrArg (fun law : PMF A.State => law.bind (fun s =>
       (independent (fun i => (code i).initial (θ i))).map
         (fun m => ((History.start s : A.Hist), m)))) (R.initial_eq θ)
-    simpa only [PMF.bind_map, Function.comp_def] using eq
+    simp only [PMF.bind_map, Function.comp_def] at eq ⊢
+    exact eq
   | succ time ih =>
     simp only [Arena.runControllers, PMF.map_bind]
     simp_rw [R.next_controllers]

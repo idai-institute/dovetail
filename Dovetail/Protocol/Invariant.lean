@@ -42,7 +42,7 @@ end Program
 namespace Service
 variable {I : Interface} {State : Type}
 
-def deterministic (initial : State) (handle : (c : I.Call) → State → State × I.Reply c) :
+abbrev deterministic (initial : State) (handle : (c : I.Call) → State → State × I.Reply c) :
     Service I where
   State := State
   initial := PMF.pure initial

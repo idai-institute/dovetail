@@ -9,7 +9,7 @@ This page lists its fields in the order they appear.
 | --- | --- |
 | `source_sha256` | Fingerprint of the Lean sources, dependency lock, checker and every protocol manifest |
 | `manifest_sha256` | SHA-256 of the checked manifest file |
-| `lean_toolchain` | Contents of `lean-toolchain`, e.g. `leanprover/lean4:v4.19.0` |
+| `lean_toolchain` | Contents of `lean-toolchain`, e.g. `leanprover/lean4:v4.34.1` |
 | `module`, `bundle`, `certificate` | Copied from the manifest |
 
 ## Outcome

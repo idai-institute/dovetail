@@ -1,7 +1,7 @@
 import Dovetail.GameDynamics
 import Dovetail.Examples.UseCases.CongestionRouting
 namespace Dovetail.Examples.UseCases.CongestionRouting
-noncomputable def routeGame : StrategicGame Player where
+noncomputable abbrev routeGame : StrategicGame Player where
   Strategy _ := Bool
   payoff routes i := -(cost true routes i : ℝ)
 def potential (routes : Routes) : ℕ := (countA routes)^2 + 3 * (3 - countA routes)
@@ -32,7 +32,7 @@ noncomputable def dynamicExtra : List (Verification.Requirement bundle.model) :=
   ⟨"dynamics/every-improving-schedule-converges", ∀ trace : Trace routeGame.Profile,
     routeGame.ImprovementDynamics trace →
       ∃ time ≤ potential (trace 0), ∀ later, time ≤ later → routeGame.Nash (trace later)⟩]
-noncomputable def dynamicBundle : Verification.Bundle 3 :=
+noncomputable abbrev dynamicBundle : Verification.Bundle 3 :=
   ⟨bundle.model, bundle.requirements ++ dynamicExtra, by simp [dynamicExtra], by decide⟩
 theorem dynamicCertificate : Verification.Certificate dynamicBundle := by
   intro requirement member

@@ -30,8 +30,8 @@ theorem measure_eq_of_prefixes (μ ν : Measure (ℕ → A)) [IsFiniteMeasure ν
   have h := congrArg (fun law => law.map (Finset.restrict₂ (π := fun _ => A) inclusion))
     (prefixes (I.sup id))
   have hm : Measurable (Finset.restrict₂ (π := fun _ => A) inclusion) :=
-    measurable_pi_lambda _ (fun _ => measurable_pi_apply _)
-  dsimp only at h
+    Measurable.of_eval (fun _ => measurable_pi_apply _)
+  try dsimp only at h
   rw [Measure.map_map hm (measurable_frestrictLe _),
     Measure.map_map hm (measurable_frestrictLe _)] at h
   exact h
@@ -48,7 +48,7 @@ def projectPrefix (t : ℕ) (h : Prefix C t) : Prefix A t := fun i => R.project 
 def path (ρ : ℕ → C) : ℕ → A := fun i => R.project (ρ i)
 
 theorem measurable_path : Measurable R.path :=
-  measurable_pi_lambda _ fun i => (measurable_of_countable R.project).comp (measurable_pi_apply i)
+  Measurable.of_eval fun i => (measurable_of_countable R.project).comp (measurable_pi_apply i)
 
 theorem extend (t : ℕ) (h : Prefix C t) (c : C) :
     R.projectPrefix (t + 1) (extendPrefix t h c) = extendPrefix t (R.projectPrefix t h) (R.project c) := by
@@ -61,7 +61,8 @@ theorem prefixes (t : ℕ) :
   induction t with
   | zero =>
     have h := congrArg (fun law : PMF A => law.map (fun x => fun _ : Finset.Iic 0 => x)) R.initial
-    simpa only [prefixLaw, PMF.map_comp, projectPrefix, Function.comp_def] using h
+    simp only [prefixLaw, PMF.map_comp, projectPrefix, Function.comp_def] at h ⊢
+    exact h
   | succ t ih =>
     simp only [prefixLaw, PMF.map_bind, PMF.map_comp]
     rw [← ih, PMF.bind_map]

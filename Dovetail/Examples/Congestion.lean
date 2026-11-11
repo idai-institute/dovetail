@@ -10,7 +10,7 @@ def loadA (r : Routes) : ℕ := ((List.finRange 4).filter (fun i => !r i)).lengt
 def cost (r : Routes) (i : Fin 4) : ℕ := if r i then 3 else loadA r
 def potential (r : Routes) : ℕ := loadA r * (loadA r + 1) / 2 + 3 * (4 - loadA r)
 def socialCost (r : Routes) : ℕ := ((List.finRange 4).map (cost r)).sum
-def game : RationalGame (Fin 4) where
+abbrev game : RationalGame (Fin 4) where
   Strategy := fun _ => Bool
   payoff r i := -(cost r i : ℚ)
 

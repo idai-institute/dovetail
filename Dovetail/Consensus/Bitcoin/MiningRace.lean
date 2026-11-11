@@ -14,11 +14,24 @@ open scoped ENNReal
 def advance (deficit : ℕ) (attacker : Bool) : ℕ :=
   if deficit = 0 then 0 else if attacker then deficit - 1 else deficit + 1
 
+/-- One IID block winner: `true` (the attacker) with probability `q`. Mathlib's
+Bernoulli law takes an `ℝ≥0` parameter; this keeps the race's `ℝ≥0∞` interface. -/
+def coin (q : ℝ≥0∞) (hq : q ≤ 1) : PMF Bool :=
+  PMF.bernoulli q.toNNReal (by
+    have h := ENNReal.toNNReal_mono ENNReal.one_ne_top hq
+    rwa [ENNReal.toNNReal_one] at h)
+
+theorem coin_apply (q : ℝ≥0∞) (hq : q ≤ 1) (b : Bool) :
+    coin q hq b = bif b then q else 1 - q := by
+  have hf : q ≠ ⊤ := ne_top_of_le_ne_top ENNReal.one_ne_top hq
+  rw [coin, PMF.bernoulli_apply]
+  cases b <;> simp [ENNReal.coe_sub, ENNReal.coe_toNNReal hf]
+
 /-- An actual normalized law, recursively sampling fresh independent winners.
 The horizon counts additional discoveries, not wall-clock seconds. -/
 def run (q : ℝ≥0∞) (hq : q ≤ 1) : ℕ → ℕ → PMF ℕ
   | 0, z => PMF.pure z
-  | t + 1, z => (PMF.bernoulli q hq).bind (fun b => run q hq t (advance z b))
+  | t + 1, z => (coin q hq).bind (fun b => run q hq t (advance z b))
 
 theorem run_zero (q : ℝ≥0∞) (hq : q ≤ 1) (t : ℕ) : run q hq t 0 = PMF.pure 0 := by
   induction t with
@@ -34,7 +47,7 @@ theorem recurrence (q : ℝ≥0∞) (hq : q ≤ 1) (t z : ℕ) :
   have hsub : (1 - q).toReal = 1 - q.toReal := by
     rw [ENNReal.toReal_sub_of_le hq (by simp)]; simp
   unfold probability
-  simp only [run, PMF.bind_apply, tsum_fintype, Fintype.sum_bool, PMF.bernoulli_apply,
+  simp only [run, PMF.bind_apply, tsum_fintype, Fintype.sum_bool, coin_apply,
     Bool.cond_true, Bool.cond_false, advance, Nat.add_eq_zero_iff, Nat.one_ne_zero,
     and_false, ↓reduceIte, Nat.add_sub_cancel, Bool.false_eq_true,
     Nat.add_assoc]

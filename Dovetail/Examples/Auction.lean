@@ -69,7 +69,7 @@ theorem closes_in_two (plans : Player → Plan) : (runPlans plans 2).clock = 2 :
 theorem settles_in_three (plans : Player → Plan) : (runPlans plans 3).clock = 3 := rfl
 theorem final_reports (plans : Player → Plan) : reports (runPlans plans 3) = finalReports plans := rfl
 
-def game (values : Player → Bid) : RationalGame Player where
+abbrev game (values : Player → Bid) : RationalGame Player where
   Strategy := fun _ => Plan
   payoff plans i := terminalUtility (values i) (runPlans plans 3) i
 
@@ -88,7 +88,9 @@ theorem honest_plan_report (v : Bid) : planReport (honestPlan v) = some v := rfl
 theorem operational_dominance (values : Player → Bid) (plans : Player → Plan) (i : Player) (d : Plan) :
     (game values).payoff ((game values).change plans i d) i ≤
       (game values).payoff ((game values).change plans i (honestPlan (values i))) i := by
-  simp only [RationalGame.change, payoff_execution, reports_change, honest_plan_report]
+  show reportUtility (values i) (finalReports (Function.update plans i d)) i ≤
+    reportUtility (values i) (finalReports (Function.update plans i (honestPlan (values i)))) i
+  rw [reports_change, reports_change, honest_plan_report]
   exact truthful_report_dominant (values i) (finalReports plans) i (planReport d)
 
 theorem operational_nash (values : Player → Bid) : (game values).Nash (recommendations values) := by
@@ -102,7 +104,7 @@ theorem operational_nash (values : Player → Bid) : (game values).Nash (recomme
     · simp [hj]
   simpa only [RationalGame.change, unchanged] using h
 
-noncomputable def arena : Arena 4 where
+noncomputable abbrev arena : Arena 4 where
   State := State
   Event := Unit
   Action := fun _ => Action

@@ -12,7 +12,7 @@ open scoped ENNReal
 local instance : MeasurableSpace ℕ := ⊤
 
 def step (q : ℝ≥0∞) (hq : q ≤ 1) (z : ℕ) : PMF ℕ :=
-  (PMF.bernoulli q hq).map (advance z)
+  (MiningRace.coin q hq).map (advance z)
 
 theorem run_bind_step (q : ℝ≥0∞) (hq : q ≤ 1) (t z : ℕ) :
     (run q hq t z).bind (step q hq) = run q hq (t + 1) z := by

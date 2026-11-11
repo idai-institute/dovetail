@@ -1,5 +1,6 @@
 import Duper
 import Dovetail.Protocol.Verification
+import Dovetail.Protocol.AuditBackend
 
 /- Duper reconstructs ordinary Lean proofs; automation introduces no solver axiom. -/
 namespace DovetailAutomationTests
@@ -15,8 +16,10 @@ end DovetailAutomationTests
 open Lean in
 run_cmd do
   let env ← Lean.getEnv
-  let (_, state) := ((Lean.CollectAxioms.collect `DovetailAutomationTests.rejected_action_preserves).run env).run {}
-  for ax in state.axioms do
+  let state ← match (Dovetail.Verification.AuditBackend.collectAxioms env.toKernelEnv `DovetailAutomationTests.rejected_action_preserves).run ({}, {}) with
+    | .ok (_, collected) => pure collected
+    | .error message => throwError message
+  for ax in state.2 do
     unless #[`propext, `Classical.choice, `Quot.sound].contains ax do
       throwError "Unexpected automation axiom {ax}"
   logInfo "Duper proof reconstruction audit passed."

@@ -110,7 +110,7 @@ theorem realize_update {Memory : Fin n → Type} (b : (i : Fin n) → A.Behavior
 
 /-- Execution-derived game over the full selected controller space. There is no
     arbitrary externally supplied payoff table and no discarded integrability premise. -/
-def controllerGame {Memory : Fin n → Type} (θ : A.Types) (η : A.Environment)
+abbrev controllerGame {Memory : Fin n → Type} (θ : A.Types) (η : A.Environment)
     (schedule : A.Activation) (horizon : ℕ) (utility : A.Hist → Fin n → ℝ)
     (integrable : ∀ (σ : A.ControllerProfile Memory) i,
       Summable (fun w => (A.runControllers θ σ η schedule horizon w).toReal * utility w.1 i)) :
@@ -120,10 +120,20 @@ def controllerGame {Memory : Fin n → Type} (θ : A.Types) (η : A.Environment)
     (fun w => utility w.1 i) (integrable σ i)
 
 /-- Pulling back the actual controller game along the information-state bijection. -/
-def behaviorGame {Memory : Fin n → Type} (G : StrategicGame (Fin n))
+abbrev behaviorGame {Memory : Fin n → Type} (G : StrategicGame (Fin n))
     (types : ∀ i, G.Strategy i = A.Controller i (Memory i)) : StrategicGame (Fin n) where
   Strategy i := A.Behavior i (Memory i)
   payoff b i := G.payoff (fun j => cast (types j).symm (A.realize b j)) i
+/-- The pulled-back game's payoff is the controller game's payoff of the realized profile. -/
+theorem behaviorGame_controllerGame_payoff {Memory : Fin n → Type} (θ : A.Types)
+    (η : A.Environment) (schedule : A.Activation) (horizon : ℕ) (utility : A.Hist → Fin n → ℝ)
+    (integrable : ∀ (σ : A.ControllerProfile Memory) i,
+      Summable (fun w => (A.runControllers θ σ η schedule horizon w).toReal * utility w.1 i))
+    (b : (i : Fin n) → A.Behavior i (Memory i)) (i : Fin n) :
+    (A.behaviorGame (A.controllerGame θ η schedule horizon utility integrable) (fun _ => rfl)).payoff
+        b i =
+      (A.controllerGame θ η schedule horizon utility integrable).payoff (A.realize b) i := rfl
+
 /-- Equilibria agree under the information-state/controller bijection, since each
     unilateral deviation is represented and payoffs use the same execution law. -/
 theorem behavior_nash_iff {Memory : Fin n → Type} (θ : A.Types) (η : A.Environment)
@@ -136,11 +146,14 @@ theorem behavior_nash_iff {Memory : Fin n → Type} (θ : A.Types) (η : A.Envir
   constructor
   · intro equilibrium i deviation
     have h := equilibrium i ((A.behaviorEquiv i (Memory i)).symm deviation)
-    simp only [behaviorGame, cast_eq, StrategicGame.change_eq_update] at h
-    rw [A.realize_update, Equiv.apply_symm_apply] at h
-    simpa only [StrategicGame.change_eq_update] using h
+    rw [behaviorGame_controllerGame_payoff, behaviorGame_controllerGame_payoff,
+      StrategicGame.change_eq_update, A.realize_update, Equiv.apply_symm_apply] at h
+    rw [StrategicGame.change_eq_update]
+    exact h
   · intro equilibrium i deviation
-    simp only [behaviorGame, cast_eq, StrategicGame.change_eq_update]
-    rw [A.realize_update]
-    simpa only [StrategicGame.change_eq_update] using equilibrium i (A.behaviorEquiv i (Memory i) deviation)
+    rw [behaviorGame_controllerGame_payoff, behaviorGame_controllerGame_payoff,
+      StrategicGame.change_eq_update, A.realize_update]
+    have h := equilibrium i (A.behaviorEquiv i (Memory i) deviation)
+    rw [StrategicGame.change_eq_update] at h
+    exact h
 end Dovetail.Arena

@@ -60,7 +60,7 @@ theorem eval_bind (S : Service I) (p : Program I X) (k : X → Program I Y) (s :
   | sample n law next ih => simp only [bind, eval, PMF.bind_bind]; congr 1; funext x; exact ih _ _
 
 /-- An implemented service has the *same* state and initial law as its lower layer. -/
-def implemented (S : Service J) (code : (c : I.Call) → Program J (I.Reply c)) : Service I where
+abbrev implemented (S : Service J) (code : (c : I.Call) → Program J (I.Reply c)) : Service I where
   State := S.State
   initial := S.initial
   invoke c := eval S (code c)
@@ -100,7 +100,7 @@ end Program
 
 namespace Interface
 /-- Disjoint ports preserve the request/reply types of both components. -/
-def sum (I J : Interface) : Interface where
+abbrev sum (I J : Interface) : Interface where
   Call := I.Call ⊕ J.Call
   Reply c := match c with | .inl l => I.Reply l | .inr r => J.Reply r
 end Interface
@@ -109,7 +109,7 @@ namespace Service
 variable {I J : Interface}
 
 /-- Interleaving calls over disjoint state; sharing requires an explicit service. -/
-def parallel (L : Service I) (R : Service J) : Service (I.sum J) where
+abbrev parallel (L : Service I) (R : Service J) : Service (I.sum J) where
   State := L.State × R.State
   initial := L.initial.bind fun l => R.initial.map fun r => (l, r)
   invoke c s := match c with

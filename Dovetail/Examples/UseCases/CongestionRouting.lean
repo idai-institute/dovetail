@@ -20,7 +20,7 @@ def totalLatency (out : Routes) : ℕ := ∑ i, latency out i
 
 def settle (r : Player → Option Bool) : Routes := fun i => (r i).getD false
 def recommended : Routes := ![true, true, false]
-def mechanism : Sealed 3 :=
+abbrev mechanism : Sealed 3 :=
   ⟨Unit, Bool, Routes, settle, fun _ out i => -(cost true out i : ℚ),
     fun i _ => .submit (recommended i)⟩
 

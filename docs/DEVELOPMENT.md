@@ -19,7 +19,7 @@ An editor is optional; the Lean 4 extension for VS Code can use the pinned toolc
 With elan installed and its `bin` directory on `PATH`, run from the repository root:
 
 ```sh
-elan toolchain install leanprover/lean4:v4.19.0
+elan toolchain install leanprover/lean4:v4.34.1
 lean --version
 lake exe cache get
 lake build Duper
@@ -168,7 +168,7 @@ on the existing persistent data volume at
 
 Ordinary `lean`, `lake`, and validation commands work without environment overrides.
 The existing Lean 4.29.1 installation and global default were left in place; this
-repository selects 4.19.0 through `lean-toolchain`. The volume must remain mounted.
+repository then selected 4.19.0 through `lean-toolchain`. The volume must remain mounted.
 These paths are machine-specific and are not requirements for other checkouts.
 
 
@@ -180,19 +180,25 @@ changes in `CHANGELOG.md`, add counterexample-based regressions for semantic def
 and run the full validator before committing. Keep `docs/ORIGINAL_FORMALIZATION.md`
 as the primary design reference and document bounded-model assumptions explicitly.
 
-The supplied GitHub Actions workflow runs validation on Ubuntu x86_64 with Python 3.13
-and Node 22; local verification has been performed on Linux ARM64. The workflow must
-run on the hosting service before its remote-platform result can be claimed. Other
+Two GitHub Actions workflows run on Ubuntu x86_64 with Python 3.13 and Node 22. The
+**Core** workflow (`.github/workflows/core.yml`) runs on every push to `main` and every
+pull request: it checks the source manifest, builds the library and runs the axiom audit
+(`scripts/validate.py --core`). The **Validate** workflow (`.github/workflows/validate.yml`)
+runs the complete `scripts/validate.py`, including every regression, demo, CLI test and the
+whole-library kernel replay; it takes hours and is started by hand
+(`gh workflow run validate.yml --ref <branch>`), uploading the regenerated evidence as the
+`validation-evidence` artifact. A workflow must run on the hosting service before its
+remote-platform result can be claimed. Other
 platforms and older Python/Node versions have no support claim. Before release, inspect
 the coverage/readiness documents, refresh the source manifest, and retain validation
 logs. Choosing a license remains the repository owner's decision.
 
 ## Installed Lean libraries
 
-The lockfile adds Duper and its compatible lean-auto dependency without changing the
-previous mathlib or supporting-library revisions. Duper is pinned to
-`0f56e6f6463c4d8d406de52cc69b29036e4bed7b` (Lean 4.19); lean-auto is pinned to
-`90d3e99954316c2add83341f528a2ab8d19d0a74`. The ARM64 installation builds them from source.
+The lockfile pins mathlib to `d13f23b723b8a846827a245b89c10fc7d3f11612` (v4.34.1), Duper
+to `9e09cd05fd541d6cef4c485882b7978d32c7e0a3` (v4.34.1) and its lean-auto dependency to
+`6b2774cde4d1cb7ac4d48ac61c34e950e0588d69` (v4.34.1). Duper is the reason the toolchain
+stays on Lean 4.34.1: it has no release for a newer Lean yet.
 Run `lake build Duper`, then `lake env lean tests/Automation.lean` for the checked smoke test.
 
 Import `Duper` and use `by duper [*]` to include the local hypotheses, or provide a small

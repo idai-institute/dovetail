@@ -68,6 +68,7 @@ theorem actual_process_settlement :
       (mechanism menu 20).service (mechanism menu 20).activation 2).map
         (fun w => (mechanism menu 20).outcome (History.current w.1)) = PMF.pure (some result) := by
   have h := congrArg (PMF.map (mechanism menu 20).outcome) ((mechanism menu 20).process_law trueValues)
-  simpa [PMF.map_comp, Function.comp_def, Sealed.outcome, Sealed.finalState,
-    Sealed.honestReports, mechanism, decode, PMF.pure_map, result, reports] using h
+  simp only [PMF.map_comp, Function.comp_def, PMF.pure_map] at h
+  rw [h]
+  rfl
 end Dovetail.Mechanisms.Combinatorial.Scenarios

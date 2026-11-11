@@ -48,7 +48,7 @@ theorem residualLevelMetered_work (h fuel : ℕ) (s : ResidualState n m) :
     | some p =>
       have fresh := (E.affordableProject_some h s p found).1
       have card : (E.buy h s p).chosen.card = s.chosen.card + 1 := by
-        simp [Finset.card_insert_of_not_mem fresh]
+        simp [Finset.card_insert_of_notMem fresh]
       have next := ih (E.buy h s p)
       simp only [residualLevelMetered, found]
       omega
@@ -110,7 +110,8 @@ theorem single_voter_fjr_optimal {m : ℕ} (E : Election 1 m) (W : Projects m)
     E.utility 0 T ≤ E.utility 0 W := by
   have cohesive : E.Cohesive Finset.univ T (E.utility 0 T) := by
     refine ⟨Finset.univ_nonempty, ?_, ?_⟩
-    · simpa using feasible
+    · have bound : E.expense T ≤ E.budget := feasible
+      simpa using bound
     · intro i _
       have equal : i = 0 := Subsingleton.elim _ _
       simp [equal]

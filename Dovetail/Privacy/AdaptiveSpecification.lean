@@ -43,13 +43,13 @@ theorem meaningful : ∃ time x y, P.protects time ∧ time ≤ R.horizon ∧
 recorded corruptions/rushing signals and retained private memory. -/
 theorem full_observation (h : P.Confidential) (time : ℕ) (protects : P.protects time)
     (x y : M.Input) (hx : x ∈ R.inputs) (hy : y ∈ R.inputs)
-    (public : P.release time x = P.release time y)
+    («public» : P.release time x = P.release time y)
     (initial : initialObservation R x = initialObservation R y)
     (Memory : Type) (attack : M.Policy Memory) (environment : M.Environment)
     (allowed : environment ∈ R.environments) :
     (M.run R.toContext attack environment x time).map M.observation =
       (M.run R.toContext attack environment y time).map M.observation :=
   h Memory attack environment allowed time (P.scope time protects) x hx y hy
-    ⟨protects, public, initial⟩
+    ⟨protects, «public», initial⟩
 end AdaptiveReleasePolicy
 end Dovetail.Privacy

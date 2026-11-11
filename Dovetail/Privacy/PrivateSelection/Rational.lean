@@ -50,12 +50,12 @@ theorem rationalWeights_eq (t : Tuning) (query : Query Record k) (input : Databa
   simp only [rationalWeights, Nat.cast_mul, Nat.cast_pow, weights]
   rw [mul_comm (Real.log t.base), Real.exp_nat_mul, Real.exp_log t.base_pos, Tuning.base, div_pow, powers]
   field_simp [nonzero]
-  ring
 
 theorem rational_exact (t : Tuning) (query : Query Record k) (input : Database N Record) :
     rationalAnswer t query input = release (fun x o => (score query x o : ℝ)) (Real.log t.base) input := by
   ext o
-  rw [rationalAnswer, sampled_exact, integerLaw, Weighted.law_apply, release, Weighted.law_apply]
+  rw [rationalAnswer, sampled_exact, integerLaw, Weighted.law_apply, release]
+  erw [Weighted.law_apply]
   have total_eq : Weighted.total (fun j => ((rationalWeights t query input j : ℕ) : ℝ)) =
       (t.denominator : ℝ) ^ N * Weighted.total (weights (fun x j => (score query x j : ℝ)) (Real.log t.base) input) := by
     simp only [Weighted.total, rationalWeights_eq, Finset.mul_sum]

@@ -38,7 +38,7 @@ theorem residual_sum_insert (f : Fin m → ℚ) (T P : Projects m) (p : Fin m) (
   by_cases member : p ∈ T
   · rw [if_pos member, Finset.sdiff_insert]
     exact Finset.sum_erase_add _ _ (Finset.mem_sdiff.mpr ⟨member, fresh⟩)
-  · rw [if_neg member, Finset.sdiff_insert_of_not_mem member, add_zero]
+  · rw [if_neg member, Finset.sdiff_insert_of_notMem member, add_zero]
 
 def Underrepresented (S : Voters n) (beta : ℕ) (s : ResidualState n m) : Prop :=
   ∀ i ∈ S, E.utility i s.chosen < beta
@@ -76,7 +76,9 @@ theorem residualInitial_claim (approval : E.IsApproval) : E.ResidualClaim m E.re
     have total := Finset.sum_le_sum per
     have affordable : (n : ℚ) * E.expense T ≤ (S.card : ℚ) * E.budget := by
       exact_mod_cast cohesive.2.1
-    simpa [residualCost, residualInitial, potential] using affordable.trans (by simpa using total)
+    have total' := total
+    simp only [residualInitial] at total' ⊢
+    simpa [residualCost, residualInitial, potential] using affordable.trans (by simpa using total')
   · intro S T beta cohesive above
     obtain ⟨i, hi⟩ := cohesive.1
     have bound := E.approval_utility_bound approval i T

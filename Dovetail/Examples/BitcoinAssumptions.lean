@@ -63,7 +63,7 @@ theorem reference_valid : ∀ p ∈ premises, p.holds reference := by
   · intro now program; rfl
   · intro q hq t z; rfl
 
-def assurance : Assurance bundle where
+abbrev assurance : Assurance bundle where
   Subject := Subject
   premises := premises
   established := [⟨"theory/supply-derived-from-schedule", "All branches accepted by the formal verifier obey the schedule; no economic, majority or collision-resistance premise is required for this monetary theorem.",

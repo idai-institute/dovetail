@@ -1,6 +1,7 @@
 import Dovetail.Consensus.Bitcoin.MiningGrowth
 import Dovetail.Consensus.Bitcoin.Scenarios
 import Lean.Util.CollectAxioms
+import Dovetail.Protocol.AuditBackend
 
 /-! Positive finite coverage and failures of stronger claims. The network
 fixtures use the explicitly synthetic Scenarios backend, not actual SHA mining. -/
@@ -109,13 +110,14 @@ end Dovetail.Tests.BitcoinMining
 open Lean in
 run_cmd do
   let env ← Lean.getEnv
-  let mut checked := 0
-  let mut state : Lean.CollectAxioms.State := {}
+  let mut checked : Nat := 0
+  let mut state : NameSet × NameSet := ({}, {})
   for (name, info) in env.constants.toList do
     if (`Dovetail.Tests.BitcoinMining).isPrefixOf name && !info.isUnsafe then
-      let (_, nextState) := ((Lean.CollectAxioms.collect name).run env).run state
-      state := nextState
-      for ax in state.axioms do
+      match (Dovetail.Verification.AuditBackend.collectAxioms env.toKernelEnv name).run state with
+      | .error message => throwError message
+      | .ok (_, nextState) => state := nextState
+      for ax in state.2 do
         unless #[`propext, `Classical.choice, `Quot.sound].contains ax do
           throwError "Unexpected mining regression axiom {ax} in {name}"
       checked := checked + 1

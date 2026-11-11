@@ -34,7 +34,7 @@ def foldPrice (b : Bids) : ℕ :=
 def utility (v : Bid) (b : Bids) (i : Fin 4) : ℚ :=
   if allocated b i then (v.val : ℚ) - critical b i else 0
 
-def game (values : Bids) : RationalGame (Fin 4) where
+abbrev game (values : Bids) : RationalGame (Fin 4) where
   Strategy := fun _ => Bid
   payoff b i := utility (values i) b i
 

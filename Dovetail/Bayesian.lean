@@ -62,7 +62,7 @@ end Dovetail.BayesianGame
 namespace Dovetail.Probability
 /-- Fixed-environment operational Bayesian game. Policies choose observation-based
     controllers from their own type. Utilities are expectations of actual executions. -/
-def bayesianFiniteGame {n : ℕ} (A : Arena n) (η : A.Environment) (horizon : ℕ)
+abbrev bayesianFiniteGame {n : ℕ} (A : Arena n) (η : A.Environment) (horizon : ℕ)
     (utility : A.Types → A.Hist → Fin n → ℝ)
     (integrable : ∀ θ σ i,
       Summable (fun h => (A.run θ σ η horizon h).toReal * utility θ h i)) :

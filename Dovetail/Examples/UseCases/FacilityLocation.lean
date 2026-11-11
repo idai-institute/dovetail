@@ -15,7 +15,7 @@ def median (a b c : Site) : Site := max (min a b) (min (max a b) c)
 def choose (r : Reports) : Site := median ((r 0).getD 2) ((r 1).getD 2) ((r 2).getD 2)
 def distance (a b : Site) : ℕ := max a.val b.val - min a.val b.val
 def payoff (peak location : Site) : ℚ := -(distance peak location : ℚ)
-def mechanism : Sealed 3 :=
+abbrev mechanism : Sealed 3 :=
   ⟨Site, Site, Site, choose, fun values out i => payoff (values i) out, fun _ peak => .submit peak⟩
 
 set_option maxRecDepth 32768

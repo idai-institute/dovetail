@@ -141,7 +141,7 @@ omit [DecidableEq Value] in
 
 omit [DecidableEq Value] in
 theorem honest_card (C : Config n Value) : (honest C).card = n - C.faults.card := by
-  simp [honest, Finset.card_sdiff (Finset.subset_univ _)]
+  simp [honest, Finset.card_sdiff_of_subset (Finset.subset_univ _)]
 
 theorem stale_message_rejected (C : Config n Value) (s : State n Value) (i : Fin n) (m : Message n Value)
     (stale : m.session ≠ C.session) : step C s (.receive i m) = s := by simp [step, Sent, stale]

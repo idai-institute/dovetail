@@ -34,7 +34,7 @@ theorem correct (C : Config n Value) (resilient : Resilient C) : Correct C where
   validity := validity C resilient
   totality := totality C resilient
 
-noncomputable def arena (C : Config n Value) : Arena n := Protocol.Async.arena n initial (step C)
+noncomputable abbrev arena (C : Config n Value) : Arena n := Protocol.Async.arena n initial (step C)
 
 theorem arena_invariant (C : Config n Value) (bound : C.faults.card ≤ C.faultBound)
     (types : (arena C).Types) : (arena C).Invariant types (Safe C) :=

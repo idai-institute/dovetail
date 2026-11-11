@@ -1,46 +1,58 @@
 name: Validate
+# Complete validation, started by hand (Actions tab, or
+# `gh workflow run validate.yml --ref <branch>`): every regression, demo, CLI and
+# hostile-input test, whole-library kernel replay and every protocol manifest.
+# This takes hours; the Core workflow runs the fast subset on every push.
 on:
-  push:
-  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
   lean:
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: 360
     env:
       LEAN_NUM_THREADS: '1'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.13'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Install elan and pinned Lean
+      - name: Free runner disk space
+        # The full build and the demo executables exceed the runner's default free space.
         run: |
-          curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o /tmp/elan-init.sh
-          sh /tmp/elan-init.sh -y --default-toolchain none
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Fetch pinned dependencies and mathlib cache
-        run: lake exe cache get
-      - uses: actions/cache/restore@v4
-        id: compiled
-        with:
-          path: |
-            .lake/build
-            .lake/packages/*/.lake/build/ir
-          key: ${{ runner.os }}-dovetail-compiled-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.sha }}
-          restore-keys: ${{ runner.os }}-dovetail-compiled-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup \
+            /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/boost
+          sudo docker image prune --all --force >/dev/null || true
+          df -h /
+      - uses: actions/checkout@v7
       - name: Check source snapshot
-        run: sha256sum -c source-manifest.sha256
+        run: sha256sum -c --quiet source-manifest.sha256
+      - uses: ./.github/actions/lean-setup
+        id: setup
       - name: Validate proofs, regressions, catalog and certificates
         run: python3 -u scripts/validate.py
-      - uses: actions/cache/save@v4
-        if: always() && steps.compiled.outputs.cache-hit != 'true'
+      - name: Report disk usage
+        if: always()
+        run: df -h /
+      - name: Regenerate catalog documentation from the new reports
+        run: python3 scripts/documentation.py
+      - name: Report evidence that differs from the committed record
+        run: |
+          git diff --stat -- protocol-output.json '*-output.txt' review/kernel.txt docs/MODULE_INDEX.md docs/PROTOCOL_CATALOG.md
+      - name: Upload regenerated evidence
+        uses: actions/upload-artifact@v7
+        with:
+          name: validation-evidence
+          path: |
+            protocol-output.json
+            build-output.txt
+            audit-output.txt
+            catalog-output.txt
+            review/kernel.txt
+            docs/MODULE_INDEX.md
+            docs/PROTOCOL_CATALOG.md
+      - uses: actions/cache/save@v6
+        if: always() && steps.setup.outputs.cache-hit != 'true'
         with:
           path: |
             .lake/build
             .lake/packages/*/.lake/build/ir
-          key: ${{ steps.compiled.outputs.cache-primary-key }}
+          key: ${{ steps.setup.outputs.cache-primary-key }}

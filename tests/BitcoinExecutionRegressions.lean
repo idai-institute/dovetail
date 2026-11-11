@@ -3,6 +3,7 @@ import Dovetail.Consensus.Bitcoin.WireRoundtrip
 import Dovetail.Consensus.Bitcoin.ScriptNumberRoundtrip
 import Dovetail.Consensus.Bitcoin.TransactionAuthorization
 import Lean.Util.CollectAxioms
+import Dovetail.Protocol.AuditBackend
 
 /-! Concrete Script semantics regressions. Small computations use kernel
 reduction; signature fixtures run separately against independent generators. -/
@@ -10,8 +11,8 @@ namespace Dovetail.Tests.BitcoinExecution
 open Consensus.Bitcoin Script
 
 def transaction : Transaction := ⟨1, [], [], 0⟩
-def context : Context := ⟨transaction, 0, [], {}, .base, {}⟩
-def tapContext : Context := {context with version := .tapscript}
+def context : Script.Context := ⟨transaction, 0, [], {}, .base, {}⟩
+def tapContext : Script.Context := {context with version := .tapscript}
 
 theorem true_script_accepts : verify context [] [0x51] [] = true := by decide
 theorem altstack_does_not_cross_scripts : verify context [0x51, 0x6b] [0x6c] [] = false := by decide
@@ -57,7 +58,7 @@ def lockCoin : Coin := ⟨⟨100, [0x51]⟩, 419328, false⟩
 def lockUTXO : UTXO := [(lockOutpoint, lockCoin)]
 def lockTransaction (version sequence : UInt32) : Transaction :=
   ⟨version, [⟨lockOutpoint, [], sequence, []⟩], [⟨90, [0x51]⟩], 0⟩
-def lockContext (version sequence : UInt32) : Context :=
+def lockContext (version sequence : UInt32) : Script.Context :=
   ⟨lockTransaction version sequence, 0, [lockCoin.output], {}, .base, {}⟩
 
 theorem high_bit_versions_enforce_height_locks :
@@ -169,7 +170,7 @@ theorem unmarked_second_item_is_not_an_annex (signature : Bytes) :
   cases h with
   | withAnnex _ _ marked => contradiction
 
-theorem native_witness_rejects_nonempty_scriptSig (c : Context) (scriptSig key : Bytes)
+theorem native_witness_rejects_nonempty_scriptSig (c : Script.Context) (scriptSig key : Bytes)
     (witness : List Bytes) (hw : c.flags.witness = true) (hk : key.length = 32)
     (hs : scriptSig ≠ []) : verify c scriptSig ([0x51, 0x20] ++ key) witness = false := by
   cases h : verify c scriptSig ([0x51, 0x20] ++ key) witness with
@@ -194,13 +195,14 @@ end Dovetail.Tests.BitcoinExecution
 open Lean in
 run_cmd do
   let env ← Lean.getEnv
-  let mut checked := 0
-  let mut state : Lean.CollectAxioms.State := {}
+  let mut checked : Nat := 0
+  let mut state : NameSet × NameSet := ({}, {})
   for (name, info) in env.constants.toList do
     if (`Dovetail.Tests.BitcoinExecution).isPrefixOf name && !info.isUnsafe then
-      let (_, nextState) := ((Lean.CollectAxioms.collect name).run env).run state
-      state := nextState
-      for ax in state.axioms do
+      match (Dovetail.Verification.AuditBackend.collectAxioms env.toKernelEnv name).run state with
+      | .error message => throwError message
+      | .ok (_, nextState) => state := nextState
+      for ax in state.2 do
         unless #[`propext, `Classical.choice, `Quot.sound].contains ax do
           throwError "Unexpected concrete execution regression axiom {ax} in {name}"
       checked := checked + 1

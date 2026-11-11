@@ -7,6 +7,7 @@ import Dovetail.Properties.Protocol
 import Dovetail.Bayesian
 import Dovetail.Resources
 import Dovetail.Examples.HTTPSCorrespondence
+import Dovetail.Protocol.AuditBackend
 
 namespace Dovetail.SemanticRegressions
 open scoped Classical
@@ -37,7 +38,7 @@ theorem unpublished_blame_rejected :
   obtain ⟨t, _, e, he, _⟩ := h.2.2 (fun _ => false) (by simp) 0 trivial
   exact he
 
-noncomputable def badBayesianGame : BayesianGame Unit where
+noncomputable abbrev badBayesianGame : BayesianGame Unit where
   PrivateType := fun _ => Unit
   Strategy := fun _ => Bool
   payoff _ profile _ := if profile () then 1 else 0
@@ -118,7 +119,7 @@ end Dovetail.SemanticRegressions
 
 namespace Dovetail.SemanticRegressions
 open Examples
-noncomputable def probeArena : Arena 2 where
+noncomputable abbrev probeArena : Arena 2 where
   State := Bool × Bool
   Event := Unit
   Action := fun _ => Bool
@@ -197,13 +198,14 @@ end Dovetail.SemanticRegressions
 open Lean in
 run_cmd do
   let env ← Lean.getEnv
-  let mut checked := 0
-  let mut state : Lean.CollectAxioms.State := {}
+  let mut checked : Nat := 0
+  let mut state : NameSet × NameSet := ({}, {})
   for (name, info) in env.constants.toList do
     if (`Dovetail.SemanticRegressions).isPrefixOf name && !info.isUnsafe then
-      let (_, nextState) := ((Lean.CollectAxioms.collect name).run env).run state
-      state := nextState
-      for ax in state.axioms do
+      match (Dovetail.Verification.AuditBackend.collectAxioms env.toKernelEnv name).run state with
+      | .error message => throwError message
+      | .ok (_, nextState) => state := nextState
+      for ax in state.2 do
         unless #[`propext, `Classical.choice, `Quot.sound].contains ax do
           throwError "Unexpected axiom {ax} in {name}"
       checked := checked + 1

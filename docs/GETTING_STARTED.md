@@ -12,7 +12,7 @@ python3 scripts/dovetail.py check protocols/shared-infrastructure.json --model-o
 lake exe cost-sharing-demo
 ```
 
-The checkout selects Lean 4.19.0 and the dependencies in `lake-manifest.json`.
+The checkout selects Lean 4.34.1 and the dependencies in `lake-manifest.json`.
 The checker elaborates the selected certificate and audits its dependencies; the
 demo executes a reference implementation. These serve different purposes.
 See [development](DEVELOPMENT.md) for installation, full validation and all demos.

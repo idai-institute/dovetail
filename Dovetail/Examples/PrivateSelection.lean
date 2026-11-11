@@ -13,7 +13,7 @@ abbrev PublicResult := Protocol.PrivateService.State (Query Row 3) (Fin 3) × Li
 
 def actual (input : Data) : PMF PublicResult := Protocol.Program.run (service tuning input 2) adaptiveClient
 
-def arena : Arena 1 where
+abbrev arena : Arena 1 where
   State := Data × Option PublicResult
   Event := Unit
   Action := fun _ => Unit
@@ -46,7 +46,7 @@ def context : OperationalContext arena where
   outside := fun _ _ => 0
   integrable := by intros; simpa only [mul_zero] using (summable_zero : Summable (fun _ : arena.Hist => (0 : ℝ)))
 
-def model : Model 1 := ⟨arena, context, honest,
+abbrev model : Model 1 := ⟨arena, context, honest,
   "Central private classifier/pattern selection with replacement adjacency on whole records; public fixed candidate universe and public dataset size; exact uniform private tickets with rational integer weights; persistent budget enforced by the service; full public query/reply/refusal transcript and arbitrary client output. Private input and sampler work space, ticket count, allocation size and timing are not public observations. No cryptographic, local-DP, constant-time, generalization or efficient-sampling claim."⟩
 
 def requirements : List (Requirement model) := [
@@ -83,7 +83,7 @@ def requirements : List (Requirement model) := [
     ¬ Properties.DifferentialPrivacy epsilon 0 (adjacent (N := 6))
       (fun input : Data => PMF.pure (tickets (rationalWeights tuning classifier input)).length)⟩]
 
-def bundle : Bundle 1 := ⟨model, requirements, by simp [requirements], by decide⟩
+abbrev bundle : Bundle 1 := ⟨model, requirements, by simp [requirements], by decide⟩
 
 theorem certificate : Certificate bundle := by
   intro r member

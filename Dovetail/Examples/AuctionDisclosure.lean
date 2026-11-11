@@ -139,6 +139,7 @@ theorem project_advance (values : arena.Types) (w : arena.CoalitionWorld Memory)
   simp only [History.current_advance, transcript_advance]
   change World.mk _ _ _ = World.mk _ _ _
   congr 1
+  erw [transcript_advance]
   have obs := congrArg observations eq
   exact congrArg (fun v : C → arena.View 0 => transcript w.1 ++ [v]) obs
 

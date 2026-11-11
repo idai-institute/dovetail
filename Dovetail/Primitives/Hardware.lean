@@ -6,7 +6,7 @@ namespace Dovetail.Primitives
 /-- A globally scoped atomic register, bound to the full state (or a collision-
     resistant authenticated digest). Ordinary host interference can stall it but
     cannot roll its version backwards. It is stronger than authenticated sealing. -/
-noncomputable def versionStore {Value : Type} (initialValue : Value) : Primitive where
+noncomputable abbrev versionStore {Value : Type} (initialValue : Value) : Primitive where
   State := Versioned Value
   Call := ℕ × Value
   Reply := Bool
@@ -46,7 +46,7 @@ theorem authentic_rollback :
 /-- Calls are issued by the protected application; adversarial restores remain
     explicit. Leakage is the snapshot count and restore success, not the secret value.
     No assertion about a physical SGX/SEV device is built into this definition. -/
-noncomputable def sealing {Value : Type} [DecidableEq Value] (initialValue : Value) : Primitive where
+noncomputable abbrev sealing {Value : Type} [DecidableEq Value] (initialValue : Value) : Primitive where
   State := SealedState Value
   Call := Value
   Reply := Unit

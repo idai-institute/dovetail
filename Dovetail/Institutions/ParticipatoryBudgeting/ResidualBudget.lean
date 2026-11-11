@@ -149,7 +149,7 @@ theorem residualLevel_spec (h fuel : ℕ) (s : ResidualState n m)
     | some p =>
       have affordable := E.affordableProject_some h s p found
       have more : (E.buy h s p).chosen.card = s.chosen.card + 1 := by
-        simp [buy, Finset.card_insert_of_not_mem affordable.1]
+        simp [buy, Finset.card_insert_of_notMem affordable.1]
       have result := ih (E.buy h s p) (by omega) (step s p initial affordable)
       simp only [residualLevel, found]
       exact ⟨result.1, (Finset.subset_insert p s.chosen).trans result.2.1, result.2.2⟩

@@ -128,7 +128,7 @@ theorem reference_valid : ∀ p ∈ premises, p.holds reference := by
     rfl
   · intro h T i; rfl
 
-def assurance : Assurance bundle where
+abbrev assurance : Assurance bundle where
   Subject := Subject
   premises := premises
   established := [⟨"theory/random-populations", "The algorithmic theorem permits correlated randomness in alias count, owners, fragments and reports; it does not assume its incentive conclusion.",

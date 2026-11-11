@@ -78,7 +78,7 @@ def extensions : List (Verification.Requirement Auction.bundle.model) := [
     Server.netUtility Server.feeExample 3 1 0 (Server.honestTrace Server.feeExample (fun _ => [])) = -1 ∧
       Server.netUtility Server.feeExample 3 1 0 Server.abstainingTrace = 0⟩]
 
-def bundle : Verification.Bundle 4 where
+abbrev bundle : Verification.Bundle 4 where
   model := Auction.bundle.model
   requirements := Auction.bundle.requirements ++ extensions
   nonempty := by simp [Auction.bundle]

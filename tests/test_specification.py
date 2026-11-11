@@ -68,16 +68,14 @@ open Verification Examples.UseCases
 def good := RequestSpecFixture.request.bundle Plurality.setup.model
 theorem goodProof : Certificate good := by
   intro r member
-  simp only [good, Specification.bundle, RequestSpecFixture.request, List.mem_singleton] at member
-  subst r
+  obtain rfl := List.mem_singleton.mp member
   rfl
 -- Same label, a trivial but valid proposition, and a fully checked certificate.
 def bad : Bundle 3 := ⟨Plurality.setup.model,
   [⟨"execution/requested-horizon", True⟩], by simp, by simp⟩
 theorem badProof : Certificate bad := by
   intro r member
-  simp only [bad, List.mem_singleton] at member
-  subst r
+  obtain rfl := List.mem_singleton.mp member
   trivial
 end Dovetail.RequestCandidateFixture
 ''')
@@ -118,8 +116,7 @@ open Verification Examples.UseCases
 def good := RequestSpecFixture.request.bundle Plurality.setup.model
 theorem goodProof : Certificate good := by
   intro r member
-  simp only [good, Specification.bundle, RequestSpecFixture.request, List.mem_singleton] at member
-  subst r
+  obtain rfl := List.mem_singleton.mp member
   trivial
 end RequestShadowCandidateFixture
 end Dovetail

@@ -18,7 +18,7 @@ inductive Request where
   | pay (key amount : Nat)
   | balances
 
-def api : Interface where
+abbrev api : Interface where
   Call := Request
   Reply
     | .pay _ _ => Bool

@@ -14,7 +14,7 @@ def last (t : ℕ) (h : Finset.Iic t → S) : S := h ⟨t, Finset.mem_Iic.mpr le
 theorem measurable_last (t : ℕ) : Measurable (last (S := S) t) := measurable_pi_apply _
 
 theorem measurable_start : Measurable (fun s : S => fun _ : Finset.Iic 0 => s) :=
-  measurable_pi_lambda _ (fun _ => measurable_id)
+  Measurable.of_eval (fun _ => measurable_id)
 
 theorem partial_last_step (next : Kernel S S) [IsMarkovKernel next] (t : ℕ) :
     (Kernel.partialTraj (X := fun _ => S) (stepKernel next) t (t + 1)).map (last (t + 1)) =

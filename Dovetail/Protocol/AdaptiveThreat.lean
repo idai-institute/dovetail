@@ -258,7 +258,7 @@ theorem next_withoutTranscript {Memory : Type} (T : M.Context) (attack : M.Polic
       (M.next T attack environment (M.withoutTranscript w)).map M.withoutTranscript := by
   unfold next
   by_cases enabled : T.active (M.publicView w.state) = true <;>
-    simp [enabled, finish, withoutTranscript, PMF.map_bind, PMF.map_comp, Function.comp_def]
+    simp [enabled, finish, withoutTranscript, PMF.map_bind, PMF.map_comp, Function.comp_def] <;> rfl
 
 theorem blind_next_timing {Memory : Type} (T : M.Context)
     (init : M.Observation → PMF Memory)
@@ -271,7 +271,7 @@ theorem blind_next_timing {Memory : Type} (T : M.Context)
   unfold next
   by_cases enabled : T.active (M.publicView w.state) = true <;>
     simp [enabled, blindPolicy, finish, withoutTranscript, PMF.map_bind, PMF.map_comp,
-      Function.comp_def, admit]
+      Function.comp_def, admit] <;> rfl
 
 theorem blind_run_timing {Memory : Type} (T : M.Context)
     (init : M.Observation → PMF Memory)

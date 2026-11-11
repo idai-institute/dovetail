@@ -82,7 +82,7 @@ theorem reference_valid : ∀ p ∈ premises, p.holds reference := by
     rfl
   · intro v out i; rfl
 
-def assurance : Assurance bundle where
+abbrev assurance : Assurance bundle where
   Subject := Subject
   premises := premises
   established := [⟨"theory/expected-coalition-resistance", "Correlated private-memory coalition resistance is proved from the algorithm and payoff semantics, not an assumption.",

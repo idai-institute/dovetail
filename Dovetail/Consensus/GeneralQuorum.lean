@@ -169,7 +169,7 @@ theorem decision_final (C : Config n) (s : State n Value) (caller i : (Fin n)) (
   · exact old
   · exact old
 
-noncomputable def arena (C : Config n) : Arena n where
+noncomputable abbrev arena (C : Config n) : Arena n where
   State := State n Value
   Event := Unit
   Action := fun _ => Action n Value

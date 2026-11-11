@@ -8,7 +8,7 @@ variable {n : ℕ} (G : StrategicGame (Fin n))
 /-- A one-round simultaneous mechanism embedded in the original protocol arena.
     Invalid bids must already have an explicit outcome in the mechanism's payoff rule.
     This ideal mechanism provides private simultaneous submission and atomic settlement. -/
-def arena : Arena n where
+abbrev arena : Arena n where
   State := Option G.Profile
   Event := Unit
   Action := G.Strategy
@@ -38,6 +38,6 @@ def utility (state : (arena G).State) (i : Fin n) : ℝ := match state with
 theorem utility_law (profile : G.Profile) (i : Fin n) :
     (((arena G).run (types G) (pureProfile G profile) (environment G) 1).map History.current).map
       (fun s => utility G s i) = PMF.pure (G.payoff profile i) := by
-  rw [state_law, PMF.pure_map]
-  rfl
+  rw [state_law]
+  exact PMF.pure_map _ _
 end Dovetail.OneShot

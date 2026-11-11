@@ -12,7 +12,7 @@ open Institutions.ParticipatoryBudgeting Institutions.ParticipatoryBudgeting.Sce
 open Protocol Verification
 open scoped BigOperators
 
-def arena : Arena 1 where
+abbrev arena : Arena 1 where
   State := State 4
   Event := Unit
   Action _ := Request 4
@@ -34,7 +34,7 @@ def context : OperationalContext arena where
   outside := fun _ _ => 0
   integrable := by intros; simpa only [mul_zero] using (summable_zero : Summable (fun _ : arena.Hist => (0 : ℝ)))
 
-def model : Model 1 := ⟨arena, context, fun _ _ _ => PMF.pure .status,
+abbrev model : Model 1 := ⟨arena, context, fun _ _ _ => PMF.pure .status,
   "Closed fixed integer-score profile; atomic durable treasury with fixed project accounts. The reporting arena executes the actual handler. Generic requirements quantify all finite elections. No incentive, privacy, eligibility, distributed consensus or physical payment claim."⟩
 
 theorem arena_safe : model.Safety majority.Valid := by
@@ -97,7 +97,7 @@ def requirements : List (Requirement model) := [
     misreported.allocate = {0,2} ∧ truthful.utility 1 truthful.allocate < truthful.utility 1 misreported.allocate⟩,
   ⟨"boundary/zero-budget-free-projects", free.allocate = Finset.univ⟩]
 
-def bundle : Bundle 1 := ⟨model, requirements, by simp [requirements], by decide⟩
+abbrev bundle : Bundle 1 := ⟨model, requirements, by simp [requirements], by decide⟩
 
 theorem certificate : Certificate bundle := by
   intro r member

@@ -93,6 +93,13 @@ def command (C : Config n Value) (i : Fin n) : Instruction Value → Action n Va
   | .ready v => .ready i v
   | .deliver v => .deliver i v
 
+/-- The program's local vote count is the model's voter filter for the same inbox. -/
+theorem count_message (C : Config n Value) (inbox : Finset (Message n Value)) (p : Phase)
+    (v : Value) :
+    count ⟨C.session, C.sender, C.faultBound, C.valid⟩ inbox p v =
+      (Finset.univ.filter (fun j => message C j p v ∈ inbox)).card :=
+  rfl
+
 /-- Refinement for every state and every scheduling grant; honest code supplies
 all protocol guards, while the substrate enforces only identity and persistence. -/
 theorem activate_eq (C : Config n Value) (s : State n Value) (i : Fin n) (a : Instruction Value) :
@@ -119,13 +126,13 @@ theorem activate_eq (C : Config n Value) (s : State n Value) (i : Fin n) (a : In
       by_cases he : s.readied i = none ∧ C.valid v = true ∧
         (n - C.faultBound ≤ (voters C s i .echo v).card ∨ C.faultBound + 1 ≤ (voters C s i .ready v).card) <;>
       by_cases hi : i = C.sender <;>
-      simp_all [activate, command, step, ReadyEnabled, handle, parameters, localMemory, count, voters, message, commit, s] <;> split_ifs <;> simp_all
+      simp_all [activate, command, step, ReadyEnabled, handle, parameters, localMemory, count_message, voters, message, commit, s] <;> split_ifs <;> simp_all
   | deliver v =>
     by_cases hf : i ∈ C.faults <;>
       by_cases he : s.delivered i = none ∧ C.valid v = true ∧
         2 * C.faultBound + 1 ≤ (voters C s i .ready v).card <;>
       by_cases hi : i = C.sender <;>
-      simp_all [activate, command, step, DeliverEnabled, handle, parameters, localMemory, count, voters, message, commit, s] <;> split_ifs <;> simp_all
+      simp_all [activate, command, step, DeliverEnabled, handle, parameters, localMemory, count_message, voters, message, commit, s] <;> split_ifs <;> simp_all
 
 /-- The actor interpreter evaluates the declared Process, then commits its output. -/
 noncomputable def interpretActivation (C : Config n Value) (s : State n Value)

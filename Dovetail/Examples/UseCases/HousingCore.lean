@@ -30,7 +30,7 @@ def settle (r : Reports) : Allocation :=
 
 def payoff (p : Preference) (house : House) : ℚ := 2 - (rank p house).val
 
-def mechanism : Sealed 3 :=
+abbrev mechanism : Sealed 3 :=
   ⟨Preference, Preference, Allocation, settle, fun values out i => payoff (values i) (out i),
     fun _ p => .submit p⟩
 

@@ -1,5 +1,25 @@
 # Unreleased
 
+## 2026-11-01 — Lean 4.34.1 toolchain
+
+- Moved to Lean 4.34.1 with mathlib, Duper and lean-auto at their v4.34.1 releases
+  (Lean 4.35 is not used because Duper has no compatible release). No theorem,
+  requirement or bundle statement changed; recorded evidence, source fingerprints
+  and requester-sealed specifications from the 4.19 toolchain must be regenerated.
+- Converted type-carrying structure definitions (games, machines, services,
+  bundles and similar) to `abbrev` so rewriting sees through them under 4.34.
+- Ported the kernel replay to the module-system API: Dovetail modules are read
+  from their `.olean` files and replayed against an extension-free trusted import
+  of the external dependencies. Repeated theorems with an identical statement are
+  now accepted, and every repeated proof is still kernel-checked.
+- Replaced the private axiom-collection helper with a shared, fail-closed
+  collector in `Dovetail.Protocol.AuditBackend`, used by `Audit.lean` and tests.
+- Split CI into an automatic Core workflow (manifest, build, axiom audit) and a
+  hand-started full Validate workflow that uploads regenerated evidence.
+- Passed full validation for 287 modules and 433 named requirements, the axiom
+  audit of 13,379 safe declarations and an independent kernel replay of 13,284
+  unique declarations.
+
 ## 2026-09-22 — faster exact public-budget allocation
 
 - Added project-cost Residual-Budget Greedy for approval ballots, with direct Lean

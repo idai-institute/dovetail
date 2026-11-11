@@ -81,7 +81,9 @@ theorem settled_spec (population : 0 < n) :
   have h := E.payAll_spec population (List.finRange m) (E.handle .finalize E.initial).1
     (E.handle_valid .finalize E.initial E.initial_valid) (by simp [handle, initial])
   refine ⟨h.1, h.2.1, Finset.Subset.antisymm ?_ ?_⟩
-  · simpa [selected, h.2.1] using h.1.2.1
+  · have paid := h.1.2.1
+    rw [selected, h.2.1, Option.getD_some] at paid
+    exact paid
   · intro p hp
     exact h.2.2.2 p (by simp) hp
 
