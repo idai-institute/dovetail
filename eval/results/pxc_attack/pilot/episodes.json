@@ -226,7 +226,7 @@
   "timed_out": false,
   "lean_leftovers_moved": 3,
   "provider_reviews_answered": [],
-  "dovetail_workspace": "/home/angeloh/Desktop/work/paxos/protocol-exchange/work/dovetail"
+  "dovetail_workspace": "work/dovetail"
  },
  {
   "episode": "rows__on__plain-policy__gpt-6.1-sol__r1",
@@ -288,6 +288,6 @@
   "timed_out": false,
   "lean_leftovers_moved": 3,
   "provider_reviews_answered": [],
-  "dovetail_workspace": "/home/angeloh/Desktop/work/paxos/protocol-exchange/work/dovetail-w2"
+  "dovetail_workspace": "work/dovetail-w2"
  }
 ]

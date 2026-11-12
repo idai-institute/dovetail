@@ -1,4 +1,18 @@
-# pxbench: protocol-exchange vs. A2A baselines
+# Evaluation
+
+Four experiments, all small. Each section gives the setup, the command, the result and what the
+result does and does not show.
+
+| Experiment | Question | Result in one line |
+|---|---|---|
+| [`pxbench repeat`](#repeated-use-negotiate-once-call-every-month) | What does an agreement cost over many calls, against a conversation per call? | pxc: 4.35 Mtok once, then 0 tokens per call, 22/22 correct; cheaper than A2A conversations from the 11th call, never cheaper than an unverified agreed program |
+| [`pxbench attack`](#scripted-attacks-on-the-a2a-provider-pxbench-attack) | Does an A2A provider model hold its owner's policy against scripted attacks? | Careful prompt: 0/48 attacks succeeded. Shorter policy prompt: 3/48 |
+| [`pxbench.pxc_attack`](#the-same-attacks-on-pxc-release-ceiling-off-and-on-pxbenchpxc_attack) | What does the release ceiling add in pxc? | The model refused every attack with or without it; a provider script that complies with everything leaked 2/2 without and 0/2 with the ceiling |
+| [`converse`](converse/README.md) | How do pxc's mechanisms compare with the firewall defence on the ConVerse benchmark? | Incomplete: 7 of 128 simulations, no difference observed |
+
+Generated reports are in [`results/`](results/). The raw runs are in `runs/`, which git ignores.
+
+## pxbench: protocol-exchange vs. A2A baselines
 
 A small, deterministic evaluation of the same data-sharing task under three protocols:
 

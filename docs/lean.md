@@ -47,7 +47,7 @@ The step timings are written to `work/receipts/setup/last-setup.json`.
 | `check-request --json --model-only` on the reference candidate (144 kernel-replayed declarations) | 22–35 s |
 | `check-request` rejecting ModelSwap / Leaky | 12 s / 18 s |
 | run the Exec entrypoint (`lake build` of its imports, then `lake env lean --run`) | 4.5–5 s (15 s when the imports must be built first) |
-| full `tests/lean -m lean` suite | 215–270 s (7 tests) |
+| full `tests/lean -m lean` suite | about 230 s (10 tests) |
 
 ## Resource rules (from `dovetail/AGENTS.md`)
 
@@ -251,7 +251,7 @@ The negative fixtures live in `Dovetail/Exchange/Fixtures/`, and nothing in prod
 - **The entrypoint is outside `check-request`.** Dovetail verifies the manifest's bundle and certificate, not the IO glue.
   - The catalog entrypoint closes the gap by `rfl`: the code it runs is the certified model's code. That only holds if the entrypoint *is* that standard glue.
   - For live-authored packages, a gateway or a reviewer must check the entrypoint text. For data access, require it to equal the library's rendering for the same placement.
-- **Perfect privacy only.** The model is a deterministic, stateless responder. Randomized, budgeted or stateful services (DP, rate limits) need another specification; `PrivateService` covers DP.
+- **Only perfect privacy is executable.** The served model is a deterministic, stateless responder. `DataAccess/Differential.lean` states and proves differential privacy for a randomized, budgeted service, but there is no specification template, package or executor support for it yet.
 - **What the subject learns includes the visible row count and order.** With a row filter, the subject learns how many rows match, but not how many rows exist.
 - **Values are strings.** The executor glue turns other JSON values into their JSON text, and output objects come back with sorted keys.
 - **No sandbox.** Building candidate Lean is not sandboxed: Lean metaprograms run with the caller's permissions. The limiter bounds memory and CPU, not file-system access.

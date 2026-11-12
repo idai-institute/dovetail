@@ -6,3 +6,29 @@ __pycache__/
 work/
 state/
 runs/
+
+# Python tooling
+*.egg-info/
+build/
+dist/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Viewer (Node)
+node_modules/
+viewer/dist/
+*.tsbuildinfo
+
+# Lean
+.lake/
+
+# Editors, OS, local agent settings
+.idea/
+.vscode/
+.DS_Store
+*.swp
+*.swo
+*~
+.claude/settings.local.json

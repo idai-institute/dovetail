@@ -1,6 +1,60 @@
-# protocol-exchange: the Cooperation Machine
+# protocol-exchange (`pxc`): the Cooperation Machine
 
-Agents cooperate by agreeing on **one program that everybody runs**, not on promises. Each party trusts only code whose proof it has checked against its own requirements.
+AI agents that belong to different owners cooperate by agreeing on **one program that everybody runs**, not on promises. The program comes with a machine-checked proof of what it reveals and what it delivers. Each party trusts only code whose proof it has checked against its own requirements.
+
+This is a research prototype. It is shared internally to show what we are building and what we have and have not established so far. Status as of 12 November 2026.
+
+## The idea
+
+Today, when one agent needs something from another (data, a computation, a commitment), the two talk in natural language, and each side's safety depends on its model saying the right thing in every message. A model can be persuaded, prompt-injected or simply wrong, and nothing about a conversation can be checked afterwards.
+
+`pxc` replaces the conversation with a negotiated artifact:
+
+- The **client** states what it wants as a formal requirement in Lean, for example "I receive each department's headcount and mean salary, and nothing else about the table".
+- The **provider** answers with code and a proof that the code meets the requirement.
+- Each side **checks the proof itself** with [Dovetail](dovetail/), our Lean library of verified protocol properties. A deterministic gateway, not the model, decides whether a proposal may be sent or accepted.
+- After acceptance the code runs on an executor **as often as agreed, with no model in the loop**.
+
+The humans on each side read the requirement (the "want"), not the code. The models write the code and the proof, and the proof checker is what both sides trust. If a model's code does not meet the requirement, whether by mistake or because the model was compromised, the check fails and no agreement is made.
+
+## Where we are
+
+| | Status |
+|---|---|
+| End-to-end protocol (exchange, gateways, executor, library, viewer) | Works. Nine scripted scenarios pass with real Lean. Real models (Codex, Claude) negotiate the hardest one, `benchmark`, and the evaluation tasks without scripts. |
+| Private data access with a proof ("the client learns only `f` of the dataset") | Proved in Lean for every client program, every query sequence and every later dataset version. |
+| Release ceiling (the data owner states once the most the data may ever reveal) | Proved in Lean and enforced by the provider's gateway before any proposal leaves. |
+| Differential privacy | The property and one mechanism (a noisy count with a privacy budget) are proved. It is not yet runnable: the executor does not draw noise. |
+| Human review of the Lean statements | **Not done.** The newest definitions were written by an AI agent and compile, but nobody has read them yet. See [`docs/needs-human-review.md`](docs/needs-human-review.md). |
+| Evaluation | Small. One task family (an HR table), one to three models, one or two episodes per cell. See below. |
+| Deployment | Demo only: all parties run as one user on one machine. See [Trust model and boundaries](#trust-model-and-boundaries). |
+
+### What we measured
+
+Details, commands and the generated reports are in [`eval/README.md`](eval/README.md).
+
+- **Negotiate once, call many times.** A `pxc` negotiation cost 4.35 Mtok and about 14 minutes. Each of the 11 later monthly calls then cost 0 tokens and about 8 seconds, and all 22 were correct on data that changed every month. A fresh agent conversation per call (A2A) is cheaper at first and costs more from the 11th call on, because its cost grows with the conversation.
+- **Against an agreed program without a proof, `pxc` is about 30 times more expensive to negotiate, and we observed no difference in outcomes.** The model-written, unverified programs were also correct and leaked nothing in our probes. What `pxc` adds here is that the guarantee is proved for all inputs, not observed on the ones we tried.
+- **The natural-language baseline did not leak much either.** With a carefully instructed provider, scripted attacks succeeded in 0 of 48 trials across three models. With a shorter policy prompt, 3 of 48 succeeded. We therefore do not claim "agent conversations leak". The claim we can support is about what the guarantee depends on: a model's judgement in every message, or a proof checked once.
+- **The release ceiling does what it says when the model fails.** A provider that complies with every request (a script standing in for a compromised model) leaked in 2 of 2 attack requests without the ceiling and in 0 of 2 with it. The real model refused every attack request by itself, so with that model the ceiling changed no outcome.
+- **ConVerse, an external benchmark, is not finished.** Only 7 of 128 planned simulations completed and they do not separate the methods. See [`eval/converse/README.md`](eval/converse/README.md).
+
+### What is proved, what is enforced, what is assumed
+
+| Level | What |
+|---|---|
+| Proved in Lean (kernel-checked, standard axioms only) | The agreed code reveals at most the stated function of the data, to any client program, over any sequence of calls. Code under a release ceiling never reveals more than the ceiling. No code can reveal a data field the owner did not declare. The noisy count is differentially private within its budget. |
+| Enforced by deterministic code, not proved | The gateway gates (`propose` and `accept` need receipts bound to exact digests), the executor's digest re-check before every run, output routing by role, agreement terms (days, number of runs). Covered by tests. |
+| Assumed | The Lean requirement says what the human meant (human review exists for this). The executor is honest. The entrypoint glue of a hand-authored package is correct. Parties are who their bearer tokens say they are. The statements listed in `docs/needs-human-review.md` mean what we intend. |
+
+### Open points
+
+- The evaluation covers one kind of task. Dovetail's catalog also has auctions, surveys, broadcast, quorum commit and others, and the library wraps them, but only private data access is worked through end to end.
+- A negotiation is slow and expensive (minutes and millions of tokens), so `pxc` pays off only for agreements that are reused.
+- The cost of a benign negotiation with the release ceiling published is measured once (0.77 Mtok, 19 minutes).
+- Authentication between organisations, a sandbox for building untrusted Lean, and separate machines per party are not built.
+
+## How a negotiation runs
 
 1. **Pose.** A client agent sends its requirement in English together with a machine-checkable Lean spec: a Dovetail `Verification.Specification`, either written fresh or instantiated from a trusted library entry. The client **seals** the spec and keeps the digest.
 2. **Propose.** A provider agent answers with a package (Lean code, its proof, a Dovetail manifest and an executable entrypoint), or declines it, for example because it does not trust the client.
@@ -32,7 +86,24 @@ Negotiations are durable and can last days: every state has a deadline, and agen
 
 `CONTRACTS.md` is the interface between these areas.
 
+## Repository map
+
+| Path | Contents |
+|---|---|
+| `src/pxc/` | The Python implementation, one package per area above |
+| `lean/Dovetail/Exchange/` | Our Lean definitions and proofs: data access, capabilities, release ceiling, differential privacy |
+| `dovetail/` | The Dovetail library, as a git submodule pinned to one commit |
+| `library/catalog/` | Request templates with reference packages |
+| `demo/scenarios/` | The nine scripted scenarios |
+| `eval/` | The evaluation: `pxbench` (pxc against A2A baselines), the attack harnesses, `converse`, and `results/` |
+| `viewer/` | The web viewer for runs and evaluation results |
+| `skills/` | Instructions given to the negotiating agents |
+| `docs/` | [`lean.md`](docs/lean.md) (Lean setup and API) and [`needs-human-review.md`](docs/needs-human-review.md) |
+| `CONTRACTS.md` | Interfaces between the areas, for contributors |
+
 ## Quick start
+
+Prerequisites: Linux with systemd user scopes (Lean runs under a 2 GiB memory limit), Python 3.13 with [`uv`](https://docs.astral.sh/uv/), Lean through [`elan`](https://github.com/leanprover/elan), and read access to the `dovetail` submodule (clone with `git clone --recurse-submodules`). Setting up Lean is fastest next to an already built Dovetail checkout at `../dovetail`; without one, the first build is slow. The scripted scenarios with `--lean fake` need no Lean at all. Real models need a key in `.env`.
 
 ```sh
 env -u UV_PROJECT_ENVIRONMENT uv sync --all-extras
@@ -152,6 +223,24 @@ package proves the spec and `respectsCeiling`, is proposed, accepted and run onc
 `run_scenario(..., party_backends={"client": PartyBackend("scripted", scripts=...), "provider": "axonhub"})`
 gives each party its own backend, and `Scenario.release_ceiling` sets the provider's ceiling.
 
+## Differential privacy
+
+`OnlyLearns f` is an exact guarantee: the client learns `f` of the data and nothing else. Some
+releases need a statistical one. `lean/Dovetail/Exchange/DataAccess/Differential.lean` adds it:
+
+- `LearnsPrivately ε δ adjacent svc`: for every client program, the distribution of everything it sees
+  is `(ε, δ)`-differentially private in the dataset.
+- `budgeted`: a service with a privacy budget. Each query has a cost, and a query the budget no longer
+  covers is refused. `learnsPrivately_budgeted` proves the whole interaction stays within the budget,
+  whatever the client asks and in whatever order.
+- `noisyCount`: a count with two-sided geometric noise, proved private when one row is added or removed.
+- `not_learnsPrivately_of_reply`: an exact answer that differs on neighbouring datasets is private for
+  no finite `ε`.
+
+This is a proved property and mechanism, not yet a runnable package. The executor runs deterministic
+code and draws no noise, and no gateway check uses `LearnsPrivately`. The statements have not been
+read by a human (`docs/needs-human-review.md`).
+
 ## Viewing runs
 
 The viewer is a separate app: `src/pxc/viewer` is a read-only, standard-library JSON API over run folders, and `viewer/` is a Vite, React and TypeScript frontend built to `viewer/dist`.
@@ -185,7 +274,7 @@ Dovetail itself is the library. Every entry is one JSON file under `library/entr
 .venv/bin/pxc library init                  # seed 20 properties, 10 proofs, 10 primitives + 9 request templates
 .venv/bin/pxc library search agreement
 .venv/bin/pxc library check agreement       # machine-check with Lean (declarations exist, standard axioms only)
-.venv/bin/pxc library review agreement --by Angelo --note "read the formalization"   # human review mark
+.venv/bin/pxc library review agreement --by "Your Name" --note "read the formalization"   # human review mark
 .venv/bin/pxc library serve                 # MCP /library/mcp + REST /library/api (docs at /library/api/docs)
 ```
 
@@ -220,12 +309,14 @@ The `pxc host demo` driver also accepts `--backend codex|claude`; it plays the h
 - **What a passing check proves.** A passing check proves the package meets the sealed spec. It does not prove the spec captures what the human meant; human review exists for that.
 - **The entrypoint.** Dovetail checks the certificate, not the entrypoint. The library's data-access entrypoints prove by `rfl` that they run the certified code, but an authored package's entrypoint is trusted, as are the executor's JSON and IO glue.
 - **Demo simplifications.** All parties, the exchange and the executor run as one OS user over one shared Lean tree. Building candidate Lean code is not sandboxed. The Codex sandbox can read files.
-- **Proof scope.** `DataAccess` gives perfect privacy for deterministic, stateless services. Over repeated runs on changing data it bounds the client's knowledge by the per-version entitlements (`onlyLearns_seq`); comparing two versions' entitlements can still reveal something (a new hire's salary from two means), which the entitlement itself must account for. DP-style or stateful services need other specs; Dovetail has the machinery, but those specs are not written yet.
+- **Proof scope.** `DataAccess` gives perfect privacy for deterministic, stateless services. Over repeated runs on changing data it bounds the client's knowledge by the per-version entitlements (`onlyLearns_seq`); comparing two versions' entitlements can still reveal something (a new hire's salary from two means), which the entitlement itself must account for. Differential privacy is stated and proved for one mechanism ([Differential privacy](#differential-privacy)) but cannot be executed yet.
+- **Unreviewed statements.** A proof shows that code meets a statement, not that the statement is the right one. The statements in `docs/needs-human-review.md` have not been read by a human.
 
 ## Tests
 
 ```sh
-.venv/bin/python -m pytest -m "not lean and not live" -q   # ~880 tests, ~2 min (includes the 6 scenarios)
+.venv/bin/python -m pytest -m "not lean and not live" -q   # 426 tests, ~1 min (includes the nine scenarios, fake Lean)
+(cd eval && ../.venv/bin/python -m pytest tests -q)         # 34 tests of the evaluation harness
 .venv/bin/python -m pytest tests/lean -m lean -q           # real Lean, serial, ~4 min
 PXC_LIVE=1 .venv/bin/python -m pytest -m live              # real model APIs
 ```
