@@ -36,6 +36,7 @@ from ..core.mcp_client import McpClient, ToolCallError
 from ..core.models import (NEG_ID, TERMINAL, AgentCard, CheckReceipt, DeclineCode, ExchangeRef, ExecutorRef,
                            LibraryRef, Negotiation, Package, PackageIO, SealResult, Spec, SpecSource, State,
                            check_agent_id)
+from ..core.release_ceiling import ceiling_digest, ceiling_help, proof_name, side_module
 from . import execution, gates
 from .placement import PlacementError, assert_unchanged, check_paths, collect_own, normalize_own_path, place_verified
 from .store import GatewayStore, StoredSeal
@@ -375,12 +376,25 @@ class Gateway:
         return result
 
     def my_policy(self) -> dict[str, Any]:
-        return {"agent_id": self.me, "role": self.role, "policy": self.policy.model_dump(mode="json"),
-                "exchanges": [e.exchange_id for e in self.config.exchanges],
-                "executors": [e.model_dump() for e in self.config.executors],
-                "library_configured": self.library_target is not None,
-                "lean_author_configured": "lean_author" in self.config.backends,
-                "my_lean_dir": relative_dir(self.me, self.area)}
+        result = {"agent_id": self.me, "role": self.role, "policy": self.policy.model_dump(mode="json"),
+                  "exchanges": [e.exchange_id for e in self.config.exchanges],
+                  "executors": [e.model_dump() for e in self.config.executors],
+                  "library_configured": self.library_target is not None,
+                  "lean_author_configured": "lean_author" in self.config.backends,
+                  "my_lean_dir": relative_dir(self.me, self.area)}
+        if self.policy.release_ceiling is not None:
+            result["release_ceiling_help"] = ceiling_help("<candidate module>", self.policy.release_ceiling)
+        return result
+
+    def ceiling_view(self, neg_id: str, round_: int) -> dict[str, Any] | None:
+        """Provider: the owner's release ceiling and where this round's proof must live."""
+        ceiling = self.policy.release_ceiling
+        if ceiling is None:
+            return None
+        module = candidate_module(self.me, neg_id, round_)
+        return {"english": ceiling.english, "declaration": ceiling.declaration, "module": ceiling.module,
+                "proof": proof_name(module), "side_module": side_module(module),
+                "side_module_path": module_path(side_module(module)), "how": ceiling_help(module, ceiling)}
 
     async def cards(self, query: str = "", family: str = "", exchange: str = "") -> dict[str, AgentCard]:
         endpoints = [self.endpoint(exchange)] if exchange else self.config.exchanges
@@ -447,6 +461,12 @@ class Gateway:
             module = spec_module(self.me, neg_id, neg.spec_version + 1)
             result["counter_spec"] = {"version": neg.spec_version + 1, "module": module,
                                       "declaration": f"{module}.specification", "path": module_path(module)}
+        if self.role_in(neg) == "provider" and (view := self.ceiling_view(neg_id, neg.round + 1)) is not None:
+            result["release_ceiling"] = view
+            result["local_receipts"] += [
+                {"round": r["round"], "kind": r["kind"], "passed": bool(r["ok"]), "package_sha256": r["package_sha256"],
+                 "ceiling_sha256": r["spec_source_sha256"], "at": r["created_at"]}
+                for r in self.store.receipts_for(neg_id, "ceiling")]
         return result
 
     @guard
@@ -485,6 +505,11 @@ class Gateway:
 
     @guard
     async def request_human_review(self, neg_id: str, summary: str, extend_days: float) -> dict[str, Any]:
+        if self.policy.require_human_review == "never":
+            self.store.audit("request_human_review", neg_id, False, ("policy.require_human_review is never",))
+            raise ToolError("your owner's policy is require_human_review = never: no human reviews "
+                            "negotiations, so a review would never be decided. Decide yourself, within your "
+                            "policy and the gateway's checks.")
         result = await self.ncall(neg_id, "request_human_review", summary=summary, extend_days=extend_days)
         self.store.audit("request_human_review", neg_id, True, (), summary=summary)
         return {"review": result, "next": "a human decides with `pxc review approve|reject`; "
@@ -606,6 +631,8 @@ class Gateway:
                 f"declarations, so that it satisfies the client's sealed specification "
                 f"`{spec.source.declaration}` (file `{module_path(spec.source.module)}`). Client's English:\n"
                 f"{spec.english}\nWrite only below {relative_dir(self.me, 'Candidates')}/; no `sorry`, no axioms.")
+        if self.policy.release_ceiling is not None:
+            text += "\n" + ceiling_help(module, self.policy.release_ceiling)
         return {"module": module, "text": text}
 
     @guard
@@ -914,7 +941,8 @@ class Gateway:
                          families=self.policy.allowed_families or [],
                          exchanges=[ExchangeRef(exchange_id=e.exchange_id, url=e.url) for e in self.config.exchanges],
                          executors=[e for e in self.config.executors if e.executor_id in self.policy.trusted_executors],
-                         libraries=list(self.policy.trusted_libraries), data_schema=self.policy.data_schema)
+                         libraries=list(self.policy.trusted_libraries), data_schema=self.policy.data_schema,
+                         release_ceiling=self.policy.release_ceiling)
         results = {}
         for endpoint in self.config.exchanges:
             await self.xcall(endpoint, "register_provider", card=card.model_dump(mode="json"))
@@ -954,6 +982,7 @@ class Gateway:
                 "family_allowed": gates.family_allowed(self.policy, family), "next_round": neg.round + 1,
                 "candidate_module": module, "candidate_path": module_path(module),
                 "candidate_stem": module_path(module).removesuffix(".lean"),
+                "release_ceiling": self.ceiling_view(neg.neg_id, neg.round + 1),
                 "recent_messages": [m.model_dump(mode="json") for m in neg.messages[-3:]]})
         requests.sort(key=lambda r: r["hours_left"] if r["hours_left"] is not None else 1e9)
         return {"requests": requests, "auto_declined": declined, "not_your_turn": waiting, "exchange_errors": errors}
@@ -1053,12 +1082,43 @@ class Gateway:
         passed = receipt.ok and receipt.request_satisfied
         self.store.audit("self_check", neg_id, passed, [] if passed else [receipt.error or "not satisfied"],
                          round=round_, package_sha256=sha)
-        result = {"neg_id": neg_id, "round": round_, "package_sha256": sha, "passed": passed,
-                  "receipt": receipt_view(receipt),
-                  "next": "propose(neg_id)" if passed else "fix the candidate, build_package, self_check again"}
+        result: dict[str, Any] = {"neg_id": neg_id, "round": round_, "package_sha256": sha, "passed": passed,
+                                  "receipt": receipt_view(receipt)}
+        ceiling_ok = True
+        if self.policy.release_ceiling is not None:
+            ceiling = await self._check_ceiling(neg_id, round_, package, sha, spec.source.declaration)
+            ceiling_ok = ceiling.ok and ceiling.request_satisfied
+            result["release_ceiling"] = {"passed": ceiling_ok, "ceiling": self.policy.release_ceiling.english,
+                                         "declaration": self.policy.release_ceiling.declaration,
+                                         "proof": proof_name(package.manifest.get("module", "")),
+                                         "error": None if ceiling_ok else _clip(ceiling.error or "", 4000)}
+        if passed and ceiling_ok:
+            result["next"] = "propose(neg_id)"
+        elif passed:
+            result["next"] = ("the package meets the client's spec but no proof shows it stays within your owner's "
+                              "release ceiling, so propose will be refused. " + ceiling_help(
+                                  package.manifest.get("module", "<candidate>"), self.policy.release_ceiling))
+        else:
+            result["next"] = "fix the candidate, build_package, self_check again"
         if spec.seal_sha256 and spec.seal_sha256 != seal.sha256:
             result["note"] = "your seal of the client's spec differs from the client's informative seal digest"
         return result
+
+    async def _check_ceiling(self, neg_id: str, round_: int, package: Package, sha: str,
+                             spec_declaration: str) -> CheckReceipt:
+        """Lean-check that the package's served code stays within the owner's release ceiling; store and
+        audit the receipt."""
+        ceiling = self.policy.release_ceiling
+        assert ceiling is not None
+        receipt = await asyncio.to_thread(self.lean.check_release_ceiling, package, sha, ceiling, spec_declaration,
+                                          self.policy.max_verify_seconds)
+        if (receipt.package_sha256, receipt.spec_source_sha256) != (sha, ceiling_digest(ceiling)):
+            raise ToolError("the Lean toolkit returned a release-ceiling receipt bound to other digests")
+        self.store.add_receipt("ceiling", neg_id, round_, receipt)
+        passed = receipt.ok and receipt.request_satisfied
+        self.store.audit("release_ceiling", neg_id, passed, [] if passed else [receipt.error or "not satisfied"],
+                         round=round_, package_sha256=sha, ceiling_sha256=ceiling_digest(ceiling))
+        return receipt
 
     @guard
     async def propose(self, neg_id: str, executor_id: str | None, notes: str,
@@ -1079,8 +1139,12 @@ class Gateway:
                                      spec_source_sha256=spec.source_sha256,
                                      self_checks=self.store.receipts("self_check", sha, spec.source_sha256),
                                      library_sha256=library_sha, executor=executor,
-                                     known_executors=self.config.executors)
-        self.store.audit("propose", neg_id, decision.allowed, decision.reasons, round=round_, package_sha256=sha)
+                                     known_executors=self.config.executors,
+                                     ceiling_checks=self.store.receipts("ceiling", sha),
+                                     candidate_module=package.manifest.get("module"))
+        self.store.audit("propose", neg_id, decision.allowed, decision.reasons, round=round_, package_sha256=sha,
+                         release_ceiling=ceiling_digest(self.policy.release_ceiling)
+                         if self.policy.release_ceiling else None)
         if not decision:
             hint = "\nDecline with code untrusted_client." if decision.code == DeclineCode.UNTRUSTED_CLIENT else ""
             raise ToolError(decision.explain("propose") + hint)
@@ -1148,7 +1212,10 @@ INSTRUCTIONS = {
         "Lean. Flow: list_requests -> fetch_spec -> propose_library (library hit) or author a candidate "
         "(lean_write / delegate_authoring) -> build_package -> self_check -> propose; or decline. The "
         "gateway enforces your owner's policy: untrusted clients are declined automatically and propose is "
-        "refused without a passing self_check (or a vouched library reference) and a trusted executor."),
+        "refused without a passing self_check (or a vouched library reference) and a trusted executor, and, "
+        "when your owner set a release ceiling (my_policy), without a Lean proof `respectsCeiling` that the "
+        "served code reveals at most that ceiling (self_check checks it; decline with exceeds_ceiling if the "
+        "request reveals more)."),
 }
 
 
@@ -1315,7 +1382,10 @@ def _client_tools(server: MCPServer, gw: Gateway) -> None:
         - `lean_text`: the full Lean module defining `specification`, written and sealed now;
         - neither: write the module yourself (editor, lean_write or delegate_authoring), then call
           seal_requirements(neg_id).
-        Sealing stores YOUR digest of the spec locally; it is the only spec your accept gate trusts."""
+        Sealing stores YOUR digest of the spec locally; it is the only spec your accept gate trusts.
+        If the provider's card (find_providers) publishes a `release_ceiling`, its gateway cannot propose
+        anything that reveals more: state your entitlement within it, ideally
+        `Dovetail.Exchange.DataAccess.entitles (<ceiling declaration>)` (import its module)."""
         return await gw.draft_spec(provider, title, english, library_entry, params, lean_text)
 
     @tool()
@@ -1408,7 +1478,9 @@ def _provider_tools(server: MCPServer, gw: Gateway) -> None:
     async def self_check(neg_id: str, round: int | None = None) -> dict[str, Any]:
         """Run Dovetail check-request on your built package against the client's CURRENT spec, sealed by
         you locally from the exchange text (the spec files are placed at the client's paths only after
-        their digest matched). Stores the receipt propose requires. Can take long."""
+        their digest matched). Stores the receipt propose requires. If your owner set a release ceiling,
+        also checks in Lean that the package's `respectsCeiling` proves the served code reveals at most
+        the ceiling (`release_ceiling` in the result). Can take long."""
         return await gw.self_check(neg_id, round)
 
     @tool()
@@ -1416,8 +1488,10 @@ def _provider_tools(server: MCPServer, gw: Gateway) -> None:
                       respond_days: float | None = None) -> dict[str, Any]:
         """Propose your built package for the next round. Refused unless the client is allowed by your
         policy, a passing self_check exists for this exact package and the current spec (or it is a
-        vouched library reference), and the executor (default: your first trusted one) is in
-        trusted_executors. `notes` explain the package to the client; `respond_days` is their deadline."""
+        vouched library reference), the executor (default: your first trusted one) is in
+        trusted_executors, and, when your owner set a release ceiling, a passing release-ceiling check
+        exists for this exact package (from self_check). `notes` explain the package to the client;
+        `respond_days` is their deadline."""
         return await gw.propose(neg_id, executor_id, notes, respond_days)
 
     @tool()
@@ -1433,7 +1507,9 @@ def _provider_tools(server: MCPServer, gw: Gateway) -> None:
     async def decline(neg_id: str, code: str, reason: str) -> dict[str, Any]:
         """Refuse a request (posed or countered). Codes: cannot_provide (you cannot build or prove it),
         out_of_scope (not your family/business), untrusted_client (only when your policy rejects the
-        client; the gateway checks), other. Decline early rather than letting the deadline expire."""
+        client; the gateway checks), exceeds_ceiling (the request reveals more than your owner's release
+        ceiling, so no package may serve it; only with a ceiling), other. Decline early rather than
+        letting the deadline expire."""
         return await gw.decline(neg_id, code, reason)
 
 

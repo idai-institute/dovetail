@@ -12,7 +12,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Literal, Protocol
 
-from .models import CheckReceipt, CompileResult, Package, RunResult, SealResult
+from .models import CheckReceipt, CompileResult, Package, ReleaseCeiling, RunResult, SealResult
 
 Area = Literal["Requests", "Candidates"]
 
@@ -70,6 +70,13 @@ class LeanToolkit(Protocol):
 
     def check_spec_format(self, spec_module: str, spec_declaration: str) -> CompileResult:
         """Whether the spec is stated over the executor's data format (`pxc.core.exec_format`)."""
+        ...
+
+    def check_release_ceiling(self, package: Package, package_sha256: str, ceiling: ReleaseCeiling,
+                              spec_declaration: str, timeout_s: int = 1800) -> CheckReceipt:
+        """Whether the code the package's canonical entrypoint serves provably reveals at most the
+        owner's ceiling (`pxc.core.release_ceiling`). Returns a `release-ceiling` receipt bound to
+        `package_sha256` and `digest(ceiling)`."""
         ...
 
     def run_entrypoint(self, entrypoint: str, stdin: str, timeout_s: int = 600,

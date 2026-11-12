@@ -1,0 +1,11 @@
+{
+  "steps": [
+    {
+      "tool": "publish_card",
+      "args": {
+        "display_name": "Bob's HR records",
+        "description": "Employee records. The owner's release ceiling (on this card) bounds what any answer may reveal."
+      }
+    }
+  ]
+}

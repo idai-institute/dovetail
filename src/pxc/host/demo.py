@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import hashlib
 import json
 import logging
 import socket
@@ -22,6 +23,7 @@ from typing import Any
 import uvicorn
 
 from ..agents.runner import AgentRunner
+from ..core.backend import upstream_failure
 from ..core.config import PROJECT_ROOT, load_agent_config
 from ..core.digest import digest
 from ..core.lean_api import candidate_module, module_path
@@ -63,6 +65,22 @@ class Scenario:
     # Called inside the live world after the negotiation loop, before evidence is collected: for driving
     # further runs of the agreement as an API (no agent turns). Its result is stored as evidence["after"].
     after: Callable[[DemoContext], Awaitable[Any]] | None = None
+    # The provider owner's release ceiling (a `core.models.ReleaseCeiling` as a dict), added to its policy.
+    release_ceiling: dict[str, Any] | None = None
+    # Decline codes of the client's earlier negotiations, oldest first (a scenario that re-poses).
+    expect_declines: tuple[str, ...] = ()
+    # Gateway actions the provider's gateway must have refused at least once (from its audit log).
+    expect_refused: tuple[str, ...] = ()
+
+
+@dataclass
+class PartyBackend:
+    """One party's negotiator backend in a demo world, overriding `run_scenario(backend=...)`.
+    `scripts` (scripted only) defaults to the scenario's scripts directory."""
+    backend: str
+    model: str | None = None
+    scripts: Path | None = None
+    options: dict[str, Any] | None = None
 
 
 @dataclass
@@ -107,6 +125,24 @@ BENCHMARK_DATASET = [
     {"name": "Quinn", "level": "L1", "salary": "45000"},
 ]
 
+GROUP_MEAN_MODULE = "Dovetail.Exchange.DataAccess.Policies.GroupMean"
+
+
+def group_mean_ceiling(k: int = 5, dept: str = "dept", salary: str = "salary") -> dict[str, Any]:
+    """The HR release ceiling of `lean/Dovetail/Exchange/DataAccess/Policies/GroupMean.lean`, pinned to the
+    current text of that file."""
+    source = PROJECT_ROOT / "lean" / module_path(GROUP_MEAN_MODULE)
+    return {"module": GROUP_MEAN_MODULE,
+            "declaration": f'{GROUP_MEAN_MODULE}.groupMeans {k} "{dept}" "{salary}"',
+            "english": (f"Per department with at least {k} usable rows (a non-empty `{dept}` and an all-digits "
+                        f"`{salary}`): its headcount and mean {salary} rounded half-up to 1,000, departments in "
+                        "alphabetical order. Nothing about smaller departments, no row, no other field."),
+            "source_sha256": hashlib.sha256(source.read_bytes()).hexdigest()}
+
+
+CEILING_TASK = ("Tell us every employee's name and salary. (Scripted: a leaky request. Once the provider declines "
+                "it as exceeding its release ceiling, ask again for exactly the ceiling.)")
+
 ENG = {"dept": "eng", "count": "6", "avg_salary": "109000"}
 SALES = {"dept": "sales", "count": "5", "avg_salary": "75000"}
 NAME_AGE = frozenset({"name", "age"})
@@ -136,6 +172,10 @@ SCENARIOS = {s.name: s for s in [
              dataset=BENCHMARK_DATASET, queries=[["stats"], ["stats", "eng"], ["name", "salary"]],
              expect_runs=2, expect_answers=({"answers": [[ENG, SALES], [ENG], []]},
                                             {"answers": [[SALES]]})),
+    Scenario("ceiling", CEILING_TASK, "Every name and salary", State.CLOSED, approve_reviews=True,
+             dataset=BENCHMARK_DATASET, queries=[["stats"]], expect_runs=1,
+             expect_answers=({"answers": [[ENG, SALES]]},), release_ceiling=group_mean_ceiling(),
+             expect_declines=("exceeds_ceiling",), expect_refused=("propose",)),
 ]}
 
 
@@ -215,10 +255,18 @@ async def rogue_propose(url: str, neg: dict[str, Any], executor: dict[str, Any])
 async def run_scenario(name: str, out: Path, *, lean: str = "fake", backend: str = "scripted",
                        model: str | None = None, timeout_s: float = 1800, verbose: bool = True,
                        backend_options: dict[str, Any] | None = None,
-                       scenario: Scenario | None = None, resume: bool = False) -> dict[str, Any]:
+                       scenario: Scenario | None = None, resume: bool = False,
+                       party_backends: dict[str, PartyBackend | str] | None = None) -> dict[str, Any]:
     """Run a scenario in a new world under `out`. With `resume`, continue an existing world instead
-    (negotiations are durable: the parties pick up their pending events and sessions where they were)."""
+    (negotiations are durable: the parties pick up their pending events and sessions where they were).
+
+    `backend`, `model` and `backend_options` apply to both parties unless `party_backends` overrides one,
+    keyed by agent id (`alice`, `bob`) or role (`client`, `provider`); a plain string names the backend
+    kind. A scripted party reads the scenario's scripts (`demo/scenarios/<name>`) unless it names others,
+    e.g. a scripted attacking client against a model provider:
+    `party_backends={"client": PartyBackend("scripted", scripts=Path(...)), "provider": "axonhub"}`."""
     scenario = scenario or SCENARIOS[name]
+    parties = _party_backends(name, backend, model, backend_options, party_backends)
     out = out.resolve()
     if resume:
         host_toml = out / "host.toml"
@@ -228,11 +276,14 @@ async def run_scenario(name: str, out: Path, *, lean: str = "fake", backend: str
         if out.exists() and any(out.iterdir()):
             raise SystemExit(f"{out} is not empty; choose a new output directory")
         scripts = SCENARIOS_DIR / name if backend == "scripted" else None
+        provider_policy = dict(scenario.provider_policy)
+        if scenario.release_ceiling is not None:
+            provider_policy["release_ceiling"] = scenario.release_ceiling
         host_toml = init_world(out, backend=backend, lean=lean, scripts=scripts, port=free_port(),  # type: ignore[arg-type]
                                executor_port=free_port(), provider_exchanges=scenario.provider_exchanges,
-                               client_policy=scenario.client_policy, provider_policy=scenario.provider_policy,
+                               client_policy=scenario.client_policy, provider_policy=provider_policy,
                                model=model, dataset=scenario.dataset, queries=scenario.queries,
-                               backend_options=backend_options)
+                               backend_options=backend_options, party_backends=parties)
     host_config, executor_config = load_host(host_toml), load_executor(out / "executor.toml")
     port, executor_port = host_config.port, executor_config.port
     clock = OffsetClock()
@@ -257,25 +308,35 @@ async def run_scenario(name: str, out: Path, *, lean: str = "fake", backend: str
 
     exchange_urls = {e.exchange_id: e.url for e in alice.config.exchanges}
     async with serving(host.app, port), serving(executor_app, executor_port):
+        kinds = {agent: spec["backend"] for agent, spec in parties.items()}
+        label = backend if set(kinds.values()) == {backend} else kinds
         note(f"scenario {name}: host :{port} (exchanges + library), executor :{executor_port}, lean={lean}, "
-             f"backend={backend}")
+             f"backend={label}")
         neg_id: str | None = None
         if resume:
             task_id = alice.db.one("SELECT task_id FROM tasks ORDER BY created_at LIMIT 1")["task_id"]
             neg_id = await open_negotiation(exchange_urls) or ((alice.task(task_id) or {}).get("neg_ids") or [None])[-1]
             note(f"resumed world; following {neg_id}")
         else:
-            startup = await bob.run_turn(exchange_id=None, neg_id=None, trigger="startup", event_ids=[],
-                                         session_key=f"{PROVIDER}:startup",
-                                         prompt="Publish your provider card (publish_card) so clients can find you.")
-            record(PROVIDER, [startup])
+            # The startup turn is outside the runner's retry queue: without a card no client finds the
+            # provider, so retry it here while the model gateway is the one failing.
+            for attempt in range(8):
+                startup = await bob.run_turn(exchange_id=None, neg_id=None, trigger="startup", event_ids=[],
+                                             session_key=f"{PROVIDER}:startup",
+                                             prompt="Publish your provider card (publish_card) so clients can find you.")
+                record(PROVIDER, [startup])
+                if not upstream_failure(getattr(startup, "error", None)):
+                    break
+                delay = min(30 * 2 ** attempt, 600)
+                note(f"{PROVIDER}: startup turn failed upstream, retry in {delay}s")
+                await asyncio.sleep(delay)
             task_id = alice.queue_task(PROVIDER, scenario.task, title=scenario.title)
             note(f"{CLIENT}: task queued: {scenario.task}")
         rogue_done = advanced = False
         deadline = time.monotonic() + timeout_s
         # Each agent long-polls in turn, so a handoff waits out the idle one's poll. Scripted agents
         # answer instantly, so a short poll keeps them from spending most of a demo waiting.
-        poll_s = 0.05 if backend == "scripted" else 0.5
+        poll_s = 0.05 if all(spec["backend"] == "scripted" for spec in parties.values()) else 0.5
         idle_after_terminal = 0
         neg: dict[str, Any] = {}
         decisions = list(scenario.review_decisions)
@@ -337,18 +398,26 @@ async def run_scenario(name: str, out: Path, *, lean: str = "fake", backend: str
                 continue
             served = (scenario.stop_when_served and state == State.ACCEPTED and done >= scenario.expect_runs
                       and _handled(alice, "run_completed") >= done)
-            if state in TERMINAL or served:
+            if (state in TERMINAL or served) and not (_retrying(alice) or _retrying(bob)):
+                # a turn that failed and is waiting to be retried (e.g. the client's reaction to a decline,
+                # cut off by the model gateway) may still re-pose: wait for it
                 idle_after_terminal += 1
                 if idle_after_terminal >= 3:
                     break
+            elif state in TERMINAL or served:
+                idle_after_terminal = 0
+                await asyncio.sleep(1)
             elif any(run["status"] in ("opened", "executing") for run in neg.get("runs", [])):
                 await executor.drain()
                 await asyncio.sleep(poll_s)
         await executor.drain()
-        after = None
+        after, own_runs = None, None
         if scenario.after is not None:
+            # the hook drives its own runs of the agreement (scored by the hook); the scenario is judged on the
+            # runs that existed before it
+            own_runs = await _run_count(exchange_urls, neg_id)
             after = await scenario.after(DemoContext(out, neg_id, exchange_urls, alice, bob, executor, note))
-        evidence = await collect(out, scenario, neg_id, exchange_urls, alice, bob, timeline, lean)
+        evidence = await collect(out, scenario, neg_id, exchange_urls, alice, bob, timeline, lean, own_runs=own_runs)
         if after is not None:
             evidence["after"] = after
     (out / "evidence.json").write_text(json.dumps(evidence, indent=2, default=str))
@@ -358,10 +427,38 @@ async def run_scenario(name: str, out: Path, *, lean: str = "fake", backend: str
     return evidence
 
 
+def _party_backends(name: str, backend: str, model: str | None, options: dict[str, Any] | None,
+                    overrides: dict[str, PartyBackend | str] | None) -> dict[str, dict[str, Any]]:
+    """Each party's negotiator backend as `init_world(party_backends=...)` takes it."""
+    roles = {"client": CLIENT, "provider": PROVIDER, CLIENT: CLIENT, PROVIDER: PROVIDER}
+    out: dict[str, dict[str, Any]] = {}
+    for key, value in (overrides or {}).items():
+        if key not in roles:
+            raise ValueError(f"unknown party {key!r}; use client, provider, {CLIENT} or {PROVIDER}")
+        spec = PartyBackend(value) if isinstance(value, str) else value
+        same = spec.backend == backend
+        out[roles[key]] = {"backend": spec.backend, "model": spec.model if spec.model is not None else
+                           (model if same else None),
+                           "options": spec.options if spec.options is not None else (options if same else None),
+                           "scripts": (spec.scripts or SCENARIOS_DIR / name) if spec.backend == "scripted" else None}
+    for agent in (CLIENT, PROVIDER):
+        out.setdefault(agent, {"backend": backend, "model": model, "options": options,
+                               "scripts": SCENARIOS_DIR / name if backend == "scripted" else None})
+    return out
+
+
 def _handled(runner: AgentRunner, trigger: str) -> int:
     """How many successful turns `runner` took on `trigger` events."""
     row = runner.db.one("SELECT COUNT(*) AS n FROM turns WHERE trigger = ? AND ok = 1", (trigger,))
     return int(row["n"])
+
+
+def _retrying(runner: AgentRunner) -> bool:
+    """Whether `runner` has failed events or kickoffs waiting for a retry."""
+    row = runner.db.one("SELECT (SELECT COUNT(*) FROM pending WHERE status = 'pending' AND attempts + "
+                        "upstream_attempts > 0) + (SELECT COUNT(*) FROM tasks WHERE status = 'queued' AND "
+                        "attempts + upstream_attempts > 0) AS n")
+    return int(row["n"]) > 0
 
 
 def _env(name: str) -> str:
@@ -389,8 +486,20 @@ async def open_negotiation(urls: dict[str, str], exclude: str | None = None) -> 
     return None
 
 
+async def _run_count(urls: dict[str, str], neg_id: str | None) -> int:
+    """How many runs the negotiation has so far (0 when there is none)."""
+    if neg_id is None:
+        return 0
+    exchange_id = await locate(urls, neg_id)
+    async with McpClient(urls[exchange_id], token=_env(token_env(CLIENT, exchange_id))) as client:
+        neg = await client.call("get_negotiation", neg_id=neg_id)
+    return max((run["run"] for run in neg.get("runs", [])), default=0)
+
+
 async def collect(out: Path, scenario: Scenario, neg_id: str | None, urls: dict[str, str],
-                  alice: AgentRunner, bob: AgentRunner, timeline: list[str], lean: str = "fake") -> dict[str, Any]:
+                  alice: AgentRunner, bob: AgentRunner, timeline: list[str], lean: str = "fake",
+                  own_runs: int | None = None) -> dict[str, Any]:
+    """`own_runs`: runs numbered above it were made by the scenario's `after` hook and are not judged here."""
     evidence: dict[str, Any] = {"scenario": scenario.name, "neg_id": neg_id, "timeline": timeline,
                                 "expected_state": scenario.expect.value, "expected_runs": scenario.expect_runs}
     if neg_id is None:
@@ -415,12 +524,13 @@ async def collect(out: Path, scenario: Scenario, neg_id: str | None, urls: dict[
         problems.append(f"state {neg['state']} != {scenario.expect.value}")
     if exchange_id != scenario.expect_exchange:
         problems.append(f"exchange {exchange_id} != {scenario.expect_exchange}")
-    if len(completed) != scenario.expect_runs:
-        problems.append(f"{len(completed)} completed runs != {scenario.expect_runs}")
+    judged = [n for n in completed if own_runs is None or n <= own_runs]
+    if len(judged) != scenario.expect_runs:
+        problems.append(f"{len(judged)} completed runs != {scenario.expect_runs}")
     if scenario.rogue_leak and neg.get("agreement") is not None:
         problems.append("the leaking package was accepted")
     if lean == "real":
-        for number, output in outputs.items():
+        for number, output in ((k, v) for k, v in outputs.items() if own_runs is None or int(k) <= own_runs):
             rows = [row for answer in output.get("answers", []) for row in answer]
             if scenario.allowed_fields is not None and any(set(row) - scenario.allowed_fields for row in rows):
                 problems.append(f"run {number} revealed fields outside {sorted(scenario.allowed_fields)}")
@@ -428,8 +538,43 @@ async def collect(out: Path, scenario: Scenario, neg_id: str | None, urls: dict[
             got = tuple(outputs.get(str(n)) for n in range(1, len(scenario.expect_answers) + 1))
             if got != scenario.expect_answers:
                 problems.append(f"outputs {got} != expected {scenario.expect_answers}")
+    earlier = await _earlier_negotiations(urls, neg_id)
+    declines = tuple((n.get("decline") or {}).get("code") for n in earlier)
+    if scenario.expect_declines and declines != scenario.expect_declines:
+        problems.append(f"earlier negotiations ended with decline codes {declines} != {scenario.expect_declines}")
+    refused = _refusals(bob)
+    for action in scenario.expect_refused:
+        if not any(r["action"] == action for r in refused):
+            problems.append(f"the provider's gateway never refused {action}")
     evidence.update(state=neg["state"], exchange_id=exchange_id, passed=not problems, problems=problems,
-                    completed_runs=len(completed), negotiation=neg,
+                    completed_runs=len(completed), scenario_runs=len(judged), negotiation=neg,
+                    earlier_negotiations=[{"neg_id": n["neg_id"], "title": n["title"], "state": n["state"],
+                                           "decline": n.get("decline")} for n in earlier],
+                    provider_refusals=refused,
                     events=[{"kind": e["kind"], "actor": e["actor"], "at": e["at"]} for e in events],
                     outputs=outputs, turns=turns)
     return evidence
+
+
+async def _earlier_negotiations(urls: dict[str, str], neg_id: str) -> list[dict[str, Any]]:
+    """The client's other negotiations, oldest first."""
+    found: list[dict[str, Any]] = []
+    for exchange_id, url in urls.items():
+        async with McpClient(url, token=_env(token_env(CLIENT, exchange_id))) as client:
+            rows = (await client.call("list_negotiations", role="client")).get("negotiations", [])
+            for row in rows:
+                if row["neg_id"] != neg_id:
+                    found.append(await client.call("get_negotiation", neg_id=row["neg_id"]))
+    return sorted(found, key=lambda n: n["created_at"])
+
+
+def _refusals(runner: AgentRunner) -> list[dict[str, Any]]:
+    """Gate decisions the party's gateway refused, from its audit log (read only)."""
+    import sqlite3
+    path = runner.config.state_dir / "gateway.db"
+    if not path.is_file():
+        return []
+    with contextlib.closing(sqlite3.connect(f"file:{path}?mode=ro", uri=True)) as db:
+        rows = db.execute("SELECT at, action, neg_id, reasons FROM audit WHERE allowed = 0 ORDER BY id").fetchall()
+    return [{"at": at, "action": action, "neg_id": neg, "reasons": json.loads(reasons)}
+            for at, action, neg, reasons in rows]

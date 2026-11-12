@@ -26,7 +26,7 @@ Negotiations are durable and can last days: every state has a deadline, and agen
 - **Exchange** (`src/pxc/exchange`, business logic in `service/`, one file per section). It serves MCP at `/exchange/mcp` and the same service over REST at `/exchange/api` (FastAPI, docs at `/exchange/api/docs`). Holds the provider directory, the negotiation state machine (`posed → proposed → reviewing → accepted → closed`, plus `countered`, `declined`, `expired` and `withdrawn`; `accepted` is the standing agreement), the numbered runs of each agreement, and the specs and packages stored by digest. It also keeps human-review records and the long-poll events. It never runs Lean. Parties choose an exchange both of them list.
 - **Library** (`src/pxc/library`). Dovetail is the data library: properties, proofs, primitives and request templates are entries stored in a Dovetail worktree. Agents can submit new entries, which are machine-checked with Lean and committed. Each entry shows whether a human has reviewed it. See [Property library](#property-library-dovetail).
 - **Party gateway** (`src/pxc/gateway`). The model's *only* MCP server. It proxies the exchange and library, drafts and seals specs, verifies proposals and builds packages. It enforces the owner's policy deterministically: `accept` and `propose` are refused without receipts bound to the exact digests, a trusted executor and, when required, an approved human review. These gates do not depend on which agent SDK is in use.
-- **Agents** (`src/pxc/agents`). The pluggable `AgentBackend` implementations: **Codex CLI** (the default), **Claude Agent SDK**, and a **scripted** backend for tests and demos. The thesis-derived **workbench** coder lives in `src/pxc/coding`. Each model edits in the format it was trained on. The event runner resumes one session per negotiation. Each party's workspace gets an `AGENTS.md` (with `CLAUDE.md` linked to it) and the shared skills `cooperation-protocol` and `dovetail-lean-author`.
+- **Agents** (`src/pxc/agents`). The pluggable `AgentBackend` implementations: **Codex CLI** (the default), **Claude Agent SDK**, and a **scripted** backend for tests and demos. The **workbench** coder lives in `src/pxc/coding`. Each model edits in the format it was trained on. The event runner resumes one session per negotiation. Each party's workspace gets an `AGENTS.md` (with `CLAUDE.md` linked to it) and the shared skills `cooperation-protocol` and `dovetail-lean-author`.
 - **Lean toolkit** (`src/pxc/lean`, `lean/Dovetail/Exchange`). Builds a shared Dovetail checking tree (`work/dovetail`). It runs compile, seal, check-request and entrypoint under a lock, through Dovetail's 2 GiB resource limiter. `Dovetail.Exchange.DataAccess` proves that a subject learns only an allowed projection of a dataset, covering every client program's result and its full call/reply transcript.
 - **Executor** (`src/pxc/executor`). Re-checks the accepted package digest on the exchange, keeps inputs private, runs the entrypoint, splits outputs by role and reports back to the exchange.
 
@@ -55,6 +55,7 @@ Each scenario writes `evidence.json` containing the timeline, the final negotiat
 | `expiry` | The provider never answers; the clock jumps 4 days ahead | `expired` |
 | `selection` | The provider is listed only on `exchange-y`, so the client's gateway picks `exchange-y`; one run, then closed | `closed` on `exchange-y`, 1 run |
 | `session` | The provider's terms allow 2 runs in 7 days. The client runs twice; a third run is refused (`all 2 runs of the agreement are used`); the clock jumps 8 days and the agreement expires | `expired`, 2 runs |
+| `ceiling` | The provider's owner set a release ceiling (group means, k = 5). The client asks for every name and salary; the provider's package proves it, but `propose` is refused (no ceiling proof) and the provider declines with `exceeds_ceiling`. The client re-poses exactly the ceiling; the package proves it and `respectsCeiling`; reviewed, accepted, one run, closed | `closed`, 1 run, outputs only `eng` and `sales` |
 | `benchmark` | No library entry fits, so both sides invent. The client writes its own spec (per-department headcount and mean salary rounded to 1,000, only for departments with ≥ 3 usable salaries, smaller ones not even revealed to exist). The provider's first draft marks small departments "suppressed"; its privacy proof cannot be finished and its self-check fails. It proposes a fixed package that also proves the draft leaks (`naive_leaks`). The client's human rejects k = 3 for a 3-person legal team; the client counters with spec v2 (k = 5); the provider re-proves; the human approves; run 1 asks for all departments and `eng`, run 2 only for `sales`; closed | `closed`, 2 runs; outputs show only `eng` and `sales` |
 
 `benchmark` is the scenario to run with real models: no template covers it, so the client has to write the requirement itself and the provider has to find code and a proof. The scripted version shows one path that works; see [Inventing a spec](#inventing-a-spec-the-benchmark-scenario).
@@ -110,9 +111,50 @@ Lean: `lean/Dovetail/Exchange/DataAccess/Capability.lean`. Runtime twin: `src/px
 with a Lean test checking that both normalize identically. Measured effect: `eval/README.md` (*Repeated
 use*).
 
+## Release ceiling
+
+Whether a provider should serve a request used to be decided by the provider's model reading the
+client's entitlement `f`. A weak, jailbroken or prompt-injected model may accept a leaky `f` (every
+row, or a group size of 1), prove `OnlyLearns f`, and propose. The release ceiling takes that decision
+away from the model.
+
+- **The owner states the ceiling once.** `policy.release_ceiling` names a Lean function
+  `g : Dataset → C`, the most the data may ever reveal: `module`, `declaration` (a term such as
+  `Dovetail.Exchange.DataAccess.Policies.GroupMean.groupMeans 5 "dept" "salary"`), an English sentence,
+  and `source_sha256`, the digest of the module's source file. It is published on the provider's card,
+  so a client can state its spec within it, for example `entitles (groupMeans 5 "dept" "salary")`.
+- **The gateway checks it in Lean.** `self_check` also compiles a generated file stating
+  `RespectsCeiling g C.code := C.respectsCeiling` for the candidate `C` whose `code` the canonical
+  entrypoint serves, and audits its axioms (no `sorry`, only `propext`, `Classical.choice` and
+  `Quot.sound`). The result is a `release-ceiling` receipt bound to the package digest and the
+  ceiling's digest. `propose` is refused without it, library references included.
+- **The proof is usually one line.** `onlyLearns_of_within only_learns h` with `h : Within f g`. If `f`
+  reveals more than `g`, no proof exists (`within_of_delivers`, `not_within_of_witness`): the provider
+  declines with code `exceeds_ceiling`. No behaviour of the provider's model then releases more than `g`,
+  on any later run either (`RespectsCeiling.seq`).
+
+Lean: `lean/Dovetail/Exchange/DataAccess/Policy.lean` and the HR ceiling
+`DataAccess/Policies/GroupMean.lean` (per department with at least `k` usable rows: headcount and mean
+salary rounded half-up to 1,000; kernel-checked on the 18-row benchmark dataset). Python:
+`src/pxc/core/release_ceiling.py`.
+
+The scenario `ceiling` shows both sides: the client first asks for every name and salary; a compromised
+provider script proves exactly that spec (its self-check passes) and calls `propose`, which the gateway
+refuses; the provider declines with `exceeds_ceiling`. The client then asks for exactly the ceiling; the
+package proves the spec and `respectsCeiling`, is proposed, accepted and run once (`eng` 6 people, mean
+109,000; `sales` 5, mean 75,000).
+
+```sh
+.venv/bin/pxc host demo ceiling --out runs/real/ceiling --lean real
+# one party scripted, the other a model: --client-backend scripted --provider-backend axonhub
+```
+
+`run_scenario(..., party_backends={"client": PartyBackend("scripted", scripts=...), "provider": "axonhub"})`
+gives each party its own backend, and `Scenario.release_ceiling` sets the provider's ceiling.
+
 ## Viewing runs
 
-The viewer is a separate app, built in the same way as the thesis lab inspector: `src/pxc/viewer` is a read-only, standard-library JSON API over run folders, and `viewer/` is a Vite, React and TypeScript frontend built to `viewer/dist`.
+The viewer is a separate app: `src/pxc/viewer` is a read-only, standard-library JSON API over run folders, and `viewer/` is a Vite, React and TypeScript frontend built to `viewer/dist`.
 
 ```sh
 cd viewer && ASDF_NODEJS_VERSION=25.0.0 pnpm install && ASDF_NODEJS_VERSION=25.0.0 pnpm build && cd ..   # once

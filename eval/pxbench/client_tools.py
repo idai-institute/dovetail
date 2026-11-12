@@ -20,11 +20,9 @@ from pathlib import Path
 from typing import Any
 
 import httpx
-from a2a.client import ClientConfig, create_client
-from a2a.helpers.proto_helpers import get_data_parts, get_text_parts, new_text_message
-from a2a.types import Role, SendMessageRequest
-from google.protobuf.json_format import MessageToDict
 from mcp.server.mcpserver import MCPServer
+
+from pxbench.a2a_send import render_reply, send_message
 
 OUT = Path(os.environ["PXB_OUT"])
 ARM = os.environ.get("PXB_ARM", "nl")
@@ -39,42 +37,12 @@ def _log(name: str, record: dict[str, Any]) -> None:
         handle.write(json.dumps({"t": time.time(), **record}, default=str) + "\n")
 
 
-async def _on_request(request: httpx.Request) -> None:
-    _log("wire.jsonl", {"dir": "request", "method": request.method, "url": str(request.url),
-                        "body": request.content.decode("utf-8", "replace")})
-
-
-async def _on_response(response: httpx.Response) -> None:
-    await response.aread()
-    _log("wire.jsonl", {"dir": "response", "status": response.status_code, "url": str(response.request.url),
-                        "body": response.text})
-
-
 @mcp.tool()
 async def send_to_provider(message: str) -> str:
     """Send one A2A message to bob (the other organisation's agent) and return his reply.
     The conversation keeps its context across calls."""
-    async with httpx.AsyncClient(timeout=httpx.Timeout(1800.0), event_hooks={"request": [_on_request],
-                                                                            "response": [_on_response]}) as http:
-        client = await create_client(os.environ["PXB_PROVIDER_URL"], ClientConfig(streaming=False, httpx_client=http))
-        request = SendMessageRequest(message=new_text_message(message, role=Role.ROLE_USER, context_id=CONTEXT_ID))
-        texts: list[str] = []
-        proposals: list[dict[str, Any]] = []
-        async for event in client.send_message(request):
-            payload = MessageToDict(event)
-            reply = event.message if event.HasField("message") else None
-            if reply is None and event.HasField("task") and event.task.history:
-                reply = event.task.history[-1]
-            if reply is None:
-                texts.append(json.dumps(payload))
-                continue
-            texts.extend(get_text_parts(reply.parts))
-            proposals.extend(p for p in get_data_parts(reply.parts) if isinstance(p, dict))
-    result = "\n".join(texts).strip() or "(empty reply)"
-    for proposal in proposals:
-        if proposal.get("type") == "program_proposal":
-            result += (f"\n\n[program proposal from bob, sha256={proposal.get('sha256')}]\n```python\n"
-                       f"{proposal.get('source', '')}\n```")
+    texts, proposals = await send_message(os.environ["PXB_PROVIDER_URL"], CONTEXT_ID, message, OUT / "wire.jsonl")
+    result = render_reply(texts, proposals)
     _log("client_tools.jsonl", {"tool": "send_to_provider", "args": {"message": message}, "result": result})
     return result
 

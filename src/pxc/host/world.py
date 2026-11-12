@@ -137,8 +137,12 @@ def init_world(root: Path, *, backend: str = "scripted", lean: Literal["real", "
                client_policy: dict[str, Any] | None = None, provider_policy: dict[str, Any] | None = None,
                model: str | None = None, lean_author: dict[str, Any] | None = None,
                dataset: list[dict[str, str]] | None = None, queries: list[list[str]] | None = None,
-               backend_options: dict[str, Any] | None = None) -> Path:
-    """Create the world under `root` (must be new or empty) and return the host.toml path."""
+               backend_options: dict[str, Any] | None = None,
+               party_backends: dict[str, dict[str, Any]] | None = None) -> Path:
+    """Create the world under `root` (must be new or empty) and return the host.toml path.
+
+    `party_backends` maps an agent id to its own negotiator backend, `{"backend", "model", "options",
+    "scripts"}`, overriding `backend`, `model`, `backend_options` and `scripts` for that party."""
     root = root.resolve()
     root.mkdir(parents=True, exist_ok=True)
     exchanges = ["exchange-x", "exchange-y"]
@@ -179,7 +183,10 @@ def init_world(root: Path, *, backend: str = "scripted", lean: Literal["real", "
         PROVIDER: ("provider", list(provider_exchanges), {"allowed_families": None, **(provider_policy or {})}),
     }
     for agent, (role, listed, policy) in parties.items():
-        backends: dict[str, Any] = {"negotiator": negotiator_backend(backend, lean, scripts, model, backend_options)}
+        own = (party_backends or {}).get(agent)
+        negotiator = negotiator_backend(own["backend"], lean, own.get("scripts"), own.get("model"), own.get("options")) \
+            if own else negotiator_backend(backend, lean, scripts, model, backend_options)
+        backends: dict[str, Any] = {"negotiator": negotiator}
         if lean_author:
             backends["lean_author"] = lean_author
         config = {

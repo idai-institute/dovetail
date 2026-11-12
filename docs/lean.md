@@ -176,6 +176,23 @@ The specification:
 - `answer_factors`, `only_learns p`, `delivers p`;
 - **`certificate p`**, generic in `p`, so one proof covers every instance.
 
+`DataAccess/Policy.lean`, the provider owner's release ceiling:
+- `Within f g := ∀ D D', g D = g D' → f D = f D'` (`f` reveals no more than `g`), with `within_refl`, `within_trans` and `within_of_factor`;
+- `onlyLearns_of_within`, `not_within_of_witness` (a counterexample refutes `Within`) and `within_of_delivers` (a package that delivers `f` and respects `g` has `Within f g`, so a request above the ceiling can never be served);
+- `RespectsCeiling g code := OnlyLearns g (service code)`, `respectsCeiling_of_onlyLearns`, `respectsCeiling_of_factor`, `RespectsCeiling.seq` (every later call, every dataset version) and `RespectsCeiling.normalized` (schema normalization).
+
+`DataAccess/Policies/GroupMean.lean` is a reviewable ceiling: `groupMeans k deptField salaryField`, one row per department with at least `k` usable rows (non-empty department, all-digits salary), alphabetical, with `count` and `avg_<salaryField>` rounded half-up to 1,000. It is structurally recursive; `groupMeans_benchmark` is proved by `decide` on the 18-row benchmark dataset, and `allRows_not_within`, `smallerGroups_not_within` are witnesses of requests above the ceiling. A stricter-threshold lemma (`k' ≤ k → Within (groupMeans k) (groupMeans k')`) is not proved: it needs the injectivity of `Nat.repr`.
+
+`DataAccess/Differential.lean`, differential privacy for agreements (standard axioms only):
+- `LearnsPrivately ε δ adjacent svc`: for every client program, the law of its result and transcript is `(ε, δ)`-differentially private in the dataset (`Properties.DifferentialPrivacy` of `view svc client`), with `LearnsPrivately.mono`;
+- `learnsPrivately_of_onlyLearns` (an exact guarantee is a `(0, 0)` guarantee for any adjacency the entitlement cannot see) and `not_learnsPrivately_of_reply` (a deterministic service whose reply differs on two adjacent datasets has no finite `ε`);
+- `RandCode := Dataset → Query → PMF Reply` and `budgeted budget cost code`, a service that answers a query while the remaining budget covers its cost and refuses afterwards;
+- **`learnsPrivately_budgeted`**: if every answer to `q` is `cost q`-private, the budgeted service is `budget`-private against every client, for any number of adaptive queries;
+- `noisy ε c` (an integer plus two-sided geometric noise) and **`noisy_private`**: `Δ * ε`-private when adjacent inputs move the statistic by at most `Δ`;
+- `Neighbours` (one row added or removed), `noisyCount ε keep : RandCode` and `learnsPrivately_noisyCount`.
+
+It is a property and a proved mechanism, not yet a runnable package: `RandCode` is a law, the executor runs deterministic `Code` and draws no noise, and no gateway check uses `LearnsPrivately`.
+
 `DataAccess/Exec.lean` is trusted IO glue:
 - `serve (code : Code) : IO UInt32` reads `{"dataset": [{field: value}], "queries": [[field…]]}` from stdin and prints `{"answers": [[{field: value}…]…]}`.
 - Non-string JSON values are read as their compact JSON text, and object keys are read in sorted order.

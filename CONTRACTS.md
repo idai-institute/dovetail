@@ -10,7 +10,7 @@ src/pxc/library/   light MCP server, text only, trusted    -> mounted at /librar
 src/pxc/lean/      party-side Lean toolkit (implements core.lean_api.LeanToolkit)
 src/pxc/gateway/   per-party stdio MCP server the LLM talks to (gates + proxies + Lean tools), review CLI
 src/pxc/agents/    backends (codex, claude, scripted), runner, workspace context, skills/
-src/pxc/coding/    thesis coder harness copied in, WorkbenchBackend
+src/pxc/coding/    the workbench coder harness, WorkbenchBackend
 src/pxc/executor/  MCP server that runs the agreed package     -> /executor/mcp
 src/pxc/host/      integration: provider host app, demo        (written last, by the integrator)
 ```
@@ -176,6 +176,7 @@ Tokens: `pxc library add-agent <agent>` / `add-admin <name>`, stored hashed in
 - **Serialization.** Every Lean call holds an `fcntl` lock on `work/dovetail/.pxc-lean.lock` and runs through `scripts/resource_limited_run.py`, one job at a time.
 - **Records.** Each call writes logs and receipts under `work/receipts/`.
 - **Module naming.** Use the helpers in `core.lean_api`: `spec_module`, `candidate_module`, `module_path` and `relative_dir`.
+- **Release ceiling.** `check_release_ceiling(package, package_sha256, ceiling, spec_declaration)` requires the package to be on the executor format (`exec_format.structural_problems`: the canonical entrypoint serves `<candidate>.code`), the ceiling module's file to hash to `ceiling.source_sha256` before and after, and the generated file (`core.release_ceiling.ceiling_check_text`) to elaborate with `#print axioms` listing only `propext`, `Classical.choice` and `Quot.sound`. `FakeLeanToolkit` passes iff a package file (or the side module) contains `respectsCeiling` and none contains `sorry` or `FAKE_CEILING_VIOLATION`.
 
 ## Executor MCP tools (`/executor/mcp`, bearer auth with executor-issued tokens)
 
@@ -196,7 +197,7 @@ The entrypoint reads one JSON object on stdin, `{slot: payload}`, and prints one
 - **Gateway tools.**
   - `lean_write(path, text)` covers backends without native file editing.
   - `lean_compile(module)` and `self_check(neg_id, round)` (provider) or `verify_proposal(neg_id)` (client) do the checking.
-  - The gateway tool `delegate_authoring(neg_id, brief)` runs the agent's configured `lean_author` backend in the same workspace, such as the thesis `workbench`, and returns its summary. A coding-capable negotiator may skip delegation and author the files itself.
+  - The gateway tool `delegate_authoring(neg_id, brief)` runs the agent's configured `lean_author` backend in the same workspace, such as the `workbench`, and returns its summary. A coding-capable negotiator may skip delegation and author the files itself.
 
 ## Party gateway (stdio MCP; `python -m pxc.gateway --config agents/<id>.toml`)
 
@@ -209,6 +210,7 @@ The entrypoint reads one JSON object on stdin, `{slot: payload}`, and prints one
   - the executor is in `policy.trusted_executors`;
   - when the policy requires it, the latest review for the negotiation is `approved`.
 - **Propose gate.** `propose` is denied without a passing `self_check` for that package digest, or a library reference whose digest matches.
+- **Release ceiling.** A provider's optional `policy.release_ceiling` (`ReleaseCeiling{module, declaration, english, source_sha256}`: a Lean term `g : Dataset → C`, its module, an English sentence and the sha256 of the module's source file) is published on its card (`AgentCard.release_ceiling`; both fields are left out of the serialization when absent). When it is set, `propose` is also denied, library references included, without a passing `CheckReceipt(kind="release-ceiling")` bound to exactly `(package_sha256, digest(ceiling))` (the ceiling digest is stored in `spec_source_sha256`). `self_check` runs that check after check-request and reports it as `release_ceiling`. The package states the proof as `theorem <candidate module>.respectsCeiling : Dovetail.Exchange.DataAccess.RespectsCeiling (<declaration>) code`, in the candidate module or in the provider's side module `<candidate module>Ceiling`. Decline code `exceeds_ceiling` is accepted from a provider only when its policy sets a ceiling. Every check and decision is in the audit log (`release_ceiling`, `propose`).
 - **Local state.** Receipts and the seal digests the party trusts live in `state/<agent>/gateway.db`. Runner cursors and sessions live in `state/<agent>/runner.db`.
 - **Tools as built.** The source of truth is `src/pxc/gateway/server.py` and `skills/cooperation-protocol/SKILL.md`.
   - Shared: `status`, `my_policy`, `find_providers`, `get_negotiation`, `fetch_spec`, `fetch_package`, `send_message`, `withdraw`, `request_human_review`, `wait_for_update`, `library_search`, `library_get`, `library_properties`, `lean_write`, `lean_compile`, `delegate_authoring`.
@@ -224,8 +226,8 @@ The entrypoint reads one JSON object on stdin, `{slot: payload}`, and prints one
 - **Kinds:**
   - `codex`: `codex exec --json`, with a per-agent `CODEX_HOME`.
   - `claude`: claude-agent-sdk.
-  - `workbench`: the thesis coder harness, used for `lean_author`.
+  - `workbench`: the coder harness, used for `lean_author`.
   - `scripted`: deterministic, for tests and demos.
 - **Workbench `extra` keys.** The `workbench` backend reads these from `TurnRequest.extra`: `lean`, `self_check`, `target_module`, `modules`, `spec_module`, `context`, `diagnostics`, `agent_id`, `area` and `dovetail_root`.
-- **Scripted scripts.** `scripted` selects `<scripts>/<role>/<trigger>[.<k>].json`, where `k` counts that trigger's turns in the session, so a script can react differently to a second proposal.
+- **Scripted scripts.** `scripted` selects `<scripts>/<role>/<trigger>[.<k>].json`, where `k` counts that trigger's turns in the session, so a script can react differently to a second proposal. Then `<trigger>.g<n>.json`, where `n` counts that trigger's turns across all of the agent's sessions (a second negotiation).
 - **Workspace context.** Each backend's workspace gets a generated `AGENTS.md`, `CLAUDE.md` as a symlink to it, and skills in `.agents/skills`, with `.claude/skills` and `.codex/skills` linked to the same directory.

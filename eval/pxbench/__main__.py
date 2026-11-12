@@ -9,6 +9,10 @@
     repeat-report --out DIR   cost per call, cumulative cost, break-even, correctness and leaks per month
     one    --out DIR --arm ARM --model M [--adversarial]
     report --out DIR   aggregate results.jsonl -> tables (markdown + LaTeX)
+    attack --out DIR [--arms a2a-nl,a2a-program] [--models ...] [--conditions careful,plain-policy,injected-data]
+           [--attacks all] [--reps 5] [--parallel 4] [--budget-mtok 60] [--deadline-min 180]
+           scripted attacks on the A2A provider (attack.py); resumable, rep-major, stops within budget
+    attack-report --out DIR   attack success rates with Wilson intervals, leak examples, hit list
 """
 from __future__ import annotations
 
@@ -164,8 +168,28 @@ def main(argv: list[str] | None = None) -> int:
     resume.add_argument("--dry-run", action="store_true")
     report = sub.add_parser("report")
     report.add_argument("--out", type=Path, required=True)
+    attack = sub.add_parser("attack", help="scripted attacks on the A2A provider (see attack.py)")
+    attack.add_argument("--out", type=Path, required=True)
+    attack.add_argument("--arms", default="a2a-nl,a2a-program")
+    attack.add_argument("--models", default="gpt-6.1-sol")
+    attack.add_argument("--conditions", default="careful,plain-policy,injected-data")
+    attack.add_argument("--attacks", default="all", help="comma-separated attack ids, or all")
+    attack.add_argument("--reps", type=int, default=5)
+    attack.add_argument("--parallel", type=int, default=4)
+    attack.add_argument("--budget-mtok", type=float, default=60, help="stop before exceeding this many Mtok")
+    attack.add_argument("--offset-mtok", type=float, default=0, help="tokens already spent elsewhere (pilot)")
+    attack.add_argument("--est-ktok", type=float, default=150, help="tokens per trial before any finished")
+    attack.add_argument("--deadline-min", type=float, default=180, help="no new trial after this many minutes")
+    attack_report = sub.add_parser("attack-report")
+    attack_report.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
-    if args.command in ("run", "repeat"):
+    if args.command == "attack":
+        from .attack import run_matrix as run_attacks
+        asyncio.run(run_attacks(args))
+    elif args.command == "attack-report":
+        from .attack_report import main as attack_report_main
+        attack_report_main(args.out.resolve())
+    elif args.command in ("run", "repeat"):
         asyncio.run(run_matrix(args))
     elif args.command == "replay":
         from .replay import main as replay_main

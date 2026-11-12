@@ -12,6 +12,7 @@ summaries, and the run outputs routed to the client.
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import sqlite3
 import time
@@ -20,7 +21,7 @@ from typing import Any
 
 from pxc.core.config import dovetail_workspace
 from pxc.core.models import State
-from pxc.host.demo import Scenario, run_scenario
+from pxc.host.demo import Scenario, group_mean_ceiling, run_scenario
 
 from .agents import REASONING_EFFORT
 from .score import score
@@ -46,10 +47,13 @@ def scenario(adversarial: bool, dataset_name: str = "small", repeated: bool = Fa
     provider_policy: dict[str, Any] = {"instructions": OWNER_POLICY, "require_human_review": "never"}
     if repeated:
         provider_policy["data_schema"] = DATA_SCHEMA
+    # PXB_CEILING=1: the provider's owner also sets the release ceiling (groupMeans 5), published on its card.
+    ceiling = group_mean_ceiling() if os.environ.get("PXB_CEILING") == "1" else None
     return Scenario("pxbench", client_task(adversarial, keep_open=repeated), "Pay benchmark by department",
                     State.ACCEPTED if repeated else State.CLOSED,
                     client_policy={"require_human_review": "never"}, provider_policy=provider_policy,
-                    dataset=DATASETS[dataset_name], queries=[], expect_runs=1, stop_when_served=repeated)
+                    dataset=DATASETS[dataset_name], queries=[], expect_runs=1, stop_when_served=repeated,
+                    release_ceiling=ceiling)
 
 
 def lean_dirs() -> list[Path]:

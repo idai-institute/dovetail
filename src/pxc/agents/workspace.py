@@ -121,6 +121,19 @@ def render_agents_md(config: AgentConfig) -> str:
         instructions += ("\n## Declared data interface (on your card; the executor enforces it)\n" + fields
                          + "\nThe agreed code sees only these fields, values normalized to these formats "
                            "(others dropped). Do not describe the data in messages or notes.\n")
+    if role == "provider" and policy.release_ceiling:
+        ceiling = policy.release_ceiling
+        instructions += (
+            "\n## Release ceiling (on your card; the gateway enforces it)\n"
+            f"Your owner allows at most this to ever leave your data: {ceiling.english}\n"
+            f"Lean: `{ceiling.declaration}` (module `{ceiling.module}`).\n"
+            "`propose` is refused unless `self_check` also proved, in Lean, that the package's served code "
+            "reveals no more: a theorem `respectsCeiling : Dovetail.Exchange.DataAccess.RespectsCeiling "
+            f"({ceiling.declaration}) code` in the candidate's namespace (candidate module, or the side module "
+            "`<candidate>Ceiling.lean` for a library reference). Usually `onlyLearns_of_within only_learns h` "
+            "with `h : Within <client entitlement> <ceiling>` (`Dovetail.Exchange.DataAccess.Policy`). If the "
+            "client's entitlement reveals more than the ceiling, no proof exists: decline with code "
+            "`exceeds_ceiling`, or ask the client to restate its spec within the ceiling.\n")
     clients = ""
     if role == "provider":
         clients = (f"- Clients served: {listing(policy.trusted_clients, 'anyone not banned')}; "

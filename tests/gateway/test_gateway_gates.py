@@ -5,7 +5,8 @@ from typing import Any
 import pytest
 
 from pxc.core.config import ExchangeEndpoint
-from pxc.core.models import AgentCard, CheckReceipt, ExchangeRef, ExecutorRef, Policy, Review
+from pxc.core.models import AgentCard, CheckReceipt, ExchangeRef, ExecutorRef, Policy, ReleaseCeiling, Review
+from pxc.core.release_ceiling import ceiling_digest
 from pxc.gateway import gates
 
 T0 = datetime(2026, 1, 1, tzinfo=UTC)
@@ -184,3 +185,53 @@ def test_choose_exchange(card_ex, configured, preferred, chosen):
     assert (result.exchange_id if result else None) == chosen
     if result:
         assert result.url == f"http://mine/{chosen}"  # our configured URL, never the card's
+
+
+# --- release ceiling ---------------------------------------------------------------------------
+
+CEILING = ReleaseCeiling(module="Dovetail.Exchange.DataAccess.Policies.GroupMean",
+                         declaration='Dovetail.Exchange.DataAccess.Policies.GroupMean.groupMeans 5 "dept" "salary"',
+                         english="group means, k = 5", source_sha256="c" * 64)
+
+
+def ceiling_receipt(ok: bool = True, pkg: str = PKG, ceiling: ReleaseCeiling = CEILING,
+                    kind: str = "release-ceiling") -> CheckReceipt:
+    return CheckReceipt(kind=kind, ok=ok, request_satisfied=ok, package_sha256=pkg, spec_seal_sha256=None,
+                        spec_source_sha256=ceiling_digest(ceiling), started_at=T0, finished_at=T0)
+
+
+@pytest.mark.parametrize("ceiling_checks, library_sha, allowed", [
+    ([ceiling_receipt()], None, True),
+    ([], None, False),                                                     # no ceiling proof
+    ([ceiling_receipt(ok=False)], None, False),                            # the proof failed
+    ([ceiling_receipt(pkg="x" * 64)], None, False),                        # another package
+    ([ceiling_receipt(ceiling=CEILING.model_copy(update={"declaration": "g"}))], None, False),  # older ceiling
+    ([ceiling_receipt(kind="check-request")], None, False),                # must be a ceiling receipt
+    ([], PKG, False),                                                      # library references too
+    ([ceiling_receipt()], PKG, True),
+])
+def test_propose_needs_a_ceiling_proof(ceiling_checks, library_sha, allowed):
+    pol = Policy(agent_id="bob", trusted_executors=["exec1"], release_ceiling=CEILING)
+    decision = gates.can_propose(pol, client="alice", family=None, package_sha256=PKG, spec_source_sha256=SPEC,
+                                 self_checks=[] if library_sha else [receipt()], library_sha256=library_sha,
+                                 executor=EXEC, ceiling_checks=ceiling_checks, candidate_module="Dovetail.X.R1")
+    assert decision.allowed is allowed, decision.reasons
+    if not allowed:
+        reason = decision.reasons[-1]
+        assert "Dovetail.X.R1.respectsCeiling" in reason and "onlyLearns_of_within" in reason
+        assert "exceeds_ceiling" in reason and CEILING.english in reason
+
+
+def test_without_a_ceiling_ceiling_receipts_are_not_needed():
+    decision = propose(Policy(agent_id="bob", trusted_executors=["exec1"]), checks=[receipt()])
+    assert decision.allowed
+
+
+@pytest.mark.parametrize("role, ceiling, allowed", [
+    ("provider", CEILING, True),
+    ("provider", None, False),  # the code would misreport the policy
+    ("client", CEILING, False),
+])
+def test_exceeds_ceiling_code_must_be_true(role, ceiling, allowed):
+    pol = Policy(agent_id="bob", release_ceiling=ceiling)
+    assert gates.can_decline(pol, role=role, client="alice", code="exceeds_ceiling").allowed is allowed

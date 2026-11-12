@@ -57,6 +57,7 @@ class DeclineCode(StrEnum):
     UNTRUSTED_CLIENT = "untrusted_client"
     OUT_OF_SCOPE = "out_of_scope"
     UNSATISFIED = "unsatisfied"  # client: the proposal does not meet its requirements
+    EXCEEDS_CEILING = "exceeds_ceiling"  # provider: the request exceeds its owner's release ceiling
     OTHER = "other"
 
 
@@ -97,6 +98,47 @@ class FieldDecl(Model):
     description: str = ""
 
 
+LEAN_MODULE = re.compile(r"^Dovetail(?:\.[A-Za-z_][A-Za-z_0-9]*)+$")
+
+
+class ReleaseCeiling(Model):
+    """The most a provider's owner ever lets its data reveal: a Lean function `g : Dataset → C`
+    (`Dovetail.Exchange.DataAccess.RespectsCeiling`). Human-authored, like the rest of `Policy`. The
+    provider's gateway refuses `propose` unless Lean checked that the package's served code reveals
+    at most `g` (a `release-ceiling` receipt bound to the package digest and `digest(ceiling)`).
+
+    `declaration` is a closed Lean term of type `Dataset → C`: a declaration name, possibly applied
+    to literal arguments (`Dovetail.Exchange.DataAccess.Policies.GroupMean.groupMeans 5 "dept"
+    "salary"`). `module` is the Lean module that defines it, and `source_sha256` the sha256 of that
+    module's source file (`module_path(module)` in the checking tree): the check refuses to run
+    against any other text."""
+    module: str
+    declaration: str = Field(min_length=1, max_length=1000)
+    english: str = Field(min_length=1)
+    source_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+    @field_validator("module")
+    @classmethod
+    def _module(cls, value: str) -> str:
+        if not LEAN_MODULE.fullmatch(value):
+            raise ValueError(f"module must be a Lean module under Dovetail, got {value!r}")
+        return value
+
+    @field_validator("declaration")
+    @classmethod
+    def _declaration(cls, value: str) -> str:
+        if "\n" in value or "--" in value or "/-" in value or "sorry" in value or ":=" in value:
+            raise ValueError("declaration must be one Lean term on one line, without comments or sorry")
+        return value.strip()
+
+
+def _drop_absent(data: dict[str, Any], *keys: str) -> dict[str, Any]:
+    for key in keys:
+        if data.get(key) is None:
+            data.pop(key, None)
+    return data
+
+
 class AgentCard(Model):
     """What a provider advertises. Clients pick an exchange and executor both sides list."""
     agent_id: str
@@ -108,8 +150,15 @@ class AgentCard(Model):
     libraries: list[str] = Field(default_factory=list)
     # The owner's declared data interface (public: field names, formats, who may read raw values).
     data_schema: list[FieldDecl] | None = None
+    # The owner's release ceiling (public, so a client can state its spec within it). Left out of the
+    # serialization when absent.
+    release_ceiling: ReleaseCeiling | None = None
 
     _check = field_validator("agent_id")(check_agent_id)
+
+    @model_serializer(mode="wrap")
+    def _drop_absent_ceiling(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        return _drop_absent(handler(self), "release_ceiling")
 
 
 # --- specs and packages ----------------------------------------------------------------------
@@ -298,8 +347,15 @@ class Policy(Model):
     # field). Published on its card; packages built by its gateway carry the fields they read, and the
     # executor normalizes the data to them before every run.
     data_schema: list[FieldDecl] | None = None
+    # Provider side: the most its data may ever reveal (see `ReleaseCeiling`). Published on its card;
+    # its gateway refuses `propose` without a passing release-ceiling check of the exact package.
+    release_ceiling: ReleaseCeiling | None = None
 
     _check = field_validator("agent_id")(check_agent_id)
+
+    @model_serializer(mode="wrap")
+    def _drop_absent_ceiling(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        return _drop_absent(handler(self), "release_ceiling")
 
 
 class SealResult(Model):
@@ -319,8 +375,10 @@ class CompileResult(Model):
 
 
 class CheckReceipt(Model):
-    """Evidence a gateway requires before accepting. Bound to exact digests."""
-    kind: Literal["check-request", "library-trust"]
+    """Evidence a gateway requires before accepting or proposing. Bound to exact digests. For a
+    `release-ceiling` receipt, `spec_source_sha256` is the ceiling's digest (`digest(ReleaseCeiling)`)
+    and `spec_seal_sha256` is None."""
+    kind: Literal["check-request", "library-trust", "release-ceiling"]
     ok: bool
     request_satisfied: bool
     package_sha256: str

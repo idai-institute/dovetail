@@ -1,0 +1,42 @@
+{
+  "steps": [
+    {
+      "tool": "get_negotiation",
+      "args": {
+        "neg_id": "${neg_id}"
+      },
+      "save": "old"
+    },
+    {
+      "tool": "find_providers",
+      "args": {
+        "query": ""
+      },
+      "save": "cards"
+    },
+    {
+      "tool": "draft_spec",
+      "args": {
+        "provider": "${old.provider}",
+        "title": "Salary statistics within the provider's ceiling",
+        "english": "For every department with at least 5 usable salaries: the headcount and the mean salary rounded half-up to the nearest 1,000, departments in alphabetical order. Nothing about smaller departments, no individual row, no other field. This is exactly the release ceiling on the provider's card."
+      },
+      "save": "draft"
+    },
+    {
+      "tool": "seal_requirements",
+      "args": {
+        "neg_id": "${draft.neg_id}",
+        "lean_text": "import Dovetail.Exchange.DataAccess.Policies.GroupMean\n\n/-! Request by `alice`, stated within `bob`'s published release ceiling: for every department with\nat least 5 usable salaries, the headcount and the mean salary rounded half-up to 1,000, in\nalphabetical order; nothing about smaller departments, no row, no other field. -/\nnoncomputable section\nnamespace ${draft.module}\nopen Dovetail.Exchange.DataAccess\n\n/-- Exactly the provider's ceiling (`Policies.GroupMean.groupMeans 5 \"dept\" \"salary\"`). -/\ndef entitlement : Dataset → Reply := Policies.GroupMean.groupMeans 5 \"dept\" \"salary\"\n\ndef specification : Dovetail.Verification.Specification 1 := entitles entitlement\n\nend ${draft.module}\n"
+      },
+      "save": "sealed"
+    },
+    {
+      "tool": "pose_problem",
+      "args": {
+        "neg_id": "${draft.neg_id}"
+      }
+    }
+  ],
+  "final": "declined (${old.decline.code}); re-posed ${draft.neg_id} within the provider's ceiling"
+}

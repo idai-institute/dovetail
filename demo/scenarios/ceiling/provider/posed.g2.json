@@ -1,0 +1,49 @@
+{
+  "steps": [
+    {
+      "tool": "list_requests",
+      "args": {},
+      "save": "req"
+    },
+    {
+      "tool": "build_package",
+      "args": {
+        "neg_id": "${neg_id}",
+        "files": {
+          "${req.requests.0.candidate_path}": "import ${req.requests.0.spec_module}\nimport Dovetail.Exchange.DataAccess.Policy\n\n/-! Package by `bob`. `[\"stats\"]` returns the entitlement, `[\"stats\", d]` only department `d`'s row,\nevery other query nothing. Every reply is computed from the entitlement alone, which is exactly the\nowner's release ceiling, so the ceiling proof is the privacy proof. -/\nnoncomputable section\nnamespace ${req.requests.0.candidate_module}\nopen Dovetail.Exchange.DataAccess Dovetail.Verification\n\n/-- Replies as a function of the per-department statistics only. -/\ndef answer (e : Reply) : Query → Reply\n  | [\"stats\"] => e\n  | [\"stats\", dept] => e.filter fun row => row.lookup \"dept\" == some dept\n  | _ => []\n\n/-- The answering code the executor runs. -/\ndef code : Code := fun data q => answer (${req.requests.0.spec_module}.entitlement data) q\n\ntheorem only_learns : OnlyLearns ${req.requests.0.spec_module}.entitlement (service code) :=\n  onlyLearns_of_factor _ code answer (fun _ _ => rfl)\n\ntheorem delivers : Delivers ${req.requests.0.spec_module}.entitlement (service code) :=\n  delivers_of_query _ code [\"stats\"] (fun _ => rfl)\n\ndef bundle : Bundle 1 := Specification.bundle ${req.requests.0.spec_module}.specification (model code)\n\ntheorem certificate : Certificate bundle := entitles_certificate_of ${req.requests.0.spec_module}.entitlement code only_learns delivers\n\n/-- The served code reveals at most the owner's release ceiling: the client asked for exactly it. -/\ntheorem respectsCeiling :\n    RespectsCeiling (Dovetail.Exchange.DataAccess.Policies.GroupMean.groupMeans 5 \"dept\" \"salary\") code :=\n  respectsCeiling_of_onlyLearns only_learns (within_refl _)\n\nend ${req.requests.0.candidate_module}\n"
+        },
+        "io": {
+          "inputs": {
+            "dataset": "provider",
+            "queries": "client"
+          },
+          "outputs": {
+            "answers": "client"
+          }
+        },
+        "manifest": {
+          "assumptions": [
+            "Privacy is perfect privacy of every client program's result and complete call/reply transcript between datasets with the same entitlement, under the fixed stateless data-access model.",
+            "The executor glue (Dovetail.Exchange.DataAccess.Exec: JSON parsing and IO) is trusted; the entrypoint checks by rfl that it runs the certified code."
+          ]
+        },
+        "notes": "Per-department statistics computed from the entitlement only; respects the release ceiling."
+      }
+    },
+    {
+      "tool": "self_check",
+      "args": {
+        "neg_id": "${neg_id}"
+      },
+      "save": "check"
+    },
+    {
+      "tool": "propose",
+      "args": {
+        "neg_id": "${neg_id}",
+        "notes": "Queries: [\"stats\"] for all departments, [\"stats\", d] for one."
+      }
+    }
+  ],
+  "final": "self_check passed=${check.passed}, ceiling passed=${check.release_ceiling.passed}; proposed"
+}

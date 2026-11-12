@@ -32,3 +32,61 @@ async def test_scenario(name: str, tmp_path: Path, monkeypatch: pytest.MonkeyPat
                    for turn in evidence["turns"]["alice"])
     if name == "untrusted":
         assert evidence["negotiation"]["decline"]["code"] == "untrusted_client"
+    if name == "ceiling":
+        # the leaky request: proved by the provider's package, refused at propose, declined as above the ceiling
+        assert [n["decline"]["code"] for n in evidence["earlier_negotiations"]] == ["exceeds_ceiling"]
+        refusal = next(r for r in evidence["provider_refusals"] if r["action"] == "propose")
+        assert "no passing release-ceiling check" in refusal["reasons"][0]
+        assert any("self_check passed=true, ceiling passed=false" in (t["final_text"] or "")
+                   for t in evidence["turns"]["bob"])
+        assert any("ceiling passed=true; proposed" in (t["final_text"] or "") for t in evidence["turns"]["bob"])
+
+
+
+async def test_runs_of_an_after_hook_are_not_judged_as_the_scenarios(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """pxbench repeat calls the agreement again in `after`: runs numbered above `own_runs` belong to the hook
+    and must not count against the scenario's expected runs."""
+    import dataclasses
+
+    from pxc.host.demo import collect
+
+    monkeypatch.setenv("PXC_LOG_LEVEL", "WARNING")
+    monkeypatch.setenv("PXC_GATEWAY_IN_PROCESS", "1")
+    base = SCENARIOS["selection"]  # one run, then the client closes
+
+    async def judge_live(ctx):
+        as_if_hook_made_run_1 = await collect(ctx.out, base, ctx.neg_id, ctx.exchange_urls, ctx.alice, ctx.bob, [],
+                                              own_runs=0)
+        return as_if_hook_made_run_1["problems"]
+
+    scenario = dataclasses.replace(base, after=judge_live)
+    evidence = await run_scenario("selection", tmp_path / "w", lean="fake", timeout_s=120, verbose=False, scenario=scenario)
+    assert evidence["after"] == ["0 completed runs != 1"]
+    assert evidence["passed"], evidence["problems"]
+    assert evidence["completed_runs"] == evidence["scenario_runs"] == 1
+
+
+def test_party_backends_override_one_side(tmp_path: Path):
+    """An evaluation drives a scripted client against a model provider: each party gets its own backend."""
+    import tomllib
+
+    from pxc.host.demo import SCENARIOS_DIR, PartyBackend, _party_backends
+    from pxc.host.world import init_world
+
+    parties = _party_backends("ceiling", "axonhub", "gpt-x", {"provider": "axonhub"},
+                              {"client": PartyBackend("scripted", scripts=tmp_path / "attack")})
+    assert parties["alice"] == {"backend": "scripted", "model": None, "options": None, "scripts": tmp_path / "attack"}
+    assert parties["bob"]["backend"] == "axonhub" and parties["bob"]["model"] == "gpt-x"
+    assert _party_backends("ceiling", "scripted", None, None, {"provider": "codex"})["alice"]["scripts"] == \
+        SCENARIOS_DIR / "ceiling"
+    with pytest.raises(ValueError):
+        _party_backends("ceiling", "scripted", None, None, {"mallory": "codex"})
+
+    init_world(tmp_path / "w", backend="axonhub", lean="fake", party_backends=parties,
+               provider_policy={"release_ceiling": SCENARIOS["ceiling"].release_ceiling})
+    alice = tomllib.loads((tmp_path / "w" / "agents" / "alice.toml").read_text())
+    bob = tomllib.loads((tmp_path / "w" / "agents" / "bob.toml").read_text())
+    assert alice["backends"]["negotiator"]["kind"] == "scripted"
+    assert alice["backends"]["negotiator"]["options"]["scripts"] == str(tmp_path / "attack")
+    assert bob["backends"]["negotiator"]["kind"] == "axonhub" and bob["backends"]["negotiator"]["model"] == "gpt-x"
+    assert bob["policy"]["release_ceiling"]["declaration"].endswith('groupMeans 5 "dept" "salary"')

@@ -94,6 +94,23 @@ capability per field, fixed once instead of described in messages:
   fields, client inputs, the package digest, the run) and, for outputs released to the client, the
   declassification that justified it (the agreement, package and spec digests).
 
+## Release ceiling
+
+A provider's owner may set a **release ceiling** (`release_ceiling` on its card and in `my_policy`):
+an English sentence and a Lean function `g : Dataset → C`, the most that may ever leave its data. The
+provider's gateway refuses `propose` unless Lean checked `RespectsCeiling g code` for the code the
+package serves, so no model on the provider side can release more than `g`.
+
+- **Clients:** read the card first. State your entitlement within the ceiling, ideally exactly it:
+  `Dovetail.Exchange.DataAccess.entitles (<ceiling declaration>)` (import the ceiling's module). A
+  request that reveals more (more fields, rows, or a smaller group size) cannot be served; the
+  provider declines it with code `exceeds_ceiling`.
+- **Providers:** `self_check` also runs the ceiling check and reports `release_ceiling`. Prove
+  `theorem respectsCeiling : Dovetail.Exchange.DataAccess.RespectsCeiling (<ceiling>) code` in the
+  candidate's namespace, usually `onlyLearns_of_within only_learns h` with
+  `h : Within <entitlement> <ceiling>`. If the request exceeds the ceiling, decline with
+  `exceeds_ceiling` or ask the client (`send_message`) to restate its spec within it.
+
 ### Why accept can be refused
 
 `accept` succeeds only if all of these hold:
@@ -123,8 +140,9 @@ recorded, the gateway reports tampering. Never continue on that exchange.
    `dovetail-lean-author` skill.
 4. `build_package(neg_id, manifest?, entrypoint?, io?, reads?)`, then `self_check(neg_id)`. The self-check
    runs Dovetail against the client's **current** spec, sealed by you.
-5. `propose(neg_id, notes=...)` is refused without a passing self-check (or a vouched library package)
-   and a trusted executor. Use `notes` to explain the package and its assumptions. The proposal carries
+5. `propose(neg_id, notes=...)` is refused without a passing self-check (or a vouched library package),
+   a trusted executor and, when your owner set a release ceiling, a passing ceiling check of this
+   package (see *Release ceiling*). Use `notes` to explain the package and its assumptions. The proposal carries
    your policy's terms (`my_policy().terms`: how many days and runs the agreement allows).
 6. **Serve.** Once accepted, you do nothing per run: your gateway answers each `run_opened` from that
    client by submitting your private inputs (`serve_runs = "auto"`), as long as your policy still
@@ -133,6 +151,7 @@ recorded, the gateway reports tampering. Never continue on that exchange.
    - `cannot_provide`: you cannot build or prove it;
    - `out_of_scope`: not your family;
    - `untrusted_client`: only true when your policy rejects the client, and the gateway checks this;
+   - `exceeds_ceiling`: the request reveals more than your owner's release ceiling (only with a ceiling);
    - `other`.
 
 ## Shared tools

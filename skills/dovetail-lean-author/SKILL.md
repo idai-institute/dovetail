@@ -151,6 +151,30 @@ end Dovetail.Exchange.Candidates.bob.N0123456789abR1
    "the RNG is ideal" or "the network is outside the model".
 6. Run `build_package`, then `self_check`, and only then `propose`.
 
+**Release ceiling (provider).** If `my_policy().policy.release_ceiling` is set, the package must also
+prove that its code reveals at most the owner's ceiling `g`
+(`Dovetail.Exchange.DataAccess.Policy`, `Policies/GroupMean.lean` for an example ceiling):
+
+```lean
+import Dovetail.Exchange.DataAccess.Policy
+import <ceiling module>
+-- in the candidate's namespace, next to `code`:
+theorem respectsCeiling : Dovetail.Exchange.DataAccess.RespectsCeiling (<ceiling declaration>) code :=
+  Dovetail.Exchange.DataAccess.onlyLearns_of_within only_learns h   -- h : Within entitlement ceiling
+```
+
+- `within_refl` when the client asked for exactly the ceiling (then `only_learns` itself is the
+  proof), `within_of_factor φ (fun _ => rfl)` when the entitlement is computed from the ceiling,
+  `within_trans` to chain.
+- For a library reference (fixed files), put the theorem in the side module `<candidate>Ceiling.lean`
+  (`namespace <candidate module>`), then `self_check`.
+- If the entitlement reveals more, `not_within_of_witness D D' same differ` proves it (two datasets
+  with equal ceiling, different entitlement). Do not try to prove the ceiling then: decline with
+  `exceeds_ceiling`.
+
+**Client side.** If the provider's card has a `release_ceiling`, write `specification :=
+Dovetail.Exchange.DataAccess.entitles (<ceiling declaration>)` (or an entitlement within it).
+
 ## 5. Workflow and tools
 
 1. Write the files under `mine/`, with your editor or with `lean_write`.

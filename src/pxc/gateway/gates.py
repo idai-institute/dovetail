@@ -12,6 +12,7 @@ from datetime import datetime
 
 from ..core.config import ExchangeEndpoint
 from ..core.models import AgentCard, CheckReceipt, DeclineCode, ExecutorRef, Policy, Review
+from ..core.release_ceiling import PROOF_NAME, ceiling_digest, proof_name, side_module
 
 
 @dataclass(frozen=True)
@@ -139,15 +140,41 @@ def can_accept(policy: Policy, *, package_sha256: str, spec_source_sha256: str,
     return Decision(not reasons, tuple(reasons), evidence=evidence)
 
 
+def ceiling_receipt(policy: Policy, receipts: Iterable[CheckReceipt], package_sha256: str) -> CheckReceipt | None:
+    """A passing release-ceiling receipt for exactly this package and the owner's current ceiling."""
+    if policy.release_ceiling is None:
+        return None
+    bound = (package_sha256, ceiling_digest(policy.release_ceiling))
+    return next((r for r in receipts if r.kind == "release-ceiling" and r.ok and r.request_satisfied
+                 and (r.package_sha256, r.spec_source_sha256) == bound), None)
+
+
+def ceiling_reason(policy: Policy, package_sha256: str, candidate_module: str | None) -> str:
+    ceiling = policy.release_ceiling
+    assert ceiling is not None
+    name = proof_name(candidate_module) if candidate_module else f"<candidate>.{PROOF_NAME}"
+    return (f"no passing release-ceiling check for package {package_sha256[:16]}...: your owner's ceiling is "
+            f"\"{ceiling.english}\" (Lean `{ceiling.declaration}`), and propose needs a Lean proof `{name} : "
+            f"Dovetail.Exchange.DataAccess.RespectsCeiling ({ceiling.declaration}) code` (in the candidate module, or "
+            f"in the side module `{side_module(candidate_module) if candidate_module else '<candidate>Ceiling'}` for a "
+            "library reference), checked by self_check. Prove it, typically by `onlyLearns_of_within only_learns h` "
+            "with `h : Within <client entitlement> <ceiling>`. If the client's entitlement reveals more than the "
+            f"ceiling, it cannot be proved: decline with code {DeclineCode.EXCEEDS_CEILING.value}, or ask the client "
+            "(send_message) to restate its spec within the ceiling published on your card")
+
+
 def can_propose(policy: Policy, *, client: str, family: str | None, package_sha256: str,
                 spec_source_sha256: str, self_checks: Iterable[CheckReceipt],
                 library_sha256: str | None, executor: ExecutorRef | None,
-                known_executors: Sequence[ExecutorRef] = ()) -> Decision:
+                known_executors: Sequence[ExecutorRef] = (), ceiling_checks: Iterable[CheckReceipt] = (),
+                candidate_module: str | None = None) -> Decision:
     """Provider propose gate. All must hold:
     1. the client is allowed (`client_allowed`) and the spec family is allowed;
     2. a passing self-check receipt for exactly (package_sha256, spec_source_sha256), or the package
        is a library reference whose locally recomputed trusted digest equals package_sha256;
-    3. the executor is in `policy.trusted_executors`.
+    3. the executor is in `policy.trusted_executors`;
+    4. when `policy.release_ceiling` is set: a passing release-ceiling receipt for exactly
+       (package_sha256, digest(ceiling)), library references included.
     """
     who = client_allowed(policy, client)
     reasons = list(who.reasons)
@@ -162,17 +189,23 @@ def can_propose(policy: Policy, *, client: str, family: str | None, package_sha2
                        f"spec {spec_source_sha256[:16]}...: run self_check (or propose_library for a "
                        "library reference)")
     reasons += _executor_reasons(policy, executor, known_executors)
+    if policy.release_ceiling is not None and ceiling_receipt(policy, ceiling_checks, package_sha256) is None:
+        reasons.append(ceiling_reason(policy, package_sha256, candidate_module))
     return Decision(not reasons, tuple(reasons), code=who.code, evidence=evidence)
 
 
 def can_decline(policy: Policy, *, role: str, client: str, code: str) -> Decision:
     """Decline codes must be valid, and a provider may not claim `untrusted_client` for a client its
-    policy trusts (the code is a statement about policy, so it must be true)."""
+    policy trusts, or `exceeds_ceiling` without a release ceiling (the code is a statement about policy,
+    so it must be true)."""
     if code not in set(DeclineCode):
         return Decision(False, (f"unknown decline code {code!r}; use one of {[c.value for c in DeclineCode]}",))
     if role == "provider" and code == DeclineCode.UNTRUSTED_CLIENT and client_allowed(policy, client):
         return Decision(False, (f"policy trusts client {client!r}; untrusted_client would misreport your "
                                 "policy (use cannot_provide, out_of_scope or other)",))
+    if code == DeclineCode.EXCEEDS_CEILING and (role != "provider" or policy.release_ceiling is None):
+        return Decision(False, ("exceeds_ceiling is for a provider whose policy sets a release_ceiling; yours "
+                                "does not (use cannot_provide, out_of_scope or other)",))
     return Decision(True)
 
 

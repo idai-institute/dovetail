@@ -9,7 +9,8 @@ from .clock import Clock, SystemClock
 from .digest import sha256_text
 from .exec_format import is_executable, structural_problems
 from .lean_api import Area, LeanError, module_path, relative_dir
-from .models import CheckReceipt, CompileResult, Package, RunResult, SealResult
+from .models import CheckReceipt, CompileResult, Package, ReleaseCeiling, RunResult, SealResult
+from .release_ceiling import PROOF_NAME, ceiling_digest, proof_name, side_module
 
 
 class FakeLeanToolkit:
@@ -18,6 +19,8 @@ class FakeLeanToolkit:
     - `compile` fails for files containing `sorry` or the marker `FAKE_COMPILE_ERROR`.
     - `check_request` fails when any package file contains `FAKE_LEAK` (stand-in for a package
       whose proof does not meet the sealed spec) or `sorry`.
+    - `check_release_ceiling` passes iff a package file (or the side module) states `respectsCeiling` and
+      none contains `sorry` or `FAKE_CEILING_VIOLATION`.
     - `run_entrypoint` echoes stdin wrapped as JSON unless `run_outputs[entrypoint]` is set.
     """
 
@@ -94,6 +97,35 @@ class FakeLeanToolkit:
         off = path.is_file() and "FAKE_OFF_FORMAT" in path.read_text()
         return CompileResult(ok=not off, module=spec_module,
                              diagnostics="fake: not on the executor format" if off else "")
+
+    def check_release_ceiling(self, package: Package, package_sha256: str, ceiling: ReleaseCeiling,
+                              spec_declaration: str, timeout_s: int = 1800) -> CheckReceipt:
+        """Fake: passes iff the package is on the executor format, a package file (or the provider's side
+        module `<candidate>Ceiling` in the fake tree) states `respectsCeiling`, and no such text contains
+        `sorry` or the marker `FAKE_CEILING_VIOLATION`. If the ceiling's module file exists in the fake
+        tree, its sha256 must equal `ceiling.source_sha256`."""
+        self.calls.append(("check_release_ceiling", package_sha256))
+        start = self.clock.now()
+        module = package.manifest.get("module", "")
+        texts = list(package.files.values())
+        side = self.workspace / module_path(side_module(module)) if module else None
+        if side is not None and side.is_file() and module_path(side_module(module)) not in package.files:
+            texts.append(side.read_text())
+        problems = structural_problems(package, spec_declaration) if is_executable(package) else [
+            "the package is not executable, so it serves no code the ceiling could be checked against"]
+        source = self.workspace / module_path(ceiling.module)
+        if source.is_file() and sha256_text(source.read_text()) != ceiling.source_sha256:
+            problems.append(f"the ceiling module {ceiling.module} is not the text the owner pinned")
+        if not any(PROOF_NAME in t for t in texts):
+            problems.append(f"no `{proof_name(module)}` proof in the package or its side module")
+        elif any("sorry" in t or "FAKE_CEILING_VIOLATION" in t for t in texts):
+            problems.append("fake: the ceiling proof does not check")
+        return CheckReceipt(kind="release-ceiling", ok=not problems, request_satisfied=not problems,
+                            package_sha256=package_sha256, spec_seal_sha256=None,
+                            spec_source_sha256=ceiling_digest(ceiling),
+                            report={"status": "failed" if problems else "verified", "ceiling": ceiling.declaration,
+                                    "proof": proof_name(module), "fake": True},
+                            error="; ".join(problems) or None, started_at=start, finished_at=self.clock.now())
 
     def run_entrypoint(self, entrypoint: str, stdin: str, timeout_s: int = 600,
                        env: dict[str, Any] | None = None) -> RunResult:

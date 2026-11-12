@@ -35,7 +35,9 @@ from pxc.core.digest import digest
 from pxc.core.exec_format import (CHECKS_PACKAGE, SPEC_FORMAT_HELP, format_check_module, is_executable,
                                   spec_check_module, structural_problems)
 from pxc.core.lean_api import Area, LeanError, module_path, relative_dir
-from pxc.core.models import AGENT_ID, CheckReceipt, CompileResult, Package, RunResult, SealResult
+from pxc.core.models import AGENT_ID, CheckReceipt, CompileResult, Package, ReleaseCeiling, RunResult, SealResult
+from pxc.core.release_ceiling import (CHECK_NAME, axiom_problems, ceiling_check_text, ceiling_digest, parse_axioms,
+                                      proof_name, side_module)
 
 from .lock import workspace_lock
 from .runner import Completed, limited, run
@@ -387,6 +389,74 @@ class LeanToolkit:
                            "the certified bundle is not the one the entrypoint runs. " + SPEC_FORMAT_HELP
                            + "\n" + done.diagnostics[-2000:])
         return True, None
+
+    # --- the provider owner's release ceiling (pxc.core.release_ceiling) -------------------------
+
+    def check_release_ceiling(self, package: Package, package_sha256: str, ceiling: ReleaseCeiling,
+                              spec_declaration: str, timeout_s: int = 1800) -> CheckReceipt:
+        """Compile `ceiling_check_text` against the package's files: passes iff the candidate (or its
+        side module) proves `RespectsCeiling <ceiling> <candidate>.code`, the entrypoint is the canonical
+        one serving that code, and the proof uses only the standard axioms. The ceiling module's source
+        must be the text the owner pinned (`ceiling.source_sha256`), before and after the check."""
+        started = self.clock.now()
+        report: dict[str, Any] = {"ceiling": ceiling.declaration, "ceiling_module": ceiling.module}
+        error: str | None = None
+        log_path: str | None = None
+        ok = False
+        try:
+            self._require_workspace()
+            if digest(package) != package_sha256:
+                raise LeanError("package_sha256 does not match the package")
+            module = package.manifest.get("module")
+            if not isinstance(module, str) or not NAME.fullmatch(module):
+                raise LeanError("manifest module is not a Lean name")
+            candidate_paths_ok(package.files, module)
+            if module_path(module) not in package.files:
+                raise LeanError("the manifest module is not one of the package files")
+            if not is_executable(package):
+                raise LeanError("the package is not executable, so it serves no code the ceiling could be "
+                                "checked against")
+            problems = structural_problems(package, spec_declaration)
+            if problems:
+                raise LeanError("executor format: " + "; ".join(problems))
+            check_module_name(ceiling.module)
+            source = self.workspace / module_path(ceiling.module)
+            if not source.is_file() or sha256_file(source) != ceiling.source_sha256:
+                raise LeanError(f"the ceiling module {ceiling.module} is missing or is not the text the owner "
+                                f"pinned (source_sha256 {ceiling.source_sha256[:16]}...)")
+            report["proof"] = proof_name(module)
+            with workspace_lock(self.workspace):
+                for rel, text in package.files.items():
+                    self._write(rel, text)
+                side = module_path(side_module(module))
+                with_side = (self.workspace / side).is_file()
+                report["side_module"] = side_module(module) if with_side else None
+                build = [module, ceiling.module] + ([side_module(module)] if with_side else [])
+                done = self.run_lean_text(ceiling_check_text(module, ceiling, with_side_module=with_side),
+                                          build=build, timeout_s=timeout_s, label=f"ceiling-{module}")
+                log_path = done.log_path
+                for rel, text in package.files.items():
+                    path = self.workspace / rel
+                    if not path.is_file() or path.read_text() != text:
+                        raise LeanError(f"package file {rel} changed during the ceiling check")
+                if sha256_file(source) != ceiling.source_sha256:
+                    raise LeanError("the ceiling module changed during the check")
+            report["axioms"] = parse_axioms(done.diagnostics).get(CHECK_NAME)
+            problems = [] if done.ok else ["the ceiling proof does not check:\n" + done.diagnostics[-3000:]]
+            if done.ok:
+                problems += axiom_problems(done.diagnostics)
+            ok = not problems
+            error = "; ".join(problems) or None
+        except (LeanError, OSError, ValueError) as exc:
+            ok, error = False, str(exc)
+        report["status"] = "verified" if ok else "failed"
+        receipt = CheckReceipt(kind="release-ceiling", ok=ok, request_satisfied=ok, package_sha256=package_sha256,
+                               spec_seal_sha256=None, spec_source_sha256=ceiling_digest(ceiling), report=report,
+                               error=error, log_path=log_path, started_at=started, finished_at=self.clock.now())
+        run_dir = self.receipts_dir / "ceilings" / f"{self._stamp()}-{package_sha256[:12]}"
+        run_dir.mkdir(parents=True, exist_ok=True)
+        (run_dir / "receipt.json").write_text(receipt.model_dump_json(indent=2) + "\n")
+        return receipt
 
     def _postcheck(self, package: Package, seal: SealResult) -> None:
         for rel, text in package.files.items():

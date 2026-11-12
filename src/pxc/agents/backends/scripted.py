@@ -20,7 +20,9 @@ client kickoffs) and dir = `options["scripts"]` (relative to the agent config's 
     <dir>/<agent_id>/<trigger>.json, <dir>/<party_role>/<trigger>.json,
     <dir>/<party_role>-<trigger>.json, <dir>/<trigger>.json
 Before each `<trigger>.json` the file `<trigger>.<k>.json` is tried, where k counts this trigger's
-turns in this session (1, 2, ...), so a scenario can react differently to e.g. its second proposal.
+turns in this session (1, 2, ...), so a scenario can react differently to e.g. its second proposal;
+then `<trigger>.g<n>.json`, where n counts this trigger's turns across all of the agent's sessions, so
+a scenario can react differently to a second negotiation (each negotiation is its own session).
 No script found -> an ok turn that does nothing (the event did not need an action).
 
 The gateway is reached through the first `TurnRequest.mcp_servers` entry (stdio or http), or a
@@ -106,16 +108,26 @@ class ScriptedBackend:
         return Path(request.extra.get("config_dir") or PROJECT_ROOT)
 
     def occurrence(self, request: TurnRequest) -> int:
-        """1-based count of turns for (session, trigger), persisted next to the transcripts."""
+        """1-based count of turns for (session, trigger), persisted next to the transcripts. Also counts
+        the trigger across all sessions (`global_occurrence`)."""
         path = request_state_dir(request) / "scripted_counts.json"
         counts = json.loads(path.read_text()) if path.is_file() else {}
-        key = f"{request.session_key}:{request.extra.get('event_kind') or 'default'}"
+        trigger = request.extra.get('event_kind') or 'default'
+        key = f"{request.session_key}:{trigger}"
         counts[key] = counts.get(key, 0) + 1
+        counts[f"*:{trigger}"] = counts.get(f"*:{trigger}", 0) + 1
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(counts, sort_keys=True))
         return counts[key]
 
-    def find_script(self, request: TurnRequest, occurrence: int | None = None) -> Path | None:
+    def global_occurrence(self, request: TurnRequest) -> int | None:
+        """How many turns on this trigger the agent took in any session (after `occurrence` counted this one)."""
+        path = request_state_dir(request) / "scripted_counts.json"
+        counts = json.loads(path.read_text()) if path.is_file() else {}
+        return counts.get(f"*:{request.extra.get('event_kind') or 'default'}")
+
+    def find_script(self, request: TurnRequest, occurrence: int | None = None,
+                    overall: int | None = None) -> Path | None:
         base = self._base_dir(request)
         explicit = request.extra.get("script") or self.options.get("script")
         candidates: list[Path] = [Path(explicit)] if explicit else []
@@ -129,9 +141,10 @@ class ScriptedBackend:
             if role:
                 candidates += [root / str(role) / f"{trigger}.json", root / f"{role}-{trigger}.json"]
             candidates.append(root / f"{trigger}.json")
-        if occurrence is not None:
+        if occurrence is not None or overall is not None:
             candidates = [c for path in candidates
-                          for c in (path.with_name(f"{path.stem}.{occurrence}.json"), path)]
+                          for c in ([path.with_name(f"{path.stem}.{occurrence}.json")] if occurrence else [])
+                          + ([path.with_name(f"{path.stem}.g{overall}.json")] if overall else []) + [path]]
         for path in candidates:
             path = path if path.is_absolute() else base / path
             if path.is_file():
@@ -160,7 +173,8 @@ class ScriptedBackend:
         session_id = request.resume_session_id or \
             "scripted-" + hashlib.sha256(request.session_key.encode()).hexdigest()[:12]
         path = transcript_path(request_state_dir(request), request.session_key, self.name, clock=self.clock)
-        script_path = self.find_script(request, self.occurrence(request))
+        occurrence = self.occurrence(request)
+        script_path = self.find_script(request, occurrence, self.global_occurrence(request))
         log: list[dict[str, Any]] = []
 
         def record(entry: dict[str, Any]) -> None:

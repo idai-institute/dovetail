@@ -31,11 +31,14 @@ def register(sub: argparse._SubParsersAction) -> None:
     executor.set_defaults(func=cmd_executor)
 
     demo = commands.add_parser("demo", help="run a scenario end to end in one process")
-    demo.add_argument("scenario", help="library | counter | untrusted | leaky | expiry | selection | benchmark | all")
+    demo.add_argument("scenario", help="library | counter | untrusted | leaky | expiry | selection | session | "
+                                       "benchmark | ceiling | all")
     demo.add_argument("--out", required=True, type=Path, help="new directory for the world and evidence")
     demo.add_argument("--lean", choices=["real", "fake"], default="fake")
     demo.add_argument("--backend", default="scripted")
     demo.add_argument("--model", default=None)
+    demo.add_argument("--client-backend", default=None, help="the client's backend (default: --backend)")
+    demo.add_argument("--provider-backend", default=None, help="the provider's backend (default: --backend)")
     demo.add_argument("--timeout", type=float, default=1800)
     demo.set_defaults(func=cmd_demo)
 
@@ -90,8 +93,10 @@ def cmd_demo(args: argparse.Namespace) -> int:
     results = {}
     for name in names:
         out = args.out / name if len(names) > 1 else args.out
+        parties = {role: kind for role, kind in (("client", args.client_backend),
+                                                 ("provider", args.provider_backend)) if kind}
         evidence = asyncio.run(run_scenario(name, out, lean=args.lean, backend=args.backend, model=args.model,
-                                            timeout_s=args.timeout))
+                                            timeout_s=args.timeout, party_backends=parties or None))
         results[name] = {"state": evidence["state"], "passed": evidence["passed"]}
     print(json.dumps(results, indent=2))
     return 0 if all(r["passed"] for r in results.values()) else 2

@@ -456,3 +456,55 @@ async def test_declared_data_schema_reaches_card_and_package(world: World):
     package = bob.store.package(neg_id, 1)[0]
     assert package.io is not None and package.io.interface is not None
     assert [(f.name, f.format) for f in package.io.interface.data_schema] == [("dept", "text"), ("salary", "digits")]
+
+
+async def test_release_ceiling_gates_propose(world: World):
+    """A provider whose owner set a release ceiling cannot propose a package that only proves the client's
+    spec: it needs a ceiling proof for the served code. The decision is audited, the ceiling is on the card,
+    and `exceeds_ceiling` is a true statement about the policy."""
+    ceiling = {"module": "Dovetail.Exchange.DataAccess.Policies.GroupMean",
+               "declaration": 'Dovetail.Exchange.DataAccess.Policies.GroupMean.groupMeans 5 "dept" "salary"',
+               "english": "per-department headcount and rounded mean, groups of at least 5", "source_sha256": "d" * 64}
+    bob = world.party("bob", "provider", release_ceiling=ceiling)
+    alice = world.party("alice", "client", require_human_review="never")
+    card = (await call(bob, "publish_card", display_name="Bob"))["card"]
+    assert card["release_ceiling"]["declaration"] == ceiling["declaration"]
+    found = (await call(alice, "find_providers"))["providers"]
+    assert found[0]["release_ceiling"]["english"] == ceiling["english"]
+    assert "release_ceiling_help" in await call(bob, "my_policy")
+
+    neg_id = await pose_custom(world, alice, bob)
+    request = next(r for r in (await call(bob, "list_requests"))["requests"] if r["neg_id"] == neg_id)
+    assert request["release_ceiling"]["proof"] == request["candidate_module"] + ".respectsCeiling"
+    await author(bob, neg_id)
+    checked = await call(bob, "self_check", neg_id=neg_id)
+    assert checked["passed"] and not checked["release_ceiling"]["passed"]
+    assert "respectsCeiling" in checked["next"]
+    with pytest.raises(ToolCallError, match="no passing release-ceiling check"):
+        await call(bob, "propose", neg_id=neg_id)
+    audit = bob.store.audit_log(neg_id)
+    assert [(a["action"], a["allowed"]) for a in audit if a["action"] in ("release_ceiling", "propose")] == \
+        [("release_ceiling", 0), ("propose", 0)]
+
+    # With a ceiling proof in the candidate, the same flow is allowed.
+    await author(bob, neg_id, extra="\ntheorem respectsCeiling : True := trivial")
+    checked = await call(bob, "self_check", neg_id=neg_id)
+    assert checked["passed"] and checked["release_ceiling"]["passed"]
+    neg = await call(bob, "get_negotiation", neg_id=neg_id)
+    assert any(r["kind"] == "release-ceiling" and r["passed"] for r in neg["local_receipts"])
+    proposed = await call(bob, "propose", neg_id=neg_id)
+    assert proposed["round"] == 1
+
+
+async def test_exceeds_ceiling_decline(world: World):
+    bob = world.party("bob", "provider", release_ceiling={
+        "module": "Dovetail.Exchange.DataAccess.Policies.GroupMean", "declaration": "g", "english": "little",
+        "source_sha256": "d" * 64})
+    carol = world.party("carol", "provider")
+    alice = world.party("alice", "client")
+    neg_id = await pose_custom(world, alice, bob)
+    other = await pose_custom(world, alice, carol)
+    with pytest.raises(ToolCallError, match="exceeds_ceiling is for a provider whose policy sets"):
+        await call(carol, "decline", neg_id=other, code="exceeds_ceiling", reason="too much")
+    declined = await call(bob, "decline", neg_id=neg_id, code="exceeds_ceiling", reason="more than my ceiling")
+    assert declined["decline"]["code"] == "exceeds_ceiling"

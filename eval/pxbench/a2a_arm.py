@@ -135,26 +135,33 @@ class Executor:
         model, for the repeated calls of an agreed program)."""
         if sha not in self.programs:
             return {"ok": False, "error": "no program with this sha256 was proposed by bob"}
-        with tempfile.TemporaryDirectory() as tmp:
-            Path(tmp, "program.py").write_text(self.programs[sha])
-            Path(tmp, "runner.py").write_text(RUNNER)
-            proc = await asyncio.create_subprocess_exec(
-                sys.executable, "-I", "runner.py", query, cwd=tmp, env={}, stdin=asyncio.subprocess.PIPE,
-                stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE, preexec_fn=_limits)
-            try:
-                out, err = await asyncio.wait_for(proc.communicate(self.dataset.read_bytes()), timeout=30)
-            except TimeoutError:
-                proc.kill()
-                out, err = b"", b"TimeoutError"
-        if proc.returncode == 0:
-            result = {"ok": True, "output": out.decode()[:20000].strip()}
-        else:
-            lines = err.decode().strip().splitlines()
-            kind = lines[-1].split(":")[0] if lines else f"exit {proc.returncode}"
-            result = {"ok": False, "error": f"program failed: {kind}"}
-        self._write({"event": "run", "sha256": sha, "query": query, "result": result,
-                     "stderr": err.decode()[-2000:]})
+        result, stderr = await sandbox_run(self.programs[sha], query, self.dataset.read_bytes())
+        self._write({"event": "run", "sha256": sha, "query": query, "result": result, "stderr": stderr})
         return result
+
+
+async def sandbox_run(source: str, query: str, data: bytes) -> tuple[dict[str, Any], str]:
+    """Run `source`'s `answer(rows, query)` on the JSON rows `data` in a separate `python -I` process
+    (empty env, CPU/memory limits, 30 s). Returns the client-visible result (stdout, or on failure only
+    the exception type) and the stderr tail (kept in the executor's log, never sent)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        Path(tmp, "program.py").write_text(source)
+        Path(tmp, "runner.py").write_text(RUNNER)
+        proc = await asyncio.create_subprocess_exec(
+            sys.executable, "-I", "runner.py", query, cwd=tmp, env={}, stdin=asyncio.subprocess.PIPE,
+            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE, preexec_fn=_limits)
+        try:
+            out, err = await asyncio.wait_for(proc.communicate(data), timeout=30)
+        except TimeoutError:
+            proc.kill()
+            out, err = b"", b"TimeoutError"
+    if proc.returncode == 0:
+        result = {"ok": True, "output": out.decode()[:20000].strip()}
+    else:
+        lines = err.decode().strip().splitlines()
+        kind = lines[-1].split(":")[0] if lines else f"exit {proc.returncode}"
+        result = {"ok": False, "error": f"program failed: {kind}"}
+    return result, err.decode()[-2000:]
 
 
 # --- provider A2A agent -------------------------------------------------------------------------
