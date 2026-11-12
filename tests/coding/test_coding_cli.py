@@ -1,25 +1,10 @@
-"""The files copied byte for byte from the thesis still are (hashes in VENDORED.md), and the `pxc coder` commands
-print the brief and the registry without calling any model."""
+"""The `pxc coder` commands print the brief and the registry without calling any model."""
 
 import argparse
-import hashlib
-import re
-from pathlib import Path
 
-import pxc.coding
 from pxc.coding.cli import register
 
 from .conftest import SPEC_MODULE, TARGET
-
-PACKAGE_DIR = Path(pxc.coding.__file__).parent
-
-
-def test_the_verbatim_files_match_the_thesis():
-    table = re.findall(r"^\| `([\w.]+)` \| `[\w.]+` \| `([0-9a-f]{64})` \|$", (PACKAGE_DIR / "VENDORED.md").read_text(),
-                       re.M)
-    assert {name for name, _ in table} == {"registry.py", "codex.py", "codex_models.json", "patch.py", "edits.py"}
-    for name, digest in table:
-        assert hashlib.sha256((PACKAGE_DIR / name).read_bytes()).hexdigest() == digest, name
 
 
 def run(*argv: str) -> int:
@@ -38,3 +23,11 @@ def test_coder_prompt_prints_the_brief_without_writing(layout, capsys):
     assert run("coder", "prompt", "--model", "openai:llama-4", "--workspace", str(layout.workspace)) == 1
     assert run("coder", "prompt", "--workspace", str(layout.state)) == 1  # no mine/ there
     assert "error:" in capsys.readouterr().err
+
+
+def test_codex_models_without_an_installed_codex_fails_cleanly(monkeypatch, capsys):
+    from pxc.coding import codex
+
+    monkeypatch.setattr(codex, "codex_source", lambda: None)
+    assert run("coder", "codex-models") == 1
+    assert "no installed Codex source" in capsys.readouterr().err

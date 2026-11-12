@@ -1,6 +1,5 @@
 """Each coding model gets the edit format its family was trained on, and an unverified or unknown coder is refused
-before anything runs (ported from the thesis's lab/tests/test_coding_workbench.py, registry section; the refusal is
-now the workbench backend's)."""
+before anything runs (the refusal comes from the workbench backend)."""
 
 import pytest
 

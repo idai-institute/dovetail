@@ -1,9 +1,6 @@
 """The coder's terminal: the agent's workspace on disk, and the tools that read, search, check and edit it.
 
-pxc: vendored from the thesis (lab/simlab/agency/coding/tools.py; see VENDORED.md). `ToolSpec`, `_schema`, the edit
-tools (APPLY_PATCH with Codex's freeform grammar, EDIT, WRITE, text_editor_spec), `edit_tools`, `edit_help`,
-`ToolError` and `_path` are copied unchanged. Rewritten for Lean (marked `pxc:`): this docstring, the constants, the
-shared tools' descriptions (SHARED) and `Workspace`, which the thesis held in memory and which is now disk-backed:
+The workspace is on disk:
 
 - mine/      writable, .lean files only. It is the symlink the agents area makes to the party's own folder in the
              Dovetail tree, <dovetail>/Dovetail/Exchange/{Requests|Candidates}/<agent>/, so mine/X.lean is the module
@@ -14,7 +11,7 @@ shared tools' descriptions (SHARED) and `Workspace`, which the thesis held in me
 
 Reading, searching and checking are the same tools for every coding model; editing uses the tool the model was
 trained on (registry.py): apply_patch (V4A), Claude Code's Edit/Write, or Anthropic's text editor. The appliers are
-the thesis's pure functions over a dict of files (patch.py, edits.py): the files an edit names are read from disk, the
+pure functions over a dict of files (patch.py, edits.py): the files an edit names are read from disk, the
 edit is applied in memory, and the files it changed are checked (all of them) and only then written.
 """
 
@@ -35,15 +32,15 @@ from .patch import PatchError, apply_patch, parse_patch
 from .registry import EditFormat
 
 CONTEXT = "context/"
-MINE, DOVETAIL = "mine/", "dovetail/"  # pxc: the writable folder and the read-only library
-LEAN_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_']*")  # pxc: one component of a Lean module name (a file or folder)
+MINE, DOVETAIL = "mine/", "dovetail/"  # the writable folder and the read-only library
+LEAN_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_']*")  # one component of a Lean module name (a file or folder)
 READ_LINES = 250  # at most this many lines per read
 SEARCH_HITS = 50
 OUTPUT_CHARS = 12_000  # any tool output is cut here
 VIEW_CHARS = 10_000  # the text editor's max_characters
-READ_BYTES = 1_000_000  # pxc: larger files are neither read nor searched
-LIST_ENTRIES = 200  # pxc: at most this many files per listing of a folder
-TEXT_SUFFIXES = (".lean", ".md", ".txt", ".toml", ".json", ".py", ".typ", ".yml", ".yaml")  # pxc: read and searched
+READ_BYTES = 1_000_000  # larger files are neither read nor searched
+LIST_ENTRIES = 200  # at most this many files per listing of a folder
+TEXT_SUFFIXES = (".lean", ".md", ".txt", ".toml", ".json", ".py", ".typ", ".yml", ".yaml")  # read and searched
 SKIP_DIRS = frozenset({".lake", ".git", "build", "__pycache__", ".pytest_cache", "node_modules"})  # pxc
 
 
@@ -68,7 +65,7 @@ def _schema(properties: dict, required: tuple[str, ...] = ()) -> dict:
     return {"type": "object", "properties": properties, "required": list(required), "additionalProperties": False}
 
 
-# pxc: the shared tools, described for the Lean workspace (the thesis described an agent's Python rules)
+# the shared tools, described for the Lean workspace
 SHARED = [
     ToolSpec("list_files", "List files with their number of lines: by default your files under mine/ (writable) and "
                            "context/ (read-only); give a folder to list it, e.g. dovetail/docs or dovetail/Dovetail.",
@@ -230,11 +227,11 @@ def edit_help(fmt: EditFormat) -> str:
 
 
 class WorkspaceError(ValueError):
-    """pxc: the workspace is not laid out as the agents area makes it (mine/ -> the party's own Dovetail folder)."""
+    """The workspace is not laid out as the agents area makes it (mine/ -> the party's own Dovetail folder)."""
 
 
 class Workspace:
-    """pxc: the agent's workspace on disk: mine/ (writable .lean files), dovetail/ and context/ (read-only).
+    """The agent's workspace on disk: mine/ (writable .lean files), dovetail/ and context/ (read-only).
     `check(modules)` is run_check's report on the modules changed so far (workbench.lean_check makes it)."""
 
     def __init__(self, root: Path | str, fmt: EditFormat, check: Callable[[list[str]], str], *,
@@ -358,7 +355,7 @@ class Workspace:
             out = self._dispatch(name, args)
         except (EditError, PatchError, ToolError) as e:
             return f"Error: {e}", True
-        except OSError as e:  # pxc: a file on disk that cannot be read or written
+        except OSError as e:  # a file on disk that cannot be read or written
             return f"Error: {e}", True
         if len(out) > OUTPUT_CHARS:
             out = out[:OUTPUT_CHARS] + f"\n... (output cut at {OUTPUT_CHARS} characters: ask for less)"
@@ -549,7 +546,7 @@ class Workspace:
 
 
 def _load(real: Path, shown: str = "") -> str:
-    """pxc: a text file's contents, refused (ToolError) when too large or not text."""
+    """A text file's contents, refused (ToolError) when too large or not text."""
     if real.stat().st_size > READ_BYTES:
         raise ToolError(f"{shown or real.name} is too large to read ({real.stat().st_size} bytes; the limit is "
                         f"{READ_BYTES}): search it instead")

@@ -18,10 +18,9 @@ An in-house loop rather than the OpenAI Agents SDK: every request is one plain H
 (keyed by that body; first answer wins) replays a whole tool loop exactly, CostTracker checks the budget before each
 uncached request, failures raise RunAborted subclasses, and nothing is traced or uploaded.
 
-pxc: vendored from the thesis (lab/simlab/agency/coding/clients.py; see VENDORED.md). Changes, each marked `pxc:`:
-the helpers come from support.py (a subset of the thesis's backends.py); a history entry {"user": text} is a later
-prompt, sent as a user message, so a resumed session (backend.py) replays its earlier turns exactly and continues;
-`check_coder` holds make_coder's refusals so the backend can run them before any key is looked up.
+A history entry {"user": text} is a later prompt, sent as a user message, so a resumed session (backend.py) replays
+its earlier turns exactly and continues. `check_coder` holds make_coder's refusals so the backend can run them before
+any key is looked up.
 """
 
 from __future__ import annotations
@@ -32,7 +31,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from .support import BackendFailure, Cache, CostTracker, RunAborted, _post, load_env_keys  # pxc: was ..backends
+from .support import BackendFailure, Cache, CostTracker, RunAborted, _post, load_env_keys
 from .registry import CoderSpec, coder_spec, require_verified
 from .tools import ToolSpec
 
@@ -170,7 +169,7 @@ class ResponsesCoder(_LiveCoder):
         freeform = {t.name for t in tools if t.freeform and self.spec.format.delivery == "freeform"}
         items: list[dict] = [{"role": "user", "content": user}]
         for h in history:
-            if "user" in h:  # pxc: a later prompt (a resumed session)
+            if "user" in h:  # a later prompt (a resumed session)
                 items.append({"role": "user", "content": h["user"]})
                 continue
             items += h.get("native") or _responses_items(h, freeform)
@@ -212,7 +211,7 @@ class ChatCoder(_LiveCoder):
     def turn(self, system: str, user: str, history: list[dict], tools: list[ToolSpec]) -> Reply:
         messages: list[dict] = [{"role": "system", "content": system}, {"role": "user", "content": user}]
         for h in history:
-            if "user" in h:  # pxc: a later prompt (a resumed session)
+            if "user" in h:  # a later prompt (a resumed session)
                 messages.append({"role": "user", "content": h["user"]})
                 continue
             messages.append(h.get("native") or _chat_message(h))
@@ -243,14 +242,14 @@ class AnthropicCoder(_LiveCoder):
     def turn(self, system: str, user: str, history: list[dict], tools: list[ToolSpec]) -> Reply:
         messages: list[dict] = [{"role": "user", "content": user}]
         for h in history:
-            if "user" in h:  # pxc: a later prompt (a resumed session), merged into a user message that ends the turn
+            if "user" in h:  # a later prompt (a resumed session), merged into a user message that ends the turn
                 if messages[-1]["role"] == "user" and isinstance(messages[-1]["content"], list):  # tool results
                     messages[-1]["content"].append({"type": "text", "text": h["user"]})
                 else:
                     messages.append({"role": "user", "content": [{"type": "text", "text": h["user"]}]})
                 continue
             messages.append({"role": "assistant", "content": h.get("native") or _anthropic_content(h)})
-            if h["calls"]:  # pxc: a final answer (no calls) is followed by the next prompt, not by empty results
+            if h["calls"]:  # a final answer (no calls) is followed by the next prompt, not by empty results
                 messages.append({"role": "user", "content": [
                     {"type": "tool_result", "tool_use_id": c["id"], "content": c["output"], "is_error": c["error"]}
                     for c in h["calls"]]})
@@ -314,7 +313,7 @@ def _plain(history: list[dict]) -> list[dict]:
 
 
 def check_coder(name: str, *, allow_unverified: bool = False) -> tuple[CoderSpec, Provider]:
-    """pxc: make_coder's refusals, split out so they run before any key is looked up: the registry must know the
+    """make_coder's refusals, split out so they run before any key is looked up: the registry must know the
     model and have verified its edit format (unless `allow_unverified`), the provider must be known, and Codex's
     freeform apply_patch needs the Responses API."""
     spec = coder_spec(name)
@@ -333,7 +332,7 @@ def check_coder(name: str, *, allow_unverified: bool = False) -> tuple[CoderSpec
 def make_coder(name: str, tracker: CostTracker, *, allow_unverified: bool = False,
                cache: Cache | None = None) -> Coder:
     """A live coder for "provider:model". Refused (before anything runs) if the registry does not know the model, or
-    has not verified its edit format, unless `allow_unverified` (a run made to verify it). pxc: `cache` is where its
+    has not verified its edit format, unless `allow_unverified` (a run made to verify it). `cache` is where its
     answers are kept (default: Cache("coder-<provider>") under support.CACHE_DIR)."""
     spec, provider = check_coder(name, allow_unverified=allow_unverified)
     load_env_keys()

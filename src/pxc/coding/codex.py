@@ -8,7 +8,7 @@ installed Codex, together with the freeform tool's grammar and description:
 - the newer list Codex fetched into ~/.codex/models_cache.json, which wins.
 
 It writes the snapshot `codex_models.json` next to this file, which is what runs use, so they do not depend on the
-machine. Refresh it with `simlab codex-models --write` after updating Codex. Its sources and dates are recorded
+machine. Refresh it with `pxc coder codex-models --write` after updating Codex. Its sources and dates are recorded
 inside it.
 """
 

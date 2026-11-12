@@ -6,13 +6,11 @@ searches them (rg-style), checks its files as they will be checked (the rules, t
 tool its family was trained on. It stops by answering without a tool call, or after `max_turns`. The whole exchange
 is kept in the transcript, and every turn goes through the coder's cache, so a rerun replays it exactly.
 
-pxc: vendored from the thesis (lab/simlab/agency/coding/workbench.py; see VENDORED.md). `run_workbench` is the
-thesis's loop without the agent: it takes the coder, the workspace and the brief, and returns the record (and it can
-continue the history of a resumed session, and stop at a deadline). Rewritten for Dovetail/Lean: the context
-(`add_context`: problem.md is the task, dovetail_guide.md the dovetail-lean-author skill, plus spec text and earlier
-diagnostics), `coder_prompt` and the check (`lean_check`: the rules, then LeanToolkit.compile on every changed module,
-then the optional self-check). Dropped: accepting whole files in the final answer (the thesis's Python blocks); Lean
-files are written through the edit tools only.
+`run_workbench` takes the coder, the workspace and the brief, and returns the record; it can continue the history of
+a resumed session and stop at a deadline. The context (`add_context`) is problem.md (the task), dovetail_guide.md
+(the dovetail-lean-author skill), spec text and earlier diagnostics. `lean_check` runs the rules, then
+LeanToolkit.compile on every changed module, then the optional self-check. Lean files are written through the edit
+tools only.
 """
 
 from __future__ import annotations
@@ -216,7 +214,7 @@ def run_workbench(coder: Coder, ws: Workspace, system: str, user: str, record: d
                   max_turns: int = DEFAULT_TURNS, history: list[dict] | None = None,
                   deadline: float | None = None) -> dict:
     """Let the coder work on the party's files (edits are written to disk as they are made). The record gets the
-    coder, the brief, the tools, and the transcript of every turn as it is made (so it survives an abort). pxc:
+    coder, the brief, the tools, and the transcript of every turn as it is made (so it survives an abort).
     `history` holds a resumed session's earlier turns (and its new prompt); this run's turns are appended to it,
     providers' native items included, so the session can be resumed again. `deadline` (time.monotonic()) stops the
     loop between turns."""

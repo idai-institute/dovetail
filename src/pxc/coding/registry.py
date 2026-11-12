@@ -3,10 +3,10 @@
 A coding model edits files best with the tool it was trained on; given another one, it makes more failed edits, and
 the revisions it produces measure our harness rather than the model. So every coder is looked up here (first
 matching entry wins), and a live run refuses a coder whose entry is not `verified` (checked end to end by us, with
-the date and how). To add or verify a model: add an entry above the general ones, run the revise demo with it
-(`simlab run examples/tiny_town --agents agents_revise.yaml --days 1 --live --max-cost 0.02 --unverified-coder
---out runs/check_<model>`, with `coder:` set in that agents file), read its revision transcript in the inspector,
-and only then set verified=True with what was checked.
+the date and how). To add or verify a model: add an entry above the general ones, run the workbench backend with
+it as `lean_author` and `options.allow_unverified = true` (for example `pxc host demo benchmark --lean real` with
+an agent TOML that sets it), read its transcript in the viewer, and only then set verified=True with what was
+checked.
 
 Edit formats and their history:
 
@@ -158,7 +158,7 @@ def coder_spec(name: str) -> CoderSpec:
     for entry in REGISTRY:
         if re.fullmatch(entry.pattern, model):
             return CoderSpec(name, model, entry, FORMATS[entry.format])
-    raise UnknownCoder(f"coder {name!r}: no entry in simlab/agency/coding/registry.py says which edit format "
+    raise UnknownCoder(f"coder {name!r}: no entry in pxc/coding/registry.py says which edit format "
                        f"{model!r} was trained on, so it is refused. {_how_to_add()}")
 
 
@@ -170,7 +170,7 @@ def _codex_spec(name: str, model: str) -> CoderSpec:
         raise UnknownCoder(f"coder {name!r}: Codex's model metadata gives {model!r} "
                            f"{'no apply_patch tool' if kind is None else f'an unknown apply_patch type {kind!r}'}, so "
                            f"its trained edit harness is not known and it is refused. Models Codex lists: {known}. "
-                           "If Codex has been updated, refresh the snapshot: simlab codex-models --write")
+                           "If Codex has been updated, refresh the snapshot: pxc coder codex-models --write")
     entry = CoderEntry(re.escape(model), "openai-gpt", CODEX_FORMATS[kind], verified=model in VERIFIED_OPENAI,
                        checked=VERIFIED_OPENAI.get(model, ""))
     return CoderSpec(name, model, entry, FORMATS[entry.format])
@@ -189,5 +189,6 @@ def require_verified(spec: CoderSpec) -> None:
 
 
 def _how_to_add() -> str:
-    return ("To check a model: add or find its entry in simlab/agency/coding/registry.py, run the revise demo with "
-            "--unverified-coder (see that file), and set verified=True once its revisions work through its edit tool.")
+    return ("To check a model: add or find its entry in pxc/coding/registry.py, run a workbench turn with "
+            "options.allow_unverified = true (see that file), and set verified=True once its edits work through its "
+            "edit tool.")

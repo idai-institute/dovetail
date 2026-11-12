@@ -1,6 +1,6 @@
 """The workbench backend end to end, offline: each family writes the provider's package with its own edit tool, the
 files land under mine/ in the Dovetail tree, run_check compiles them (FakeLeanToolkit), and the transcript is kept
-and resumable. Live clients run over fake HTTP (ported from the thesis's test_coding_workbench.py)."""
+and resumable. Live clients run over fake HTTP."""
 
 import json
 import os

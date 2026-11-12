@@ -1,11 +1,7 @@
-"""The parts of the thesis's `simlab/agency/backends.py` that the coder clients (clients.py) need.
+"""What the coder clients (clients.py) share: HTTP posting, the answer cache, cost tracking and API keys.
 
-Vendored from thesis lab/simlab/agency/backends.py (see VENDORED.md). Kept as in the thesis: `Price`, `PRICES`,
-`usage_counts`, `RunAborted`, `SpendLimit`, `BackendFailure`, `CostTracker`, `Cache`. Adapted (marked `pxc:`):
-- `_post` uses `httpx2` (the HTTP client this project depends on) instead of `httpx`;
-- `CACHE_DIR` is under the project's `state/` instead of the thesis's `lab/runs/`;
-- `load_env_keys` loads the project's `.env` through `pxc.core.config.load_env` (no python-dotenv), without
-  overriding variables already set.
+`CACHE_DIR` is under the project's `state/`. `load_env_keys` loads the project's `.env` through
+`pxc.core.config.load_env`, without overriding variables already set.
 
 Live calls go through an append-only cache (first answer wins, so a run replays exactly) and a spending cap.
 
@@ -34,7 +30,7 @@ from pathlib import Path
 
 from pxc.core.config import PROJECT_ROOT, load_env
 
-CACHE_DIR = PROJECT_ROOT / "state" / ".cache"  # pxc: was lab/runs/.cache
+CACHE_DIR = PROJECT_ROOT / "state" / ".cache"
 
 
 @dataclass(frozen=True)
@@ -99,7 +95,7 @@ def _post(url: str, body: dict, key: str, timeout: float, who: str, attempts: in
     goes in a bearer header unless `headers` are given (e.g. Anthropic's x-api-key)."""
     import time
 
-    import httpx2 as httpx  # pxc: httpx2 is this project's HTTP client (the thesis imports httpx)
+    import httpx2 as httpx
 
     last = ""
     for attempt in range(attempts):
@@ -195,6 +191,6 @@ class Cache:
 
 
 def load_env_keys() -> None:
-    """Load API keys from the project's .env (never printed). pxc: through pxc.core.config.load_env, which does not
-    override variables already set (the thesis's python-dotenv call did)."""
+    """Load API keys from the project's .env (never printed). Through pxc.core.config.load_env, which does not
+    override variables already set."""
     load_env()

@@ -1,4 +1,4 @@
-"""`workbench`: the thesis coder harness as an `AgentBackend`, for the lean_author role.
+"""`workbench`: the coder harness as an `AgentBackend`, for the lean_author role.
 
 Any HTTP coding model writes the party's Lean files in the edit format its family was trained on (registry.py):
 Codex's apply_patch for OpenAI models, Anthropic's text editor for Claude, Claude Code's Edit/Write for DeepSeek,
@@ -10,7 +10,7 @@ Qwen, GLM, Kimi and MiniMax. Configure it in an agent's TOML:
     options = { max_turns = 16, max_usd = 2.0 }
 
 Options: `allow_unverified` (a coder whose edit format has not been checked end to end is refused, as when the
-backend is made, unless this is true: the thesis's --unverified-coder), `max_turns` (16), `max_usd` (2.0: the budget
+backend is made, unless this is true), `max_turns` (16), `max_usd` (2.0: the budget
 of one turn, checked before each uncached request), `effort` (OpenAI reasoning effort, default "low"), `cache`
 (true: answers are kept per exact request under <state>/coder-cache/, so a rerun replays for free), `lean` ("fake"
 uses pxc.core.fakes.FakeLeanToolkit, for demos without Lean), `transcripts_dir`.
@@ -211,7 +211,7 @@ def refuse_or_spec(model: str, allow_unverified: bool) -> CoderSpec:
     try:
         return check_coder(model, allow_unverified=allow_unverified)[0]
     except UnverifiedCoder as e:
-        raise UnverifiedCoder(f"{e} In pxc: set options.allow_unverified = true on the workbench backend for a run "
+        raise UnverifiedCoder(f"{e} Set options.allow_unverified = true on the workbench backend for a run "
                               "made to check it.") from None
 
 

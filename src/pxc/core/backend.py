@@ -1,4 +1,4 @@
-"""The agent-backend contract. Codex, Claude Agent SDK, the thesis coding workbench and scripted
+"""The agent-backend contract. Codex, Claude Agent SDK, the coding workbench and scripted
 drivers all implement `AgentBackend`; nothing outside `pxc.agents`/`pxc.coding` depends on which."""
 from __future__ import annotations
 

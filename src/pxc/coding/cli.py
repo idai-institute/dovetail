@@ -2,6 +2,7 @@
 
     pxc coder prompt --model openai:gpt-6-luna --workspace state/bob/workspace [--task TEXT] [--target MODULE]
     pxc coder models
+    pxc coder codex-models [--write]
 """
 
 from __future__ import annotations
@@ -19,7 +20,7 @@ from .workbench import add_context, coder_prompt
 
 
 def register(subparsers: argparse._SubParsersAction) -> None:
-    parser = subparsers.add_parser("coder", help="the workbench coder (thesis harness): its prompt and its models")
+    parser = subparsers.add_parser("coder", help="the workbench coder: its prompt and its models")
     sub = parser.add_subparsers(dest="coder_command", required=True)
 
     p = sub.add_parser("prompt", help="print the coder's exact brief and tools for a workspace (no API call)")
@@ -33,6 +34,10 @@ def register(subparsers: argparse._SubParsersAction) -> None:
 
     p = sub.add_parser("models", help="the edit format each coding model gets, and which are verified")
     p.set_defaults(func=cmd_models)
+
+    p = sub.add_parser("codex-models", help="scrape the installed Codex's model metadata (the codex_models.json snapshot)")
+    p.add_argument("--write", action="store_true", help="overwrite the snapshot instead of only summarizing it")
+    p.set_defaults(func=cmd_codex_models)
 
 
 def cmd_prompt(args: argparse.Namespace) -> int:
@@ -77,8 +82,28 @@ def cmd_models(args: argparse.Namespace) -> int:
     for row in rows:
         print("  ".join(c.ljust(w) for c, w in zip(row, widths)).rstrip())
     checked = list(VERIFIED_OPENAI.items()) + [(e.pattern, e.checked) for e in REGISTRY if e.verified]
-    print("\nVerified (checked end to end in the thesis harness):" if checked else "\nNo coder is verified.")
+    print("\nVerified (checked end to end):" if checked else "\nNo coder is verified.")
     for model, how in checked:
         print(f"- {model}: {how}")
     print("Others are refused unless the backend has options.allow_unverified = true.")
+    return 0
+
+
+def cmd_codex_models(args: argparse.Namespace) -> int:
+    """Scrape the installed Codex and print what changed against the snapshot; with --write, replace the snapshot."""
+    try:
+        fresh = codex.scrape()
+    except (FileNotFoundError, ValueError) as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
+    old = codex.snapshot_data()["models"]
+    new = fresh["models"]
+    for model in sorted(old.keys() | new.keys()):
+        if old.get(model, {}).get("apply_patch_tool_type") != new.get(model, {}).get("apply_patch_tool_type"):
+            print(f"{model}: {old.get(model, {}).get('apply_patch_tool_type')} -> "
+                  f"{new.get(model, {}).get('apply_patch_tool_type')}")
+    print(f"{len(new)} models scraped ({fresh['sources']['codex_rs']})")
+    if args.write:
+        codex.write(fresh)
+        print(f"wrote {codex.SNAPSHOT}")
     return 0
