@@ -9,7 +9,7 @@ export interface RunSummary {
 export interface Negotiation extends Obj {
   neg_id: string; client: string; provider: string; title: string; state: string; deadline_at: string | null;
   spec_version: number; round: number; decline: Obj | null; created_at: string; updated_at: string;
-  specs: Obj[]; proposals: Obj[]; messages: Obj[]; reviews: Obj[]; agreement: Obj | null; events: Obj[];
+  specs: Obj[]; proposals: Obj[]; messages: Obj[]; reviews: Obj[]; agreement: Obj | null; events: Obj[]; runs?: Obj[];
 }
 
 export interface Party extends Obj {
@@ -21,6 +21,7 @@ export interface Run {
   path: string; evidence: Obj; host: Obj;
   exchanges: { exchange_id: string; negotiations: Negotiation[]; providers: Obj[] }[];
   parties: Party[]; executor: { runs: Obj[]; reports: Obj[] };
+  bench?: Obj | null;  // pxbench record (result.json) when the world is a benchmark episode
 }
 
 /** One negotiation with the exchange it lives on. */

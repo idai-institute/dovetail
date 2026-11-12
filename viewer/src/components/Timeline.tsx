@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api } from "../api";
 import type { Obj, Run, Selected } from "../types";
 import { clock, fmtTime, Kv, Tree } from "./common";
+import { CodexTranscript } from "./BenchmarkPage";
 
 type Lane = "client" | "exchange" | "provider" | "other";
 interface Item { at: string; lane: Lane; kind: "turn" | "event" | "human" | "exec" | "gate-deny"; title: string; sub: string; fail?: boolean; data: Obj; who?: string }
@@ -111,6 +112,18 @@ function ItemDetail({ item, runName }: { item: Item; runName: string }) {
   );
 }
 
+/** A turn error with Codex's "Reconnecting... n/N (reason)" retries folded: "reason (reconnected 10×)". */
+export function foldError(error: unknown): string {
+  const text = String(error ?? "");
+  const parts = text.split(/;\s*/).filter(Boolean);
+  const retries = parts.filter((x) => x.startsWith("Reconnecting..."));
+  if (!retries.length) return text;
+  const rest = [...new Set(parts.filter((x) => !x.startsWith("Reconnecting...")))];
+  return `${rest.join("; ")} (model gateway: ${retries.length} reconnect attempts)`;
+}
+
+const UPSTREAM = /stream disconnected|stream closed|Reconnecting|\b429\b|Too Many Requests|\b50[234]\b|upstream/i;
+
 export function TurnDetail({ turn, runName }: { turn: Obj; runName: string }) {
   const [lines, setLines] = useState<any[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -121,9 +134,14 @@ export function TurnDetail({ turn, runName }: { turn: Obj; runName: string }) {
   const header = lines?.find((l) => l?.pxc === "turn");
   const steps = (lines ?? []).filter((l) => l && typeof l === "object" && "tool" in l);
   const other = (lines ?? []).filter((l) => !(l && typeof l === "object" && ("tool" in l || l.pxc === "turn")));
+  const codex = other.some((l) => l && typeof l === "object" && typeof l.type === "string");
+  const upstream = !turn.ok && UPSTREAM.test(String(turn.error ?? ""));
   return (
     <>
-      <Kv rows={[["agent", turn.party], ["backend", turn.backend], ["trigger", turn.trigger], ["result", turn.ok ? "ok" : `failed: ${turn.error}`],
+      {upstream && <div className="tx-retry bad" style={{ marginBottom: 8 }}>
+        ↻ This turn failed in the model gateway (dropped stream or rate limit), not in the agent; the runner retried it later as a new turn.
+      </div>}
+      <Kv rows={[["agent", turn.party], ["backend", turn.backend], ["trigger", turn.trigger], ["result", turn.ok ? "ok" : `failed: ${foldError(turn.error)}`],
                  ["session", <span className="mono">{turn.session_id}</span>], ["finished", fmtTime(turn.finished_at)]]} />
       {turn.final_text && <><h4>Final answer</h4><pre className="prompt-part">{turn.final_text}</pre></>}
       {error && <div className="err-box">{error}</div>}
@@ -137,6 +155,7 @@ export function TurnDetail({ turn, runName }: { turn: Obj; runName: string }) {
             <div className="muted">{s.ok === false ? "error" : "result"}</div>{s.ok === false ? <pre style={{ whiteSpace: "pre-wrap" }}>{String(s.error)}</pre> : <Tree value={s.result} open={1} />}</div>
         </details>
       ))}
+      {codex && <><h4>Transcript</h4><CodexTranscript lines={other} /></>}
       {other.length > 0 && <details className="step-call"><summary>Raw transcript events ({other.length})</summary><div className="body"><Tree value={other} open={1} /></div></details>}
     </>
   );

@@ -1,5 +1,6 @@
 import type { Obj, Party, Run, Selected } from "../types";
 import { Code, Digest, fmtTime, Kv, StateBadge, Tree, Verdict } from "./common";
+import { foldError } from "./Timeline";
 
 const FLOW = ["posed", "proposed", "countered", "reviewing", "accepted", "closed"];
 
@@ -170,7 +171,7 @@ export function Agents({ run, onTurn }: { run: Run; onTurn: (party: string, turn
       <table><thead><tr><th>started</th><th>trigger</th><th>negotiation</th><th>result</th></tr></thead><tbody>
         {p.turns.map((t) => <tr key={t.turn_id}><td className="mono">{fmtTime(t.started_at)}</td>
           <td><button className="link" onClick={() => onTurn(p.agent_id, t)}>{t.trigger}</button></td><td className="mono">{t.neg_id ?? "—"}</td>
-          <td className={`st ${t.ok ? "ok" : "error"}`}>{t.ok ? "ok" : t.error}</td></tr>)}
+          <td className={`st ${t.ok ? "ok" : "error"}`}>{t.ok ? "ok" : foldError(t.error)}</td></tr>)}
       </tbody></table>
     </div>
   ))}</div>;

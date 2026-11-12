@@ -112,6 +112,8 @@ def _exchange(path: Path) -> dict[str, Any]:
             "reviews": _decode(_rows(conn, "SELECT * FROM reviews WHERE neg_id = ? ORDER BY requested_at", (nid,))),
             "agreement": (_decode(_rows(conn, "SELECT * FROM agreements WHERE neg_id = ?", (nid,))) or [None])[0],
             "events": _decode(_rows(conn, "SELECT * FROM events WHERE neg_id = ? ORDER BY event_id", (nid,))),
+            "runs": _decode(_rows(conn, "SELECT * FROM runs WHERE neg_id = ? ORDER BY run", (nid,)))
+            if any(r["name"] == "neg_id" for r in _rows(conn, "PRAGMA table_info(runs)")) else [],
         })
     providers = _decode(_rows(conn, "SELECT * FROM providers"))
     return {"exchange_id": meta.get("exchange_id", path.stem), "negotiations": negotiations, "providers": providers}
@@ -159,7 +161,18 @@ def load_run(run: Path) -> dict[str, Any]:
         "exchanges": [_exchange(p) for p in _exchange_dbs(run)],
         "parties": parties,
         "executor": _executor(run),
+        "bench": _bench_record(run),
     }
+
+
+def _bench_record(run: Path) -> dict[str, Any] | None:
+    """The pxbench record when this world is a benchmark episode (`result.json`: answer, extracted, hits, and
+    for `pxbench repeat` the later monthly calls and probes), so the conversation can label those runs."""
+    path = run / "result.json"
+    if not path.is_file():
+        return None
+    record = _json(path.read_text())
+    return record if isinstance(record, dict) and "arm" in record else None
 
 
 def read_transcript(run: Path, path: str) -> list[Any]:

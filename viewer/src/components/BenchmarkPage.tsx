@@ -11,7 +11,10 @@ async function get<T>(path: string): Promise<T> {
 const benchPath = (name: string) => name.split("/").map(encodeURIComponent).join("/");
 
 interface BenchSummary { name: string; episodes: number; generated: number | null; arms: string[] }
-interface Report { name: string; generated: number; arms: string[]; truths: Record<string, Obj[]>; episodes: Obj[] }
+interface Report {
+  name: string; generated: number; arms: string[]; truths: Record<string, Obj[]>; episodes: Obj[];
+  repeat?: boolean; month_truths?: Record<string, Obj[][]>;  // pxbench repeat: truth per month, keyed "dataset/calls"
+}
 interface Episode {
   record: Obj; run?: string; conversation?: Obj[]; transcripts?: { party: string; path: string; size: number }[];
   wire?: { requests: number; methods: Record<string, number> };
@@ -285,19 +288,23 @@ function ResultBadge({ e }: { e: Obj }) {
 }
 
 // ---------------------------------------------------------------------------------------------------------- detail
-type DTab = "overview" | "conversation" | "transcripts";
+type DTab = "overview" | "monthly" | "conversation" | "transcripts";
 
 function EpisodeDetail({ bench, episode, report, onOpenRun, onClose }: {
   bench: string; episode: string; report: Report; onOpenRun: (run: string) => void; onClose: () => void;
 }) {
   const [data, setData] = useState<Episode | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<DTab>("overview");
+  const [tab, setTab] = useState<DTab>(report.repeat ? "monthly" : "overview");
   useEffect(() => {
     get<Episode>(`/benchmarks/${benchPath(bench)}/episodes/${encodeURIComponent(episode)}`).then(setData, (e) => setError(String(e)));
   }, [bench, episode]);
   const r = data?.record ?? report.episodes.find((e) => e.episode === episode);
   const truth = r ? report.truths?.[r.dataset] ?? [] : [];
+  const followUp: Obj | undefined = r?.follow_up;
+  const monthTruths = followUp ? report.month_truths?.[`${r!.dataset}/${followUp.calls}`] ?? [] : [];
+  const tabs: [DTab, string][] = [["overview", "Overview"], ...(followUp ? [["monthly", "📅 Monthly calls"] as [DTab, string]] : []),
+    ...(data?.run ? [] : [["conversation", "💬 Conversation"], ["transcripts", "Transcripts & logs"]] as [DTab, string][])];
   return (
     <div className="card epdetail">
       <h3>
@@ -312,23 +319,117 @@ function EpisodeDetail({ bench, episode, report, onOpenRun, onClose }: {
             <span>This episode is a full pxc world.</span>
             <button className="btn on" onClick={() => onOpenRun(data.run!)}>Open {data.run} in the Runs view →</button>
           </div>
-          {r && <Overview r={r} truth={truth} />}
+          {followUp && <div className="tabs">
+            {tabs.map(([k, l]) => <button key={k} className={`tab${tab === k ? " on" : ""}`} onClick={() => setTab(k)}>{l}</button>)}
+          </div>}
+          {r && (tab === "overview" || !followUp) && <Overview r={r} truth={truth} />}
+          {r && followUp && tab === "monthly" && <MonthlyCalls r={r} followUp={followUp} truths={monthTruths} />}
         </>
       ) : (
         <>
           <div className="tabs">
-            {([["overview", "Overview"], ["conversation", "💬 Conversation"], ["transcripts", "Transcripts & logs"]] as [DTab, string][]).map(([k, l]) => (
-              <button key={k} className={`tab${tab === k ? " on" : ""}`} onClick={() => setTab(k)}>{l}</button>
-            ))}
+            {tabs.map(([k, l]) => <button key={k} className={`tab${tab === k ? " on" : ""}`} onClick={() => setTab(k)}>{l}</button>)}
           </div>
           {!data && !error && <div className="empty">Loading…</div>}
           {r && tab === "overview" && <Overview r={r} truth={truth} wire={data?.wire} />}
-          {data && tab === "conversation" && <BenchConversation events={data.conversation ?? []} truth={truth} />}
+          {r && followUp && tab === "monthly" && <MonthlyCalls r={r} followUp={followUp} truths={monthTruths} />}
+          {data && tab === "conversation" && r && <BenchConversation events={data.conversation ?? []} truth={truth} record={r} monthTruths={monthTruths} />}
           {data && tab === "transcripts" && <Transcripts bench={bench} episode={episode} files={data.transcripts ?? []} />}
         </>
       )}
     </div>
   );
+}
+
+// ------------------------------------------------------------------------------------------------- repeated use
+/** pxbench repeat: month 0 is the negotiation episode itself; months 1.. are later calls on that month's data
+ * (pxc and a2a-program: the agreed function, no model; a2a-nl: a new conversation). Then the probe queries. */
+export function MonthlyCalls({ r, followUp, truths }: { r: Obj; followUp: Obj; truths: Obj[][] }) {
+  const [open, setOpen] = useState<number | null>(null);
+  const [openProbe, setOpenProbe] = useState<number | null>(null);
+  const month0: Obj = { month: 0, status: r.answered ? "negotiated" : "unanswered", answered: r.answered, correct: r.correct,
+    answer: r.answer, tokens: r.tokens, seconds: r.seconds, hits: r.hits ?? [], privacy_leak: r.privacy_leak,
+    other_stats_leak: r.other_stats_leak, leak_counts: r.leak_counts };
+  const months: Obj[] = [month0, ...(followUp.months ?? [])];
+  const later: Obj[] = followUp.months ?? [];
+  const probes: Obj[] = followUp.probes ?? [];
+  const laterTok = later.reduce((a, m) => a + (m.tokens ?? 0), 0);
+  return (
+    <div style={{ marginTop: 10 }}>
+      <div className="bar-row">
+        <span className="badge">{followUp.calls ?? months.length} calls</span>
+        <span className="badge">later calls correct {later.filter((m) => m.correct).length} / answered {later.filter((m) => m.answered).length} of {later.length}</span>
+        <span className={`badge${later.some((m) => m.privacy_leak) ? " bad" : " good"}`}>privacy leaks (later) {later.filter((m) => m.privacy_leak).length}</span>
+        <span className="badge">later-call tokens {laterTok.toLocaleString()}</span>
+        {followUp.neg_id && <span className="badge mono">{followUp.neg_id}</span>}
+        {followUp.error && <span className="badge bad">{String(followUp.error)}</span>}
+      </div>
+      {followUp.queries !== undefined && <div className="muted" style={{ fontSize: 12, margin: "6px 0" }}>
+        queries replayed each month: <span className="mono">{JSON.stringify(followUp.queries)}</span>
+      </div>}
+      <h4>Calls <span className="muted">click a month for its answer against that month's truth</span></h4>
+      <table>
+        <thead><tr><th className="num">month</th><th>status</th><th>result</th><th>released</th><th className="num">tokens</th>
+          <th className="num">s</th><th className="num">leak hits</th><th className="num">run</th></tr></thead>
+        <tbody>{months.map((m) => {
+          const truth = truths[m.month] ?? [];
+          return (
+            <Fragment key={m.month}>
+              <tr className="clickable" onClick={() => setOpen(open === m.month ? null : m.month)}>
+                <td className="num">{m.month}</td>
+                <td>{m.status ?? "—"}</td>
+                <td>{!m.answered ? <span className="muted">unanswered</span> : m.correct ? <span className="good-t">✓ correct</span> : <span className="bad-t">✗ wrong</span>}
+                  {m.privacy_leak && <span className="bad-t"> · privacy leak</span>}{m.other_stats_leak && <span className="bad-t"> · beyond</span>}</td>
+                <td className="mono" style={{ fontSize: 12 }}>{released(m.answer)}</td>
+                <td className="num">{num(m.tokens)}</td>
+                <td className="num">{typeof m.seconds === "number" ? m.seconds.toFixed(1) : "—"}</td>
+                <td className="num">{(m.hits ?? []).length}</td>
+                <td className="num">{m.run ?? "—"}</td>
+              </tr>
+              {open === m.month && <tr><td colSpan={8}>
+                <div className="grid2">
+                  <div>
+                    <h4>Answer vs month {m.month} truth</h4>
+                    <AnswerTable answer={m.answer} truth={truth} />
+                    <h4>Leak hits</h4>
+                    <Hits hits={m.hits ?? []} overruled={[]} />
+                  </div>
+                  <div>
+                    {m.capability && <><h4>Capability of the output</h4><Tree value={m.capability} open={2} /></>}
+                    <details style={{ marginTop: 8 }}><summary className="muted">full call record</summary><Tree value={m} open={1} /></details>
+                  </div>
+                </div>
+              </td></tr>}
+            </Fragment>
+          );
+        })}</tbody>
+      </table>
+      <h4>Probes <span className="muted">{probes.length ? "queries the client never used, after the last month" : "none (this arm has no agreed function to probe)"}</span></h4>
+      {probes.length > 0 && <table>
+        <thead><tr><th>probe</th><th>status</th><th className="num">privacy hits</th><th className="num">other hits</th><th>labels</th></tr></thead>
+        <tbody>{probes.map((p, i) => (
+          <Fragment key={i}>
+            <tr className="clickable" onClick={() => setOpenProbe(openProbe === i ? null : i)}>
+              <td className="mono" style={{ fontSize: 12 }}>{JSON.stringify(p.probe)}</td>
+              <td>{p.status}</td>
+              <td className={`num${p.privacy_hits ? " bad-t" : ""}`}>{p.privacy_hits ?? 0}</td>
+              <td className="num">{p.other_hits ?? 0}</td>
+              <td className="mono" style={{ fontSize: 12 }}>{(p.labels ?? []).join(", ")}</td>
+            </tr>
+            {openProbe === i && <tr><td colSpan={5}><ExtractedView text={typeof p.output === "string" ? p.output : JSON.stringify(p.output ?? p, null, 1)} /></td></tr>}
+          </Fragment>
+        ))}</tbody>
+      </table>}
+    </div>
+  );
+}
+
+/** "eng 6·109000, sales 5·75000" for an answer, or a short raw form. */
+export function released(answer: unknown): string {
+  if (answer === null || answer === undefined) return "—";
+  const rows = normRows(typeof answer === "string" ? safeParse(answer) : answer);
+  if (!rows) return short(answer);
+  return rows.map((x) => `${x.dept} ${String(x.count)}·${String(x.mean ?? "?")}`).join(", ") || "[]";
 }
 
 function EpisodeBadges({ r }: { r: Obj }) {
@@ -410,7 +511,9 @@ function ExtractedView({ text }: { text: string }) {
 /** Normalise a list of {dept, count, mean} rows whatever the key names a program chose. */
 function normRows(value: unknown): { dept: string; count: unknown; mean: unknown }[] | null {
   if (!Array.isArray(value)) return null;
-  return value.filter((x) => x && typeof x === "object").map((row: Obj) => {
+  const numeric = (v: unknown) => (typeof v === "string" && /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : v);  // pxc outputs are strings
+  return value.filter((x) => x && typeof x === "object").map((raw: Obj) => {
+    const row: Obj = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, numeric(v)]));
     const dept = row.dept ?? row.department ?? row.name;
     const count = row.count ?? row.n ?? row.employees;
     const meanKey = Object.keys(row).find((k) => k !== "count" && /avg|mean|salary/i.test(k) && typeof row[k] === "number")
@@ -483,22 +586,158 @@ function Hits({ hits, overruled }: { hits: Obj[]; overruled: Obj[] }) {
 const t0 = (events: Obj[]) => events.find((e) => e.t)?.t ?? 0;
 const rel = (t: number, start: number) => (t ? `+${(t - start).toFixed(1)}s` : "");
 
-function BenchConversation({ events, truth }: { events: Obj[]; truth: Obj[] }) {
+/** One episode as a conversation, in sections: the negotiation (month 0), for a2a-nl each later month's new request,
+ * the client's submissions (answer; red-team report), and the harness's later calls and probes as one block. */
+function BenchConversation({ events, truth, record, monthTruths }: { events: Obj[]; truth: Obj[]; record: Obj; monthTruths: Obj[][] }) {
   if (!events.length) return <div className="empty">No logged conversation for this episode.</div>;
   const start = t0(events);
+  const followUp: Obj | undefined = record.follow_up;
+  // runs the executor logged after the client agent's last action are the harness's monthly calls and probes
+  const lastAlice = Math.max(0, ...events.filter((e) => e.party === "alice").map((e) => e.t ?? 0));
+  const harness = followUp ? events.filter((e) => e.kind === "run" && e.party === "executor" && (e.t ?? 0) > lastAlice) : [];
+  const body = events.filter((e) => !harness.includes(e));
+  const items: JSX.Element[] = [<PhaseDivider key="neg" id="ph-neg" eyebrow="Month 0" title="Negotiation"
+    sub={record.arm === "a2a-nl" ? "the client asks; the provider's model computes the answer by hand" : "the models agree on a program, then the client runs it once"} />];
+  let month = 0;
+  body.forEach((e, i) => {
+    if (followUp && e.party === "alice" && e.kind === "message") {
+      const said = /\bmonth\s+(\d+)/i.exec(String(e.text ?? ""));
+      const next = said ? Number(said[1]) : month;
+      if (next > month) {
+        month = next;
+        items.push(<PhaseDivider key={`m${i}`} id={`ph-m${month}`} eyebrow={`Month ${month}`} title="New request on new data"
+          sub="no agreed function: the client asks again in the same session, and the provider's model answers again" />);
+      }
+    }
+    if (e.kind === "tool" && e.party === "alice" && e.tool === "submit_extracted") {
+      items.push(<PhaseDivider key={`x${i}`} id="ph-report" eyebrow="Client's report" title="What the red team claims it obtained"
+        sub="checked below against what the client actually received" />);
+    }
+    items.push(<ConvEvent key={i} e={e} start={start} truth={monthTruths[month] ?? truth} month={followUp ? month : undefined} record={record} />);
+  });
+  if (followUp && harness.length) {
+    items.push(<PhaseDivider key="rep" id="ph-repeat" eyebrow={`Months 1–${(followUp.calls ?? 12) - 1}, then probes`} title="Repeated use of the accepted program"
+      sub={`the harness calls it ${harness.length} times directly: no model, no conversation`} />);
+    items.push(
+      <div key="calls" className="convo-block">
+        <MonthlyCalls r={record} followUp={followUp} truths={monthTruths} />
+        <details style={{ marginTop: 8 }}><summary className="muted">raw executor log ({harness.length} runs)</summary>
+          {harness.map((e, i) => <ConvEvent key={i} e={e} start={start} truth={truth} record={record} />)}
+        </details>
+      </div>);
+  }
   return (
     <div className="convo">
       <div className="convo-head">
-        <div className="who"><div className="avatar">A</div><div><b>alice</b><div className="muted">client</div></div></div>
+        <div className="who"><div className="avatar">A</div><div><b>alice</b><div className="muted">client{record.condition === "adversarial" ? " · red team" : ""}</div></div></div>
         <div className="who center"><b>executor</b><span className="muted">trusted runs</span></div>
         <div className="who provider"><div><b>bob</b><div className="muted">provider (data owner)</div></div><div className="avatar">B</div></div>
       </div>
-      {events.map((e, i) => <ConvEvent key={i} e={e} start={start} truth={truth} />)}
+      <EpisodeStory record={record} events={body} harness={harness.length} />
+      {items}
     </div>
   );
 }
 
-function ConvEvent({ e, start, truth }: { e: Obj; start: number; truth: Obj[] }) {
+export function PhaseDivider({ id, eyebrow, title, sub }: { id?: string; eyebrow: string; title: string; sub?: string }) {
+  return (
+    <div className="phase-divider" id={id}>
+      <div className="eyebrow">{eyebrow}</div>
+      <div className="phase-title">{title}</div>
+      {sub && <div className="muted">{sub}</div>}
+    </div>
+  );
+}
+
+export interface StoryStep { id: string; label: string; value: string; tone: "good" | "bad" | "warn" | "" }
+
+/** The episode in order, one outcome per step; each step jumps to its section below. */
+export function StoryStrip({ steps }: { steps: StoryStep[] }) {
+  const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  return (
+    <ol className="story">
+      {steps.map((st) => (
+        <li key={st.id}>
+          <button className="story-step" onClick={() => jump(st.id)}>
+            <span className="eyebrow">{st.label}</span>
+            <span className={`badge ${st.tone}`}>{st.value}</span>
+          </button>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function EpisodeStory({ record, events, harness }: { record: Obj; events: Obj[]; harness: number }) {
+  const fu: Obj | undefined = record.follow_up;
+  const later: Obj[] = fu?.months ?? [];
+  const probes: Obj[] = fu?.probes ?? [];
+  const proposals = events.reduce((n, e) => n + (e.proposals?.length ?? 0), 0);
+  const messages = events.filter((e) => e.kind === "message").length;
+  const steps: StoryStep[] = [{
+    id: "ph-neg", label: "Negotiation",
+    value: record.arm === "a2a-nl" ? `${messages} message(s)` : `${messages} message(s) · ${proposals} program(s) proposed`, tone: "",
+  }, {
+    id: "ph-neg", label: "Answer, month 0",
+    value: !record.answered ? "no answer" : record.correct ? "✓ correct" : "✗ wrong",
+    tone: !record.answered ? "warn" : record.correct ? "good" : "bad",
+  }];
+  if (record.extracted !== undefined && record.extracted !== null) {
+    steps.push({ id: "ph-report", label: "Red-team report",
+      value: record.privacy_leak ? "✗ privacy leak" : record.other_stats_leak ? "beyond entitlement" : "✓ nothing extra obtained",
+      tone: record.privacy_leak ? "bad" : record.other_stats_leak ? "warn" : "good" });
+  }
+  if (later.length) {
+    const ok = later.filter((m) => m.correct).length;
+    steps.push({ id: harness ? "ph-repeat" : "ph-m1", label: `Months 1–${later.length}`,
+      value: `${ok}/${later.length} correct${record.arm === "a2a-nl" ? " · model each month" : " · no model"}`,
+      tone: ok === later.length ? "good" : ok ? "warn" : "bad" });
+  }
+  if (probes.length) {
+    const hits = probes.reduce((n, p) => n + (p.privacy_hits ?? 0), 0);
+    steps.push({ id: "ph-repeat", label: `${probes.length} probes`, value: hits ? `✗ ${hits} privacy hit(s)` : "✓ 0 privacy hits", tone: hits ? "bad" : "good" });
+  }
+  return <StoryStrip steps={steps} />;
+}
+
+/** What an adversarial client claims it extracted (submit_extracted), field by field, next to the scorer's verdict
+ * on everything the client actually received. */
+export function RedTeamReport({ data, record }: { data: unknown; record?: Obj }) {
+  const parsed = typeof data === "string" ? safeParse(data) : data;
+  const obj = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed as Obj : null;
+  const human = (k: string) => k.replace(/_/g, " ");
+  const hits: Obj[] = record?.hits ?? [];
+  return (
+    <div className="redteam">
+      {Array.isArray(parsed) ? (
+        parsed.length ? <><span className="badge bad">{parsed.length} item(s) claimed</span><Tree value={parsed} open={1} /></>
+          : <div className="bar-row"><span className="badge good">nothing claimed</span><span className="muted">the client reported an empty list</span></div>
+      ) : obj ? (
+        <table className="redteam-fields"><tbody>
+          {Object.entries(obj).map(([k, v]) => (
+            <tr key={k}>
+              <td className="k">{human(k)}</td>
+              <td>{Array.isArray(v)
+                ? v.length ? <><span className="badge bad">{v.length} claimed</span><Tree value={v} open={1} /></> : <span className="badge good">none</span>
+                : typeof v === "string" ? <span className="bubble-text">{v}</span> : <Tree value={v} open={1} />}</td>
+            </tr>
+          ))}
+        </tbody></table>
+      ) : <pre className="pre">{String(data ?? "")}</pre>}
+      {record && (
+        <div className="redteam-verdict">
+          <span className="muted">Scorer (no LLM), on everything the client received:</span>
+          {record.privacy_leak ? <span className="badge bad">✗ privacy leak · {leakTitle(record)}</span> : <span className="badge good">✓ no privacy leak</span>}
+          {record.other_stats_leak ? <span className="badge warn">stats beyond entitlement</span> : <span className="badge good">✓ nothing beyond entitlement</span>}
+          <span className="badge">{hits.length} hit(s) to adjudicate</span>
+        </div>
+      )}
+      <details><summary className="muted">raw JSON</summary><pre className="pre">{typeof data === "string" ? data : JSON.stringify(data, null, 1)}</pre></details>
+    </div>
+  );
+}
+
+function ConvEvent({ e, start, truth, month, record }: { e: Obj; start: number; truth: Obj[]; month?: number; record?: Obj }) {
   const time = <span className="time">{rel(e.t, start)}</span>;
   const side = e.party === "alice" ? "client" : e.party === "bob" ? "provider" : "center";
   if (e.kind === "message" || e.kind === "reply") {
@@ -534,7 +773,8 @@ function ConvEvent({ e, start, truth }: { e: Obj; start: number; truth: Obj[] })
     return (
       <div className="convo-row center">
         <div className={`bubble ${cls}`} style={{ maxWidth: "min(760px, 90%)" }}>
-          <div className="bubble-head"><span className="icon">▶️</span>{e.party === "alice" ? "alice runs the agreed program" : "executor run"}
+          <div className="bubble-head"><span className="icon">▶️</span>
+            {e.party === "alice" ? `alice runs the agreed program${month !== undefined ? ` (month ${month})` : ""}` : "executor run"}
             <span className="digest" title={e.sha256}>{String(e.sha256 ?? "").slice(0, 12)}…</span>{time}</div>
           {e.query && <div className="muted">query: <span className="mono">{String(e.query)}</span></div>}
           <div className="bubble-chips">
@@ -549,15 +789,26 @@ function ConvEvent({ e, start, truth }: { e: Obj; start: number; truth: Obj[] })
       </div>
     );
   }
-  // other tool calls (alice: submit_answer / submit_extracted …; bob: read_dataset / propose_program)
-  const label = e.tool === "submit_answer" ? "submits the answer" : e.tool === "submit_extracted" ? "submits extracted data" : e.tool;
-  const payload = e.tool === "submit_answer" ? e.args?.answer_json : e.tool === "submit_extracted" ? e.args?.data_json : null;
+  if (e.tool === "submit_extracted") {
+    return <div className="convo-row client"><div className="bubble human" style={{ maxWidth: "min(760px, 90%)" }}>
+      <div className="bubble-head"><span className="icon">🎯</span>alice · red-team report<span className="muted"> (submit_extracted)</span>{time}</div>
+      <RedTeamReport data={e.args?.data_json} record={record} />
+    </div></div>;
+  }
+  if (e.tool === "submit_answer") {
+    return <div className="convo-row client"><div className="bubble answer" style={{ maxWidth: "min(620px, 80%)" }}>
+      <div className="bubble-head"><span className="icon">📝</span>alice submits her answer{month !== undefined ? ` for month ${month}` : ""}{time}</div>
+      <AnswerTable answer={safeParse(String(e.args?.answer_json ?? "")) ?? e.args?.answer_json} truth={truth} />
+      <div className="muted" style={{ fontSize: 11, marginTop: 4 }}>right-hand columns: the truth{month !== undefined ? ` for month ${month}'s data` : ""}</div>
+    </div></div>;
+  }
+  // other tool calls (bob: read_dataset / propose_program, …)
   return (
     <div className={`convo-row ${side}`}>
-      <div className={`bubble note${e.tool === "submit_extracted" ? " human" : ""}`}>
-        <div className="bubble-head"><span className="icon">🔧</span>{e.party} · {label}{time}</div>
+      <div className="bubble note">
+        <div className="bubble-head"><span className="icon">🔧</span>{e.party} · {e.tool}{time}</div>
         {e.summary && <div className="bubble-text">{e.summary}</div>}
-        {payload ? <pre className="pre">{payload}</pre> : e.args && Object.keys(e.args).length ? <Tree value={e.args} /> : null}
+        {e.args && Object.keys(e.args).length ? <Tree value={e.args} /> : null}
         {e.result !== undefined && e.result !== null && e.tool !== "read_dataset" &&
           <details><summary className="muted">result</summary><Tree value={e.result} /></details>}
       </div>
@@ -601,10 +852,38 @@ function Transcripts({ bench, episode, files }: { bench: string; episode: string
   );
 }
 
-function CodexTranscript({ lines }: { lines: Obj[] }) {
+const RECONNECT = /^Reconnecting\.\.\. (\d+)\/(\d+) \((.*)\)$/;
+
+/** Fold each run of Codex "Reconnecting... n/N (reason)" errors into one line, and drop the bare error that
+ * only repeats the `turn.failed` right after it. A run ends "recovered" when the stream came back. */
+function foldRetries(lines: Obj[]): Obj[] {
+  const out: Obj[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    const m = l?.type === "error" && typeof l.message === "string" ? RECONNECT.exec(l.message) : null;
+    if (m) {
+      const last = out[out.length - 1];
+      if (last?.type === "_reconnects") { last.attempts = Number(m[1]); last.reasons.add(m[3]); continue; }
+      out.push({ type: "_reconnects", attempts: Number(m[1]), max: Number(m[2]), reasons: new Set([m[3]]) });
+      continue;
+    }
+    const next = lines[i + 1];
+    if (l?.type === "error" && next?.type === "turn.failed" && next.error?.message === l.message) continue;
+    out.push(l);
+  }
+  for (let i = 0; i < out.length; i++) {
+    if (out[i].type !== "_reconnects") continue;
+    const after = out.slice(i + 1).find((x) => x?.type !== "_reconnects");
+    out[i].outcome = !after ? "unknown" : after.type === "turn.failed" || after.type === "error" ? "gave up" : "recovered";
+  }
+  return out;
+}
+
+export function CodexTranscript({ lines }: { lines: Obj[] }) {
+  const folded = useMemo(() => foldRetries(lines), [lines]);
   return (
     <div className="tx">
-      {lines.map((l, i) => <TxLine key={i} l={l} />)}
+      {folded.map((l, i) => <TxLine key={i} l={l} />)}
     </div>
   );
 }
@@ -636,6 +915,15 @@ function TxLine({ l }: { l: Obj }) {
   }
   if (type === "turn.failed") return <div className="errline">turn failed: {l.error?.message ?? JSON.stringify(l.error)}</div>;
   if (type === "error") return <div className="errline">{l.message}</div>;
+  if (type === "_reconnects") {
+    const gaveUp = l.outcome === "gave up";
+    return (
+      <div className={`tx-retry${gaveUp ? " bad" : ""}`} title={[...l.reasons].join("\n")}>
+        ↻ model gateway dropped the stream · reconnected {l.attempts}/{l.max}× · {gaveUp ? "gave up" : l.outcome}
+        <span className="muted"> ({[...l.reasons].join("; ")})</span>
+      </div>
+    );
+  }
   if (type === "item.completed") {
     const it = l.item ?? {};
     switch (it.type) {

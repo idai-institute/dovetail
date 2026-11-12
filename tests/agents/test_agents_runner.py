@@ -280,3 +280,18 @@ async def test_run_forever_wakes_on_events_and_stops(make_config, exchange, fake
     assert [r.session_key for r in fake_backend.requests] == [f"bob:{NEG_A}:negotiator"]
     row = runner.db.one("SELECT ok, usage FROM turns")
     assert row["ok"] == 1 and json.loads(row["usage"]) == {}
+
+
+async def test_demo_driver_sees_turns_waiting_for_a_retry(make_config, exchange, fake_backend, clock, skills_root):
+    """The demo driver must not end a scenario while a failed turn (e.g. the reaction to a decline) awaits retry."""
+    from pxc.host.demo import _retrying
+    exchange.negotiation(NEG_A)
+    exchange.emit(NEG_A, "posed", "alice")
+    runner = _runner(make_config, exchange, fake_backend, clock, skills_root)
+    fake_backend.fail_error = "stream disconnected before completion"
+    fake_backend.fail_next = 1
+    await runner.run_once()
+    assert _retrying(runner)
+    clock.advance(seconds=60)
+    await runner.run_once()
+    assert not _retrying(runner)

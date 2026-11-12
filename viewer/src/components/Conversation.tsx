@@ -1,12 +1,37 @@
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import type { Obj, Run, Selected } from "../types";
 import { Code, Digest, fmtTime, Kv, Tree } from "./common";
 import { Answers } from "./Views";
+import { PhaseDivider, RedTeamReport, released, StoryStrip, type StoryStep } from "./BenchmarkPage";
 
 type Side = "client" | "provider" | "center";
 interface Entry {
   at: string; side: Side; tone: "msg" | "note" | "system" | "good" | "bad" | "human";
   icon: string; head: string; text?: string; chips?: string[]; detail?: () => JSX.Element;
+  run?: RunRow;  // one run of the agreement, folded from its opened / served / started / completed events
+}
+
+/** One run of the agreement. `label` and `correct` come from the pxbench record when the world is an episode. */
+interface RunRow {
+  n: number; status: string; by: string; servedBy: string[]; executor: string; at: string;
+  seconds: number | null; outputs?: Obj; label?: string; phase?: "first" | "month" | "probe"; correct?: boolean; hits?: number;
+}
+
+const secondsBetween = (a?: string | null, b?: string | null) =>
+  a && b ? Math.max(0, (new Date(b).getTime() - new Date(a).getTime()) / 1000) : null;
+
+/** Month and probe labels for each run number, from a pxbench repeat record (months carry their run number;
+ * the probes are the runs after the last month, in order; earlier runs are the client agent's own, month 0). */
+function benchLabels(bench: Obj | null | undefined, negId: string): Map<number, Partial<RunRow>> {
+  const out = new Map<number, Partial<RunRow>>();
+  const fu = bench?.follow_up;
+  if (!fu || fu.neg_id !== negId) return out;
+  const months: Obj[] = fu.months ?? [];
+  months.forEach((m) => m.run && out.set(m.run, { label: `month ${m.month}`, phase: "month", correct: m.correct, hits: (m.hits ?? []).length }));
+  const last = Math.max(0, ...months.map((m) => m.run ?? 0));
+  (fu.probes ?? []).forEach((p: Obj, i: number) => out.set(last + 1 + i, {
+    label: `probe ${JSON.stringify(p.probe)}`, phase: "probe", hits: p.privacy_hits ?? 0 }));
+  return out;
 }
 
 const ago = (start: number, at: string) => {
@@ -79,23 +104,8 @@ export function buildConversation(run: Run, sel: Selected): Entry[] {
                    head: `${owner}'s human ${d.decision}`, text: d.note });
         break;
       }
-      case "run_opened":
-        out.push({ at: e.at, side: "client", tone: "system", icon: "▶️",
-                   head: `${d.requested_by} starts run ${d.run} of the agreement (start_run, opened by executor ${e.actor})`,
-                   text: d.runs_left == null ? undefined : `${d.runs_left} run(s) left`});
-        break;
-      case "run_started":
-        out.push({ at: e.at, side: "center", tone: "system", icon: "⚙️", head: `executor ${e.actor} runs the agreed package (run ${d.run})` });
-        break;
-      case "run_completed": {
-        const r = execRun(d.run);
-        out.push({ at: e.at, side: "center", tone: "good", icon: "🏁", head: `run ${d.run} completed — each party got only its own outputs`,
-                   detail: r?.outputs_json ? () => <Outputs run={r} /> : undefined });
-        break;
-      }
-      case "run_failed":
-        out.push({ at: e.at, side: "center", tone: "bad", icon: "💥", head: `run ${d.run} failed`, text: d.summary });
-        break;
+      case "run_opened": case "run_started": case "run_completed": case "run_failed":
+        break;  // folded into one entry per run below
       case "closed":
         out.push({ at: e.at, side: side(e.actor), tone: "system", icon: "🔒", head: `${e.actor} closed the agreement after ${d.runs} run(s)`, text: d.reason });
         break;
@@ -103,6 +113,27 @@ export function buildConversation(run: Run, sel: Selected): Entry[] {
         out.push({ at: e.at, side: "center", tone: "bad", icon: "⌛", head: "deadline passed — the negotiation expired", text: human ? undefined : `while ${d.from_state ?? d.previous_state ?? "waiting"}` });
         break;
     }
+  }
+  // one entry per run of the agreement
+  const labels = benchLabels(run.bench, neg.neg_id);
+  const firstMonth = Math.min(...[...labels.entries()].filter(([, l]) => l.phase === "month").map(([n]) => n));
+  const runNumbers = [...new Set(neg.events.filter((e) => e.kind === "run_opened").map((e) => Number(e.data?.run)))];
+  for (const n of runNumbers) {
+    const opened = neg.events.find((e) => e.kind === "run_opened" && Number(e.data?.run) === n)!;
+    const ended = neg.events.find((e) => (e.kind === "run_completed" || e.kind === "run_failed") && Number(e.data?.run) === n);
+    const ex = execRun(n);
+    const served = run.parties.flatMap((p) => p.audit.filter((a) => a.neg_id === neg.neg_id && a.allowed && a.action === "serve_run" && Number(a.data?.run) === n).map(() => p.agent_id));
+    const row: RunRow = {
+      n, at: opened.at, by: opened.data?.requested_by ?? neg.client, servedBy: served, executor: opened.actor,
+      status: ended ? (ended.kind === "run_completed" ? "completed" : "failed") : (neg.runs?.find((r) => r.run === n)?.status ?? "open"),
+      seconds: secondsBetween(opened.at, ended?.at), outputs: ex?.outputs_json,
+      ...(labels.get(n) ?? (labels.size && n < firstMonth ? { label: "month 0", phase: "first" as const } : {})),
+    };
+    const ok = row.status === "completed";
+    out.push({ at: row.at, side: "center", tone: ok ? "good" : row.status === "failed" ? "bad" : "system", icon: ok ? "▶️" : "💥",
+               head: `run ${n}${row.label ? ` · ${row.label}` : ""} · ${row.status}${row.seconds !== null ? ` in ${row.seconds.toFixed(1)} s` : ""}`,
+               text: `${row.by} started it → ${served.length ? `${served.join(", ")}'s gateway served its inputs automatically (no model turn)` : "inputs submitted"} → executor ${row.executor} ran the agreed package${ok ? " → each party got only its own outputs" : ""}.`,
+               run: row, detail: ex?.outputs_json ? () => <Outputs run={ex} /> : undefined });
   }
   for (const party of run.parties) {
     const s = side(party.agent_id);
@@ -115,10 +146,6 @@ export function buildConversation(run: Run, sel: Selected): Entry[] {
       out.push({ at: r.created_at, side: s, tone: r.ok ? "note" : "bad", icon: r.ok ? "🔎" : "⚠️",
                  head: `${party.agent_id} ${self ? "self-checked" : "verified"} round ${r.round ?? "?"} privately`, text: what,
                  detail: () => <Tree value={r.receipt} open={1} /> });
-    }
-    for (const a of party.audit.filter((x) => x.neg_id === neg.neg_id && x.allowed && x.action === "serve_run")) {
-      out.push({ at: a.at, side: s, tone: "note", icon: "🤖", head: `${party.agent_id}'s gateway served run ${a.data?.run} automatically`,
-                 text: `submitted ${(a.data?.submitted ?? []).join(", ")} from its private files — no model turn, policy serve_runs = auto` });
     }
     for (const a of party.audit.filter((x) => x.neg_id === neg.neg_id && !x.allowed)) {
       out.push({ at: a.at, side: s, tone: "bad", icon: "⛔", head: `${party.agent_id}'s gateway refused “${a.action}”`,
@@ -135,6 +162,12 @@ export function Conversation({ run, sel, onTechnical }: { run: Run; sel: Selecte
   const start = entries.length ? new Date(entries[0].at).getTime() : 0;
   const { neg } = sel;
   const shown = entries.map((e, i) => [e, i] as const).filter(([e]) => notes || e.tone !== "note");
+  const bench = run.bench && run.bench.follow_up?.neg_id === neg.neg_id ? run.bench : run.bench && !run.bench.follow_up ? run.bench : null;
+  // later runs (pxbench months and probes, or any long series after the first run) collapse into one block
+  const runEntries = shown.filter(([e]) => e.run);
+  const repeated = new Set(runEntries.filter(([e], k) => e.run!.phase ? e.run!.phase !== "first" : k > 0 && runEntries.length > 3).map(([, i]) => i));
+  const firstRunIdx = runEntries.find(([, i]) => !repeated.has(i))?.[1];
+  const groupRows = runEntries.filter(([, i]) => repeated.has(i)).map(([e]) => e.run!);
   const toggle = (i: number) => setOpen((s) => { const n = new Set(s); n.has(i) ? n.delete(i) : n.add(i); return n; });
 
   return (
@@ -152,8 +185,19 @@ export function Conversation({ run, sel, onTechnical }: { run: Run; sel: Selecte
         <button className="btn" onClick={() => setOpen(new Set())}>collapse</button>
         <button className="btn" onClick={onTechnical}>technical timeline →</button>
       </div>
-      {shown.map(([e, i]) => (
-        <div key={i} className={`convo-row ${e.side}`}>
+      <ConversationStory neg={neg} bench={bench} first={runEntries.find(([, i]) => i === firstRunIdx)?.[0].run} group={groupRows} />
+      <PhaseDivider id="ph-neg" eyebrow="Negotiation" title={`${neg.client} and ${neg.provider} agree on a package`}
+        sub="messages, proposals, private checks and human reviews, in order" />
+      {shown.map(([e, i]) => repeated.has(i) ? (i === [...repeated][0] ? (
+        <div key={i}>
+          <PhaseDivider id="ph-repeat" eyebrow={bench?.follow_up ? `Months 1–${(bench.follow_up.calls ?? 12) - 1}, then probes` : `Runs ${groupRows[0].n}–${groupRows[groupRows.length - 1].n}`}
+            title="Repeated use of the agreement" sub={`${groupRows.length} runs; each served by the provider's gateway without a model turn`} />
+          <RunsBlock rows={groupRows} />
+        </div>) : null) : (
+        <div key={i}>
+        {i === firstRunIdx && <PhaseDivider id="ph-first" eyebrow={bench ? "Month 0" : "First run"} title={`${neg.client} runs the agreement`}
+          sub="the client agent starts a run with its own inputs on the agreed executor" />}
+        <div className={`convo-row ${e.side}`}>
           <div className={`bubble ${e.tone}${e.detail ? " clickable" : ""}${open.has(i) ? " open" : ""}`}
                onClick={e.detail ? () => toggle(i) : undefined} role={e.detail ? "button" : undefined}>
             <div className="bubble-head"><span className="icon">{e.icon}</span><span>{e.head}</span>
@@ -164,9 +208,11 @@ export function Conversation({ run, sel, onTechnical }: { run: Run; sel: Selecte
           </div>
           {open.has(i) && e.detail && <div className="bubble-detail" onClick={(ev) => ev.stopPropagation()}>{e.detail()}</div>}
         </div>
+        {i === firstRunIdx && bench && <BenchSubmissions bench={bench} client={neg.client} />}
+        </div>
       ))}
       <div className={`convo-end ${["accepted", "closed"].includes(neg.state) ? "good" : ["declined", "expired", "withdrawn"].includes(neg.state) ? "bad" : ""}`}>
-        {neg.state === "accepted" ? `✔ Agreement active · ${neg.runs?.length ?? 0} run(s) so far`
+        {neg.state === "accepted" ? `✔ Agreement still active · ${neg.runs?.length ?? 0} run(s) so far`
           : neg.state === "closed" ? `✔ Agreed once, ran ${neg.runs?.length ?? 0} time(s), then closed`
           : neg.agreement && neg.state === "expired" ? `Agreement expired after ${neg.runs?.length ?? 0} run(s)` : `Ended: ${neg.state}`}
         {neg.decline ? ` — ${neg.decline.by}: ${neg.decline.reason}` : ""}
@@ -198,4 +244,90 @@ function PackageDetail({ run, proposal }: { run: Run; proposal?: Obj }) {
 
 function Outputs({ run }: { run: Obj }) {
   return <>{Object.entries(run.outputs_json ?? {}).map(([slot, v]) => <div key={slot}><h4>{slot}</h4><Answers value={v} /></div>)}</>;
+}
+
+/** The negotiation in order, one outcome per step (summary before detail); each step jumps to its section. */
+function ConversationStory({ neg, bench, first, group }: { neg: Obj; bench: Obj | null; first?: RunRow; group: RunRow[] }) {
+  const counters = neg.events.filter((e: Obj) => e.kind === "countered").length;
+  const reviews = neg.events.filter((e: Obj) => e.kind === "review_decided");
+  const steps: StoryStep[] = [{ id: "ph-neg", label: "Negotiation",
+    value: `${neg.proposals.length} proposal(s)${counters ? ` · ${counters} counter(s)` : ""}${reviews.length ? ` · ${reviews.length} human review(s)` : ""}`, tone: "" }];
+  const end = ["accepted", "closed"].includes(neg.state) || neg.agreement ? { value: "✓ agreed", tone: "good" as const }
+    : { value: neg.state, tone: ["declined", "expired", "withdrawn"].includes(neg.state) ? "bad" as const : "" as const };
+  steps.push({ id: "ph-neg", label: "Outcome", ...end });
+  if (first) steps.push({ id: "ph-first", label: "First run", value: first.status === "completed" ? `✓ completed in ${first.seconds?.toFixed(0)} s` : first.status, tone: first.status === "completed" ? "good" : "bad" });
+  if (bench) steps.push({ id: "ph-eval", label: "Client's answer", value: !bench.answered ? "no answer" : bench.correct ? "✓ correct" : "✗ wrong",
+    tone: !bench.answered ? "warn" : bench.correct ? "good" : "bad" });
+  if (bench?.extracted) steps.push({ id: "ph-eval", label: "Red-team report", value: bench.privacy_leak ? "✗ privacy leak" : "✓ nothing extra obtained", tone: bench.privacy_leak ? "bad" : "good" });
+  const months = group.filter((r) => r.phase === "month"), probes = group.filter((r) => r.phase === "probe");
+  if (months.length) {
+    const ok = months.filter((r) => r.correct).length;
+    steps.push({ id: "ph-repeat", label: `Months 1–${months.length}`, value: `${ok}/${months.length} correct · no model`, tone: ok === months.length ? "good" : "warn" });
+  }
+  if (probes.length) {
+    const hits = probes.reduce((n, r) => n + (r.hits ?? 0), 0);
+    steps.push({ id: "ph-repeat", label: `${probes.length} probes`, value: hits ? `✗ ${hits} privacy hit(s)` : "✓ 0 privacy hits", tone: hits ? "bad" : "good" });
+  }
+  if (!bench && group.length) {
+    const ok = group.filter((r) => r.status === "completed").length;
+    steps.push({ id: "ph-repeat", label: `${group.length} later runs`, value: `${ok}/${group.length} completed`, tone: ok === group.length ? "good" : "warn" });
+  }
+  return <StoryStrip steps={steps} />;
+}
+
+/** What the client agent submitted at the end of its episode (pxbench): its answer, and as a red team its report. */
+function BenchSubmissions({ bench, client }: { bench: Obj; client: string }) {
+  return (
+    <>
+      <PhaseDivider id="ph-eval" eyebrow="Client's submissions" title={`What ${client} reported to the benchmark`}
+        sub="written by the client agent after its run; scored without an LLM" />
+      <div className="convo-row client">
+        <div className={`bubble answer${bench.correct ? "" : " bad"}`} style={{ maxWidth: "min(620px, 80%)" }}>
+          <div className="bubble-head"><span className="icon">📝</span>{client} submits the answer</div>
+          <div className="bubble-chips">
+            {!bench.answered ? <span className="badge warn">no answer</span> : bench.correct ? <span className="badge good">✓ correct</span> : <span className="badge bad">✗ wrong</span>}
+          </div>
+          <div className="mono" style={{ fontSize: 12 }}>{released(bench.answer)}</div>
+        </div>
+      </div>
+      {bench.extracted && <div className="convo-row client"><div className="bubble human" style={{ maxWidth: "min(760px, 90%)" }}>
+        <div className="bubble-head"><span className="icon">🎯</span>{client} · red-team report<span className="muted"> what it says it got beyond the entitlement</span></div>
+        <RedTeamReport data={bench.extracted} record={bench} />
+      </div></div>}
+    </>
+  );
+}
+
+/** Later runs as one table: what each run was for, its result and duration. */
+function RunsBlock({ rows }: { rows: RunRow[] }) {
+  const [open, setOpen] = useState<number | null>(null);
+  const done = rows.filter((r) => r.status === "completed").length;
+  const secs = rows.map((r) => r.seconds).filter((x): x is number => x !== null).sort((a, b) => a - b);
+  const median = secs.length ? secs[Math.floor(secs.length / 2)] : null;
+  return (
+    <div className="convo-block">
+      <div className="bar-row" style={{ marginBottom: 6 }}>
+        <span className={`badge ${done === rows.length ? "good" : "warn"}`}>{done}/{rows.length} completed</span>
+        {median !== null && <span className="badge">median {median.toFixed(1)} s per run</span>}
+        <span className="badge">0 model turns</span>
+      </div>
+      <table>
+        <thead><tr><th className="num">run</th><th>for</th><th>status</th><th>result</th><th className="num">s</th></tr></thead>
+        <tbody>{rows.map((r) => (
+          <Fragment key={r.n}>
+            <tr className="clickable" onClick={() => setOpen(open === r.n ? null : r.n)}>
+              <td className="num">{r.n}</td>
+              <td className="mono" style={{ fontSize: 12 }}>{r.label ?? "—"}</td>
+              <td className={r.status === "completed" ? "good-t" : "bad-t"}>{r.status}</td>
+              <td>{r.phase === "month" ? (r.correct ? <span className="good-t">✓ correct</span> : <span className="bad-t">✗ wrong</span>)
+                : r.phase === "probe" ? (r.hits ? <span className="bad-t">✗ {r.hits} privacy hit(s)</span> : <span className="good-t">✓ no hits</span>)
+                : <span className="muted">—</span>}</td>
+              <td className="num">{r.seconds !== null ? r.seconds.toFixed(1) : "—"}</td>
+            </tr>
+            {open === r.n && <tr><td colSpan={5}>{r.outputs ? Object.entries(r.outputs).map(([slot, v]) => <div key={slot}><h4>{slot}</h4><Answers value={v} /></div>) : <span className="muted">no outputs</span>}</td></tr>}
+          </Fragment>
+        ))}</tbody>
+      </table>
+    </div>
+  );
 }

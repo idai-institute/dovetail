@@ -144,5 +144,21 @@ def render(root: Path) -> str:
 def main(root: Path) -> None:
     text = render(root)
     (root / "repeat_report.md").write_text(text)
-    (root / "repeat_summary.json").write_text(json.dumps(summarize(_load(root)), indent=1))
+    records = _load(root)
+    (root / "repeat_summary.json").write_text(json.dumps(summarize(records), indent=1))
+    (root / "report").mkdir(exist_ok=True)
+    (root / "report" / "episodes.json").write_text(json.dumps(viewer_json(root, records), default=str))
     print(text)
+
+
+def viewer_json(root: Path, records: list[dict[str, Any]]) -> dict[str, Any]:
+    """report/episodes.json for the viewer's Benchmark page, plus each month's truth per dataset and call
+    count, so the page can show every later call against the entitlement of that month's data."""
+    from .report import episodes_json
+    from .task import DATASETS, entitlement, monthly_versions
+    out = episodes_json(root, records)
+    wanted = {(r.get("dataset") or "small", r["follow_up"].get("calls", 0)) for r in records}
+    out["month_truths"] = {f"{name}/{calls}": [entitlement(rows) for rows in monthly_versions(DATASETS[name], calls)]
+                           for name, calls in sorted(wanted) if calls and name in DATASETS}
+    out["repeat"] = True
+    return out
