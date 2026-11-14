@@ -73,8 +73,10 @@ bidding 3, and everyone is served at share 3. Utilities move from (0, 0) to
 | 4 | `[12, 6, 5, 5, ·]` | 0.8427 |
 | 6 | `[12, 6, 4, 4, ·]` | 0.8785 |
 
-These coalition results come from local search. Exhaustive confirmation was
-still running when this was written.
+Exhaustive enumeration over all 13^5 tables confirms the c = 4 and c = 6 rows
+as the optimum (2800 and 3780 tables pass, respectively). The c = 0 and c = 2
+rows match the unilateral optimum, which is an upper bound, so they are optimal
+too.
 
 ## Bounds on every Lean claim
 
