@@ -9,6 +9,7 @@ import Dovetail.Properties.Trace
 import Dovetail.Properties.Histories
 import Dovetail.Properties.Privacy
 import Dovetail.Properties.Protocol
+import Dovetail.Properties.Sybil
 import Dovetail.Examples.Assurance
 import Dovetail.Certificates
 import Dovetail.Computational
@@ -199,6 +200,7 @@ import Dovetail.Mechanisms.CostSharing.Core
 import Dovetail.Mechanisms.CostSharing.Coalitions
 import Dovetail.Mechanisms.CostSharing.Resources
 import Dovetail.Mechanisms.CoalitionResistance
+import Dovetail.Mechanisms.SybilMoulin
 import Dovetail.Mechanisms.CostSharing.Protocol
 import Dovetail.Mechanisms.CostSharing.Scenarios
 import Dovetail.Examples.SharedInfrastructure
