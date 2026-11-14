@@ -1,4 +1,5 @@
 import Dovetail.Properties.Sybil
+import Mathlib.Algebra.Order.Group.Int
 
 /-!
 # Count-indexed cost-sharing tables and checkable false-name certificates

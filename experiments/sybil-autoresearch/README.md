@@ -41,24 +41,40 @@ effort, registration fee).
 Each row is a share table found by the loop. The *exhaustive* column says
 whether enumerating every table confirms that it is the efficiency optimum.
 
-| extra-identity cost c | winning table | efficiency | exhaustive | Lean |
+**Unilateral Sybil resistance.** One principal, any number of identities and
+any misreport.
+
+| extra-identity cost c | winning table | efficiency | exhaustive | Lean certificate |
 |---|---|---|---|---|
-| 0 | `[12, 6, 6, 6, ·]` (full cost alone, half each otherwise) | 0.8075 | optimum | bounded: ≤3 aliases, ≤2 others |
-| 2 | `[12, 6, 5, 5, ·]` | 0.8427 | optimum | — (K would be 7) |
-| 4 | `[12, 6, 4, 4, ·]` | 0.8785 | optimum | see below |
-| 6 | `[12, 6, 4, 3, ·]` (Shapley = equal split for n ≤ 4) | 0.8872 | optimum | see below |
+| 0 | `[12, 6, 6, 6, ·]` (full cost alone, half each otherwise) | 0.8075 | optimum | `T12_6_6_6_6_c0`: ≤ 3 aliases |
+| 2 | `[12, 6, 5, 5, ·]` | 0.8427 | optimum | not attempted (would need K = 7) |
+| 4 | `[12, 6, 4, 4, ·]` | 0.8785 | optimum | not completed (K = 4 run is slow; stopped) |
+| 6 | `[12, 6, 4, 3, ·]` (equal split for n ≤ 4) | 0.8872 | optimum | `T12_6_4_3_3_c6`: **every alias count** |
 
 `·` marks the 5-identity entry. The objective does not reach it (n ≤ 4), but the
 attack checks do. At c = 0 the loop rediscovers the known optimum of
 Mazorra (2024, Prop. 3.3), which `Dovetail.Mechanisms.FragmentFunding` already
-proves for unbounded aliases and rational bids. That rediscovery validates the
-loop; it is not a new result. As identities get more expensive, the optimal
-Sybil-proof rule moves toward equal splitting. At c = 6, equal splitting itself
-is Sybil-proof in this domain.
+proves for unbounded aliases and rational bids. That validates the loop; it is
+not a new result. As identities get more expensive, the optimal Sybil-proof rule
+moves toward equal splitting. At c = 6 equal splitting is itself Sybil-proof, and
+because 3 extra identities cost 18 > 12, Lean proves it for every alias count
+via `Dovetail.Sybil.falseNameProofOn_of_within`.
 
-When `K·c > 12`, the certificate additionally proves
-`false_name_proof_all_aliases` for **every** alias count, by
-`Dovetail.Sybil.falseNameProofOn_of_within`.
+**Pair coalitions.** Strong-Pareto resistance is checked in Python only. The
+c = 4 and c = 6 winners above fail it. At c = 6, take values (4, 12) against
+one other bid of 3. The two principals register 1 and 2 identities, all
+bidding 3, and everyone is served at share 3. Utilities move from (0, 0) to
+(1, 0). With the coalition constraint on, the loop finds:
+
+| c | best coalition-resistant table | efficiency |
+|---|---|---|
+| 0 | `[12, 6, 6, 6, ·]` | 0.8075 |
+| 2 | `[12, 6, 5, 5, ·]` | 0.8427 |
+| 4 | `[12, 6, 5, 5, ·]` | 0.8427 |
+| 6 | `[12, 6, 4, 4, ·]` | 0.8785 |
+
+These coalition results come from local search. Exhaustive confirmation was
+still running when this was written.
 
 ## Bounds on every Lean claim
 
