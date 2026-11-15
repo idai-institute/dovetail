@@ -2,7 +2,7 @@
 
 This record covers the fixes for audit issues 1–3, 7 and 9. The designs for issues
 4, 5 and 8, and the inventory for issue 6, are in
-[Verification and semantic boundaries](../docs/VERIFICATION.md). Those proposed
+[Verification and semantic boundaries](../docs/audits/VERIFICATION.md). Those proposed
 architectural extensions are not claimed as implemented here.
 
 ## Changes checked

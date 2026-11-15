@@ -12,7 +12,7 @@ variable {N k : ℕ} {Record Result : Type} [NeZero k]
 
 abbrev API (Record : Type) (k : ℕ) := Protocol.PrivateService.interface (Query Record k) (Fin k)
 
-def service (tuning : Tuning) (input : Database N Record) (budget : ℕ) : Protocol.Service (API Record k) :=
+abbrev service (tuning : Tuning) (input : Database N Record) (budget : ℕ) : Protocol.Service (API Record k) :=
   Protocol.PrivateService.service (fun input query => rationalAnswer tuning query input) input budget
 
 /-- Quantifies over arbitrary finite adaptive and randomized client programs,

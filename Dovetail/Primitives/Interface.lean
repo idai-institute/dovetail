@@ -43,7 +43,7 @@ theorem uncompromised_verification {Key Message : Type}
 
 /-- Context wrapping preserves emulation only with an admissibility proof for the
     transformed context. This is the explicit closure obligation for composition. -/
-def Experiment.wrap {Context Outer : Type} (E : Experiment Context) (plug : Outer → Context) :
+abbrev Experiment.wrap {Context Outer : Type} (E : Experiment Context) (plug : Outer → Context) :
     Experiment Outer where
   Attack := E.Attack
   allowedAttack := E.allowedAttack

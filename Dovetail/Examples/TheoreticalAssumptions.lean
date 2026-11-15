@@ -40,7 +40,7 @@ theorem update_value (p : Platform) (safe : dataIntegrity p) (s : Protected) (va
 
 def reference : Platform := ⟨fun s _ => s, fun s => s.cell.version, fun _ => true, 0⟩
 def genesis : Protected := ⟨0, ⟨0, 0⟩⟩
-def arena : Arena 1 where
+abbrev arena : Arena 1 where
   State := Protected
   Event := Unit
   Action _ := ℕ
@@ -60,12 +60,12 @@ def context : OperationalContext arena where
   utility := fun _ _ _ => 0
   outside := fun _ _ => 0
   integrable := by intros; simpa only [mul_zero] using (summable_zero : Summable (fun _ : arena.Hist => (0 : ℝ)))
-def model : Model 1 := ⟨arena, context, fun _ _ _ => PMF.pure (0 : ℕ),
+abbrev model : Model 1 := ⟨arena, context, fun _ _ _ => PMF.pure (0 : ℕ),
   "Theoretical protected register; hardware integrity, confidentiality, rollback resistance and responsiveness remain separate typed premises."⟩
 def requirements : List (Requirement model) := [
   ⟨"reference/update-keeps-value", ∀ s value attack, (update reference s value attack).cell.value = value⟩,
   ⟨"reference/version-advances", ∀ s value attack, s.cell.version + 1 ≤ (update reference s value attack).cell.version⟩]
-def bundle : Bundle 1 := ⟨model, requirements, by simp [requirements], by decide⟩
+abbrev bundle : Bundle 1 := ⟨model, requirements, by simp [requirements], by decide⟩
 theorem certificate : Certificate bundle := by
   intro r member
   simp only [bundle, requirements, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at member
@@ -107,7 +107,7 @@ def responseArgument : Argument Platform premises where
     intro time
     exact bounded.responsive () () time trivial
 
-def assurance : Assurance bundle where
+abbrev assurance : Assurance bundle where
   Subject := Platform
   premises := premises
   established := []

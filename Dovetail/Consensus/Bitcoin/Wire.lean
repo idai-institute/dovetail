@@ -209,7 +209,7 @@ inductive Request where
   | submit (candidate : List Bytes)
   | tip
 
-def api : Protocol.Interface where
+abbrev api : Protocol.Interface where
   Call := Request
   Reply
     | .submit _ => Admission
@@ -220,7 +220,7 @@ def handle (p : Primitives) (now : ℕ) (c : Request) (n : Node) : Node × api.R
   | .submit candidate => submit p now candidate n
   | .tip => (n, (tip n.state, n.state.work, n.state.utxo))
 
-noncomputable def service (p : Primitives) (now : ℕ) : Protocol.Service api where
+noncomputable abbrev service (p : Primitives) (now : ℕ) : Protocol.Service api where
   State := Node
   initial := PMF.pure initialNode
   invoke c n := PMF.pure (handle p now c n)

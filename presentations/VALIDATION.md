@@ -5,6 +5,14 @@ Typst 0.15.1 and DejaVu 2.37. PDF byte-for-byte reproduction, layout bounds,
 documentation freshness and local links were rechecked on **2026-09-22**. Both
 teaching examples also pass in the current full repository workflow.
 
+On **2026-11-11** all three PDFs were rebuilt with the same Typst 0.15.1, DejaVu 2.37
+and creation timestamps after the repository moved its demos to `demos/` and grouped
+`docs/` into subfolders. Before editing, rebuilding the unchanged sources gave
+pixel-identical pages except introduction slide 9, which now shows the
+`abbrev api` declaration from the Lean 4.34.1 port of `RetryPayment.lean`.
+The only other changes are the updated source paths; page counts are unchanged
+and the introduction passes the layout-bounds check.
+
 ## Scope and proof baseline
 
 The deck was authored against commit `900b58d` on 2026-09-21. That historical

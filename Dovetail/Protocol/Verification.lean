@@ -111,7 +111,7 @@ structure Specification (n : ℕ) where
   nonempty : ∀ M, requirements M ≠ []
   unique_names : ∀ M, ((requirements M).map Requirement.name).Nodup
 
-def Specification.bundle {n : ℕ} (S : Specification n) (M : Model n) : Bundle n :=
+abbrev Specification.bundle {n : ℕ} (S : Specification n) (M : Model n) : Bundle n :=
   ⟨M, S.requirements M, S.nonempty M, S.unique_names M⟩
 
 /-- The CLI checks exactly this type, and audits dependencies of its proof. -/

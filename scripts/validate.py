@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
-"""Portable full validation: run under the pinned Lean toolchain (see README)."""
+"""Portable full validation: run under the pinned Lean toolchain (see README).
+
+With --core, stop after the library build and axiom audit: source inventory,
+generated catalog and exploration checks, `lake build` and `Audit.lean`. This is
+the fast check run on every push. Without it, also run every regression,
+executable demonstration, CLI test, whole-library kernel replay and protocol
+manifest, and rewrite the recorded reports."""
+import argparse
 import json
 import importlib.util
 import tempfile
@@ -8,6 +15,10 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--core', action='store_true',
+                    help='stop after the library build and axiom audit')
+ARGS = parser.parse_args()
 
 def command(args, log=None):
     result = subprocess.run(args, cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -48,10 +59,14 @@ expected = json.loads((ROOT/'stress/results.json').read_text())
 if actual != expected:
     raise SystemExit('Exploration results differ from the recorded run.')
 command(['lake','build','Duper'])
-command(['lake','build'], 'build-output.txt')
-command(['lake','env','lean','Audit.lean'], 'audit-output.txt')
+command(['lake','build'], 'review/build-output.txt')
+command(['lake','env','lean','Audit.lean'], 'review/audit-output.txt')
+if ARGS.core:
+    print((ROOT/'review/audit-output.txt').read_text().splitlines()[-1])
+    print('Core validation passed: inventory, catalog, exploration, library build and axiom audit.')
+    raise SystemExit(0)
 command(['lake','build','dovetail-audit'])
-command(['lake','env','lean','Catalog.lean'], 'catalog-output.txt')
+command(['lake','env','lean','Catalog.lean'], 'review/catalog-output.txt')
 command(['lake','env','lean','tests/SemanticRegressions.lean'])
 command(['lake','env','lean','tests/AuditRegressions.lean'])
 command(['lake','env','lean','tests/FinalAuditRegressions.lean'])
@@ -144,7 +159,7 @@ for manifest in protocols:
     })
     checked_requirements += report['requirement_count']
     protocol_reports.append({'manifest': str(manifest.relative_to(ROOT)), **report})
-(ROOT/'protocol-output.json').write_text(json.dumps(protocol_reports, indent=2) + '\n')
+(ROOT/'review/protocol-output.json').write_text(json.dumps(protocol_reports, indent=2) + '\n')
 print(f'Passed: all {len(protocols)} discovered protocol manifests, {checked_requirements} named requirements')
-print((ROOT/'audit-output.txt').read_text().splitlines()[-1])
+print((ROOT/'review/audit-output.txt').read_text().splitlines()[-1])
 print('All 20 topics, finite certificate regeneration, named references, semantic/pipeline/CLI regressions, automation, build and axiom audit passed.')

@@ -4,3 +4,9 @@
 *.trace
 __pycache__/
 *.py[cod]
+
+# Documentation site build output
+/site/
+
+# Confidential vulnerability disclosures; never commit
+/disclosures/

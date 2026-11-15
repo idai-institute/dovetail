@@ -6,7 +6,7 @@ variable {I : Interface}
 
 /-- Metering accumulates the actual supplied per-call cost in persistent state.
     Use a vector-valued service state for distinct byte/work/money ledgers. -/
-def metered (S : Service I) (charge : (c : I.Call) → S.State → I.Reply c → ℕ) : Service I where
+abbrev metered (S : Service I) (charge : (c : I.Call) → S.State → I.Reply c → ℕ) : Service I where
   State := S.State × ℕ
   initial := S.initial.map (fun s => (s, 0))
   invoke c s := (S.invoke c s.1).map (fun out => ((out.1, s.2 + charge c s.1 out.2), out.2))

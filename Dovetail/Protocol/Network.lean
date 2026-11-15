@@ -121,7 +121,7 @@ theorem authentic_preserved (s : State C) (i : Fin n) (a : Action C)
 /-- Single-port interleavings compile to the common arena. Local observations contain
     only the caller's reply. Controllers needing recall use private controller memory.
     The scheduler sees no payloads or queues in this default interface. -/
-def arena : Arena n where
+abbrev arena : Arena n where
   State := State C
   Event := Event C
   Action := fun _ => Action C
@@ -140,11 +140,11 @@ theorem arena_authentic (θ : (arena C).Types) (σ : (arena C).Profile)
   apply Arena.run_invariant
   constructor
   · intro s hs
-    have : s = initial C := by simpa [arena] using hs
+    have : s = initial C := (PMF.mem_support_pure_iff _ _).mp hs
     subst s; exact authentic_initial C
   · intro s t safe possible
     obtain ⟨i, a, events, h⟩ := possible
-    have eq : (t, events) = invoke C s i (a i) := by simpa [arena] using h
+    have eq : (t, events) = invoke C s i (a i) := (PMF.mem_support_pure_iff _ _).mp h
     have state : t = (invoke C s i (a i)).1 := congrArg Prod.fst eq
     rw [state]
     exact authentic_preserved C s i (a i) safe

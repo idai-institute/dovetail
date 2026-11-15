@@ -19,7 +19,7 @@ def Nash (σ : G.Profile) : Prop := ∀ i τ, G.payoff (G.change σ i τ) i ≤ 
 instance [Fintype Player] [∀ i, Fintype (G.Strategy i)] (σ : G.Profile) : Decidable (G.Nash σ) :=
   inferInstanceAs (Decidable (∀ i τ, G.payoff (G.change σ i τ) i ≤ G.payoff σ i))
 
-noncomputable def toReal : StrategicGame Player where
+noncomputable abbrev toReal : StrategicGame Player where
   Strategy := G.Strategy
   payoff σ i := (G.payoff σ i : ℝ)
 

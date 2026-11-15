@@ -14,7 +14,7 @@ theorem pmf_weights {X : Type} (p : PMF X) : HasSum (fun x => (p x).toReal) 1 :=
     PMF, even when the history/controller-memory space is not finite. -/
 theorem bounded_summable {X : Type} (p : PMF X) (u : X → ℝ) (bound : ℝ)
     (bounded : ∀ x, |u x| ≤ bound) : Summable (fun x => (p x).toReal * u x) := by
-  apply Summable.of_norm_bounded (fun x => (p x).toReal * bound) ((pmf_weights p).summable.mul_right bound)
+  apply Summable.of_norm_bounded ((pmf_weights p).summable.mul_right bound)
   intro x
   rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg ENNReal.toReal_nonneg]
   exact mul_le_mul_of_nonneg_left (bounded x) ENNReal.toReal_nonneg

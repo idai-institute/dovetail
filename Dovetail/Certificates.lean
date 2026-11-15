@@ -38,7 +38,7 @@ theorem safety_of_check {states : List S} {safe : S → Bool} (h : M.check state
 
 def choose (s target : S) : S := if target ∈ M.successors s then target else s
 
-noncomputable def arena : Arena 0 where
+noncomputable abbrev arena : Arena 0 where
   State := S
   Event := Unit
   Action := fun _ => Unit
@@ -72,11 +72,11 @@ theorem arena_safe {states : List S} {safe : S → Bool} (h : M.check states saf
   exact fun history hh => hs _ (M.arena.run_invariant inv σ η time history hh)
 
 def BadPrefix (safe : S → Bool) (path : List S) : Prop :=
-  path.head? = some M.initial ∧ path.Chain' M.Step ∧ ∃ s ∈ path, safe s = false
+  path.head? = some M.initial ∧ path.IsChain M.Step ∧ ∃ s ∈ path, safe s = false
 
 instance (safe : S → Bool) (path : List S) : Decidable (M.BadPrefix safe path) :=
   inferInstanceAs (Decidable
-    (path.head? = some M.initial ∧ path.Chain' M.Step ∧ ∃ s ∈ path, safe s = false))
+    (path.head? = some M.initial ∧ path.IsChain M.Step ∧ ∃ s ∈ path, safe s = false))
 
 end ExplicitMachine
 end Dovetail

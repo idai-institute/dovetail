@@ -1,5 +1,6 @@
 import Dovetail.Properties.Trace
 import Dovetail.Protocol.Verification
+import Dovetail.Protocol.AuditBackend
 
 namespace DovetailAuditTests
 open Dovetail
@@ -60,7 +61,7 @@ theorem unrepairable_violation_rejected {Player S : Type}
   obtain ⟨C, member⟩ := correct.1 actual bad
   exact ((correct.2 actual C).mp member).2.1 (unrepairable C)
 
-private def repairExample : Properties.RepairModel Unit Bool where
+private abbrev repairExample : Properties.RepairModel Unit Bool where
   Behavior _ := Bool
   honest _ := false
   execute behavior _ := behavior ()
@@ -107,7 +108,9 @@ run_cmd do
   let env ← getEnv
   for (name, info) in env.constants.toList do
     if name.getRoot == `DovetailAuditTests && !info.isUnsafe then
-      let (_, axioms) := ((CollectAxioms.collect name).run env).run {}
-      for ax in axioms.axioms do
+      let axioms ← match (Dovetail.Verification.AuditBackend.collectAxioms env.toKernelEnv name).run ({}, {}) with
+        | .ok (_, collected) => pure collected
+        | .error message => throwError message
+      for ax in axioms.2 do
         unless #[`propext, `Classical.choice, `Quot.sound].contains ax do
           throwError "Unexpected audit regression axiom {ax} in {name}"

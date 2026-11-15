@@ -12,8 +12,8 @@ def Preserves (project : State → Data) (interfere : State → Attack → State
 def NoRollback (version : State → ℕ) (interfere : State → Attack → State) : Prop :=
   ∀ state attack, version state ≤ version (interfere state attack)
 
-def ObservationBoundary (public : State → Data) (observe : State → View) : Prop :=
-  ∀ left right, public left = public right → observe left = observe right
+def ObservationBoundary («public» : State → Data) (observe : State → View) : Prop :=
+  ∀ left right, «public» left = «public» right → observe left = observe right
 
 def Responsive (requested : Player → Request → ℕ → Prop)
     (responded : Player → Request → ℕ → Prop) : Prop :=
@@ -37,6 +37,6 @@ theorem preserves_noRollback {version : State → ℕ} {interfere : State → At
   intro state attack
   rw [same state attack]
 
-theorem observation_factor (public : State → Data) (read : Data → View) :
-    ObservationBoundary public (read ∘ public) := fun _ _ equal => congrArg read equal
+theorem observation_factor («public» : State → Data) (read : Data → View) :
+    ObservationBoundary «public» (read ∘ «public») := fun _ _ equal => congrArg read equal
 end Dovetail.Assumptions

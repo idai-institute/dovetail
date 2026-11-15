@@ -171,7 +171,7 @@ theorem join_waits (s : State S Message Value) (actor child : ℕ)
 
 /-- The actor interface is a fixed set of principals; the tasks they own grow
 without a fixed bound. Principal views contain the public task-allocation count and their own completed results. -/
-def arena (n : ℕ) (roots : Fin n → Code I Message Value) : Arena n where
+abbrev arena (n : ℕ) (roots : Fin n → Code I Message Value) : Arena n where
   State := State S Message Value
   Event := Unit
   Action _ := ℕ

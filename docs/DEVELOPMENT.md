@@ -19,7 +19,7 @@ An editor is optional; the Lean 4 extension for VS Code can use the pinned toolc
 With elan installed and its `bin` directory on `PATH`, run from the repository root:
 
 ```sh
-elan toolchain install leanprover/lean4:v4.19.0
+elan toolchain install leanprover/lean4:v4.34.1
 lean --version
 lake exe cache get
 lake build Duper
@@ -33,7 +33,7 @@ library is needed, `lake build` suffices after cache installation. The full vali
 also checks umbrella coverage and catalog regeneration, then runs exploration, certificate
 comparison, the library axiom audit, the reference catalog, audited semantic and boundary
 regressions, and both checked tutorials.
-It stops on the first failure and overwrites the three root-level `*-output.txt` logs and `protocol-output.json`
+It stops on the first failure and overwrites the three `review/*-output.txt` logs and `review/protocol-output.json`
 when their corresponding stages run. A successful build alone does not run the audit
 or catalog, and does not check that generated sources match their inputs.
 
@@ -48,9 +48,9 @@ or catalog, and does not check that generated sources match their inputs.
 | `Dovetail/Examples/` | Worked proofs, finite certificates, and counterexamples |
 | `Dovetail/Examples/UseCases/`, `protocols/use-cases/` | Thirteen operational cross-domain examples and manifests |
 | `Dovetail/Mechanisms/`, `Dovetail/Consensus/` | Shared mechanism execution/incentive/privacy bridges and quorum interpreters |
-| `UseCasesDemo.lean` | Executable cross-domain reference traces and attack witnesses |
+| `demos/UseCasesDemo.lean` | Executable cross-domain reference traces and attack witnesses |
 | `Dovetail/Protocol/Async/`, `Dovetail/Consensus/ReliableBroadcast/` | Asynchronous execution/fairness foundations and symbolic Byzantine broadcast |
-| `ReliableBroadcastDemo.lean` | Executable equivocation recovery, duplicate-flood and fault-bound witnesses |
+| `demos/ReliableBroadcastDemo.lean` | Executable equivocation recovery, duplicate-flood and fault-bound witnesses |
 | `Audit.lean` | Module-origin and dependency-closure axiom audit, including private declarations |
 | `Catalog.lean`, `stress/coverage.json` | Generated navigation and checked theorem references |
 | `stress/suite.js`, `stress/results.json` | Supplementary exploration and recorded results |
@@ -121,6 +121,15 @@ Superseded experiments and intermediate logs should remain in Git history rather
 than accumulate alongside current evidence. Preserve useful boundary witnesses
 as maintained regressions before removing their old audit copies.
 
+## Documentation site
+
+`mkdocs.yml` builds a website that mounts this `docs/` tree, unchanged, under a
+Developers section, beside user-facing pages in `website/content/`. When you add a
+page here, list it in the `nav` of `mkdocs.yml`; `mkdocs build --strict` fails on
+pages missing from navigation, broken relative links and missing anchors. The site
+toolchain is the only pip dependency and does not invoke Lean. See
+[`website/README.md`](../website/README.md).
+
 ## Source checksums
 
 `source-manifest.sha256` records the source snapshot, excluding itself and generated
@@ -133,7 +142,7 @@ python3 - <<'PY'
 import hashlib
 from pathlib import Path
 import subprocess
-excluded = {'source-manifest.sha256', 'audit-output.txt', 'build-output.txt', 'catalog-output.txt', 'protocol-output.json'}
+excluded = {'source-manifest.sha256', 'review/audit-output.txt', 'review/build-output.txt', 'review/catalog-output.txt', 'review/protocol-output.json'}
 paths = subprocess.check_output(['git', 'ls-files', '-z']).decode().split('\0')
 lines = [f'{hashlib.sha256(Path(p).read_bytes()).hexdigest()}  {p}\n'
          for p in sorted(filter(None, paths)) if p not in excluded]
@@ -159,7 +168,7 @@ on the existing persistent data volume at
 
 Ordinary `lean`, `lake`, and validation commands work without environment overrides.
 The existing Lean 4.29.1 installation and global default were left in place; this
-repository selects 4.19.0 through `lean-toolchain`. The volume must remain mounted.
+repository then selected 4.19.0 through `lean-toolchain`. The volume must remain mounted.
 These paths are machine-specific and are not requirements for other checkouts.
 
 
@@ -172,19 +181,25 @@ changes in `CHANGELOG.md`, add counterexample-based regressions for semantic def
 and run the full validator before committing. Keep `docs/ORIGINAL_FORMALIZATION.md`
 as the primary design reference and document bounded-model assumptions explicitly.
 
-The supplied GitHub Actions workflow runs validation on Ubuntu x86_64 with Python 3.13
-and Node 22; local verification has been performed on Linux ARM64. The workflow must
-run on the hosting service before its remote-platform result can be claimed. Other
+Two GitHub Actions workflows run on Ubuntu x86_64 with Python 3.13 and Node 22. The
+**Core** workflow (`.github/workflows/core.yml`) runs on every push to `main` and every
+pull request: it checks the source manifest, builds the library and runs the axiom audit
+(`scripts/validate.py --core`). The **Validate** workflow (`.github/workflows/validate.yml`)
+runs the complete `scripts/validate.py`, including every regression, demo, CLI test and the
+whole-library kernel replay; it takes hours and is started by hand
+(`gh workflow run validate.yml --ref <branch>`), uploading the regenerated evidence as the
+`validation-evidence` artifact. A workflow must run on the hosting service before its
+remote-platform result can be claimed. Other
 platforms and older Python/Node versions have no support claim. Before release, inspect
 the coverage/readiness documents, refresh the source manifest, and retain validation
 logs. Choosing a license remains the repository owner's decision.
 
 ## Installed Lean libraries
 
-The lockfile adds Duper and its compatible lean-auto dependency without changing the
-previous mathlib or supporting-library revisions. Duper is pinned to
-`0f56e6f6463c4d8d406de52cc69b29036e4bed7b` (Lean 4.19); lean-auto is pinned to
-`90d3e99954316c2add83341f528a2ab8d19d0a74`. The ARM64 installation builds them from source.
+The lockfile pins mathlib to `d13f23b723b8a846827a245b89c10fc7d3f11612` (v4.34.1), Duper
+to `9e09cd05fd541d6cef4c485882b7978d32c7e0a3` (v4.34.1) and its lean-auto dependency to
+`6b2774cde4d1cb7ac4d48ac61c34e950e0588d69` (v4.34.1). Duper is the reason the toolchain
+stays on Lean 4.34.1: it has no release for a newer Lean yet.
 Run `lake build Duper`, then `lake env lean tests/Automation.lean` for the checked smoke test.
 
 Import `Duper` and use `by duper [*]` to include the local hypotheses, or provide a small
@@ -208,7 +223,7 @@ modules, confirm rejection, and verify that module-defined command macros and
 delaborators cannot forge output or hide a banned dependency, then remove the sources.
 Lake artifacts stay in ignored `.lake`. The `model_assumptions` prose remains descriptive metadata; v3 additionally reports
 proof-connected packages and conditional-premise policy coverage. Review the
-exact Lean requirement statements and [pipeline guide](PROTOCOL_PIPELINE.md).
+exact Lean requirement statements and [pipeline guide](reference/PROTOCOL_PIPELINE.md).
 
 
 ## Auction reference executable and structured reports
@@ -216,7 +231,7 @@ exact Lean requirement statements and [pipeline guide](PROTOCOL_PIPELINE.md).
 `lake exe auction-demo [bid0 bid1 bid2 bid3]` builds and runs the four-bidder reference
 service. Without arguments it uses `3 2 0 0`. The first native build compiles imported
 mathlib C objects and can take substantially longer and more disk space than a Lean-only
-build; subsequent runs use the cache. `lake env lean --run AuctionDemo.lean 3 2 0 0` is
+build; subsequent runs use the cache. `lake env lean --run demos/AuctionDemo.lean 3 2 0 0` is
 an interpreter alternative. Both execute simulated durable storage, not a disk backend.
 
 The full validator builds this executable and runs `tests/test_auction_demo.py`, plus
@@ -224,7 +239,7 @@ The full validator builds this executable and runs `tests/test_auction_demo.py`,
 `Dovetail/CliRejectionFixture.lean`; they check forged and unfinished assurance records
 as well as certificates. V2 manifests require a typed `assurance` declaration. Its data
 summary is structurally decoded by the audit backend and reported independently
-of author-written assumption descriptions. Read [AUCTION_PIPELINE.md](AUCTION_PIPELINE.md)
+of author-written assumption descriptions. Read [AUCTION_PIPELINE.md](guides/AUCTION_PIPELINE.md)
 for contract semantics and the five remaining physical-platform obligations.
 
 
@@ -253,8 +268,8 @@ cover allowances, bans, unknown names, strict legacy rejection, and forged/unfin
 package records. `tests/TheoryRegressions.lean` checks semantic separation of hardware
 properties, response versus integrity, actual delegation/join behavior, the sign premise
 for Groves participation, and nonzero-delta adaptive privacy. Its safe declarations have
-an independent recursive axiom audit. Read [ASSUMPTIONS.md](ASSUMPTIONS.md) and
-[THEORY_EXTENSIONS.md](THEORY_EXTENSIONS.md) before extending these APIs.
+an independent recursive axiom audit. Read [ASSUMPTIONS.md](reference/ASSUMPTIONS.md) and
+[THEORY_EXTENSIONS.md](theory/THEORY_EXTENSIONS.md) before extending these APIs.
 
 ## Combinatorial allocation and private selection
 
@@ -291,7 +306,7 @@ No new dependency or toolchain change is needed.
 
 ## Fragment-funding research example
 
-`FragmentFundingDemo.lean` executes full-or-half resource prices and reports physical
+`demos/FragmentFundingDemo.lean` executes full-or-half resource prices and reports physical
 owner charges and utilities, including losses on incomplete fragments. Its guide is
 [fragment funding](research/FRAGMENT_FUNDING.md). Five Lean regression theorems check
 unbounded alias populations, zero-resource value accounting, opt-out, nonvacuous
@@ -304,7 +319,7 @@ No additional dependency or logical axiom is required.
 
 ## Bitcoin validation and wire fixtures
 
-The [Bitcoin guide](BITCOIN.md) describes the partial consensus verifier, byte-level
+The [Bitcoin guide](bitcoin/BITCOIN.md) describes the partial consensus verifier, byte-level
 DSL and probability proofs. `lake exe bitcoin-demo` runs hashing, maturity and
 conflicting-spend/reorganization scenarios. `lake build bitcoin-wire-demo` builds
 a JSON fixture driver; `python3 tests/test_bitcoin_wire.py` sends it the pinned Core

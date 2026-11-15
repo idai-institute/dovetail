@@ -80,8 +80,8 @@ theorem differential_of_approximation {Input Output : Type}
   calc
     (actual input).toOuterMeasure event ≤ (ideal input).toOuterMeasure event + error := (close input event).1
     _ ≤ (ENNReal.ofReal (Real.exp epsilon) * (ideal input').toOuterMeasure event + delta) + error :=
-      add_le_add_right (privacy.2 input input' near event) _
+      add_le_add_left (privacy.2 input input' near event) _
     _ ≤ (ENNReal.ofReal (Real.exp epsilon) * ((actual input').toOuterMeasure event + error) + delta) + error :=
-      add_le_add_right (add_le_add_right (mul_le_mul_left' (close input' event).2 _) _) _
+      add_le_add_left (add_le_add_left (mul_le_mul_right (close input' event).2 _) _) _
     _ = _ := by rw [mul_add]; ac_rfl
 end Dovetail.Properties

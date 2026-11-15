@@ -29,7 +29,9 @@ theorem actual_participant_execution :
         (fun w => (infrastructure.rule.mechanism 10).outcome (History.current w.1)) = PMF.pure (some served) := by
   have law := congrArg (fun p => p.map (infrastructure.rule.mechanism 10).outcome)
     ((infrastructure.rule.mechanism 10).process_law values)
-  simpa only [PMF.map_comp, PMF.pure_map, Function.comp_def] using law
+  simp only [PMF.map_comp, PMF.pure_map, Function.comp_def] at law
+  rw [law]
+  rfl
 
 def withdrawal : Submitted 4 10 := Function.update reports 1 none
 def afterWithdrawal := infrastructure.rule.choose (reported withdrawal)

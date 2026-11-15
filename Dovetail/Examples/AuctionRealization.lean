@@ -6,7 +6,7 @@ import Dovetail.Examples.AuctionProcesses
 noncomputable section
 namespace Dovetail.Examples.Auction.Server
 
-def realization : Protocol.Realization Auction.arena where
+abbrev realization : Protocol.Realization Auction.arena where
   State := State
   project := project
   initial _ := PMF.pure initial

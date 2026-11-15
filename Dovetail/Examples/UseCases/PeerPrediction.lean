@@ -17,9 +17,9 @@ def agrees (r : Reports) : Bool := match r 0, r 1 with
   | _, _ => false
 
 def reward (out : Bool) : ℚ := if out then 1 else 0
-def mechanism : Sealed 2 :=
+abbrev mechanism : Sealed 2 :=
   ⟨Bool, Bool, Bool, agrees, fun _ out _ => reward out, fun _ signal => .submit signal⟩
-def poolingMechanism : Sealed 2 :=
+abbrev poolingMechanism : Sealed 2 :=
   ⟨Bool, Bool, Bool, agrees, fun _ out _ => reward out, fun _ _ => .submit false⟩
 
 noncomputable def prior : PMF mechanism.arena.Types :=

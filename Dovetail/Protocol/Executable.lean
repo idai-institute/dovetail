@@ -87,8 +87,8 @@ theorem tape_semantics (code : Resources.Program) (table : Table) (fuel : ℕ) (
     simpa only [Function.comp_def, runTape, List.headD_cons, List.tail_cons] using
       ih (nativeStep code table c bit)
 
-def ports : Interface := ⟨ℕ × Bits, fun _ => Bits⟩
-noncomputable def service (table : Table) : Service ports where
+abbrev ports : Interface := ⟨ℕ × Bits, fun _ => Bits⟩
+noncomputable abbrev service (table : Table) : Service ports where
   State := Unit
   initial := PMF.pure ()
   invoke request _ := PMF.pure ((), lookup table request.1 request.2)
@@ -128,6 +128,7 @@ theorem lower_native (code : Resources.Program) (table : Table) (fuel : ℕ) (c 
       | some inst =>
         cases inst <;> simp [nativeStep, hinst, Protocol.Program.eval, service]
         split <;> simp [nativeStep, hinst, Protocol.Program.eval, service]
+    · congr 1
 
 /-- Equality of the complete configuration, including faults, termination,
 work, query count, tapes and result. It is not just output equivalence. -/

@@ -45,7 +45,9 @@ theorem actual_dsl_settlement :
       PMF.pure (some splitServed) := by
   have law := congrArg (fun p => p.map (splitWorkload.mechanism 20).outcome)
     ((splitWorkload.mechanism 20).process_law splitValues)
-  simpa only [PMF.map_comp, PMF.pure_map, Function.comp_def] using law
+  simp only [PMF.map_comp, PMF.pure_map, Function.comp_def] at law
+  rw [law]
+  rfl
 
 def club : Resources 3 1 where
   needs := fun _ _ => true

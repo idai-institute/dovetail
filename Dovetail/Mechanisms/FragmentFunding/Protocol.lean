@@ -37,8 +37,9 @@ theorem terminal_bounded (v : Values n) (s : (A.mechanism bound).State) (i : Fin
     |A.terminalPayoff v s i| ≤ A.payoffBound v i := by
   unfold terminalPayoff
   cases (A.mechanism bound).outcome s with
-  | none => simpa only [Option.elim_none, abs_zero] using
-      (Finset.sum_nonneg (fun _ _ => abs_nonneg _) : 0 ≤ A.payoffBound v i)
+  | none =>
+    simp only [Option.elim_none, abs_zero]
+    exact Finset.sum_nonneg (fun _ _ => abs_nonneg _)
   | some T => exact A.payoff_bounded v T i
 
 def attackLaw (v : Fin n → Bid bound) (C : Set (Fin n)) {Memory : Type}
@@ -63,7 +64,6 @@ theorem execution_settled (v : Fin n → Bid bound) (C : Set (Fin n)) {Memory : 
   obtain ⟨closed, admitted⟩ := (A.mechanism bound).coalition_settled (A.identityValues v) attack w possible
   constructor
   · simp only [Sealed.outcome, closed, ↓reduceIte]
-    rfl
   · intro a outside
     exact admitted a outside
 

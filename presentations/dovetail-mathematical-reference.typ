@@ -2100,4 +2100,4 @@ References identify production definitions or results inspected for this documen
 *[REF] Refinement.* Dovetail/Protocol/Refinement.lean. State projections and exact distributional refinement for every client. *[COST]* Dovetail/Protocol/Cost.lean and Dovetail/Resources.lean provide explicit cost semantics.
 
 #v(4pt)
-#small[Further orientation: docs/PROPERTY_REFERENCE.md, ASSUMPTIONS.md, DSL_REFERENCE.md, PROTOCOL_CATALOG.md, and ORIGINAL_FORMALIZATION.md. The original note records design intent; the source baseline is authoritative for implemented definitions. The worked studies explain existing results; their numerical calculations are illustrations of those results.]
+#small[Further orientation: docs/reference/PROPERTY_REFERENCE.md, ASSUMPTIONS.md, DSL_REFERENCE.md, PROTOCOL_CATALOG.md, and docs/ORIGINAL_FORMALIZATION.md. The original note records design intent; the source baseline is authoritative for implemented definitions. The worked studies explain existing results; their numerical calculations are illustrations of those results.]

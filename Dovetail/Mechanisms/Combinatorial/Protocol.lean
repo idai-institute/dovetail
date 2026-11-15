@@ -43,7 +43,7 @@ def valueReports (v : Fin n → Bid m bound) : Reports n (Assignment n m) :=
 def outcomeUtility (v : Fin n → Bid m bound) (out : Result n m bound) (i : Fin n) : ℚ :=
   ((v i (bundle out.assignment i)).val : ℚ) - out.payments i
 
-def mechanism (M : Menu (Assignment n m)) (bound : ℕ) : Sealed n :=
+abbrev mechanism (M : Menu (Assignment n m)) (bound : ℕ) : Sealed n :=
   ⟨Bid m bound, Bid m bound, Result n m bound, settle M,
     outcomeUtility, fun _ v => .submit v⟩
 

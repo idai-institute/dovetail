@@ -57,7 +57,7 @@ theorem candidate_accuracy (candidate : arena.Profile) (meets : request.required
 theorem reviewed_collector_privacy : neighbors.DifferentialPrivacy (Real.log 3) 0 transcript :=
   ⟨transcript_privacy.1, fun x y _ => transcript_privacy.2 x y trivial⟩
 
-def bundle : Bundle 1 := specification.bundle (request.model honest)
+abbrev bundle : Bundle 1 := specification.bundle (request.model honest)
 
 theorem certificate : Certificate bundle := request.certificate honest (fun input => actual_arena (fun _ => input))
 end Dovetail.Requests.BinarySurvey

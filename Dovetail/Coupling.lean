@@ -89,7 +89,7 @@ theorem path_law_of_prefixes {View : Type} [MeasurableSpace View]
     let select : (Finset.Iic last → View) → (I → View) :=
       fun f i => f ⟨i.val, Finset.mem_Iic.mpr (Finset.le_sup (f := id) i.property)⟩
     have measurableSelect : Measurable select := by
-      apply measurable_pi_lambda
+      apply Measurable.of_eval
       intro i
       exact measurable_pi_apply _
     have factor : (I.restrict : (ℕ → View) → (I → View)) = select ∘ frestrictLe last := rfl

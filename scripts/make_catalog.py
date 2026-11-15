@@ -44,7 +44,7 @@ def generate():
         'meaning':'Navigation manifest, not a verified requirements compiler. Read theorem types and premises.',
         'lean_toolchain':'leanprover/lean4:v4.19.0',
         'mathlib_commit':'c44e0c8ee63ca166450922a373c7409c5d26b00b',
-        'proof_evidence':'../audit-output.txt; ../build-output.txt; ../catalog-output.txt',
+        'proof_evidence':'../review/audit-output.txt; ../review/build-output.txt; ../review/catalog-output.txt',
         'examples':examples,
         'extensions':[
             {'number':1,'name':'Interactive primitive contracts and contextual refinement','sources':['Dovetail/Primitives/Interface.lean','Dovetail/Primitives/Emulation.lean','Dovetail/Primitives/Hardware.lean','Dovetail/Interactive.lean']},

@@ -93,7 +93,7 @@ theorem perpetual_failure_zero (initial : PMF H) (next : H → PMF H) (bad : Set
     (measurableBad : MeasurableSet bad) (r : ℝ≥0∞) (hr : r < 1)
     (tails : ∀ t, (finiteLaw initial next t).toMeasure bad ≤ r ^ t) :
     infiniteLaw initial next {path | ∀ t, path t ∈ bad} = 0 := by
-  apply le_antisymm _ (zero_le _)
+  apply le_antisymm _ zero_le
   apply ge_of_tendsto' (ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one hr)
   intro t
   calc

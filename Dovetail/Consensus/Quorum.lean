@@ -164,7 +164,7 @@ theorem decision_final (C : Config) (s : State) (caller i : Node) (action : Acti
   · exact old
   · exact old
 
-noncomputable def arena (C : Config) : Arena 4 where
+noncomputable abbrev arena (C : Config) : Arena 4 where
   State := State
   Event := Unit
   Action := fun _ => Action

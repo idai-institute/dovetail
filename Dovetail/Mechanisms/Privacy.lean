@@ -93,7 +93,7 @@ def privacyRequirements (S : M.Setup) : List (Verification.Requirement S.model) 
     S.model.ConfidentialUntil 2 C (fun _ _ => True) (fun _ => true) (fun _ => .silence)⟩]
 def privateCore (S : M.Setup) := S.core ++ S.privacyRequirements
 
-def privateBundle (S : M.Setup) (extra : List (Verification.Requirement S.model))
+abbrev privateBundle (S : M.Setup) (extra : List (Verification.Requirement S.model))
     (unique : ((S.privateCore ++ extra).map Verification.Requirement.name).Nodup) : Verification.Bundle n :=
   ⟨S.model, S.privateCore ++ extra, by simp [privateCore, core], unique⟩
 

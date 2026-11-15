@@ -14,7 +14,7 @@ def expectation {X : Type} (p : PMF X) (u : X → ℝ)
     (_integrable : Summable (fun x => (p x).toReal * u x)) : ℝ :=
   ∑' x, (p x).toReal * u x
 
-def finiteGame {n : ℕ} (A : Arena n) (θ : A.Types) (η : A.Environment)
+abbrev finiteGame {n : ℕ} (A : Arena n) (θ : A.Types) (η : A.Environment)
     (horizon : ℕ) (utility : A.Hist → Fin n → ℝ)
     (integrable : ∀ σ i, Summable (fun h => (A.run θ σ η horizon h).toReal * utility h i)) :
     StrategicGame (Fin n) where

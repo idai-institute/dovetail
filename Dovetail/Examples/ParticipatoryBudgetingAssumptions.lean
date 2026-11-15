@@ -13,7 +13,7 @@ structure Platform (m : ℕ) where
   initial : State m
   handle : (c : Request m) → State m → State m × (api m).Reply c
 
-def Platform.service {m : ℕ} (p : Platform m) : Service (api m) :=
+abbrev Platform.service {m : ℕ} (p : Platform m) : Service (api m) :=
   Service.deterministic p.initial p.handle
 
 def reference {n m : ℕ} (E : Election n m) : Platform m := ⟨E.initial, E.handle⟩
@@ -63,7 +63,7 @@ def replayArgument : Argument (Platform 4) premises where
     rw [steps]
     exact majority.replay_rejected q s paid
 
-def assurance : Assurance bundle where
+abbrev assurance : Assurance bundle where
   Subject := Platform 4
   premises := premises
   established := []

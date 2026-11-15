@@ -1,0 +1,19 @@
+{#-
+  Marks the audience of every page. Pages under developers/ come from docs/ and
+  are written for Lean contributors and reviewers; they get a badge and a short
+  pointer back to the user guide. Everything else is user-facing.
+-#}
+{% extends "base.html" %}
+
+{% block content %}
+  {% if page and page.url.startswith("developers/") %}
+    <span class="dt-audience">Developer reference</span>
+    <div class="admonition note dt-audience-note">
+      <p>This page is part of the developer documentation, mounted from
+      <code>{{ page.file.abs_src_path | replace(config.config_file_path | replace("mkdocs.yml", ""), "") }}</code>.
+      It assumes familiarity with Lean and the library internals.
+      To use Dovetail, start with the <a href="{{ 'guide/' | url }}">Guide</a>.</p>
+    </div>
+  {% endif %}
+  {{ super() }}
+{% endblock %}

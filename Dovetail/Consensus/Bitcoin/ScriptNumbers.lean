@@ -138,7 +138,7 @@ theorem arithmetic_overflow_is_deferred : encodeNumber 2147483648 = [0, 0, 0, 12
     number 4 false [0, 0, 0, 128, 0] = none ∧
     number 5 false [0, 0, 0, 128, 0] = some 2147483648 := by
   constructor
-  · norm_num [encodeNumber, magnitude]; decide
+  · norm_num [encodeNumber, magnitude]
   · decide
 
 theorem nonminimal_is_flag_dependent : number 4 false [0] = some 0 ∧ number 4 true [0] = none := by decide

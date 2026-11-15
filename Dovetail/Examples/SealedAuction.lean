@@ -53,7 +53,7 @@ theorem release_reveals :
     view (runPlans (recommendations (fun _ => 0)) 3) 3 ≠
     view (runPlans (recommendations (fun j => if j = 1 then 3 else 0)) 3) 3 := by decide +kernel
 
-def bundle : Verification.Bundle 4 where
+abbrev bundle : Verification.Bundle 4 where
   model := verificationModel
   requirements := [
     ⟨"accounting/derived-ledger-identity-all-profiles", verificationModel.StateInvariant (fun s => ledgerTotal s = 12)⟩,

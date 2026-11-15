@@ -46,7 +46,7 @@ def extra : List (Requirement setup.model) := [
   ⟨"boundary/restricted-menu-loses-welfare", (∑ i, reported reports i (allocate restrictedMenu (reported reports))) = 10 ∧
     (∑ i, reported reports i result.assignment) = 12⟩]
 
-def bundle : Bundle 3 := setup.privateBundle extra (by decide)
+abbrev bundle : Bundle 3 := setup.privateBundle extra (by decide)
 
 theorem certificate : Certificate bundle := by
   apply setup.privateCertificate extra (by decide)

@@ -1,0 +1,50 @@
+name: Documentation site
+on:
+  push:
+    paths: ['docs/**', 'website/**', 'mkdocs.yml', '.github/workflows/docs.yml']
+  pull_request:
+    paths: ['docs/**', 'website/**', 'mkdocs.yml', '.github/workflows/docs.yml']
+  # Publishing is manual: run this workflow from the Actions tab on main.
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: website/requirements.txt
+      - name: Install site toolchain
+        run: pip install -r website/requirements.txt
+      - name: Test site hooks
+        run: python3 -m unittest discover -s website/tests
+      - name: Build (strict)
+        env:
+          # Links to Lean sources and records point at the commit being built.
+          DOVETAIL_DOCS_REF: ${{ github.sha }}
+          NO_MKDOCS_2_WARNING: '1'
+        run: mkdocs build --strict
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+  deploy:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

@@ -20,7 +20,7 @@ def trade (r : Reports) : Bool :=
 def payoff (value : Value) (out : Bool) (i : Player) : ℚ :=
   if out then if i = 0 then (value.val : ℚ) - 2 else 2 - value.val else 0
 
-def mechanism : Sealed 2 :=
+abbrev mechanism : Sealed 2 :=
   ⟨Value, Value, Bool, trade, fun values out i => payoff (values i) out i,
     fun _ value => .submit value⟩
 

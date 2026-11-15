@@ -18,7 +18,7 @@ structure State (Query Reply : Type) where
 
 abbrev interface (Query Reply : Type) : Interface := ⟨Query, fun _ => Option Reply⟩
 
-def service (answer : Input → Query → PMF Reply) (input : Input) (budget : ℕ) : Service (interface Query Reply) where
+abbrev service (answer : Input → Query → PMF Reply) (input : Input) (budget : ℕ) : Service (interface Query Reply) where
   State := State Query Reply
   initial := PMF.pure ⟨budget, []⟩
   invoke q s := match s.remaining with
@@ -47,7 +47,7 @@ theorem constant_privacy (adjacent : Input → Input → Prop) (p : PMF Result)
   intro _ _ _ event
   have one : (1 : ℝ≥0∞) ≤ ENNReal.ofReal (Real.exp epsilon) := by
     simpa using ENNReal.ofReal_le_ofReal (Real.one_le_exp_iff.mpr nonnegative)
-  simpa using mul_le_mul_right' one (p.toOuterMeasure event)
+  simpa using mul_le_mul_left one (p.toOuterMeasure event)
 
 /-- Private local randomization by the analyst costs no privacy budget. -/
 theorem mixture_privacy (adjacent : Input → Input → Prop) (p : PMF Seed)

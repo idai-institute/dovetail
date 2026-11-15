@@ -50,7 +50,7 @@ noncomputable def context : OperationalContext runtime where
   utility := fun _ _ _ => 0
   outside := fun _ _ => 0
   integrable := by intros; simpa only [mul_zero] using (summable_zero : Summable (fun _ : runtime.Hist => (0 : ℝ)))
-noncomputable def model : Verification.Model 1 := ⟨runtime, context, honest,
+noncomputable abbrev model : Verification.Model 1 := ⟨runtime, context, honest,
   "Concurrent theoretical runtime: dynamic tasks and fresh channel capabilities, explicit delegation, parent-only joins, public task-allocation count, owner-checked scheduling. Service calls are ideal; no fairness or secrecy from scheduling metadata is assumed."⟩
 noncomputable def requirements : List (Verification.Requirement model) := [
   ⟨"safety/all-arena-allocation-freshness", model.StateInvariant (Fresh service)⟩,
@@ -67,10 +67,11 @@ noncomputable def requirements : List (Verification.Requirement model) := [
     ∀ actor, state.nextChannel ∉ state.capabilities actor⟩,
   ⟨"safety/arbitrary-code-and-schedules", ∀ (roots : List Task) (actors : List ℕ),
     ∀ final ∈ (execute service (initial service () roots) actors).support, Fresh service final⟩]
-noncomputable def bundle : Verification.Bundle 1 := ⟨model, requirements, by simp [requirements], by decide⟩
+noncomputable abbrev bundle : Verification.Bundle 1 := ⟨model, requirements, by simp [requirements], by decide⟩
 theorem certificate : Verification.Certificate bundle := by
   intro requirement member
-  simp only [bundle, requirements, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at member
+  change requirement ∈ requirements at member
+  simp only [requirements, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at member
   rcases member with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · intro values profile env _ time
     exact all_arena_fresh service 1 (fun _ => exchange) values profile env time

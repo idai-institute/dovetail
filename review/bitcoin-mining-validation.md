@@ -5,7 +5,7 @@ claim that the remaining Bitcoin network-security obligations are closed.
 
 This increment adds five requirements to Bitcoin's bundle, taking it from 65 to
 70. It connects finite candidate sampling to the existing `connect`, branch
-replay and network delivery definitions. The [model guide](../docs/BITCOIN_MINING.md)
+replay and network delivery definitions. The [model guide](../docs/bitcoin/BITCOIN_MINING.md)
 states the precise transition, probability bound and limitations.
 
 The proved growth statement concerns cumulative integer work in finite epochs.

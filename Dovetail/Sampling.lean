@@ -28,7 +28,7 @@ theorem likelihood_of_counts (f g : Seed → Output) (factor : ℕ) (y : Output)
     law f y ≤ (factor : ℝ≥0∞) * law g y := by
   have hc : (count f y : ℝ≥0∞) ≤ (factor : ℝ≥0∞) * count g y := by exact_mod_cast h
   simp only [law_apply, div_eq_mul_inv]
-  simpa only [mul_assoc] using mul_le_mul_right' hc ((Fintype.card Seed : ℝ≥0∞)⁻¹)
+  simpa only [mul_assoc] using mul_le_mul_left hc ((Fintype.card Seed : ℝ≥0∞)⁻¹)
 
 /-- Pointwise likelihood bounds imply bounds for every event, not just atoms. -/
 theorem event_bound {p q : PMF Output} {factor : ℝ≥0∞}

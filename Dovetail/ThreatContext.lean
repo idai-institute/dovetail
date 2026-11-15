@@ -46,7 +46,7 @@ def Byzantine (property : Finset (Fin n) → Trace M.arena.Hist → Prop) : Prop
       ∀ ρ ∈ M.arena.CoalitionExecutions θ M.honest η attack T.active
         (fun i => T.idle i.val), property C (fun t => (ρ t).1)
 
-/-- The release policy supplies public equivalence; own inputs are always fixed.
+/-- The release policy supplies «public» equivalence; own inputs are always fixed.
 The full declared transcript and retained adversary memory are compared. -/
 def BoundedConfidentiality (publicEquivalent : ℕ → M.arena.Types → M.arena.Types → Prop) : Prop :=
   ∀ C ∈ T.coalitions, ∀ (Memory : Type)
@@ -93,12 +93,14 @@ theorem Restricts.stateInvariant {small large : ThreatContext M} (h : small.Rest
   simpa only [run, h.active, h.idle] using hw
 
 theorem Restricts.bounded_confidentiality {small large : ThreatContext M} (h : small.Restricts large)
-    {public : ℕ → M.arena.Types → M.arena.Types → Prop}
-    (confidential : large.BoundedConfidentiality public) : small.BoundedConfidentiality public := by
+    {«public» : ℕ → M.arena.Types → M.arena.Types → Prop}
+    (confidential : large.BoundedConfidentiality «public») : small.BoundedConfidentiality «public» := by
   intro C hC Memory attack η hη time ht θ hθ θ' hθ' hp own
   have result := confidential C (h.coalitions hC) Memory attack η hη time ht
     θ (h.types hθ) θ' (h.types hθ') hp own
-  simpa only [run, observation, transcript, h.active, h.idle] using result
+  have same : ∀ θ, small.observation C (Memory := Memory) θ = large.observation C θ :=
+    fun _ => rfl
+  simpa only [run, same, h.active, h.idle] using result
 
 theorem incentive_of_memoryNash (enabled : T.active = fun _ => true)
     (singletons : ∀ i, {i} ∈ T.coalitions) {ε : ℝ}
@@ -137,7 +139,7 @@ structure FixedInterfaceRequest (n : ℕ) where
 
 namespace FixedInterfaceRequest
 variable {n : ℕ} (R : FixedInterfaceRequest n)
-def model (honest : R.arena.Profile) : Model n :=
+abbrev model (honest : R.arena.Profile) : Model n :=
   ⟨R.arena, R.context, honest, R.substrate⟩
 
 def specification : Specification n where
@@ -148,8 +150,7 @@ def specification : Specification n where
 theorem certificate (honest : R.arena.Profile) (h : R.required honest) :
     Certificate (R.specification.bundle (R.model honest)) := by
   intro r hr
-  simp only [Specification.bundle, specification, List.mem_singleton] at hr
-  subst r
+  obtain rfl := List.mem_singleton.mp hr
   exact ⟨honest, rfl, h⟩
 end FixedInterfaceRequest
 end Dovetail.Verification

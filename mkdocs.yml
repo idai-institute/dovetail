@@ -1,0 +1,195 @@
+# Dovetail documentation site. See website/README.md for the layout and workflow.
+#
+# Two audiences, two source trees:
+#   website/content/  user-facing pages (installing, checking, reading results)
+#   docs/             developer reference, mounted unchanged under /developers/
+# The docs/ tree remains readable on GitHub; the site never copies it.
+
+site_name: Dovetail
+site_description: Protocol modeling and verification in Lean
+site_url: https://idai-institute.github.io/dovetail/
+repo_url: https://github.com/idai-institute/dovetail
+repo_name: idai-institute/dovetail
+edit_uri: edit/main/website/content/   # per-page URLs: website/hooks/source_links.py
+copyright: Lean sources are licensed under Apache 2.0; see LICENSES/.
+
+docs_dir: website/content
+site_dir: site
+
+theme:
+  name: material
+  custom_dir: website/overrides
+  language: en
+  font: false                     # system fonts only; see dovetail.css
+  icon:
+    logo: material/vector-intersection
+    repo: fontawesome/brands/github
+  favicon: assets/images/favicon.svg
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: dovetail
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+  features:
+    - navigation.instant
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.sections
+    - navigation.indexes
+    - navigation.top
+    - navigation.footer
+    - toc.follow
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.action.edit
+    - content.action.view
+
+extra_css:
+  - assets/stylesheets/dovetail.css
+extra_javascript:
+  - assets/javascripts/mathjax.js
+  - https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js
+
+hooks:
+  - website/hooks/mounts.py
+  - website/hooks/source_links.py
+  - website/hooks/lean_fences.py
+
+extra:
+  dovetail:
+    # Branch, tag or commit that out-of-site links point at. CI overrides it
+    # with the built commit through the DOVETAIL_DOCS_REF environment variable.
+    source_ref: main
+    # Branch that "edit this page" opens in the GitHub editor.
+    edit_branch: main
+    # Site directory -> repository directory mounted there verbatim.
+    mounts:
+      developers: docs
+    # Mounted paths left out of the site (linked to the repository instead).
+    mount_exclude:
+      - docs/examples/
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/idai-institute/dovetail
+
+markdown_extensions:
+  - abbr
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+      # GitHub-compatible anchors, so docs/ links work on GitHub and here.
+      slugify: !!python/object/apply:pymdownx.slugs.slugify
+        kwds:
+          case: lower
+  - pymdownx.arithmatex:
+      generic: true
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+
+# A strict build (mkdocs build --strict) turns every warning below into an error:
+# a page missing from nav, a broken relative link or a dangling anchor.
+validation:
+  nav:
+    omitted_files: warn
+    not_found: warn
+    absolute_links: warn
+  links:
+    not_found: warn
+    anchors: warn
+    absolute_links: warn
+    unrecognized_links: warn
+
+nav:
+  - Home: index.md
+  - Guide:
+      - guide/index.md
+      - Installation: guide/installation.md
+      - Quickstart: guide/quickstart.md
+      - Core concepts: guide/concepts.md
+      - Writing a protocol: guide/writing-a-protocol.md
+      - What a result means: guide/trust-and-scope.md
+  - Reference:
+      - reference/index.md
+      - Checker command: reference/checker.md
+      - Manifest format: reference/manifest.md
+      - Verification report: reference/report.md
+      - Example gallery: reference/examples.md
+      - Glossary: reference/glossary.md
+  - Developers:
+      - developers/README.md
+      - Learn:
+          - Getting started: developers/guides/GETTING_STARTED.md
+          - Transfer walkthrough: developers/guides/RETRY_PAYMENT_WALKTHROUGH.md
+      - Model and proof interfaces:
+          - Formalization: developers/reference/FORMALIZATION.md
+          - DSL reference: developers/reference/DSL_REFERENCE.md
+          - Property reference: developers/reference/PROPERTY_REFERENCE.md
+          - Protocol pipeline: developers/reference/PROTOCOL_PIPELINE.md
+          - Assumption packages: developers/reference/ASSUMPTIONS.md
+          - Original formalization: developers/ORIGINAL_FORMALIZATION.md
+      - Domain guides:
+          - Sealed auction: developers/guides/AUCTION_PIPELINE.md
+          - Reliable broadcast: developers/guides/RELIABLE_BROADCAST.md
+          - Combinatorial allocation: developers/guides/COMBINATORIAL_AUCTION.md
+          - Private selection: developers/guides/PRIVATE_SELECTION.md
+          - Shared infrastructure: developers/guides/SHARED_INFRASTRUCTURE.md
+          - Stablecoins: developers/guides/STABLECOINS.md
+          - Use cases: developers/guides/USE_CASES.md
+          - Stress tests: developers/guides/STRESS_TESTS.md
+      - Bitcoin:
+          - Mathematical guide: developers/bitcoin/BITCOIN_GUIDE.md
+          - Consensus formalization: developers/bitcoin/BITCOIN.md
+          - Mining and delivered work: developers/bitcoin/BITCOIN_MINING.md
+          - Open obligations: developers/bitcoin/BITCOIN_OPEN_OBLIGATIONS.md
+          - Implementation review: developers/bitcoin/BITCOIN_AUDIT.md
+      - Research:
+          - Fragment funding: developers/research/FRAGMENT_FUNDING.md
+          - Multi-unit auctions: developers/research/MULTI_UNIT_AUCTIONS.md
+          - Participatory budgeting: developers/research/PARTICIPATORY_BUDGETING.md
+          - Budgeting requirements: developers/research/PARTICIPATORY_BUDGETING_REQUIREMENTS.md
+      - Theory:
+          - Extensions: developers/theory/EXTENSIONS.md
+          - Theory extensions: developers/theory/THEORY_EXTENSIONS.md
+          - Threats, privacy, refinement: developers/theory/THREAT_PRIVACY_REFINEMENT.md
+          - Ranked properties and primitives: developers/theory/RANKED_PROPERTIES_PROOFS_PRIMITIVES.md
+      - Generated catalogs:
+          - Protocol catalog: developers/reference/PROTOCOL_CATALOG.md
+          - Module index: developers/reference/MODULE_INDEX.md
+      - Verification and audits:
+          - Verification boundaries: developers/audits/VERIFICATION.md
+          - Readiness assessment: developers/audits/READINESS.md
+          - Dovetail audit: developers/audits/DOVETAIL_AUDIT.md
+          - Repository audit 2026-09-28: developers/audits/AUDIT_2026_09_28.md
+          - Extension validation: developers/audits/AUDIT_EXTENSION_VALIDATION.md
+      - Contributing:
+          - Development: developers/DEVELOPMENT.md

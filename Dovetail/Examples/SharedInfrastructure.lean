@@ -67,7 +67,7 @@ def extra : List (Requirement setup.model) := [
   ⟨"boundary/ex-ante-type-insurance", insuranceHonest 0 = 1 ∧ insuranceHonest 1 = 1 ∧
     insuranceAttack 0 = 2 ∧ insuranceAttack 1 = 2⟩]
 
-def bundle : Bundle 4 := setup.privateBundle extra (by decide)
+abbrev bundle : Bundle 4 := setup.privateBundle extra (by decide)
 
 theorem certificate : Certificate bundle := by
   apply setup.privateCertificate extra (by decide)

@@ -48,8 +48,10 @@ theorem sampled_apply [NeZero k] (weight : Fin k → ℕ) (positive : ∀ o, 0 <
     sampled weight positive o = (weight o : ℝ≥0∞) / (∑ j, weight j : ℕ) := by
   letI : NeZero (tickets weight).length := ⟨ne_of_gt (tickets_positive weight positive)⟩
   have count : Sampling.count (draw weight) o = weight o := by
-    rw [Sampling.count, Finset.card_eq_sum_ones, Finset.sum_filter]
-    simpa [draw, eq_comm, tickets_count] using count_indices (tickets weight) o
+    have h := count_indices (tickets weight) o
+    simp only [tickets_count, Finset.sum_boole, Nat.cast_id] at h
+    rw [Sampling.count, ← h]
+    exact congrArg Finset.card (Finset.filter_congr fun s _ => by simp [draw, eq_comm])
   simp only [sampled, Sampling.law_apply, count, Fintype.card_fin, tickets_length]
 
 noncomputable def integerLaw [NeZero k] (weight : Fin k → ℕ) (positive : ∀ o, 0 < weight o) : PMF (Fin k) :=

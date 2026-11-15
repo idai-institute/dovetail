@@ -62,7 +62,7 @@ def emitted (s : State) (timeout : Bool) (a : Choices) : List Event :=
       else [.refund]
   | _ => []
 
-noncomputable def arena : Arena 4 where
+noncomputable abbrev arena : Arena 4 where
   State := State
   Event := Event
   Action := fun _ => Bool
@@ -177,8 +177,7 @@ theorem honest_funding_law (θ : arena.Types) :
   rw [run_deterministic, PMF.pure_map, current_historyRun, honest_run_funds]
 theorem pureRun_funds_iff (σ : Choices) : pureRun σ 4 = .funded ↔ Success σ := by
   cases h0 : σ 0 <;> cases h1 : σ 1 <;> cases h2 : σ 2 <;> cases h3 : σ 3 <;>
-    simp [pureRun, transition, Success, Fin.forall_fin_succ, Fin.val_ofNat', h0, h1, h2, h3]
-  decide
+    simp [pureRun, transition, Success, Fin.forall_fin_succ, h0, h1, h2, h3]
 
 /-- Terminal utility is value minus the player's net payment. All defined outcomes
     give every player either 6 (activation) or 0 (refund). -/
@@ -188,7 +187,7 @@ def terminalUtility (s : State) (i : Player) : ℝ :=
   | .aborted => 0
   | .open _ => (wallets s i : ℝ) - 10
 
-noncomputable def game : StrategicGame Player where
+noncomputable abbrev game : StrategicGame Player where
   Strategy := fun _ => Bool
   payoff σ _ := if Success σ then 6 else 0
 
@@ -196,9 +195,8 @@ theorem payoff_matches_execution (σ : Choices) (i : Player) :
     game.payoff σ i = terminalUtility (pureRun σ 4) i := by
   change (if Success σ then (6 : ℝ) else 0) = _
   cases h0 : σ 0 <;> cases h1 : σ 1 <;> cases h2 : σ 2 <;> cases h3 : σ 3 <;>
-    simp [pureRun, transition, Success, terminalUtility, Fin.forall_fin_succ, Fin.val_ofNat', h0, h1, h2, h3]
+    simp [pureRun, transition, Success, terminalUtility, Fin.forall_fin_succ, h0, h1, h2, h3]
   norm_num
-  rfl
 
 theorem payoff_bounded (σ : Choices) (i : Player) : game.payoff σ i ≤ 6 := by
   dsimp [game]
@@ -237,7 +235,8 @@ noncomputable def outcomePayoff (p : PMF State) (i : Player) : ℝ :=
   ∑ s, (p s).toReal * terminalUtility s i
 
 theorem probability_weights_sum (p : PMF State) : ∑ s, (p s).toReal = 1 := by
-  rw [← tsum_fintype, ← ENNReal.tsum_toReal_eq (fun s => p.apply_ne_top s), p.tsum_coe]
+  rw [← tsum_fintype (L := .unconditional _), ← ENNReal.tsum_toReal_eq (fun s => p.apply_ne_top s),
+    p.tsum_coe]
   norm_num
 
 theorem randomized_payoff_bounded (p : PMF State) (i : Player) : outcomePayoff p i ≤ 6 := by
@@ -247,7 +246,7 @@ theorem randomized_payoff_bounded (p : PMF State) (i : Player) : outcomePayoff p
         (terminal_utility_bounded s i) ENNReal.toReal_nonneg)
     _ = 6 := by rw [← Finset.sum_mul, probability_weights_sum, one_mul]
 
-noncomputable def outcomeCoalitions : CoalitionModel game where
+noncomputable abbrev outcomeCoalitions : CoalitionModel game where
   Deviation := fun _ => PMF State
   payoff := fun _ _ p i => outcomePayoff p i
 
@@ -268,7 +267,7 @@ def ContinuationSuccess (k : Player) (σ : Choices) : Prop :=
 instance (k : Player) (σ : Choices) : Decidable (ContinuationSuccess k σ) :=
   inferInstanceAs (Decidable (∀ j : Player, k.val ≤ j.val → σ j = true))
 
-noncomputable def continuation (k : Player) : StrategicGame Player where
+noncomputable abbrev continuation (k : Player) : StrategicGame Player where
   Strategy := fun _ => Bool
   payoff σ _ := if ContinuationSuccess k σ then 6 else 0
 def ContinuationOptimal (σ : Choices) : Prop := ContinuationNash game continuation (fun _ σ => σ) σ
@@ -366,7 +365,7 @@ theorem continuation_payoff (σ : Player → State → Bool) (k i : Player) :
   fin_cases k <;>
     simp +contextual [finish_open, finish_funded, finish_aborted, finish_zero, transition,
       terminalUtility, ContinuationSuccess, choicesAtNodes, apply_ite, ite_and,
-      Fin.forall_fin_succ, Fin.succ, Fin.reduceFinMk, Fin.val_ofNat'] <;> norm_num [Fin.val_ofNat']
+      Fin.forall_fin_succ, Fin.succ, Fin.reduceFinMk, Fin.val_ofNat] <;> norm_num [Fin.val_ofNat]
   all_goals
     repeat intro _
     rfl
@@ -379,6 +378,9 @@ theorem choices_update (σ : Player → State → Bool) (i : Player) (d : State 
   · subst j; simp [choicesAtNodes]
   · simp [choicesAtNodes, Function.update_of_ne h]
 
+@[simp] theorem choicesAtNodes_contingent (σ : Choices) :
+    choicesAtNodes (contingent σ) = σ := rfl
+
 /-- Quantifies over every public state and all contingent pure continuation
     policies, including deviations from states never reached by the candidate. -/
 def SPE (σ : Choices) : Prop := extensive.SubgamePerfect (contingent σ)
@@ -389,13 +391,16 @@ theorem spe_iff_continuation_optimal (σ : Choices) : SPE σ ↔ ContinuationOpt
     have bound := h (.open k) i (fun _ => action)
     rw [StrategicGame.change_eq_update] at bound
     rw [continuation_payoff, continuation_payoff, choices_update] at bound
-    simpa only [StrategicGame.change_eq_update] using bound
+    simp only [StrategicGame.change_eq_update, choicesAtNodes_contingent] at bound ⊢
+    convert bound using 2 <;> rfl
   · intro h s i deviation
     cases s with
     | «open» k =>
       rw [StrategicGame.change_eq_update]
       rw [continuation_payoff, continuation_payoff, choices_update]
-      simpa only [StrategicGame.change_eq_update] using h k i (deviation (.open i))
+      have hk := h k i (deviation (.open i))
+      simp only [StrategicGame.change_eq_update, choicesAtNodes_contingent] at hk ⊢
+      convert hk using 2 <;> rfl
     | aborted => exact le_rfl
     | funded => exact le_rfl
 

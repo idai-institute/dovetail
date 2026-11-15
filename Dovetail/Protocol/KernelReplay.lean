@@ -7,18 +7,52 @@ Authors: Kim Morrison
 import Lean.Replay
 
 /-! Recheck imported declarations, including proof bodies, using the kernel.
-The traversal follows Lean's replay utility, but submits declarations directly
-to Kernel.Environment.addDeclCore. Reconstructing the elaborator environment
-after each addition avoids Lean 4.19's normalized-private-name collisions when
-replaying declarations originating in different modules. No target initializer,
-metaprogram, debug checking option, or compiler implementation is executed here. -/
+The traversal follows Lean's replay utility and submits every declaration to
+`Kernel.Environment.addDeclCore` with checking enabled. Unlike the upstream
+utility, a theorem is never skipped because a same-named theorem with the same
+type is already present: a repeated theorem with an identical statement keeps
+one proof under its name, and every other stored proof is kernel-checked under a
+fresh name. Repeated declarations with different statements are rejected. No target initializer, metaprogram, debug checking
+option, or compiler implementation is executed here.
+
+Dovetail modules are read directly from their `.olean` files; they are not
+`module`-system files, so the main data part holds every declaration, private
+helpers included. Only the pinned non-Dovetail imports are loaded as a trusted
+environment, once. -/
 open Lean
 namespace Dovetail.Verification.KernelReplay
-open Lean.Environment.Replay
+
+/-! ## Replay traversal (vendored; upstream helpers are module-private) -/
+
+private structure Context where
+  newConstants : Std.HashMap Name ConstantInfo
+
+private structure State where
+  env : Kernel.Environment
+  remaining : NameSet := {}
+  pending : NameSet := {}
+  postponedConstructors : NameSet := {}
+  postponedRecursors : NameSet := {}
+
+private abbrev M := ReaderT Context <| StateRefT State IO
+
+/-- Check if a `Name` still needs processing. If so, move it from `remaining` to `pending`. -/
+private def isTodo (name : Name) : M Bool := do
+  if (← get).remaining.contains name then
+    modify fun s => { s with remaining := s.remaining.erase name, pending := s.pending.insert name }
+    return true
+  else
+    return false
+
+private def throwKernelException (ex : Kernel.Exception) : M Unit := do
+  throw <| .userError <| (← ex.toMessageData {} |>.toString)
+
+/-- Kernel-check one declaration. The kernel entry point has no unchecked mode. -/
 private def kernelAdd (decl : Declaration) : M Unit := do
-  match (← get).env.addDeclCore 0 decl none with
-  | .ok env => modify fun state => {state with env}
+  match (← get).env.addDeclCore 0 0 decl (cancelTk? := none) with
+  | .ok env => modify fun state => { state with env }
   | .error error => throwKernelException error
+
 mutual
 /--
 Check if a `Name` still needs to be processed (i.e. is in `remaining`).
@@ -26,7 +60,7 @@ Check if a `Name` still needs to be processed (i.e. is in `remaining`).
 If so, recursively replay any constants it refers to,
 to ensure we add declarations in the right order.
 
-The construct the `Declaration` from its stored `ConstantInfo`,
+Then construct the `Declaration` from its stored `ConstantInfo`,
 and add it to the environment.
 -/
 private partial def replayConstant (name : Name) : M Unit := do
@@ -65,7 +99,7 @@ private partial def replayConstant (name : Name) : M Unit := do
         kernelAdd (Declaration.inductDecl lparams nparams types false)
         for (_, ctors) in ctorInfo do
           for ctor in ctors do
-            unless (← get).env.contains ctor.name do
+            unless ((← get).env.find? ctor.name).isSome do
               throw <| IO.userError s!"Kernel did not generate constructor {ctor.name}"
       -- We postpone checking constructors,
       -- and at the end make sure they are identical
@@ -76,6 +110,8 @@ private partial def replayConstant (name : Name) : M Unit := do
       | .recInfo info =>
         modify fun s => { s with postponedRecursors := s.postponedRecursors.insert info.name }
       | .quotInfo _ =>
+        -- `Quot.lift` and `Quot.ind` mention `Eq`, which must be present first.
+        replayConstant `Eq
         kernelAdd (Declaration.quotDecl)
       modify fun s => { s with pending := s.pending.erase name }
 
@@ -84,6 +120,24 @@ private partial def replayConstants (names : NameSet) : M Unit := do
   for n in names do replayConstant n
 
 end
+
+/-- Postponed constructors must equal those the kernel generated for their inductive. -/
+private def checkPostponedConstructors : M Unit := do
+  for ctor in (← get).postponedConstructors do
+    match (← get).env.find? ctor, (← read).newConstants[ctor]? with
+    | some (.ctorInfo info), some (.ctorInfo info') =>
+      if ! (info == info') then throw <| IO.userError s!"Invalid constructor {ctor}"
+    | _, _ => throw <| IO.userError s!"No such constructor {ctor}"
+
+/-- Postponed recursors must equal those the kernel generated for their inductive. -/
+private def checkPostponedRecursors : M Unit := do
+  for rec in (← get).postponedRecursors do
+    match (← get).env.find? rec, (← read).newConstants[rec]? with
+    | some (.recInfo info), some (.recInfo info') =>
+      if ! (info == info') then throw <| IO.userError s!"Invalid recursor {rec}"
+    | _, _ => throw <| IO.userError s!"No such recursor {rec}"
+
+/-! ## Loading the Dovetail dependency graph -/
 
 abbrev Constants := Std.HashMap Name ConstantInfo
 private partial def collect (source : Constants) (checked : Environment)
@@ -101,6 +155,8 @@ private structure Source where
   constants : Constants
   checked : Environment
   preferredRoots : Array Name
+  /-- Further stored proofs of a theorem kept in `constants` under its name. -/
+  alternates : Std.HashMap Name (Array TheoremVal) := {}
 
 private def equivalentTheorem (left right : ConstantInfo) : Bool :=
   match left, right with
@@ -109,56 +165,113 @@ private def equivalentTheorem (left right : ConstantInfo) : Bool :=
         left.value == right.value && left.levelParams == right.levelParams && left.all == right.all
   | _, _ => false
 
-/-- Read one compiled dependency graph. The compacted module regions stay live
-in `state`; `finalizeImport` then constructs a kernel environment only for the
-non-Dovetail modules already present in that graph. This avoids importing the
-same large Mathlib closure twice. -/
-private def loadSource (imports : Array Import) (preferred : Option Name := none) : IO Source := do
-  let (_, state) ← ImportStateM.run (importModulesCore imports)
-  let mut external : ImportState := {}
-  let mut constants : Constants := {}
-  let mut preferredRoots := #[]
-  for moduleIndex in [:state.moduleData.size] do
-    let moduleName := state.moduleNames[moduleIndex]!
-    let data := state.moduleData[moduleIndex]!
-    if isDovetailModule moduleName then
-      for info in data.constants do
-        if preferred == some moduleName && !info.isUnsafe && !info.isPartial then
-          preferredRoots := preferredRoots.push info.name
-        if let some previous := constants[info.name]? then
-          unless equivalentTheorem previous info do
-            throw <| IO.userError s!"Conflicting Dovetail declaration {info.name}"
-          if preferred == some moduleName then constants := constants.insert info.name info
-        else
-          constants := constants.insert info.name info
-    else
-      for imported in data.imports do
-        if isDovetailModule imported.module then
-          throw <| IO.userError s!"Trusted module {moduleName} imports {imported.module}"
-      let some region := state.regions[moduleIndex]? |
-        throw <| IO.userError s!"Missing compacted region for {moduleName}"
-      external := { external with
-        moduleNameSet := external.moduleNameSet.insert moduleName
-        moduleNames := external.moduleNames.push moduleName
-        moduleData := external.moduleData.push data
-        regions := external.regions.push region }
-  let externalImports := external.moduleNames.map fun module => ({module} : Import)
-  let checked ← finalizeImport external externalImports {} 0 false false
-  return ⟨constants, checked, preferredRoots⟩
+/-- Same theorem statement, possibly with a different stored proof. Lean
+generates equation lemmas (`eq_def`, `eq_1`, ...) lazily in each module that
+needs them, so one name can carry several proofs of one statement. -/
+private def sameStatement (left right : ConstantInfo) : Option (TheoremVal × TheoremVal) :=
+  match left, right with
+  | .thmInfo left, .thmInfo right =>
+      if left.name == right.name && left.type == right.type &&
+          left.levelParams == right.levelParams && left.all == right.all then
+        some (left, right)
+      else none
+  | _, _ => none
 
-private def replay (checked : Environment) (source constants : Constants) : IO Nat := do
+private structure Graph where
+  /-- Dovetail modules in discovery order, with their complete module data. -/
+  dovetail : Array (Name × ModuleData) := #[]
+  seen : NameSet := {}
+  /-- Non-Dovetail modules imported directly by a root or a Dovetail module. -/
+  external : Array Name := #[]
+  externalSeen : NameSet := {}
+
+/-- Walk the Dovetail part of the import graph, reading each module's own
+`.olean`. The compacted regions are intentionally never freed: the returned
+constants point into them. -/
+private partial def visit (module : Name) : StateT Graph IO Unit := do
+  if !isDovetailModule module then
+    unless (← get).externalSeen.contains module do
+      modify fun g => { g with external := g.external.push module,
+                               externalSeen := g.externalSeen.insert module }
+    return
+  if (← get).seen.contains module then return
+  modify fun g => { g with seen := g.seen.insert module }
+  let (data, _region) ← readModuleData (← findOLean module)
+  if data.isModule then
+    throw <| IO.userError
+      s!"{module} is a `module`-system file; its private declarations are not in the main \
+        .olean, so this replay would be incomplete"
+  for imported in data.imports do visit imported.module
+  modify fun g => { g with dovetail := g.dovetail.push (module, data) }
+
+/-- Read the compiled dependency graph of `imports`. The trusted kernel
+environment is built only from the non-Dovetail modules that the graph imports;
+it must not itself contain any Dovetail module. -/
+private def loadSource (imports : Array Import) (preferred : Option Name := none) : IO Source := do
+  let (_, graph) ← (imports.forM fun i => visit i.module).run {}
+  let mut constants : Constants := {}
+  let mut alternates : Std.HashMap Name (Array TheoremVal) := {}
+  let mut preferredRoots := #[]
+  for (moduleName, data) in graph.dovetail do
+    for info in data.constants do
+      if preferred == some moduleName && !info.isUnsafe && !info.isPartial then
+        preferredRoots := preferredRoots.push info.name
+      if let some previous := constants[info.name]? then
+        if equivalentTheorem previous info then
+          if preferred == some moduleName then constants := constants.insert info.name info
+        else if let some (kept, other) := sameStatement previous info then
+          -- Keep one proof under the real name; every other proof is still
+          -- kernel-checked under a fresh name after the replay.
+          let (keep, extra) := if preferred == some moduleName then (other, kept) else (kept, other)
+          constants := constants.insert info.name (.thmInfo keep)
+          alternates := alternates.insert info.name
+            ((alternates.getD info.name #[]).push extra)
+        else
+          throw <| IO.userError s!"Conflicting Dovetail declaration {info.name}"
+      else
+        constants := constants.insert info.name info
+  let externalImports := graph.external.map fun module => ({module} : Import)
+  let checked ← importModules externalImports {} (trustLevel := 0) (loadExts := false)
+  for moduleName in checked.header.moduleNames do
+    if isDovetailModule moduleName then
+      throw <| IO.userError s!"A trusted import transitively imports {moduleName}"
+  return ⟨constants, checked, preferredRoots, alternates⟩
+
+/-- Collect `roots` and, for every collected theorem with alternative stored
+proofs, the dependencies of those proofs too. -/
+private partial def collectWithAlternates (source : Source) (roots : Array Name) :
+    IO (Constants × Array TheoremVal) := do
+  let (_, constants) ← (roots.forM (collect source.constants source.checked)).run {}
+  let mut constants := constants
+  let mut extra : Array TheoremVal := #[]
+  for (name, proofs) in source.alternates.toList do
+    if constants.contains name then
+      for proof in proofs do
+        extra := extra.push proof
+        let deps := proof.type.getUsedConstants ++ proof.value.getUsedConstants
+        let (_, next) ← (deps.forM (collect source.constants source.checked)).run constants
+        constants := next
+  return (constants, extra)
+
+private def replay (checked : Environment) (source constants : Constants)
+    (alternates : Array TheoremVal := #[]) : IO Nat := do
   let mut remaining : NameSet := {}
   let mut count := 0
   for (name, info) in constants.toList do
     if !info.isUnsafe && !info.isPartial then
       count := count + 1
       remaining := remaining.insert name
-  let _ ← StateRefT'.run (s := ({env := checked, remaining} : State)) do
+  let _ ← StateRefT'.run (s := ({env := checked.toKernelEnv, remaining} : State)) do
     ReaderT.run (r := {newConstants := source}) do
       for name in remaining do replayConstant name
       checkPostponedConstructors
       checkPostponedRecursors
-  return count
+      -- Every alternative stored proof is checked against the same statement.
+      for h : index in [:alternates.size] do
+        let proof := alternates[index]
+        let fresh := Name.mkNum (`_dovetail_replay_alternate ++ proof.name) index
+        kernelAdd (.thmDecl { proof with name := fresh, all := [fresh] })
+  return count + alternates.size
 
 /-- Recheck complete Dovetail dependency closures from compiled module data.
 Pinned non-Dovetail imports form the initial kernel environment; every requested
@@ -166,8 +279,8 @@ Dovetail declaration is added again with kernel checking enabled. -/
 def check (imports : Array Import) (preferred : Name) (roots : Array Name) : IO Nat := do
   try
     let source ← loadSource imports (some preferred)
-    let (_, constants) ← (roots.forM (collect source.constants source.checked)).run {}
-    replay source.checked source.constants constants
+    let (constants, alternates) ← collectWithAlternates source roots
+    replay source.checked source.constants constants alternates
   catch error =>
     throw <| IO.userError s!"Kernel replay rejected the declarations: {error}"
 
@@ -176,9 +289,9 @@ including that module's own body for an allowed duplicate theorem. -/
 def checkModule (module : Name) : IO (Array Name × Nat) := do
   try
     let source ← loadSource #[{module}] (some module)
-    let (_, constants) ←
-      (source.preferredRoots.forM (collect source.constants source.checked)).run {}
-    return (source.preferredRoots, ← replay source.checked source.constants constants)
+    let (constants, alternates) ← collectWithAlternates source source.preferredRoots
+    return (source.preferredRoots,
+      ← replay source.checked source.constants constants alternates)
   catch error =>
     throw <| IO.userError s!"Kernel replay rejected module {module}: {error}"
 end Dovetail.Verification.KernelReplay

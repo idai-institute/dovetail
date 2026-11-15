@@ -6,8 +6,8 @@ the fold equation is a proved bridge, not an alternative execution semantics. -/
 noncomputable section
 namespace Dovetail.Protocol
 
-def commandInterface (Command : Type) : Interface := ⟨Command, fun _ => Unit⟩
-def commandService {Command State : Type} (initial : State) (step : State → Command → State) :
+abbrev commandInterface (Command : Type) : Interface := ⟨Command, fun _ => Unit⟩
+abbrev commandService {Command State : Type} (initial : State) (step : State → Command → State) :
     Service (commandInterface Command) where
   State := State
   initial := PMF.pure initial

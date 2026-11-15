@@ -14,7 +14,7 @@ open Finance.Stablecoin Protocol Verification
 
 def cash : Fin 2 → ℕ := ![10, 20]
 
-def arena : Arena 1 where
+abbrev arena : Arena 1 where
   State := Reserve.State 2
   Event := Unit
   Action _ := Reserve.Request 2
@@ -38,7 +38,7 @@ def context : OperationalContext arena where
     intros
     simpa only [mul_zero] using (summable_zero : Summable (fun _ : arena.Hist => (0 : ℝ)))
 
-def model : Model 1 := ⟨arena, context, fun _ _ _ => PMF.pure .restart,
+abbrev model : Model 1 := ⟨arena, context, fun _ _ _ => PMF.pure .restart,
   "Atomic durable integer cash reserve and account ledger, stable redeemable external numeraire, no custody loss or settlement censorship. The reference arena executes account requests. Separate Terra results assume external constant-product liquidity, fresh oracle, cash-linear holder utility and stated continuation benefit. Endogenous guarantees require executable equity demand; zero demand is an explicit failure. No historical replay, deployed smart contract, unconditional market peg or empirical calibration is claimed."⟩
 
 theorem arena_safe : model.StateInvariant (Reserve.Valid (Reserve.total cash)) := by
@@ -46,12 +46,12 @@ theorem arena_safe : model.StateInvariant (Reserve.Valid (Reserve.total cash)) :
   intro theta
   constructor
   · intro s hs
-    have eq : s = Reserve.initial cash := by simpa [model, arena] using hs
+    have eq : s = Reserve.initial cash := (PMF.mem_support_pure_iff _ _).mp hs
     simpa [eq] using Reserve.initial_valid cash
   · intro s t valid possible
     obtain ⟨e, actions, events, h⟩ := possible
-    have eq : (t, events) = ((Reserve.handle (actions 0) s).1, []) := by
-      simpa [model, arena] using h
+    have eq : (t, events) = ((Reserve.handle (actions 0) s).1, []) :=
+      (PMF.mem_support_pure_iff _ _).mp h
     rw [show t = (Reserve.handle (actions 0) s).1 from congrArg Prod.fst eq]
     exact Reserve.handle_valid (actions 0) s valid
 
@@ -98,7 +98,7 @@ def requirements : List (Requirement model) := [
   ⟨"price/band-rearrangement", ∀ price cost : ℝ, Collateral.PriceBand price cost →
     1 - cost ≤ price ∧ price ≤ 1 + cost⟩]
 
-def bundle : Bundle 1 := ⟨model, requirements, by simp [requirements], by decide⟩
+abbrev bundle : Bundle 1 := ⟨model, requirements, by simp [requirements], by decide⟩
 
 theorem certificate : Certificate bundle := by
   apply certify_cons (fun s h q hq => Terra.redemption_shortfall s h hq)

@@ -9,11 +9,11 @@ open Protocol
 
 abbrev abstractInterface : Interface := ⟨Unit, fun _ => ℕ⟩
 abbrev concreteInterface : Interface := ⟨Bool, fun _ => ℕ⟩
-def counter : Service abstractInterface where
+abbrev counter : Service abstractInterface where
   State := ℕ
   initial := PMF.pure 0
   invoke _ s := PMF.pure (s + 1, s + 1)
-def batchingCounter : Service concreteInterface where
+abbrev batchingCounter : Service concreteInterface where
   State := ℕ
   initial := PMF.pure 0
   invoke twice s := let result := if (twice : Bool) = true then s + 2 else s + 1; PMF.pure (result, result)
@@ -33,12 +33,12 @@ theorem all_clients {X : Type} (client : Program concreteInterface X) :
   client.traced_refines batchingRefinement
 
 abbrev debugInterface : Interface := ⟨Bool, fun _ => Bool⟩
-def noPorts : Interface := ⟨Empty, Empty.elim⟩
-def leakingService : Service debugInterface where
+abbrev noPorts : Interface := ⟨Empty, Empty.elim⟩
+abbrev leakingService : Service debugInterface where
   State := Bool
   initial := PMF.pure false
   invoke debug secret := PMF.pure (secret, if (debug : Bool) = true then secret else false)
-def secretFreeService : Service noPorts where
+abbrev secretFreeService : Service noPorts where
   State := Unit
   initial := PMF.pure ()
   invoke impossible := Empty.elim impossible

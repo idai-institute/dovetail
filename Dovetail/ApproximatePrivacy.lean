@@ -22,7 +22,7 @@ theorem statistical_of_joint {X Y View : Type} (joint : PMF (X × Y))
       by_cases eq : f z = g z
       · exact Or.inl (by simpa only [Set.mem_preimage, ← eq] using hz)
       · exact Or.inr eq
-    exact (measure_mono subset).trans ((measure_union_le _ _).trans (add_le_add_left bound _))
+    exact (measure_mono subset).trans ((measure_union_le _ _).trans (add_le_add_right bound _))
   refine ⟨one _ _ failure, one _ _ ?_⟩
   simpa only [Function.comp_apply, ne_comm] using failure
 
@@ -56,6 +56,6 @@ theorem conditional_failure_bound {X Y : Type} (p : PMF X) (next : X → PMF Y)
       intro x
       by_cases hx : p x = 0
       · simp [hx]
-      · exact mul_le_mul_left' (bound x ((PMF.mem_support_iff p x).mpr hx)) _
+      · exact mul_le_mul_right (bound x ((PMF.mem_support_iff p x).mpr hx)) _
     _ = delta := by rw [ENNReal.tsum_mul_right, p.tsum_coe, one_mul]
 end Dovetail.Properties

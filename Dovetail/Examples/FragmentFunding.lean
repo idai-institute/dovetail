@@ -91,7 +91,7 @@ def extra : List (Requirement setup.model) := [
   ⟨"boundary/surplus-revenue", club.totalCost Finset.univ = 12 ∧
     (∑ i, (rule club).payment Finset.univ i) = 18⟩]
 
-def bundle : Bundle 3 := setup.privateBundle extra (by decide)
+abbrev bundle : Bundle 3 := setup.privateBundle extra (by decide)
 
 theorem certificate : Certificate bundle := by
   apply setup.privateCertificate extra (by decide)

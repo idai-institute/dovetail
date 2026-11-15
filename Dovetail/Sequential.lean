@@ -42,7 +42,7 @@ def run (σ : G.Profile) : ℕ → PMF G.Node
   | 0 => G.initial
   | t + 1 => (run σ t).bind (G.next σ)
 
-def toGame : StrategicGame (Fin n) where
+abbrev toGame : StrategicGame (Fin n) where
   Strategy i := G.Info i → PMF (G.Action i)
   payoff σ i := FiniteUtility.expected (G.run σ G.horizon) (fun s => G.terminalUtility s i)
 

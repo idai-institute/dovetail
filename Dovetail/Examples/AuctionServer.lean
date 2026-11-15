@@ -158,7 +158,7 @@ def reply (s : State) (authenticated : Player) := view (project s) authenticated
 
 noncomputable section
 
-def service : Protocol.Service roundInterface where
+abbrev service : Protocol.Service roundInterface where
   State := State
   initial := PMF.pure initial
   invoke request s := PMF.pure (execute s request, ())

@@ -31,7 +31,6 @@ theorem Pool.cash_conservation (s : Pool) (h : s.Valid) {sold : ℝ} (hs : 0 ≤
   have hd : s.tokens + sold ≠ 0 := ne_of_gt (by linarith [h.2])
   dsimp [sell, proceeds]
   field_simp
-  ring
 
 theorem Pool.constant_product (s : Pool) (h : s.Valid) {sold : ℝ} (hs : 0 ≤ sold) :
     (s.sell sold).cash * (s.sell sold).tokens = s.cash * s.tokens := by
@@ -108,6 +107,7 @@ theorem unbounded_minting {face bound : ℝ} (hq : 0 < face) (hb : 0 < bound) :
   refine ⟨face / bound, div_pos hq hb, ?_⟩
   dsimp [minted]
   field_simp
+  norm_num
 
 structure State where
   ust : ℝ
