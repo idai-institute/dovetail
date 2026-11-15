@@ -1,0 +1,20 @@
+[package]
+name = "dovetail-machine"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+autoexamples = false
+
+[dependencies]
+syn = { version = "=2.0.117", features = ["full", "extra-traits", "visit"] }
+serde = { version = "=1.0.228", features = ["derive"] }
+serde_json = "=1.0.150"
+proc-macro2 = { version = "=1.0.106", features = ["span-locations"] }
+
+[[bin]]
+name = "dovetail-extract"
+path = "src/extract.rs"
+
+[[bin]]
+name = "cargo-dovetail"
+path = "src/main.rs"

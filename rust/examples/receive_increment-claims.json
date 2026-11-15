@@ -1,0 +1,12 @@
+[
+  {
+    "name": "receive-and-increment",
+    "statement": "\u2200 n : Nat, n + 1 < wordLimit \u2192 (run Generated.incrementSource (\u27e80, [0, 0], .running, false\u27e9 : State) [.tick, .reply n, .tick, .tick]).status = .returned (n + 1)",
+    "proof": "by\n  intro n h\n  have hn : n < wordLimit := by omega\n  simp_all [Generated.incrementSource, run, step, execute, Expr.eval, evalBinary, checked, store, Effect.arity, wordLimit]"
+  },
+  {
+    "name": "overflow-fault",
+    "statement": "(run Generated.incrementSource (\u27e80, [0, 0], .running, false\u27e9 : State) [.tick, .reply (wordLimit - 1), .tick]).status = .fault 1",
+    "proof": "by decide"
+  }
+]

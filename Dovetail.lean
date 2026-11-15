@@ -251,6 +251,11 @@ import Dovetail.Consensus.Bitcoin.SecpPrimes
 import Dovetail.Protocol.AuditBackend
 import Dovetail.Protocol.KernelReplay
 import Dovetail.Query
+import Dovetail.Protocol.RustMachine
+import Dovetail.Protocol.RustSource
+import Dovetail.Protocol.ControllerRefinement
+import Dovetail.Examples.RustAuction
+import Dovetail.Protocol.RustMachineProcess
 import Dovetail.Mechanisms.MultiUnit.Model
 import Dovetail.Mechanisms.MultiUnit.RangeBarrier
 import Dovetail.Mechanisms.MultiUnit.Bundled

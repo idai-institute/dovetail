@@ -54,3 +54,7 @@ lean_exe «dovetail-audit» where
 lean_exe «participatory-budgeting-demo» where
   root := `ParticipatoryBudgetingDemo
   srcDir := "demos"
+
+
+lean_exe «rust-machine-audit» where
+  root := `RustMachineAudit

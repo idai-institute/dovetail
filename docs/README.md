@@ -24,6 +24,10 @@ Its [source, build instructions, and scope](ILLUSTRATED_GUIDE.md) are included.
    certificate and manifest; [assumption packages](reference/ASSUMPTIONS.md) make conditional
    claims and policy choices explicit.
 
+For executable Rust protocols, read the [Rust channel-machine team guide](RUST_CHANNEL_MACHINE.md):
+machine state, communication, the mathematical connection, proof boundaries,
+worked source/runtime/Lean examples, end-to-end tests and implementation tradeoffs.
+
 The [PDF introduction](../presentations/dovetail-introduction.pdf) follows this
 path with a complete [transfer protocol and proof walkthrough](guides/RETRY_PAYMENT_WALKTHROUGH.md),
 then surveys four larger developments. Its [source and build instructions](../presentations/README.md)

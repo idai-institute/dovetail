@@ -1,0 +1,22 @@
+{
+  "imports": [
+    "Dovetail.Examples.RustAuction"
+  ],
+  "claims": [
+    {
+      "name": "compiled-auction-settlement-all-bids",
+      "statement": "Dovetail.Examples.RustAuction.Correct Generated.auctionSource (\u27e80, List.replicate 12 0, .running, false\u27e9 : State) 128",
+      "proof": "by\n  have checked : \u2200 a b c d : Fin 4,\n      (Dovetail.Examples.RustAuction.drive Generated.auctionSource ![a, b, c, d] 128 (\u27e80, List.replicate 12 0, .running, false\u27e9 : State)).status =\n        .returned (Dovetail.Examples.RustAuction.settlement ![a, b, c, d]) := by\n    intro a b c d\n    fin_cases a <;> fin_cases b <;> revert c d <;> decide +kernel\n  intro bids\n  have eq : ![bids 0, bids 1, bids 2, bids 3] = bids := by\n    funext i; fin_cases i <;> rfl\n  simpa only [eq] using checked (bids 0) (bids 1) (bids 2) (bids 3)"
+    },
+    {
+      "name": "compiled-auction-truthful-nash",
+      "statement": "\u2200 values : Dovetail.Examples.Vickrey.Bids, (Dovetail.Examples.RustAuction.game Generated.auctionSource (\u27e80, List.replicate 12 0, .running, false\u27e9 : State) 128 values).Nash values",
+      "proof": "by intro values; exact Dovetail.Examples.RustAuction.truthful_nash claim0 values"
+    },
+    {
+      "name": "compiled-auction-individual-rationality",
+      "statement": "\u2200 (values : Dovetail.Examples.Vickrey.Bids) (i : Fin 4), 0 \u2264 (Dovetail.Examples.RustAuction.game Generated.auctionSource (\u27e80, List.replicate 12 0, .running, false\u27e9 : State) 128 values).payoff values i",
+      "proof": "by intro values i; exact Dovetail.Examples.RustAuction.individual_rational claim0 values i"
+    }
+  ]
+}

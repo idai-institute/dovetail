@@ -21,6 +21,8 @@ including every-module kernel replay of all 316 modules. Its
 binds that broader replay to its own earlier source fingerprint. The follow-up
 checks above do not claim to repeat every-module replay.
 
+The Rust compiler has a separate [historical validation record](rust/VALIDATION.md).
+
 ## Historical full-workflow snapshot
 
 
