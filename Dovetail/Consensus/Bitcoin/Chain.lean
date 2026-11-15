@@ -318,4 +318,149 @@ theorem replay_supply_cap (p : Primitives) (now : ℕ) (blocks : List Block) (s 
   have hbalance := hm.2
   omega
 
+/-- Value in a block's outputs that are pruned as provably unspendable at creation.
+It depends only on the block, not on the UTXO set it is connected to. -/
+def blockBurns (b : Block) : ℕ := burnedValue b.coinbase.outputs + transactionBurns b.transactions
+
+/-- One accepted block's monetary record. `fees` comes from actual execution
+against the evolving UTXO set; `claimed` is the coinbase output value. -/
+structure BlockAccount where
+  subsidy : ℕ
+  fees : ℕ
+  claimed : ℕ
+  burned : ℕ
+  deriving Repr, DecidableEq
+
+/-- Issuance and fees that the coinbase did not claim. -/
+def BlockAccount.unclaimed (a : BlockAccount) : ℕ := a.subsidy + a.fees - a.claimed
+
+/-- The record computed by the same seeding and execution steps as `connect`. -/
+def blockAccount (p : Primitives) (s : ChainState) (b : Block) : Option BlockAccount := do
+  let base ← seedCoinbase p s b
+  let out ← executeTransactions p s b.header.time.toNat (p.headerHash b.header) b.transactions base
+  pure ⟨subsidy s.headers.length, out.2, outputValue b.coinbase, blockBurns b⟩
+
+/-- Exact per-block accounting: the new UTXO balance plus burns plus unclaimed
+reward equals the old balance plus this height's subsidy. The claim bound shows
+that `unclaimed` is a true difference, not truncated subtraction. -/
+theorem connect_accounting (p : Primitives) (now : ℕ) (s next : ChainState) (b : Block)
+    (h : connect p now s b = some next) :
+    ∃ a, blockAccount p s b = some a ∧ a.subsidy = subsidy s.headers.length ∧
+      a.burned = blockBurns b ∧ a.claimed ≤ a.subsidy + a.fees ∧
+      balance next.utxo + a.burned + a.unclaimed = balance s.utxo + a.subsidy ∧
+      next.allowance = s.allowance + a.subsidy := by
+  unfold connect at h
+  split at h
+  · contradiction
+  · cases e : seedCoinbase p s b with
+    | none => simp [e] at h
+    | some base =>
+      simp only [e, bind, Option.bind] at h
+      cases f : executeTransactions p s b.header.time.toNat (p.headerHash b.header) b.transactions base with
+      | none => simp [f] at h
+      | some out =>
+        simp only [f, bind, Option.bind] at h
+        split at h
+        · rename_i claim
+          cases h
+          have hb := seedCoinbase_accounting p s b base e
+          have hc := execution_conservation p s b.header.time.toNat (p.headerHash b.header)
+            b.transactions base out.1 out.2 hb.2 f
+          refine ⟨⟨subsidy s.headers.length, out.2, outputValue b.coinbase, blockBurns b⟩,
+            by simp [blockAccount, e, f], rfl, rfl, claim, ?_, rfl⟩
+          simp only [BlockAccount.unclaimed, blockBurns]
+          omega
+        · contradiction
+
+/-- Full replay that also returns each accepted block's record, chronologically. -/
+def replayAccountsFrom (p : Primitives) (now : ℕ) :
+    ChainState → List Block → Option (ChainState × List BlockAccount)
+  | s, [] => some (s, [])
+  | s, b :: bs => do
+      let next ← connect p now s b
+      let a ← blockAccount p s b
+      let rest ← replayAccountsFrom p now next bs
+      pure (rest.1, a :: rest.2)
+
+def replayAccounts (p : Primitives) (now : ℕ) (blocks : List Block) :
+    Option (ChainState × List BlockAccount) :=
+  replayAccountsFrom p now initialState blocks
+
+/-- The recording replay accepts exactly the chains of `replayFrom`. -/
+theorem replayAccountsFrom_state (p : Primitives) (now : ℕ) (blocks : List Block)
+    (s final : ChainState) (accounts : List BlockAccount)
+    (h : replayAccountsFrom p now s blocks = some (final, accounts)) :
+    replayFrom p now s blocks = some final := by
+  induction blocks generalizing s accounts with
+  | nil => simp only [replayAccountsFrom, Option.some.injEq, Prod.mk.injEq] at h; simp [replayFrom, h.1]
+  | cons b bs ih =>
+    simp only [replayAccountsFrom] at h
+    cases e : connect p now s b with
+    | none => simp [e] at h
+    | some next =>
+      cases ea : blockAccount p s b with
+      | none => simp [e, ea] at h
+      | some a =>
+        cases r : replayAccountsFrom p now next bs with
+        | none => simp [e, ea, r] at h
+        | some rest =>
+          simp only [e, ea, r, bind, Option.bind, pure, Option.some.injEq, Prod.mk.injEq] at h
+          simp only [replayFrom, e, Option.bind]
+          exact ih next rest.2 (by rw [r, ← h.1])
+
+/-- Telescoped accounting over an accepted branch from any starting state. -/
+theorem replayAccountsFrom_accounting (p : Primitives) (now : ℕ) (blocks : List Block)
+    (s final : ChainState) (h : replayFrom p now s blocks = some final) :
+    ∃ accounts, replayAccountsFrom p now s blocks = some (final, accounts) ∧
+      accounts.length = blocks.length ∧
+      (∀ a ∈ accounts, a.claimed ≤ a.subsidy + a.fees) ∧
+      (accounts.map BlockAccount.burned).sum = (blocks.map blockBurns).sum ∧
+      balance final.utxo + (accounts.map BlockAccount.burned).sum +
+        (accounts.map BlockAccount.unclaimed).sum + s.allowance =
+        balance s.utxo + final.allowance := by
+  induction blocks generalizing s with
+  | nil =>
+    simp only [replayFrom, Option.some.injEq] at h
+    subst h
+    exact ⟨[], by simp [replayAccountsFrom]⟩
+  | cons b bs ih =>
+    simp only [replayFrom] at h
+    cases e : connect p now s b with
+    | none => simp [e] at h
+    | some next =>
+      obtain ⟨a, ea, -, burned, claim, step, allowance⟩ := connect_accounting p now s next b e
+      obtain ⟨rest, r, len, claims, burns, tail⟩ := ih next (by simpa [e] using h)
+      refine ⟨a :: rest, ?_, by simp [len], ?_, ?_, ?_⟩
+      · simp [replayAccountsFrom, e, ea, r]
+      · intro x hx
+        rcases List.mem_cons.mp hx with rfl | hx
+        · exact claim
+        · exact claims x hx
+      · simp only [List.map_cons, List.sum_cons, burns, burned]
+      · simp only [List.map_cons, List.sum_cons]
+        omega
+
+/-- Exact chain-level supply accounting for every accepted branch. Each unit of
+scheduled issuance after the unspendable genesis reward is in exactly one place:
+the UTXO set, an output pruned as unspendable, or reward the coinbase did not
+claim. Burns are a function of the blocks alone; unclaimed reward is determined
+by the recorded replay. `replay_supply_cap` is the inequality this refines.
+Coin identity and repeated consumption are not addressed here. -/
+theorem replay_exact_supply (p : Primitives) (now : ℕ) (blocks : List Block) (s : ChainState)
+    (h : replay p now blocks = some s) :
+    ∃ accounts, replayAccounts p now blocks = some (s, accounts) ∧
+      accounts.length = blocks.length ∧
+      (∀ a ∈ accounts, a.claimed ≤ a.subsidy + a.fees) ∧
+      balance s.utxo + (blocks.map blockBurns).sum +
+        (accounts.map BlockAccount.unclaimed).sum + initialSubsidy =
+        subsidyPrefix s.headers.length := by
+  obtain ⟨accounts, r, len, claims, burns, total⟩ :=
+    replayAccountsFrom_accounting p now blocks initialState s h
+  have scheduled := replayFrom_scheduled p now blocks initialState s initial_scheduled h
+  refine ⟨accounts, r, len, claims, ?_⟩
+  unfold Scheduled at scheduled
+  rw [← burns]
+  have start : balance initialState.utxo = 0 ∧ initialState.allowance = 0 := by decide
+  omega
+
 end Dovetail.Consensus.Bitcoin

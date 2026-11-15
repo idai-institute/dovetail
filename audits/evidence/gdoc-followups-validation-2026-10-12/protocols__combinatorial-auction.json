@@ -1,0 +1,113 @@
+{
+  "source_sha256": "3c392c540991e774fe63c36f1300b7b0ed48b5d897e67cab4a1316def05d9d91",
+  "manifest_sha256": "7a6ce8c82562fca41155b5368c86910514306377496d33857d61a8f46d23ba30",
+  "lean_toolchain": "leanprover/lean4:v4.19.0",
+  "status": "verified",
+  "module": "Dovetail.Examples.CombinatorialAuctionAssumptions",
+  "bundle": "Dovetail.Examples.CombinatorialAuction.bundle",
+  "certificate": "Dovetail.Examples.CombinatorialAuction.certificate",
+  "specification_status": "self-declared",
+  "request_satisfied": false,
+  "specification_sha256": null,
+  "specification": null,
+  "requirements": [
+    "admission/binding",
+    "settlement/finality",
+    "semantics/independent-participant-programs",
+    "semantics/service-interpreter",
+    "settlement/arbitrary-memory-coalitions",
+    "payoffs/actual-honest-execution",
+    "privacy/adaptive-coalitions-before-settlement",
+    "solver/complete-resource-enumeration",
+    "solver/exact-optimum-in-public-range",
+    "theory/unbounded-bundle-DSIC",
+    "theory/global-feasible-welfare-optimality",
+    "allocation/public-constraints",
+    "allocation/no-double-allocation",
+    "incentives/report-DSIC",
+    "incentives/arbitrary-memory-unilateral-attacks",
+    "participation/ex-post-IR",
+    "participation/actual-abstention",
+    "payments/nonnegative-revenue",
+    "payments/escrow-accounting-identity",
+    "payments/escrow-solvency",
+    "trace/complementary-jobs-optimal-split",
+    "boundary/colluding-winners-profit",
+    "mutation/greedy-optimizer-breaks-DSIC",
+    "boundary/restricted-menu-loses-welfare"
+  ],
+  "requirement_count": 24,
+  "kernel_checked_declarations": 420,
+  "proof_body_status": "kernel-replayed",
+  "model_assumptions": [
+    "Indivisible resources with public feasibility constraints and arbitrary complementary bundle valuations. The generic incentive theorem covers unbounded rational valuation tables. The executable sealed protocol accepts tables bounded by a public escrow amount.",
+    "The complete allocation menu and tie ordering are fixed independently of reports. Exact exhaustive maximization is proved, as are its enumeration completeness and Clarke-pivot payments. The reference solver is exponential, not a practical large-instance optimizer.",
+    "Quasilinear value-minus-payment utility, fixed identities, no externalities or fees, authenticated binding private admission and atomic funded settlement. All unilateral report tables and abstention are covered; arbitrary randomized private-memory unilateral attacks are covered in the two-enabled-round sealed service against truthful outsiders.",
+    "No coalition-proofness is asserted: a checked coalition attack strictly improves two winners. A separate checked greedy-allocation mutation breaks unilateral truthfulness. A fixed restricted menu retains DSIC but may lose global efficiency.",
+    "The certificate contains closed conditional/model proofs. The typed deployed-report claim separately audits implementation conformance and utility semantics; it does not certify physical delivery or a cryptographic service."
+  ],
+  "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+  "evidence": "'Dovetail.Examples.CombinatorialAuction.certificate' depends on axioms: [propext, Quot.sound, Classical.choice]\n[\"admission/binding\", \"settlement/finality\", \"semantics/independent-participant-programs\", \"semantics/service-interpreter\", \"settlement/arbitrary-memory-coalitions\", \"payoffs/actual-honest-execution\", \"privacy/adaptive-coalitions-before-settlement\", \"solver/complete-resource-enumeration\", \"solver/exact-optimum-in-public-range\", \"theory/unbounded-bundle-DSIC\", \"theory/global-feasible-welfare-optimality\", \"allocation/public-constraints\", \"allocation/no-double-allocation\", \"incentives/report-DSIC\", \"incentives/arbitrary-memory-unilateral-attacks\", \"participation/ex-post-IR\", \"participation/actual-abstention\", \"payments/nonnegative-revenue\", \"payments/escrow-accounting-identity\", \"payments/escrow-solvency\", \"trace/complementary-jobs-optimal-split\", \"boundary/colluding-winners-profit\", \"mutation/greedy-optimizer-breaks-DSIC\", \"boundary/restricted-menu-loses-welfare\"]\nDovetail certificate dependency and kernel-replay audit passed.\n",
+  "build": "\u26a0 [4671/4727] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':\n  [MeasurableSingletonClass Y]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [MeasurableSingletonClass Y] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [4672/4727] Replayed Dovetail.InfiniteBridge\nwarning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':\n  [Countable H]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [Countable H] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [4739/4742] Replayed Dovetail.Mechanisms.Combinatorial.Protocol\nwarning: ././././Dovetail/Mechanisms/Combinatorial/Protocol.lean:94:2: try 'simp' instead of 'simpa'\nnote: this linter can be disabled with `set_option linter.unnecessarySimpa false`\nBuild completed successfully.\n",
+  "assurance": {
+    "external_contracts": [
+      {
+        "name": "implementation/verified-allocation-and-payment",
+        "description": "Actual admitted reports settle to the exact public-menu allocation and Clarke-pivot payments, with binding authenticated admission and atomic escrow settlement.",
+        "status": "external-obligation"
+      },
+      {
+        "name": "economics/quasilinear-no-externalities",
+        "description": "Actual utility is the value of the received bundle minus payment; identities are fixed, no fees, outside externalities or coalition side transfers enter the unilateral claim.",
+        "status": "external-obligation"
+      }
+    ],
+    "established_contracts": [
+      {
+        "name": "mathematics/symbolic-truthfulness",
+        "description": "The optimizer and the unilateral incentive theorem are proved, not assumed.",
+        "status": "proved"
+      }
+    ],
+    "conditional_arguments": [
+      {
+        "name": "allocation/deployed-report-DSIC",
+        "description": "For every bounded valuation profile and every other report profile, truthful bundle reporting weakly dominates every unilateral report or abstention.",
+        "dependencies": [
+          "implementation/verified-allocation-and-payment",
+          "economics/quasilinear-no-externalities"
+        ]
+      }
+    ],
+    "certificate_dependencies": []
+  },
+  "assumption_packages": [
+    {
+      "name": "verified-sealed-resource-service",
+      "description": "Binding private admission and exact atomic settlement with the verified solver.",
+      "members": [
+        "implementation/verified-allocation-and-payment"
+      ]
+    },
+    {
+      "name": "quasilinear-bundle-values",
+      "description": "Value-minus-payment utilities without fees or externalities.",
+      "members": [
+        "economics/quasilinear-no-externalities"
+      ]
+    }
+  ],
+  "assumption_policy": {
+    "status": "accepted",
+    "allowed": [],
+    "banned": [],
+    "selected_claims": [],
+    "required": [],
+    "dependencies": {
+      "model-certificate": []
+    },
+    "scope": "Declared conditional premises only; permission does not establish truth, minimal dependencies, or completeness of the model."
+  },
+  "banned_logical_axioms": [],
+  "deployment_status": "external-obligations-remain"
+}

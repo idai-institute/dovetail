@@ -1,0 +1,11 @@
+{
+  "schema": "dovetail-verification-v1",
+  "module": "Dovetail.Examples.EconomicRisks",
+  "bundle": "Dovetail.Examples.EconomicRisks.goldfinchBundle",
+  "certificate": "Dovetail.Examples.EconomicRisks.goldfinchCertificate",
+  "assumptions": [
+    "The model follows the reviewed SeniorPool ordering: an ended epoch is priced at stored sharePrice, allocated enough available USDC, and burns liquidated FIDU before a newly calculated positive writedown reduces sharePrice over remaining supply.",
+    "A valid witness has positive total and queued shares, queued shares below supply, a positive pending loss, sufficient cash for the modeled queued payout, and a loss no larger than pre-loss pool share value.",
+    "Exact real arithmetic omits FIDU/USDC integer rounding, the withdrawal fee, loan-assessment details, keeper timing, legal recoveries, and deployed implementation drift. A separate theorem proves zero available cash blocks the simplified positive payout, matching the sampled lack of immediate exposure."
+  ]
+}

@@ -114,7 +114,7 @@ $$\operatorname{Certificate}(B)
 \;\equiv\;\forall r\in B.\operatorname{requirements},\ r.\operatorname{statement}.$$
 
 A requirement's statement is an arbitrary Lean proposition. Common adapters
-such as `Model.Safety` tie it to actual runs, but the extensible requirement type
+such as `Model.HistorySafety` tie it to actual runs, but the extensible requirement type
 does not itself force every proposition to concern the chosen model. Reviewing
 the formalization remains necessary. The CLI verifies the exact certificate
 type and audits its proof dependencies; names and prose are not proof evidence.

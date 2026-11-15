@@ -1,0 +1,28 @@
+⚠ [4407/4779] Replayed Dovetail.KernelArena
+warning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':
+  [MeasurableSingletonClass Y]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [MeasurableSingletonClass Y] in theorem ...
+note: this linter can be disabled with `set_option linter.unusedSectionVars false`
+⚠ [4408/4779] Replayed Dovetail.InfiniteBridge
+warning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':
+  [Countable H]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [Countable H] in theorem ...
+note: this linter can be disabled with `set_option linter.unusedSectionVars false`
+✔ [4744/4779] Built Dovetail.Examples.AuctionAccounting:c.o
+✔ [4757/4783] Built DovetailAudit
+✔ [4771/4790] Built Dovetail.Examples.AuctionProtocol:c.o
+✔ [4789/4797] Built AuctionDemo
+✔ [4794/4819] Built «auction-demo»
+⚠ [4800/4819] Replayed Dovetail.Sampling
+warning: ././././Dovetail/Sampling.lean:34:0: automatically included section variable(s) unused in theorem 'Dovetail.Sampling.event_bound':
+  [DecidableEq Output]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [DecidableEq Output] in theorem ...
+note: this linter can be disabled with `set_option linter.unusedSectionVars false`
+⚠ [4832/4858] Replayed Dovetail.Examples.UseCases.RandomizedResponse
+warning: ././././Dovetail/Examples/UseCases/RandomizedResponse.lean:64:2: try 'simp at bound' instead of 'simpa using bound'
+note: this linter can be disabled with `set_option linter.unnecessarySimpa false`
+✔ [4856/4858] Built UseCasesDemo
+Build completed successfully.

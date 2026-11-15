@@ -1,0 +1,4 @@
+'DovetailAudit.InvisibleOutputs.buggy_safe' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DovetailAudit.InvisibleOutputs.buggy_cross_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DovetailAudit.InvisibleOutputs.buggy_conflicting_replies' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DovetailAudit.InvisibleOutputs.correct_replies_agree' depends on axioms: [propext, Classical.choice, Quot.sound]

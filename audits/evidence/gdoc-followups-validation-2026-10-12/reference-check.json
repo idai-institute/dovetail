@@ -1,0 +1,13 @@
+{
+  "status": "passed",
+  "command": "typst compile --root . --creation-timestamp 1790035200 presentations/dovetail-mathematical-reference.typ presentations/dovetail-mathematical-reference.pdf",
+  "pages": 88,
+  "paper": "A4",
+  "text_checks": [
+    "State invariance excludes",
+    "Irreversible completion",
+    "AuctionAccounting",
+    "derived ledger accounting"
+  ],
+  "pdf_sha256": "e1dcd2851820f723f79fada061a56e6c274023b76d3f1c7a396ccd46bfcc3cdb"
+}

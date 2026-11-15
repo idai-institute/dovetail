@@ -1,0 +1,9 @@
+'FrontierRegressions.actor_trace' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FrontierRegressions.no_finite_alphabet_needed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FrontierRegressions.no_cross_session_inbox_write' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FrontierRegressions.restart_no_rollback' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FrontierRegressions.arbitrary_bundle_reports' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FrontierRegressions.gentle_privacy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FrontierRegressions.hostile_client' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FrontierRegressions.no_budget_refill' depends on axioms: [propext, Classical.choice, Quot.sound]
+Frontier regression audit passed for 12 declarations.

@@ -1,0 +1,50 @@
+{
+  "source_sha256": "3c392c540991e774fe63c36f1300b7b0ed48b5d897e67cab4a1316def05d9d91",
+  "manifest_sha256": "07657760e3642acb40d0b2a0b3bac6c147346aa817ca47a24a6b6a09090717c0",
+  "lean_toolchain": "leanprover/lean4:v4.19.0",
+  "status": "verified",
+  "module": "Dovetail.Examples.UseCases.BandwidthMarket",
+  "bundle": "Dovetail.Examples.UseCases.BandwidthMarket.bundle",
+  "certificate": "Dovetail.Examples.UseCases.BandwidthMarket.certificate",
+  "specification_status": "self-declared",
+  "request_satisfied": false,
+  "specification_sha256": null,
+  "specification": null,
+  "requirements": [
+    "admission/binding",
+    "settlement/finality",
+    "semantics/independent-participant-programs",
+    "semantics/service-interpreter",
+    "settlement/arbitrary-memory-coalitions",
+    "payoffs/actual-honest-execution",
+    "privacy/adaptive-coalitions-before-settlement",
+    "incentives/recommended-pure-Nash",
+    "incentives/arbitrary-memory-deviations",
+    "incentives/unique-pure-equilibrium",
+    "allocation/capacity-and-work-conservation",
+    "allocation/nonnegative-shares",
+    "payments/escrow-accounting-identity",
+    "participation/equilibrium-positive-surplus",
+    "boundary/bid-escalation-burns-surplus"
+  ],
+  "requirement_count": 15,
+  "kernel_checked_declarations": 296,
+  "proof_body_status": "kernel-replayed",
+  "model_assumptions": [
+    "Two fixed-demand clients value a divisible bandwidth unit at 3. Bids range over 0..2, each client escrows 2, and allocation is proportional to bids; zero demand leaves capacity idle.",
+    "The reference substrate provides authenticated sealed admission followed by atomic settlement in two enabled rounds. All malformed, abort, silence and abstention actions are interpreted. There are no execution fees, identity creation or compromised service in this model. Privacy ends at the public settlement outcome.",
+    "Bid 1 is the unique pure equilibrium of this finite game. No truthfulness, continuous-bid equilibrium, arbitrary valuation, or Sybil resistance is claimed.",
+    "Finite domain claims apply to the stated domains. Mathematical certificates do not by themselves establish a deployed storage, network, payment, delivery or cryptographic implementation."
+  ],
+  "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+  "evidence": "'Dovetail.Examples.UseCases.BandwidthMarket.certificate' depends on axioms: [propext, Quot.sound, Classical.choice]\n[\"admission/binding\", \"settlement/finality\", \"semantics/independent-participant-programs\", \"semantics/service-interpreter\", \"settlement/arbitrary-memory-coalitions\", \"payoffs/actual-honest-execution\", \"privacy/adaptive-coalitions-before-settlement\", \"incentives/recommended-pure-Nash\", \"incentives/arbitrary-memory-deviations\", \"incentives/unique-pure-equilibrium\", \"allocation/capacity-and-work-conservation\", \"allocation/nonnegative-shares\", \"payments/escrow-accounting-identity\", \"participation/equilibrium-positive-surplus\", \"boundary/bid-escalation-burns-surplus\"]\nDovetail certificate dependency and kernel-replay audit passed.\n",
+  "build": "\u26a0 [3355/4734] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':\n  [MeasurableSingletonClass Y]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [MeasurableSingletonClass Y] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [3356/4734] Replayed Dovetail.InfiniteBridge\nwarning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':\n  [Countable H]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [Countable H] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\nBuild completed successfully.\n",
+  "assurance": null,
+  "assumption_packages": null,
+  "assumption_policy": {
+    "status": "not-audited",
+    "scope": "No package policy was checked."
+  },
+  "banned_logical_axioms": [],
+  "deployment_status": "not-assessed"
+}

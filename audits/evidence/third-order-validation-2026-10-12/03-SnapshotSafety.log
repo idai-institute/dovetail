@@ -1,0 +1,3 @@
+'DovetailAudit.SnapshotSafety.no_snapshot_invariant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DovetailAudit.SnapshotSafety.logged_expresses' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DovetailAudit.SnapshotSafety.certificate_not_no_rollback' depends on axioms: [propext, Classical.choice, Quot.sound]

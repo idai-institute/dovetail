@@ -152,7 +152,7 @@ theorem payment_bounded (r : Submitted n bound) (i : Fin n) :
       exact_mod_cast (show b.val ≤ bound by have := b.isLt; omega)
   · simp [payment, member]
 
-theorem escrow_conservation (r : Submitted n bound) :
+theorem escrow_accounting_identity (r : Submitted n bound) :
     (∑ i, ((bound : ℚ) - R.payment (R.choose (reported r)) i)) +
       (∑ i, R.payment (R.choose (reported r)) i) = n * (bound : ℚ) := by
   simp [Finset.sum_sub_distrib]

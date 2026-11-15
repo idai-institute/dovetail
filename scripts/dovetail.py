@@ -11,6 +11,16 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 NAME = re.compile(r'^[A-Za-z_][A-Za-z_0-9]*(?:\.[A-Za-z_][A-Za-z_0-9]*)*$')
+# Top-level directories of standalone audit witnesses and vendored review
+# evidence. They belong to no Lake library and cannot be certified, so editing
+# them must not make every protocol report stale. `check_manifest` and
+# `input_digest` fail closed if a checked module or fingerprinted source could
+# depend on them.
+EXCLUDED_SOURCE_DIRECTORIES = frozenset({'audits'})
+
+
+def excluded_module(module):
+    return module.split('.', 1)[0] in EXCLUDED_SOURCE_DIRECTORIES
 
 
 def check_manifest(path):
@@ -32,6 +42,8 @@ def check_manifest(path):
             raise ValueError('Invalid Lean name: assumption_audit')
     elif 'assumption_audit' in data:
         raise ValueError('Assumption packages require schema dovetail-verification-v3')
+    if excluded_module(data['module']):
+        raise ValueError(f"Module {data['module']} is outside the report fingerprint; audit witnesses cannot be certified")
     source = ROOT.joinpath(*data['module'].split('.')).with_suffix('.lean')
     if not source.is_file():
         raise ValueError(f'Module source does not exist: {source}')
@@ -93,6 +105,7 @@ def lean_sources():
     sandbox or an attestation of the compiler and installed dependency binaries.
     """
     seen = set()
+    root = ROOT.resolve()
 
     def unreadable(error):
         raise error
@@ -103,14 +116,83 @@ def lean_sources():
             subdirectories.clear()
             continue
         seen.add(physical)
-        subdirectories[:] = sorted(name for name in subdirectories if name not in {'.git', '.lake'})
+        excluded = {'.git', '.lake'} | (EXCLUDED_SOURCE_DIRECTORIES if physical == root else set())
+        subdirectories[:] = sorted(name for name in subdirectories if name not in excluded)
         for name in sorted(files):
             if name.endswith('.lean'):
                 yield Path(directory)/name
 
 
+def excluded_imports(path):
+    """Read Lean 4.19's import header, including comments and quoted names.
+
+    Imports are header commands, not lines: whitespace can include newlines
+    and nested block comments. Stop at the first body command so examples in
+    docstrings, strings and syntax quotations are not treated as imports.
+    This guards source provenance; it is not a Lean parser or a code sandbox.
+    """
+    text = path.read_text()
+    position = 0
+
+    def token():
+        nonlocal position
+        while position < len(text):
+            if text[position].isspace() or text[position] == '\ufeff':
+                position += 1
+            elif text.startswith('--', position):
+                end = text.find('\n', position)
+                position = len(text) if end < 0 else end + 1
+            elif text.startswith('/-', position):
+                depth = 1
+                position += 2
+                while position < len(text) and depth:
+                    if text.startswith('/-', position):
+                        depth += 1
+                        position += 2
+                    elif text.startswith('-/', position):
+                        depth -= 1
+                        position += 2
+                    else:
+                        position += 1
+                if depth:
+                    raise ValueError(f'{path}: unterminated import-header comment')
+            else:
+                break
+        start = position
+        while position < len(text):
+            if text[position].isspace() or text.startswith(('--', '/-'), position):
+                break
+            if text[position] == '«':
+                end = text.find('»', position + 1)
+                if end < 0:
+                    raise ValueError(f'{path}: unterminated quoted import name')
+                position = end + 1
+            else:
+                position += 1
+        return text[start:position]
+
+    found = []
+    current = token()
+    if current == 'prelude':
+        current = token()
+    while current == 'import':
+        module = token()
+        if module == 'runtime':
+            module = token()
+        root = module[1:module.index('»')] if module.startswith('«') else module.split('.', 1)[0]
+        if root in EXCLUDED_SOURCE_DIRECTORIES:
+            found.append(module)
+        current = token()
+    return found
+
+
 def input_digest():
-    paths = {*lean_sources(),
+    sources = list(lean_sources())
+    for source in sources:
+        if excluded := excluded_imports(source):
+            raise ValueError(f'{source.relative_to(ROOT)} imports {", ".join(excluded)}, '
+                             'which is outside the report fingerprint')
+    paths = {*sources,
                     *ROOT.joinpath('protocols').rglob('*.json'), ROOT/'scripts/dovetail.py',
                     ROOT/'scripts/kernel_replay.py', ROOT/'scripts/specification.py',
                     ROOT/'lean-toolchain', ROOT/'lake-manifest.json'}

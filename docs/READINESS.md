@@ -31,7 +31,7 @@ attains only one-half. These results are not a certified solution of the open pr
 
 ## What the auction establishes
 
-The expanded certificate checks 33 requirements. Independent bidder programs compile to
+The expanded certificate checks 34 requirements. Independent bidder programs compile to
 private-memory controllers and execute against a durable reference server, with exact
 history/view distribution agreement. The privacy simulation covers the entire permitted
 transcript and retained memory at every finite horizon, allowing one public winner/price

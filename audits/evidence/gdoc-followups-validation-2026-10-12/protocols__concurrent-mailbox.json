@@ -1,0 +1,42 @@
+{
+  "source_sha256": "3c392c540991e774fe63c36f1300b7b0ed48b5d897e67cab4a1316def05d9d91",
+  "manifest_sha256": "83461b76740947d2cd210e55b5b3594d1c3232aaa04f71899a94112575637450",
+  "lean_toolchain": "leanprover/lean4:v4.19.0",
+  "status": "verified",
+  "module": "Dovetail.Examples.ConcurrentMailbox",
+  "bundle": "Dovetail.Examples.ConcurrentMailbox.bundle",
+  "certificate": "Dovetail.Examples.ConcurrentMailbox.certificate",
+  "specification_status": "self-declared",
+  "request_satisfied": false,
+  "specification_sha256": null,
+  "specification": null,
+  "requirements": [
+    "safety/all-arena-allocation-freshness",
+    "liveness/actual-honest-fork-join",
+    "semantics/scheduled-mailbox-exchange",
+    "capabilities/guessed-channel-rejected",
+    "semantics/iterated-countdown",
+    "capabilities/unauthorized-principal-stutters",
+    "capabilities/fresh-name-unowned",
+    "safety/arbitrary-code-and-schedules"
+  ],
+  "requirement_count": 8,
+  "kernel_checked_declarations": 153,
+  "proof_body_status": "kernel-replayed",
+  "model_assumptions": [
+    "Theoretical concurrent runtime with fixed economic principals, dynamically spawned tasks, fresh FIFO channel capabilities and explicit delegation. Services are ideal Lean transition laws.",
+    "Task-allocation count is public. Completed values are visible only to the owning principal. Possessing a channel capability authorizes sending, receiving and delegation; secrecy from timing or allocation metadata is not claimed.",
+    "Safety holds for arbitrary scheduling and task code. Completion of the example uses the specified honest scheduler; general fairness and termination are not assumed or proved."
+  ],
+  "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+  "evidence": "'Dovetail.Examples.ConcurrentMailbox.certificate' depends on axioms: [propext, Quot.sound, Classical.choice]\n[\"safety/all-arena-allocation-freshness\", \"liveness/actual-honest-fork-join\", \"semantics/scheduled-mailbox-exchange\", \"capabilities/guessed-channel-rejected\", \"semantics/iterated-countdown\", \"capabilities/unauthorized-principal-stutters\", \"capabilities/fresh-name-unowned\", \"safety/arbitrary-code-and-schedules\"]\nDovetail certificate dependency and kernel-replay audit passed.\n",
+  "build": "\u26a0 [4270/4726] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':\n  [MeasurableSingletonClass Y]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [MeasurableSingletonClass Y] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [4271/4726] Replayed Dovetail.InfiniteBridge\nwarning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':\n  [Countable H]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [Countable H] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\nBuild completed successfully.\n",
+  "assurance": null,
+  "assumption_packages": null,
+  "assumption_policy": {
+    "status": "not-audited",
+    "scope": "No package policy was checked."
+  },
+  "banned_logical_axioms": [],
+  "deployment_status": "not-assessed"
+}

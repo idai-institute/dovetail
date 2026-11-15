@@ -40,7 +40,7 @@ theorem no_negative_share : ∀ (out : Bids) (i : Player), 0 ≤ share out i := 
 
 def wallet (out : Bids) (i : Player) : ℕ := 2 - (out i).val
 
-theorem conservation : ∀ out : Bids, (∑ i, wallet out i) + demand out = 4 := by decide +kernel
+theorem accounting_identity : ∀ out : Bids, (∑ i, wallet out i) + demand out = 4 := by decide +kernel
 
 theorem equilibrium_participation : ∀ i : Player, payoff (fun _ => 1) i = 1 / 2 := by decide +kernel
 
@@ -67,7 +67,7 @@ noncomputable def extra : List (Verification.Requirement setup.model) := [
   ⟨"allocation/capacity-and-work-conservation", ∀ out : Bids, (∑ i, share out i) ≤ 1 ∧
     (0 < demand out → ∑ i, share out i = 1)⟩,
   ⟨"allocation/nonnegative-shares", ∀ (out : Bids) (i : Player), 0 ≤ share out i⟩,
-  ⟨"payments/escrow-conservation", ∀ out : Bids, (∑ i, wallet out i) + demand out = 4⟩,
+  ⟨"payments/escrow-accounting-identity", ∀ out : Bids, (∑ i, wallet out i) + demand out = 4⟩,
   ⟨"participation/equilibrium-positive-surplus", ∀ i : Player, payoff (fun _ => 1) i = 1 / 2⟩,
   ⟨"boundary/bid-escalation-burns-surplus", ∀ i : Player,
     share (fun _ => 2) i = share (fun _ => 1) i ∧ payoff (fun _ => 2) i < payoff (fun _ => 1) i⟩]
@@ -82,7 +82,7 @@ theorem certificate : Verification.Certificate bundle := by
   · exact unique_pure_equilibrium
   · exact capacity
   · exact no_negative_share
-  · exact conservation
+  · exact accounting_identity
   · exact equilibrium_participation
   · exact bid_escalation_hurts
 end Dovetail.Examples.UseCases.BandwidthMarket

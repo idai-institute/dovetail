@@ -5,6 +5,19 @@ import Dovetail
 #print axioms Dovetail.Finance.Stablecoin.Reserve.no_redemption_default
 #print axioms Dovetail.Finance.Stablecoin.Collateral.frontier_funds_liquidation
 #print axioms Dovetail.Finance.Stablecoin.Endogenous.conditional_no_default
+#print axioms Dovetail.Examples.EconomicRisks.epayCertificate
+#print axioms Dovetail.Examples.EconomicRisks.stableBaseCertificate
+#print axioms Dovetail.Examples.EconomicRisks.juiceDollarCertificate
+#print axioms Dovetail.Examples.EconomicRisks.goldfinchCertificate
+#print axioms Dovetail.Examples.EconomicRisks.clearpoolCertificate
+#print axioms Dovetail.Examples.EconomicRisks.wildcatCertificate
+#print axioms Dovetail.Examples.EconomicRisks.fraxlendCertificate
+#print axioms Dovetail.Examples.EconomicRisks.mapleMorphoCertificate
+#print axioms Dovetail.Examples.EconomicRisks.usd3PendleMorphoCertificate
+#print axioms Dovetail.Examples.EconomicRisks.fxsavePendleMorphoCertificate
+#print axioms Dovetail.Examples.EconomicRisks.aguaMorphoCertificate
+#print axioms Dovetail.Examples.EconomicRisks.moriniMorphoCertificate
+#print axioms Dovetail.Examples.EconomicRisks.eutblMorphoCertificate
 
 #print axioms Dovetail.Arena.run_invariant
 #print axioms Dovetail.Arena.invariant_all_paths
@@ -16,7 +29,7 @@ import Dovetail
 #print axioms Dovetail.DecisionProblem.bellman_upper
 #print axioms Dovetail.StrategicRefinement.transport
 #print axioms Dovetail.Properties.privacy_of_coupling
-#print axioms Dovetail.Examples.Assurance.arbitrary_strategies_conserve
+#print axioms Dovetail.Examples.Assurance.arbitrary_strategies_ledger_identity
 #print axioms Dovetail.Examples.Assurance.termination_within_four
 #print axioms Dovetail.Examples.Assurance.payoff_matches_execution
 #print axioms Dovetail.Examples.Assurance.honest_nash
@@ -54,7 +67,7 @@ import Dovetail
 #print axioms Dovetail.Examples.TEERollback.counterexample_valid
 
 #print axioms Dovetail.Examples.Auction.private_memory_bound
-#print axioms Dovetail.Examples.Auction.conservation
+#print axioms Dovetail.Examples.Auction.derived_ledger_identity
 #print axioms Dovetail.Examples.Auction.arena_settlement
 #print axioms Dovetail.Examples.HTTPS.matching_prior_server_event
 #print axioms Dovetail.BayesianGame.bayesian_ic_ir

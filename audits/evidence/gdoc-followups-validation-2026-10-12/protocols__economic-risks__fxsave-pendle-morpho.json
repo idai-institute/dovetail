@@ -1,0 +1,43 @@
+{
+  "source_sha256": "3c392c540991e774fe63c36f1300b7b0ed48b5d897e67cab4a1316def05d9d91",
+  "manifest_sha256": "a5dd6981d5a7a6fcb8a9127c2c907ae1c6a40ef043b92fef5013d1a9cf7dcf6b",
+  "lean_toolchain": "leanprover/lean4:v4.19.0",
+  "status": "verified",
+  "module": "Dovetail.Examples.EconomicRisks",
+  "bundle": "Dovetail.Examples.EconomicRisks.fxsavePendleMorphoBundle",
+  "certificate": "Dovetail.Examples.EconomicRisks.fxsavePendleMorphoCertificate",
+  "specification_status": "self-declared",
+  "request_satisfied": false,
+  "specification_sha256": null,
+  "specification": null,
+  "requirements": [
+    "fxsave-pendle-morpho/fxsp-nav-loss-is-pro-rata-fxusd-price-loss",
+    "fxsave-pendle-morpho/direct-feed-tracks-fxsp-nav",
+    "fxsave-pendle-morpho/time-only-pt-oracle-is-fxusd-price-invariant",
+    "fxsave-pendle-morpho/pt-oracle-can-hide-fxsp-insolvency",
+    "fxsave-pendle-morpho/additional-draw-increases-shortfall-one-for-one",
+    "fxsave-pendle-morpho/concrete-20-percent-fxusd-depeg-witness"
+  ],
+  "requirement_count": 6,
+  "kernel_checked_declarations": 89,
+  "proof_body_status": "kernel-replayed",
+  "model_assumptions": [
+    "fxSP NAV is modeled from its fxUSD and USDC quantities, their USD prices, and fxSP total supply, matching the deployed NAV formula at the snapshot.",
+    "One matured PT-fxSAVE accounting unit is represented as one fxSP unit after the fxSAVE-per-fxSP Pendle index conversion cancels.",
+    "The deployed PT feed is represented as a time-only discount and does not contain fxSP NAV, fxUSD price, USDC price, or fxSAVE NAV.",
+    "The deployed direct fxSAVE adapter is represented as the ERC-4626 fxSP-per-fxSAVE conversion multiplied by fxSP NAV.",
+    "The maximum-leverage witness assumes borrowing up to the displayed oracle limit; transaction inclusion, liquidity, intervention, and actor identity are external deployment constraints.",
+    "Exact real arithmetic omits Solidity rounding, token decimals, Curve EMA dynamics, pool-composition changes, liquidation incentives, recovery, transaction costs, and implementation drift."
+  ],
+  "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+  "evidence": "'Dovetail.Examples.EconomicRisks.fxsavePendleMorphoCertificate' depends on axioms: [propext, Quot.sound, Classical.choice]\n[\"fxsave-pendle-morpho/fxsp-nav-loss-is-pro-rata-fxusd-price-loss\", \"fxsave-pendle-morpho/direct-feed-tracks-fxsp-nav\", \"fxsave-pendle-morpho/time-only-pt-oracle-is-fxusd-price-invariant\", \"fxsave-pendle-morpho/pt-oracle-can-hide-fxsp-insolvency\", \"fxsave-pendle-morpho/additional-draw-increases-shortfall-one-for-one\", \"fxsave-pendle-morpho/concrete-20-percent-fxusd-depeg-witness\"]\nDovetail certificate dependency and kernel-replay audit passed.\n",
+  "build": "\u26a0 [2352/4722] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':\n  [MeasurableSingletonClass Y]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [MeasurableSingletonClass Y] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [4397/4739] Replayed Dovetail.InfiniteBridge\nwarning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':\n  [Countable H]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [Countable H] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\nBuild completed successfully.\n",
+  "assurance": null,
+  "assumption_packages": null,
+  "assumption_policy": {
+    "status": "not-audited",
+    "scope": "No package policy was checked."
+  },
+  "banned_logical_axioms": [],
+  "deployment_status": "not-assessed"
+}

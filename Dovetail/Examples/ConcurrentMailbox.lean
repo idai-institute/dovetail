@@ -53,7 +53,7 @@ noncomputable def context : OperationalContext runtime where
 noncomputable def model : Verification.Model 1 := ⟨runtime, context, honest,
   "Concurrent theoretical runtime: dynamic tasks and fresh channel capabilities, explicit delegation, parent-only joins, public task-allocation count, owner-checked scheduling. Service calls are ideal; no fairness or secrecy from scheduling metadata is assumed."⟩
 noncomputable def requirements : List (Verification.Requirement model) := [
-  ⟨"safety/all-arena-allocation-freshness", model.Safety (Fresh service)⟩,
+  ⟨"safety/all-arena-allocation-freshness", model.StateInvariant (Fresh service)⟩,
   ⟨"liveness/actual-honest-fork-join", ∀ values,
     (runtime.run values honest environment 7).map (fun h => (History.current h).completed 0) = PMF.pure (some 14)⟩,
   ⟨"semantics/scheduled-mailbox-exchange", result = PMF.pure (some 14, some 7, 2, 1)⟩,

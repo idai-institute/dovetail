@@ -98,7 +98,7 @@ This does not establish optimal universal approximate-DP composition.
 ## Sealed auction: exact scope
 
 The default manifest selects `AuctionComplete.certificate` and the typed assurance
-record in `AuctionAssurance.lean`. It checks 33 requirements. The original twelve-claim
+record in `AuctionAssurance.lean`. It checks 34 requirements. The original twelve-claim
 bundle remains available in `SealedAuction.lean`. See the [complete auction guide](AUCTION_PIPELINE.md)
 for program code, theorem names, the executable demonstration and precise assumptions.
 

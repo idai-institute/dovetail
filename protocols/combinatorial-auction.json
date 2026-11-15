@@ -11,5 +11,23 @@
     "Quasilinear value-minus-payment utility, fixed identities, no externalities or fees, authenticated binding private admission and atomic funded settlement. All unilateral report tables and abstention are covered; arbitrary randomized private-memory unilateral attacks are covered in the two-enabled-round sealed service against truthful outsiders.",
     "No coalition-proofness is asserted: a checked coalition attack strictly improves two winners. A separate checked greedy-allocation mutation breaks unilateral truthfulness. A fixed restricted menu retains DSIC but may lose global efficiency.",
     "The certificate contains closed conditional/model proofs. The typed deployed-report claim separately audits implementation conformance and utility semantics; it does not certify physical delivery or a cryptographic service."
-  ]
+  ],
+  "requirement_notes": {
+    "payments/escrow-accounting-identity": {
+      "kind": "Accounting identity",
+      "scope": "Derived balances sum algebraically; this does not establish materialized account updates or real transfers."
+    },
+    "payments/nonnegative-revenue": {
+      "kind": "Revenue bound",
+      "scope": "The sum of charges is nonnegative. Operator costs and deployed solvency are outside this statement."
+    },
+    "payments/escrow-solvency": {
+      "kind": "Payment bound",
+      "scope": "Each modeled charge fits the fixed escrow; realization by a payment service remains an external premise."
+    },
+    "participation/actual-abstention": {
+      "kind": "Participation",
+      "scope": "Truthful reporting weakly beats the actual missing-report outcome at the same opponents’ truthful reports."
+    }
+  }
 }

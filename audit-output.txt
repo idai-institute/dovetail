@@ -5,6 +5,21 @@
  Classical.choice,
  Quot.sound]
 'Dovetail.Finance.Stablecoin.Endogenous.conditional_no_default' depends on axioms: [propext]
+'Dovetail.Examples.EconomicRisks.epayCertificate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Examples.EconomicRisks.stableBaseCertificate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Examples.EconomicRisks.juiceDollarCertificate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Examples.EconomicRisks.goldfinchCertificate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Examples.EconomicRisks.clearpoolCertificate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Examples.EconomicRisks.wildcatCertificate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Examples.EconomicRisks.fraxlendCertificate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Examples.EconomicRisks.mapleMorphoCertificate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Examples.EconomicRisks.usd3PendleMorphoCertificate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Examples.EconomicRisks.fxsavePendleMorphoCertificate' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Dovetail.Examples.EconomicRisks.aguaMorphoCertificate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Examples.EconomicRisks.moriniMorphoCertificate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Examples.EconomicRisks.eutblMorphoCertificate' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Dovetail.Arena.run_invariant' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Dovetail.Arena.invariant_all_paths' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Dovetail.Temporal.rank_termination' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -15,7 +30,9 @@
 'Dovetail.DecisionProblem.bellman_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Dovetail.StrategicRefinement.transport' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Dovetail.Properties.privacy_of_coupling' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Dovetail.Examples.Assurance.arbitrary_strategies_conserve' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Examples.Assurance.arbitrary_strategies_ledger_identity' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
 'Dovetail.Examples.Assurance.termination_within_four' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Dovetail.Examples.Assurance.payoff_matches_execution' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Dovetail.Examples.Assurance.honest_nash' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -56,7 +73,7 @@
 'Dovetail.Examples.ProgressCases.all_periodic_orders_finish' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Dovetail.Examples.TEERollback.counterexample_valid' depends on axioms: [propext]
 'Dovetail.Examples.Auction.private_memory_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Dovetail.Examples.Auction.conservation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Examples.Auction.derived_ledger_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Dovetail.Examples.Auction.arena_settlement' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Dovetail.Examples.HTTPS.matching_prior_server_event' depends on axioms: [propext, Quot.sound]
 'Dovetail.BayesianGame.bayesian_ic_ir' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -137,4 +154,4 @@
 'Dovetail.Institutions.ParticipatoryBudgeting.single_voter_fjr_optimal' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
-Axiom audit passed for 11404 safe Dovetail declarations.
+Axiom audit passed for 13533 safe Dovetail declarations.

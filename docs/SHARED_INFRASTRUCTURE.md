@@ -111,7 +111,7 @@ seven shared sealed-protocol requirements with twenty-two application requiremen
 | Unilateral dominance | `strategyproof`, `dominant`: arbitrary other reports, not only truthful opponents |
 | Participation | `individually_rational`, `participation`; opted-out participants are excluded even if service is free |
 | Exact budget balance | `payment_balance`: total charges equal the activation cost of exactly the resources used |
-| Escrow accounting | Nonnegative charges at most `B`; total refunds plus infrastructure cost equals initial escrow |
+| Escrow accounting | Nonnegative charges at most `B`; `escrow_accounting_identity` combines derived refunds with payments. Exact cost balance then replaces payments by infrastructure cost; materialized transfers remain a realization obligation |
 | Secession resistance | `secession_resistance`: a served coalition cannot increase aggregate utility by providing its resources independently |
 | Monotone admission | Raising reports cannot remove previously served participants |
 | Standalone affordability | A participant willing to pay its standalone share is served |

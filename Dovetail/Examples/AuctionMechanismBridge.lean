@@ -59,8 +59,8 @@ theorem truthful_efficiency (values : Player → Bid) (i : Player)
   rw [winner_agreement] at hw
   exact hw
 
-theorem no_mechanism_deficit (r : Reports) :
+theorem exact_payment_balance (r : Reports) :
     ∑ i, (if chooseWinner r = some i then price r else 0) = price r := by
   simp_rw [winner_agreement, price_agreement]
-  exact AuctionMechanism.no_deficit (naturalReports r)
+  exact AuctionMechanism.exact_payment_balance (naturalReports r)
 end Dovetail.Examples.Auction

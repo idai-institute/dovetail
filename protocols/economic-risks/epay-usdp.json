@@ -1,0 +1,11 @@
+{
+  "schema": "dovetail-verification-v1",
+  "module": "Dovetail.Examples.EconomicRisks",
+  "bundle": "Dovetail.Examples.EconomicRisks.epayBundle",
+  "certificate": "Dovetail.Examples.EconomicRisks.epayCertificate",
+  "assumptions": [
+    "The model reconstructs the Manager's all-or-nothing liquidation payoff: the liquidator burns the position debt and receives the position collateral, with no bonus or reserve subsidy.",
+    "Collateral, USD.P and execution cost are valued in one external dollar numeraire. The theorem treats collateral as executable market value and assumes debt is positive; oracle correctness and market depth are not proved.",
+    "The proof establishes structural unprofitability at a one-dollar USD.P price and a concrete profitable discounted-price witness. It does not establish that the reviewed source is deployed, that a liquidator can source USD.P, or that a transaction will be included."
+  ]
+}

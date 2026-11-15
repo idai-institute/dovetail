@@ -1,0 +1,39 @@
+{
+  "source_sha256": "3c392c540991e774fe63c36f1300b7b0ed48b5d897e67cab4a1316def05d9d91",
+  "manifest_sha256": "01e6c21402b235c53f563fd92531b18d38c421db104a219f88806f4bc807d02d",
+  "lean_toolchain": "leanprover/lean4:v4.19.0",
+  "status": "verified",
+  "module": "Dovetail.Examples.EconomicRisks",
+  "bundle": "Dovetail.Examples.EconomicRisks.susdvMorphoBundle",
+  "certificate": "Dovetail.Examples.EconomicRisks.susdvMorphoCertificate",
+  "specification_status": "self-declared",
+  "request_satisfied": false,
+  "specification_sha256": null,
+  "specification": null,
+  "requirements": [
+    "susdv-morpho/reported-price-is-recovery-invariant",
+    "susdv-morpho/hidden-shortfall-at-reported-limit",
+    "susdv-morpho/additional-draw-increases-shortfall-one-for-one",
+    "susdv-morpho/allocation-loss-witness"
+  ],
+  "requirement_count": 4,
+  "kernel_checked_declarations": 87,
+  "proof_body_status": "kernel-replayed",
+  "model_assumptions": [
+    "Morpho values the deployed sUSDv collateral through its reported wrapper conversion and the USDC/USD feed while Vesper reserve strategy debt has not yet recorded an upstream loss.",
+    "The recovery price represents conservative USDv reserve recovery after the upstream loss; the exit fee is applied to seized sUSDv collateral.",
+    "An additional draw is executable under the unchanged reported oracle limit and does not require the existing owner to add collateral.",
+    "Exact real arithmetic omits token rounding, transaction costs, msUSD market impact, reserve ordering, governance intervention, and implementation drift. The dated live evidence measures these deployment constraints separately."
+  ],
+  "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+  "evidence": "'Dovetail.Examples.EconomicRisks.susdvMorphoCertificate' depends on axioms: [propext, Quot.sound, Classical.choice]\n[\"susdv-morpho/reported-price-is-recovery-invariant\", \"susdv-morpho/hidden-shortfall-at-reported-limit\", \"susdv-morpho/additional-draw-increases-shortfall-one-for-one\", \"susdv-morpho/allocation-loss-witness\"]\nDovetail certificate dependency and kernel-replay audit passed.\n",
+  "build": "\u26a0 [4061/4739] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':\n  [MeasurableSingletonClass Y]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [MeasurableSingletonClass Y] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [4062/4739] Replayed Dovetail.InfiniteBridge\nwarning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':\n  [Countable H]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [Countable H] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\nBuild completed successfully.\n",
+  "assurance": null,
+  "assumption_packages": null,
+  "assumption_policy": {
+    "status": "not-audited",
+    "scope": "No package policy was checked."
+  },
+  "banned_logical_axioms": [],
+  "deployment_status": "not-assessed"
+}

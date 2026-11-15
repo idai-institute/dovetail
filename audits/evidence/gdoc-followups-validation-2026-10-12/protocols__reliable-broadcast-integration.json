@@ -1,0 +1,113 @@
+{
+  "source_sha256": "3c392c540991e774fe63c36f1300b7b0ed48b5d897e67cab4a1316def05d9d91",
+  "manifest_sha256": "dec84b5d54985b72c0e81bc5d22c4b98683e956c644020e4ec1fa856c2c7408e",
+  "lean_toolchain": "leanprover/lean4:v4.19.0",
+  "status": "verified",
+  "module": "Dovetail.Examples.ReliableBroadcastIntegration",
+  "bundle": "Dovetail.Examples.ReliableBroadcastIntegration.bundle",
+  "certificate": "Dovetail.Examples.ReliableBroadcastIntegration.certificate",
+  "specification_status": "self-declared",
+  "request_satisfied": false,
+  "specification_sha256": null,
+  "specification": null,
+  "requirements": [
+    "programs/local-Process-interpreter-refinement",
+    "programs/arbitrary-schedule-execution-refinement",
+    "sessions/arbitrary-interleaving-agreement",
+    "sessions/fair-interleaving-totality",
+    "network/shared-transport-refinement",
+    "scheduler/unbounded-encodable-payload-fairness",
+    "recovery/arbitrary-crashes-preserve-agreement",
+    "recovery/eventual-restart-restores-totality",
+    "contracts/generic-separated-conformance"
+  ],
+  "requirement_count": 9,
+  "kernel_checked_declarations": 432,
+  "proof_body_status": "kernel-replayed",
+  "model_assumptions": [
+    "Local honest handlers are actual Process programs reading only their own inbox and persistent slots. A selected-actor interpreter executes them and is proved to refine every original broadcast transition and finite command trace.",
+    "Session composition uses one interleaved processor and authenticated shared transport. With unique session IDs, union-of-send-log authentication and header routing refine the session product. Agreement survives arbitrary interleavings; liveness requires fairness of continuously enabled tagged tasks.",
+    "A computable dovetail schedule handles every Encodable payload type, including unbounded natural numbers and finite byte strings. This proves fair-execution non-vacuity without finite payload bounds, but provides no latency or resource bound.",
+    "Crashes suspend local computation; durable inboxes and send/decision slots survive and may receive buffered network deliveries. Safety survives arbitrary crashes. Totality after restart requires eventual task availability plus fairness. State loss, rollback, mobile/adaptive corruption within an instance, committee handover within an instance and state garbage collection remain outside these refinements.",
+    "Generic raw-trace contracts separate empty initialization, authenticated network conformance, actual local Process execution with persistent commits, and the fault threshold. They are predicates for arbitrary committee sizes and payload types; the CLI provides a four-node Boolean representative. No premise assumes agreement or eventual acceptance.",
+    "The actor scheduler is a separate selected-activation interpreter; it does not silently change the older pre-environment Activation semantics or claim an extraction to the Concurrent.Code task/channel runtime. Honest slots model durable multicast obligations, not bounded physical queues or cryptographic channels."
+  ],
+  "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+  "evidence": "'Dovetail.Examples.ReliableBroadcastIntegration.certificate' depends on axioms: [propext, Quot.sound, Classical.choice]\n[\"programs/local-Process-interpreter-refinement\", \"programs/arbitrary-schedule-execution-refinement\", \"sessions/arbitrary-interleaving-agreement\", \"sessions/fair-interleaving-totality\", \"network/shared-transport-refinement\", \"scheduler/unbounded-encodable-payload-fairness\", \"recovery/arbitrary-crashes-preserve-agreement\", \"recovery/eventual-restart-restores-totality\", \"contracts/generic-separated-conformance\"]\nDovetail certificate dependency and kernel-replay audit passed.\n",
+  "build": "\u26a0 [2351/2367] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':\n  [MeasurableSingletonClass Y]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [MeasurableSingletonClass Y] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [2352/2367] Replayed Dovetail.InfiniteBridge\nwarning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':\n  [Countable H]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [Countable H] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [4734/4753] Replayed Dovetail.Consensus.ReliableBroadcast.Guarantees\nwarning: ././././Dovetail/Consensus/ReliableBroadcast/Guarantees.lean:57:0: automatically included section variable(s) unused in theorem 'Dovetail.Consensus.ReliableBroadcast.quadratic_transmission_bound':\n  [DecidableEq Value]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [DecidableEq Value] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\nBuild completed successfully.\n",
+  "assurance": {
+    "external_contracts": [
+      {
+        "name": "initialization/empty-durable-state",
+        "description": "The session starts with empty inboxes and durable slots.",
+        "status": "external-obligation"
+      },
+      {
+        "name": "network/authenticated-session-transitions",
+        "description": "Network events obey authenticated, session-tagged delivery and fault-identity injection rules, preserving unrelated durable state.",
+        "status": "external-obligation"
+      },
+      {
+        "name": "processors/local-program-persistent-commit",
+        "description": "Local events execute the proved participant Process and persist its own slots without rollback or extra writes.",
+        "status": "external-obligation"
+      },
+      {
+        "name": "membership/byzantine-bound",
+        "description": "At most f faulty identities for this instance, with n > 3f and a common fixed configuration.",
+        "status": "external-obligation"
+      }
+    ],
+    "established_contracts": [
+      {
+        "name": "mathematics/program-and-composition-certificate",
+        "description": "The registered bundle proves generic program, transport, interleaving, scheduling and recovery refinements.",
+        "status": "proved"
+      }
+    ],
+    "conditional_arguments": [
+      {
+        "name": "broadcast/generic-local-program-agreement",
+        "description": "Cross-time agreement for arbitrary committee sizes and payload types, with separate network and processor contracts.",
+        "dependencies": [
+          "initialization/empty-durable-state",
+          "network/authenticated-session-transitions",
+          "processors/local-program-persistent-commit",
+          "membership/byzantine-bound"
+        ]
+      }
+    ],
+    "certificate_dependencies": []
+  },
+  "assumption_packages": [
+    {
+      "name": "authenticated-session-network",
+      "description": "Initially empty session state and authenticated session-scoped transport.",
+      "members": [
+        "initialization/empty-durable-state",
+        "network/authenticated-session-transitions"
+      ]
+    },
+    {
+      "name": "durable-honest-processes",
+      "description": "Executed local programs persist their own state, within the Byzantine threshold.",
+      "members": [
+        "processors/local-program-persistent-commit",
+        "membership/byzantine-bound"
+      ]
+    }
+  ],
+  "assumption_policy": {
+    "status": "accepted",
+    "allowed": [],
+    "banned": [],
+    "selected_claims": [],
+    "required": [],
+    "dependencies": {
+      "model-certificate": []
+    },
+    "scope": "Declared conditional premises only; permission does not establish truth, minimal dependencies, or completeness of the model."
+  },
+  "banned_logical_axioms": [],
+  "deployment_status": "external-obligations-remain"
+}

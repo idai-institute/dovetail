@@ -72,6 +72,70 @@ class SourceFingerprintTests(unittest.TestCase):
         self.write('lakefile.toml', 'name = "fixture"\n')
         self.assertNotEqual(before, cli.input_digest())
 
+    def test_audit_witnesses_are_outside_the_fingerprint(self):
+        before = cli.input_digest()
+        self.write('audits/Witness.lean', 'theorem witness : True := .intro\n')
+        self.write('audits/evidence/branch/Imported.lean', 'import Auxiliary.Helpers\n')
+        self.assertEqual(before, cli.input_digest())
+        self.write('Second/audits/Nested.lean', 'def nested := 1\n')
+        self.assertNotEqual(before, cli.input_digest())
+
+    def test_audit_modules_cannot_be_certified(self):
+        self.write('audits/Protocol.lean', 'def statement : Prop := True\n')
+        manifest = self.write('protocols/audit.json', json.dumps({
+            'schema': 'dovetail-verification-v1', 'module': 'audits.Protocol',
+            'bundle': 'bundle', 'certificate': 'certificate', 'assumptions': []}))
+        with self.assertRaisesRegex(ValueError, 'outside the report fingerprint'):
+            cli.check_manifest(manifest)
+
+    def test_fingerprinted_source_importing_an_audit_fails_closed(self):
+        self.write('audits/Helper.lean', 'def statement : Prop := True\n')
+        self.write('Auxiliary/Protocol.lean', 'import Auxiliary.Helpers\nimport audits.Helper\n')
+        with self.assertRaisesRegex(ValueError, 'imports audits.Helper'):
+            cli.input_digest()
+
+    def test_alias_into_audits_is_still_covered(self):
+        source = self.write('audits/Library.lean', 'def aliased := 1\n')
+        (self.root/'Aliased').symlink_to(self.root/'audits', target_is_directory=True)
+        before = cli.input_digest()
+        source.write_text('def aliased := 2\n')
+        self.assertNotEqual(before, cli.input_digest())
+
+    def test_lean_import_header_forms_fail_closed(self):
+        self.write('audits/Helper.lean', 'def statement : Prop := True\n')
+        for header in (
+                'import\n  audits.Helper\n',
+                'import «audits».Helper\n',
+                '/- header -/ import audits.Helper\n',
+                'import /- outer /- nested -/ comment -/ audits.Helper\n',
+                'import runtime\n «audits».«Helper»\n',
+                'prelude\nimport Auxiliary.Helpers import audits.Helper\n',
+                'import -- next line\n audits.Helper\n'):
+            with self.subTest(header=header):
+                self.write('Auxiliary/Protocol.lean', header)
+                with self.assertRaisesRegex(ValueError, 'outside the report fingerprint'):
+                    cli.input_digest()
+
+    def test_import_examples_in_comments_and_body_are_not_dependencies(self):
+        source = self.write('Auxiliary/Protocol.lean',
+            '/- import audits.Comment /- import audits.Nested -/ -/\n'
+            '-- import audits.LineComment\n'
+            'import Auxiliary.Helpers\n'
+            'def text := "import audits.String"\n'
+            'def quoted := `(import audits.Quoted)\n')
+        self.assertEqual(cli.excluded_imports(source), [])
+
+    def test_quoted_root_with_a_literal_dot_is_not_a_directory(self):
+        source = self.write('Auxiliary/Protocol.lean', 'import «audits.Helper»\n')
+        self.assertEqual(cli.excluded_imports(source), [])
+
+    def test_malformed_header_does_not_silently_pass(self):
+        for header in ('/- unclosed', 'import «audits.Helper'):
+            with self.subTest(header=header):
+                self.write('Auxiliary/Protocol.lean', header)
+                with self.assertRaises(ValueError):
+                    cli.input_digest()
+
     def test_directory_aliases_are_covered_without_looping(self):
         with tempfile.TemporaryDirectory() as external:
             source = Path(external)/'External.lean'

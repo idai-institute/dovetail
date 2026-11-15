@@ -158,18 +158,17 @@ theorem frontier_funds_liquidation {liabilities collateral retention support rea
     ⟨hl, mul_nonneg (hr.le.trans stress) hc, hs.trans demand, covered⟩
   simpa using Liquidation.all_claims_paid _ valid
 
-/-- This connects redemption to secondary-market prices without assuming the
-peg as a definition. Executable mint/redeem arbitrage plus a no-positive-profit
-condition implies a price band; the accounting invariant alone does not. -/
-def NoArbitrage (marketPrice friction : ℝ) : Prop :=
+/-- A numerical price band. Deriving it from absence of profitable executable
+trades requires a trading model, which this predicate does not provide. -/
+def PriceBand (marketPrice friction : ℝ) : Prop :=
   1 - marketPrice ≤ friction ∧ marketPrice - 1 ≤ friction
 
-theorem peg_band {marketPrice friction : ℝ} (h : NoArbitrage marketPrice friction) :
+theorem peg_band {marketPrice friction : ℝ} (h : PriceBand marketPrice friction) :
     1 - friction ≤ marketPrice ∧ marketPrice ≤ 1 + friction := by
   rcases h with ⟨h₁, h₂⟩
   constructor <;> linarith
 
-theorem frictionless_peg {marketPrice : ℝ} (h : NoArbitrage marketPrice 0) : marketPrice = 1 := by
+theorem frictionless_peg {marketPrice : ℝ} (h : PriceBand marketPrice 0) : marketPrice = 1 := by
   have := peg_band h
   linarith
 

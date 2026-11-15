@@ -1,0 +1,4 @@
+'DovetailAudit.Atomicity.retry_atomic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DovetailAudit.Atomicity.retry_aborted_takes_effect' depends on axioms: [propext]
+'DovetailAudit.Atomicity.vanish_atomic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DovetailAudit.Atomicity.vanish_loses_effects' depends on axioms: [propext]

@@ -13,8 +13,8 @@ Definitions: [`Temporal`](../Dovetail/Temporal.lean),
 
 | Property | Mathematical statement on a trace |
 | --- | --- |
-| Safety | $\forall t,\ I(\rho(t))$ |
-| Liveness / termination | $\exists t,\ Q(\rho(t))$ |
+| State invariance | $\forall t,\ I(\rho(t))$ |
+| Eventual reachability (`Liveness` / `Termination`) | $\exists t,\ Q(\rho(t))$ |
 | Response, `LeadsTo P Q` | $\forall t,\ P(\rho(t))\Rightarrow\exists u\ge t,\ Q(\rho(u))$ |
 | Bounded response, `Within k P Q` | $\forall t,\ P(\rho(t))\Rightarrow\exists u\in[t,t+k],\ Q(\rho(u))$ |
 | Eventual stability | $\exists t,\ \forall u\ge t,\ Q(\rho(u))$ |
@@ -30,13 +30,28 @@ nonempty run families and a reachable trigger for every advertised request.
 The per-trace predicates remain conditional: no request need occur on a quiet trace.
 Fairness alone does not imply `Within k` for a fixed $k$.
 
+General `Safety P` classifies **trace properties**: every trace violating $P$
+has a finite prefix for which **every** infinite extension also violates $P$.
+`SamePrefix` and `BadPrefix` make the prefix and extension quantifiers explicit.
+`stateInvariant_safety` proves that every state invariant is safety. The converse
+fails on a fixed state space: nondecreasing traces are a safety property that no
+predicate of just the current number can express. This follows the finite-prefix
+definition in [Alpern–Schneider, §2](https://www.cs.cornell.edu/fbs/publications/85-650.pdf).
+The reachability rows above are particular temporal predicates, not a
+classification of all liveness properties.
+
 A contract is satisfied only if some execution in $R$ satisfies its assumptions, and
 $\forall\rho\in R,\ \operatorname{assumptions}(\rho)\Rightarrow
-\operatorname{guarantees}(\rho)$. For finite arena safety,
-[`Model.Safety`](../Dovetail/Protocol/Verification.lean) instead quantifies over
+\operatorname{guarantees}(\rho)$. For supported finite arena executions,
+[`Model.HistorySafety good`](../Dovetail/Protocol/Verification.lean) quantifies over
 all types, all participant profiles, allowed environments, all horizons and every
-history in the resulting run's support. `safety_of_invariant` connects the usual
-initialization/preservation proof to that execution-level statement.
+history in the resulting run's support. `good θ h` can refer to the private inputs,
+past states, actions and emitted events. It cannot recover an unmodeled channel.
+`Model.StateInvariant I` is exactly its specialization to `I (History.current h)`.
+`historySafety_of_invariant` connects type-indexed inductive invariants to history
+safety; `stateInvariant_of_invariant` supplies the current-state specialization.
+The static threat and adaptive request interfaces also name their state-only
+predicates `StateInvariant`.
 
 ## Probability of eventual events
 
@@ -72,8 +87,29 @@ d(\rho(u),j)=\operatorname{some}(y)\Rightarrow x=y.$$
 `Finality` preserves each identified finalized value at every later time:
 $\operatorname{finalized}(\rho(t),k,v)\Rightarrow
 \forall u\ge t,\operatorname{finalized}(\rho(u),k,v)$.
-Agreement alone need not prove that anyone decides. Eventual consistency asks
-that all honest views agree at every time after some point.
+`Temporal.persistent_of_step` and `finality_of_step` lift one-step preservation
+to all later times. `agreement_of_persistence` consumes `Finality`; the existing
+quorum and committee proofs use the local-step bridge.
+
+`IrreversibleCompletion done` requires eventual completion **and persistence
+from every occurrence**, and implies eventual permanent completion. The converse
+fails if completion was already true and then revoked before the stable suffix.
+`DistributedAtomicCommitment.irreversible_completion` derives this property for
+each participant under its declared progress condition. It allows continued
+service after completion; quiescence is a separate choice.
+
+Agreement alone need not prove that anyone decides. `EventuallyAlwaysAgrees`
+asks that all honest views agree at every time after some point. Update delivery
+and quiescent convergence are not specified by this predicate.
+
+For adaptive corruption, [decision histories](../Dovetail/Protocol/AdaptiveHistory.lean)
+record actual declared decision events and the corruption set admitted before
+their transition. `runRecorded_project` proves that instrumentation preserves
+`Machine.run`. `HonestAtDecisionAgreement` retains decisions made before later
+corruption; `CorrectProcessAgreement` supports the distinct forever-correct
+interpretation. [Reachable examples](../Dovetail/Examples/AuditRepairs/AdaptiveAgreement.lean)
+accept corrupt garbage, reject prior honest disagreement under the stronger
+interpretation, and demonstrate the difference between the two variants.
 
 `ByzantineResistance f runs correct` quantifies over fault sets and all their
 allowed traces:
@@ -110,6 +146,18 @@ These are distinct predicates in [`Properties.Trace`](../Dovetail/Properties/Tra
   these minimal sets. A violation with no finite repair cannot silently receive
   an empty answer. This does not itself provide evidence availability or efficient
   blame computation.
+
+[DistributedAtomicCommitment](../Dovetail/Properties/Transactions.lean) adds
+participant-indexed stable decisions, agreement, preparation before commit,
+termination under each participant’s progress condition, and commit when all
+prepare in a failure-free execution. Failure-free execution implies those
+progress conditions; abort propagation is derived. The `GlobalCommitmentContract`
+and `GlobalAtomicTransaction` adapters instead describe a single abstract global
+decision; distributed implementations need a refinement to that abstraction.
+Effects that become visible at different times do not satisfy the stronger
+`Atomicity` visibility predicate. The component choices follow
+[Gray–Lamport, §2](https://arxiv.org/pdf/cs/0408036); failure and timing assumptions
+remain explicit inputs to each application.
 
 Event-based properties require flattening simultaneous event lists into an
 explicit event order. Resource bounds measure a declared cost projection; they
@@ -182,8 +230,23 @@ $$\forall i,\theta_i,b_{-i},b_i',\quad
 u_i(\theta_i,M(\theta_i,b_{-i}))\ge
 u_i(\theta_i,M(b_i',b_{-i})).$$
 
+In the general Bayesian game, `ExPostIC` fixes opponents to their recommended
+strategies at each type profile. In direct private-value mechanisms over the
+full report/type domain it coincides with DSIC; the general interfaces do not
+impose those restrictions. See [Bergemann–Morris, Appendix A.1](https://www.cs.cmu.edu/~sandholm/cs15-892F13/ex%20post%20implementation.GEB08.pdf).
+
 Individual rationality compares the relevant truthful/equilibrium payoff to the
-explicit outside option, often zero. Quasilinear mechanisms typically use
+explicit outside option, often zero. `OperationalContext.IndividuallyRational`
+and `Model.IndividuallyRational` read `context.outside i (θ i)` and compare it with
+the honest profile's expected **actual execution** payoff at the declared horizon,
+for every complete type profile and admitted environment. Expectation is over
+execution randomness, not a prior over types, and the claim is not pathwise IR.
+The sealed-auction certificate uses this adapter under
+`participation/execution-outside-option`. Raising only its reservation utility
+from zero to one rejects participation at all-zero values, while the exact same
+arbitrary-memory incentive proof still applies.
+
+Quasilinear mechanisms typically use
 $u_i=v_i(\text{allocation})-p_i$; fees, delays and externalities change the claim.
 `Model.Incentive idle ε` quantifies over randomized unilateral attacks with
 arbitrary private memory, active at every round. Honest and attacked payoffs use
@@ -192,6 +255,27 @@ summable payoff. `Model.SupportedIncentive` restricts types to the prior's suppo
 `Model.ViewIncentive` is the explicitly weaker current-view `RobustNash` adapter.
 The sealed auction and shared sealed-mechanism proofs now instantiate the generic
 memory property rather than restating its quantifiers locally.
+
+[Participation](../Dovetail/Participation.lean) compares an actual unilateral
+alternative at the same opponents’ profile. `OpportunityIR` permits a
+profile-indexed reservation utility. `Sealed.AbstentionIR` compares the truthful
+outcome with the actual missing-report outcome, and follows from the sealed
+mechanism’s dominance theorem. The combinatorial-auction certificate now names
+this obligation. Zero-normalized IR remains useful but is not automatically an
+abstention guarantee; the subsidized-abstention regression distinguishes them.
+
+## Equilibrium implementation
+
+[`Implementation.Specification`](../Dovetail/Principals.lean) binds one solution
+concept, outcome map and goal predicate. `Weak` requires an equilibrium achieving
+the goal; `Full` requires equilibrium existence and the goal at **every**
+equilibrium. `full_implies_weak` and `transport_full` use this same interface.
+This implements a goal predicate; it does not assert that every accepted outcome
+is realized or enlarge the underlying strategy space.
+[Congestion](../Dovetail/Examples/Congestion.lean) is the concrete caller: its
+cost-10 equilibrium establishes `Weak`, while its cost-12 equilibrium refutes
+`Full` for the cost-at-most-10 goal. The duplicate game-level predicates have
+been removed. An empty equilibrium set fails `Full`.
 
 ## Coalition resistance: three different targets
 
@@ -272,3 +356,45 @@ assertion that those games are actual subgames. The former unconstrained
 `KTResilient` name is replaced by `Schemas.KTIncentiveBound`, an explicit relative
 payoff schema. It has no production protocol proof, and should not be reported as
 an implemented operational guarantee against joint rational/Byzantine behavior.
+
+
+## Evidence, execution and scope
+
+[CoalitionCoverage](../Dovetail/CoalitionCoverage.lean) transfers no-member-gain
+and transferable-utility bounds when every precise deviation has one abstract
+representative bounding all members together. `FaithfullyRepresents` requires
+payoff equality. [AssuranceCoverage](../Dovetail/Examples/AssuranceCoverage.lean)
+instantiates both pure coverage and a bound for actual randomized arena attacks,
+with arbitrary attacker memory and summable terminal utilities. Its baseline
+utility 6 is the all-join, no-timeout, four-round game; arbitrary environment or
+early-horizon attack bounds do not by themselves establish equilibrium in a
+different operational context.
+
+[ControllerLift](../Dovetail/ControllerLift.lean) embeds scheduled controllers
+with requester-fixed memory types and initialization law into ordinary profiles.
+The proof preserves the complete original history and retained-memory law.
+Observers see only their own memory plus their original view and activation bit;
+the environment retains its original observation. Every controller move policy
+with that initialization has an exact embedding. Arbitrary lifted profiles may
+also act while inactive, so their deviation class is an over-approximation.
+Changing initialization or leaking other players’ memory is not covered by the
+bridge. [RetainedCoin](../Dovetail/Examples/AuditRepairs/RetainedCoin.lean) uses the
+ordinary fixed-interface certificate to check a genuinely random reused bit.
+
+[LeaderElectionCertificate](../Dovetail/Examples/LeaderElectionCertificate.lean)
+proves that its own arena’s state law equals the four-coin recursion, then uses
+that bridge for the finite failure probability and measure-zero perpetual
+failure. Finite-time failure remains positive. Fresh independent randomness is
+part of the substrate, and no asynchronous Byzantine agreement claim follows.
+
+[PrivacyScope](../Dovetail/Protocol/PrivacyScope.lean) distinguishes bounded from
+all-time confidentiality over the complete declared transcripts, fixed own
+inputs and retained attacker memory. The all-time statement implies the bounded
+one. Both threat interfaces define `BoundedConfidentiality` directly;
+`ReleasePolicy` and `AdaptiveReleasePolicy` use it and still require meaningful
+secret alternatives.
+
+Selected [catalog](PROTOCOL_CATALOG.md) entries carry evidence-kind and scope
+notes. These labels do not restrict the open Lean `Prop` requirement language.
+For the implementation and caller map, see the
+[final-audit follow-up](../audits/IMPLEMENTATION_2026-10-12.md).

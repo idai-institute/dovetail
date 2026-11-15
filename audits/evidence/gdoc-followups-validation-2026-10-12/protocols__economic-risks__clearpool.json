@@ -1,0 +1,38 @@
+{
+  "source_sha256": "3c392c540991e774fe63c36f1300b7b0ed48b5d897e67cab4a1316def05d9d91",
+  "manifest_sha256": "974a9f93783f1bf5a3a6f6dd3b222262c3b626f72c776e58a0c105e3ca9d9fbd",
+  "lean_toolchain": "leanprover/lean4:v4.19.0",
+  "status": "verified",
+  "module": "Dovetail.Examples.EconomicRisks",
+  "bundle": "Dovetail.Examples.EconomicRisks.clearpoolBundle",
+  "certificate": "Dovetail.Examples.EconomicRisks.clearpoolCertificate",
+  "specification_status": "self-declared",
+  "request_satisfied": false,
+  "specification_sha256": null,
+  "specification": null,
+  "requirements": [
+    "clearpool/trigger-withdrawal-is-feasible",
+    "clearpool/trigger-withdrawal-reaches-warning",
+    "clearpool/85-to-99-percent-exact",
+    "clearpool/solvent-borrower-can-be-warned"
+  ],
+  "requirement_count": 4,
+  "kernel_checked_declarations": 72,
+  "proof_body_status": "kernel-replayed",
+  "model_assumptions": [
+    "Utilization is modeled as debt divided by lender claims, with liquid cash equal to claims minus debt. Lender redemption reduces the claim denominator and debt remains fixed during the triggering transaction.",
+    "The warning predicate is debt at least threshold times post-withdrawal supply. Interest accrual, insurance/reserve bookkeeping, fees, per-pool parameter changes, transaction ordering, and borrower repayment during the grace period are outside the instantaneous trigger theorem.",
+    "The 85%-to-99% result proves a feasible warning trigger and residual cash exactly. Default or auction still requires the protocol's grace-period condition; external borrower net worth does not itself enter the utilization predicate."
+  ],
+  "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+  "evidence": "'Dovetail.Examples.EconomicRisks.clearpoolCertificate' depends on axioms: [propext, Quot.sound, Classical.choice]\n[\"clearpool/trigger-withdrawal-is-feasible\", \"clearpool/trigger-withdrawal-reaches-warning\", \"clearpool/85-to-99-percent-exact\", \"clearpool/solvent-borrower-can-be-warned\"]\nDovetail certificate dependency and kernel-replay audit passed.\n",
+  "build": "\u26a0 [3735/4739] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':\n  [MeasurableSingletonClass Y]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [MeasurableSingletonClass Y] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [3736/4739] Replayed Dovetail.InfiniteBridge\nwarning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':\n  [Countable H]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [Countable H] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\nBuild completed successfully.\n",
+  "assurance": null,
+  "assumption_packages": null,
+  "assumption_policy": {
+    "status": "not-audited",
+    "scope": "No package policy was checked."
+  },
+  "banned_logical_axioms": [],
+  "deployment_status": "not-assessed"
+}

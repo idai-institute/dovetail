@@ -1,0 +1,6 @@
+'DovetailAudit.Finality.conflict_final' depends on axioms: [propext, Quot.sound]
+'DovetailAudit.Finality.conflict_two_blocks' depends on axioms: [propext]
+'DovetailAudit.Finality.unique_over_time' does not depend on any axioms
+'DovetailAudit.Finality.reorg_final' depends on axioms: [propext, Quot.sound]
+'DovetailAudit.Finality.reorg_serves_other' depends on axioms: [propext]
+'DovetailAudit.Finality.reorg_not_served_final' depends on axioms: [propext, Quot.sound]

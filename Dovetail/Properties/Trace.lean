@@ -13,9 +13,42 @@ def Satisfies (runs : Set (Trace S)) (c : Contract S) : Prop :=
   (∃ ρ ∈ runs, c.assumptions ρ) ∧
     ∀ ρ ∈ runs, c.assumptions ρ → c.guarantees ρ
 
-def Safety (safe : S → Prop) : TraceProperty S := Always safe
+/-- Agreement on the first `length` states; length zero is the empty prefix. -/
+def SamePrefix (length : ℕ) (ρ τ : Trace S) : Prop := ∀ t < length, ρ t = τ t
+
+/-- Every infinite extension of this finite prefix violates the property. -/
+def BadPrefix (property : TraceProperty S) (ρ : Trace S) (length : ℕ) : Prop :=
+  ∀ τ, SamePrefix length ρ τ → ¬ property τ
+
+/-- General safety: every violating trace has a finite bad prefix. This classifies
+trace properties; it is not restricted to predicates on the current state. -/
+def Safety (property : TraceProperty S) : Prop :=
+  ∀ ρ, ¬ property ρ → ∃ length, BadPrefix property ρ length
+
+def StateInvariant (safe : S → Prop) : TraceProperty S := Always safe
+
+theorem stateInvariant_safety (safe : S → Prop) : Safety (StateInvariant safe) := by
+  classical
+  intro ρ bad
+  obtain ⟨t, ht⟩ := not_forall.mp bad
+  refine ⟨t + 1, ?_⟩
+  intro τ shared good
+  apply ht
+  rw [shared t (Nat.lt_succ_self t)]
+  exact good t
+
 def Liveness (good : S → Prop) : TraceProperty S := Eventually good
 def Termination (done : S → Prop) : TraceProperty S := Eventually done
+
+/-- Completion occurs and cannot be revoked, including before any later stable
+suffix. Further service may continue; this does not require quiescence. -/
+def IrreversibleCompletion (done : S → Prop) (ρ : Trace S) : Prop :=
+  Eventually done ρ ∧ Persistent done ρ
+
+theorem IrreversibleCompletion.eventuallyAlways {done : S → Prop} {ρ : Trace S}
+    (h : IrreversibleCompletion done ρ) : EventuallyAlways done ρ := by
+  obtain ⟨t, ht⟩ := h.1
+  exact ⟨t, fun u le => h.2 t u le ht⟩
 
 /-- Agreement of decisions made in the same execution. This is a trace property
     when the global state includes every participant's decision. -/
@@ -23,7 +56,9 @@ def Agreement (honest : Set Player) (decision : S → Player → Option Value)
     (ρ : Trace S) : Prop :=
   ∀ t u, ∀ i ∈ honest, ∀ j ∈ honest, ∀ x y,
     decision (ρ t) i = some x → decision (ρ u) j = some y → x = y
-def EventualConsistency (honest : Set Player) (view : S → Player → Value)
+/-- Eventual permanent agreement of current views. This alone does not specify
+delivery of updates, quiescent convergence, or a replicated-data-type semantics. -/
+def EventuallyAlwaysAgrees (honest : Set Player) (view : S → Player → Value)
     (ρ : Trace S) : Prop :=
   ∃ t, ∀ u ≥ t, ∀ i ∈ honest, ∀ j ∈ honest, view (ρ u) i = view (ρ u) j
 
@@ -172,6 +207,14 @@ def Monotonicity [Preorder Value] (projection : S → Value) (ρ : Trace S) : Pr
   ∀ t u, t ≤ u → projection (ρ t) ≤ projection (ρ u)
 def Finality (finalized : S → Key → Value → Prop) (ρ : Trace S) : Prop :=
   ∀ t u, t ≤ u → ∀ k v, finalized (ρ t) k v → finalized (ρ u) k v
+
+/-- Local preservation is sufficient for finality across arbitrary time gaps. -/
+theorem finality_of_step {finalized : S → Key → Value → Prop} {ρ : Trace S}
+    (step : ∀ t k v, finalized (ρ t) k v → finalized (ρ (t + 1)) k v) :
+    Finality finalized ρ := by
+  intro t u le k v
+  exact persistent_of_step (P := fun s => finalized s k v) (ρ := ρ)
+    (fun time => step time k v) t u le
 
 def ResourceBound (cost : S → ℕ) (bound : ℕ) : TraceProperty S :=
   Always (fun s => cost s ≤ bound)

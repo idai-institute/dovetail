@@ -1,0 +1,12 @@
+{
+  "schema": "dovetail-verification-v1",
+  "module": "Dovetail.Examples.EconomicRisks",
+  "bundle": "Dovetail.Examples.EconomicRisks.susdvMorphoBundle",
+  "certificate": "Dovetail.Examples.EconomicRisks.susdvMorphoCertificate",
+  "assumptions": [
+    "Morpho values the deployed sUSDv collateral through its reported wrapper conversion and the USDC/USD feed while Vesper reserve strategy debt has not yet recorded an upstream loss.",
+    "The recovery price represents conservative USDv reserve recovery after the upstream loss; the exit fee is applied to seized sUSDv collateral.",
+    "An additional draw is executable under the unchanged reported oracle limit and does not require the existing owner to add collateral.",
+    "Exact real arithmetic omits token rounding, transaction costs, msUSD market impact, reserve ordering, governance intervention, and implementation drift. The dated live evidence measures these deployment constraints separately."
+  ]
+}

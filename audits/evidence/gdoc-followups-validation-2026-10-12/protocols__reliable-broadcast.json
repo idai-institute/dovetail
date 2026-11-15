@@ -1,0 +1,180 @@
+{
+  "source_sha256": "3c392c540991e774fe63c36f1300b7b0ed48b5d897e67cab4a1316def05d9d91",
+  "manifest_sha256": "53828ad842a26285c39a3426885821fe57957b3eb408921b41753127b6571b26",
+  "lean_toolchain": "leanprover/lean4:v4.19.0",
+  "status": "verified",
+  "module": "Dovetail.Examples.ReliableBroadcastAssumptions",
+  "bundle": "Dovetail.Examples.ReliableBroadcast.bundle",
+  "certificate": "Dovetail.Examples.ReliableBroadcast.certificate",
+  "specification_status": "self-declared",
+  "request_satisfied": false,
+  "specification_sha256": null,
+  "specification": null,
+  "requirements": [
+    "theory/arbitrary-membership-and-payload-full-contract",
+    "safety/actual-arena-agreement",
+    "safety/cross-time-agreement-without-fairness",
+    "liveness/faulty-source-totality",
+    "liveness/honest-valid-source",
+    "integrity/honest-source-value",
+    "integrity/no-fabricated-broadcast",
+    "validation/public-predicate",
+    "finality/accepted-value-persists",
+    "authentication/stale-session-rejected",
+    "authentication/honest-identity-cannot-be-forged",
+    "deduplication/replayed-packet-is-idempotent",
+    "evidence/no-false-local-equivocation-blame",
+    "cost/quadratic-honest-transmissions",
+    "semantics/DSL-interpreter",
+    "nonvacuity/explicit-fair-scheduler",
+    "boundary/fair-malicious-source-can-stay-silent",
+    "boundary/fairness-gives-no-finite-deadline",
+    "trace/honest-source-with-silent-fault",
+    "trace/first-delivery-despite-conflicting-echo",
+    "trace/recover-using-only-honest-relays",
+    "trace/duplicate-flood-rejected",
+    "boundary/too-many-faults-can-fork",
+    "mutation/removing-ready-relay-breaks-recovery"
+  ],
+  "requirement_count": 24,
+  "kernel_checked_declarations": 430,
+  "proof_body_status": "kernel-replayed",
+  "model_assumptions": [
+    "The symbolic protocol is validated Bracha reliable broadcast for arbitrary n and decidable payload types, with at most f static Byzantine identities and n > 3f. The representative arena has four participants and a faulty designated sender. This is reliable dissemination, not consensus or total ordering.",
+    "The executable transition model uses a common configuration, globally unique session identifier, ideal authenticated asynchronous links, honest local code, and persistent ECHO, READY and output slots. Byzantine identities may equivocate, replay and withhold arbitrary messages. The full-history scheduler may reorder and delay all actions. Local quorum checks inspect only the recipient's own inbox and count distinct identities.",
+    "Safety needs no fairness. Honest-source validity and faulty-source totality require eventual honest-to-honest delivery and fair honest local processing, separately registered as typed premises. Neither fairness premise assumes a decision or a quorum. The source-honesty premise is unnecessary for totality.",
+    "The certificate is a closed proof of model and conditional theorems. Its empty external dependency list does not certify a physical deployment. Select broadcast/agreement, broadcast/totality or broadcast/honest-source-validity to audit the exact premise policy for a raw observed execution, including conformance to the authenticated persistent transition rules.",
+    "The validation predicate is deterministic, common and state-independent. Session replay rejection concerns different session identifiers; membership changes, session garbage collection, adaptive corruption, cryptographic channel implementations, resource exhaustion and cross-session composition are outside this model. Payloads are public. Honest transmission counts exclude Byzantine traffic and network retries.",
+    "Fair schedules exist. A malicious silent source may cause fair nontermination, and fair delivery gives no uniform finite deadline. Concrete Lean-checked traces demonstrate recovery after equivocation, duplicate-flood rejection, a fork beyond the fault bound, and failure after removing READY amplification."
+  ],
+  "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+  "evidence": "'Dovetail.Examples.ReliableBroadcast.certificate' depends on axioms: [propext, Quot.sound, Classical.choice]\n[\"theory/arbitrary-membership-and-payload-full-contract\", \"safety/actual-arena-agreement\", \"safety/cross-time-agreement-without-fairness\", \"liveness/faulty-source-totality\", \"liveness/honest-valid-source\", \"integrity/honest-source-value\", \"integrity/no-fabricated-broadcast\", \"validation/public-predicate\", \"finality/accepted-value-persists\", \"authentication/stale-session-rejected\", \"authentication/honest-identity-cannot-be-forged\", \"deduplication/replayed-packet-is-idempotent\", \"evidence/no-false-local-equivocation-blame\", \"cost/quadratic-honest-transmissions\", \"semantics/DSL-interpreter\", \"nonvacuity/explicit-fair-scheduler\", \"boundary/fair-malicious-source-can-stay-silent\", \"boundary/fairness-gives-no-finite-deadline\", \"trace/honest-source-with-silent-fault\", \"trace/first-delivery-despite-conflicting-echo\", \"trace/recover-using-only-honest-relays\", \"trace/duplicate-flood-rejected\", \"boundary/too-many-faults-can-fork\", \"mutation/removing-ready-relay-breaks-recovery\"]\nDovetail certificate dependency and kernel-replay audit passed.\n",
+  "build": "\u26a0 [3823/4741] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':\n  [MeasurableSingletonClass Y]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [MeasurableSingletonClass Y] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [3824/4741] Replayed Dovetail.InfiniteBridge\nwarning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':\n  [Countable H]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [Countable H] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [4729/4741] Replayed Dovetail.Consensus.ReliableBroadcast.Guarantees\nwarning: ././././Dovetail/Consensus/ReliableBroadcast/Guarantees.lean:57:0: automatically included section variable(s) unused in theorem 'Dovetail.Consensus.ReliableBroadcast.quadratic_transmission_bound':\n  [DecidableEq Value]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [DecidableEq Value] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\nBuild completed successfully.\n",
+  "assurance": {
+    "external_contracts": [
+      {
+        "name": "execution/authenticated-persistent-transitions",
+        "description": "The raw execution starts empty and follows the executable guards: one common configuration and session, authenticated identities, honest code and persistent local state. This is an implementation-conformance obligation, not a claim that a physical network has been verified.",
+        "status": "external-obligation"
+      },
+      {
+        "name": "membership/byzantine-bound",
+        "description": "The static faulty set has at most f identities and n > 3f.",
+        "status": "external-obligation"
+      },
+      {
+        "name": "network/eventual-honest-delivery",
+        "description": "Each continuously pending authenticated honest-to-honest message delivery task is eventually scheduled. Faulty senders have no delivery obligation.",
+        "status": "external-obligation"
+      },
+      {
+        "name": "participants/fair-local-processing",
+        "description": "Each continuously enabled honest local task is eventually scheduled. No clock or upper delay bound is assumed.",
+        "status": "external-obligation"
+      },
+      {
+        "name": "sender/honest",
+        "description": "The designated source is outside the static faulty set.",
+        "status": "external-obligation"
+      },
+      {
+        "name": "input/public-validity",
+        "description": "The source input passes the common, deterministic, state-independent validation predicate.",
+        "status": "external-obligation"
+      }
+    ],
+    "established_contracts": [
+      {
+        "name": "mathematics/reliable-broadcast-contract",
+        "description": "The full symbolic contract is proved in Lean for every resilient configuration.",
+        "status": "proved"
+      }
+    ],
+    "conditional_arguments": [
+      {
+        "name": "broadcast/agreement",
+        "description": "Honest acceptances at any two times agree; no network or processor fairness is required.",
+        "dependencies": [
+          "execution/authenticated-persistent-transitions",
+          "membership/byzantine-bound"
+        ]
+      },
+      {
+        "name": "broadcast/totality",
+        "description": "One acceptance eventually propagates to every honest recipient, including with a faulty source.",
+        "dependencies": [
+          "execution/authenticated-persistent-transitions",
+          "membership/byzantine-bound",
+          "network/eventual-honest-delivery",
+          "participants/fair-local-processing"
+        ]
+      },
+      {
+        "name": "broadcast/honest-source-validity",
+        "description": "A valid input from an honest source eventually reaches every honest recipient.",
+        "dependencies": [
+          "execution/authenticated-persistent-transitions",
+          "membership/byzantine-bound",
+          "network/eventual-honest-delivery",
+          "participants/fair-local-processing",
+          "sender/honest",
+          "input/public-validity"
+        ]
+      }
+    ],
+    "certificate_dependencies": []
+  },
+  "assumption_packages": [
+    {
+      "name": "authenticated-resilient-machine",
+      "description": "Execution follows the authenticated persistent transition rules with n > 3f and at most f faults.",
+      "members": [
+        "execution/authenticated-persistent-transitions",
+        "membership/byzantine-bound"
+      ]
+    },
+    {
+      "name": "reliable-honest-channels",
+      "description": "Eventual delivery of honest multicasts, without deadlines or help from faulty parties.",
+      "members": [
+        "network/eventual-honest-delivery"
+      ]
+    },
+    {
+      "name": "responsive-honest-participants",
+      "description": "Weak fairness for honest local computation and processing.",
+      "members": [
+        "participants/fair-local-processing"
+      ]
+    },
+    {
+      "name": "honest-valid-source",
+      "description": "Needed for unconditional eventual delivery; unnecessary for agreement or conditional totality.",
+      "members": [
+        "sender/honest",
+        "input/public-validity"
+      ]
+    },
+    {
+      "name": "asynchronous-progress",
+      "description": "Reliable honest channels and fair honest processing.",
+      "members": [
+        "network/eventual-honest-delivery",
+        "participants/fair-local-processing"
+      ]
+    }
+  ],
+  "assumption_policy": {
+    "status": "accepted",
+    "allowed": [],
+    "banned": [],
+    "selected_claims": [],
+    "required": [],
+    "dependencies": {
+      "model-certificate": []
+    },
+    "scope": "Declared conditional premises only; permission does not establish truth, minimal dependencies, or completeness of the model."
+  },
+  "banned_logical_axioms": [],
+  "deployment_status": "external-obligations-remain"
+}

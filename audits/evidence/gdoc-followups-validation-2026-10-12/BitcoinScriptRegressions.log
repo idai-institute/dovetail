@@ -1,0 +1,4 @@
+'Dovetail.Consensus.Bitcoin.Sigops.count_specification' depends on axioms: [propext, Quot.sound]
+'Dovetail.Consensus.Bitcoin.execution_sigops' depends on axioms: [propext, Quot.sound]
+'Dovetail.Consensus.Bitcoin.connect_sigop_limit' depends on axioms: [propext]
+Bitcoin Script regression audit passed for 42 declarations.

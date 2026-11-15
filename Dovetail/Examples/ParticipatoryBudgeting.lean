@@ -37,8 +37,8 @@ def context : OperationalContext arena where
 def model : Model 1 := ⟨arena, context, fun _ _ _ => PMF.pure .status,
   "Closed fixed integer-score profile; atomic durable treasury with fixed project accounts. The reporting arena executes the actual handler. Generic requirements quantify all finite elections. No incentive, privacy, eligibility, distributed consensus or physical payment claim."⟩
 
-theorem arena_safe : model.Safety majority.Valid := by
-  apply model.safety_of_invariant
+theorem arena_safe : model.StateInvariant majority.Valid := by
+  apply model.stateInvariant_of_invariant
   intro theta
   constructor
   · intro s hs
@@ -90,7 +90,7 @@ def requirements : List (Requirement model) := [
     Election.honest.run (E.service.metered (fun _ _ _ => 1)) = PMF.pure ((E.settled, m+1), ())⟩,
   ⟨"execution/all-selected-projects-paid", ∀ n m (E : Election n m), 0 < n →
     E.Valid E.settled ∧ E.settled.outcome = some E.allocate ∧ E.settled.paid = E.allocate⟩,
-  ⟨"arena/all-strategy-execution-safety", model.Safety majority.Valid⟩,
+  ⟨"arena/all-strategy-execution-safety", model.StateInvariant majority.Valid⟩,
   ⟨"representation/minority-project-funded", (3 : Fin 4) ∈ majority.allocate⟩,
   ⟨"mutation/approval-score-majority-capture", majority.Feasible naive ∧ ¬ majority.FJR naive⟩,
   ⟨"boundary/profitable-ballot-manipulation", truthful.allocate = {0,1} ∧

@@ -20,10 +20,20 @@ structure Model (n : ℕ) where
 namespace Model
 variable {n : ℕ} (M : Model n)
 
-/-- Safety against every action, including malicious and malformed actions. -/
-def Safety (invariant : M.arena.State → Prop) : Prop :=
+/-- Every supported finite execution satisfies the type-indexed history predicate.
+Histories retain actions and emitted events as well as states. The quantifiers
+cover all participant profiles and every admitted environment. -/
+def HistorySafety (good : M.arena.Types → M.arena.Hist → Prop) : Prop :=
   ∀ θ σ η, η ∈ M.context.environments → ∀ t,
-    ∀ h ∈ (M.arena.run θ σ η t).support, invariant (History.current h)
+    ∀ h ∈ (M.arena.run θ σ η t).support, good θ h
+
+/-- The current-state specialization of history safety. -/
+def StateInvariant (invariant : M.arena.State → Prop) : Prop :=
+  M.HistorySafety (fun _ h => invariant (History.current h))
+
+/-- Expected execution utility covers the context's declared reservation utility,
+for each complete type profile and each allowed environment. -/
+def IndividuallyRational : Prop := M.context.IndividuallyRational M.honest
 
 def HonestTrace (property : Trace M.arena.Hist → Prop) : Prop :=
   ∀ θ η, η ∈ M.context.environments → ∀ ρ ∈ M.arena.Executions θ M.honest η, property ρ
@@ -68,10 +78,15 @@ def ResourceBound (cost : M.arena.Hist → ℕ) (time bound : ℕ) : Prop :=
   ∀ θ σ η, η ∈ M.context.environments →
     ∀ h ∈ (M.arena.run θ σ η time).support, cost h ≤ bound
 
-theorem safety_of_invariant (I : M.arena.State → Prop)
-    (inv : ∀ θ, M.arena.Invariant θ I) : M.Safety I := by
+theorem historySafety_of_invariant (I : M.arena.Types → M.arena.State → Prop)
+    (inv : ∀ θ, M.arena.Invariant θ (I θ)) :
+    M.HistorySafety (fun θ h => I θ (History.current h)) := by
   intro θ σ η _ t
   exact M.arena.run_invariant (inv θ) σ η t
+
+theorem stateInvariant_of_invariant (I : M.arena.State → Prop)
+    (inv : ∀ θ, M.arena.Invariant θ I) : M.StateInvariant I :=
+  M.historySafety_of_invariant (fun _ => I) inv
 end Model
 
 /-- A requirement is an exact proposition indexed by the chosen model. The extensible

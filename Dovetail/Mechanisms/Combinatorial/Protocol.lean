@@ -88,10 +88,10 @@ noncomputable def setup (M : Menu (Assignment n m)) (bound : ℕ) : (mechanism M
 theorem arbitrary_memory_incentive (M : Menu (Assignment n m)) (bound : ℕ) :
     (setup M bound).MemoryIncentive := (setup M bound).memory_incentive (dominant M bound)
 
-theorem escrow_conservation (M : Menu (Assignment n m)) (r : Submitted n m bound) :
+theorem escrow_accounting_identity (M : Menu (Assignment n m)) (r : Submitted n m bound) :
     (∑ i, ((bound : ℚ) - (settle M r).payments i)) +
       (∑ i, (settle M r).payments i) = n * (bound : ℚ) := by
-  simpa using conservation M (reported r) (fun _ => (bound : ℚ))
+  simpa using accounting_identity M (reported r) (fun _ => (bound : ℚ))
 
 theorem solvent (M : Menu (Assignment n m)) (r : Submitted n m bound) (i : Fin n) :
     0 ≤ (bound : ℚ) - (settle M r).payments i := sub_nonneg.mpr ((settle M r).bounded i)

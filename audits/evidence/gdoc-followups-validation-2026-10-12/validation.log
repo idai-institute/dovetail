@@ -1,0 +1,80 @@
+Build limits: 2048 MiB total, no swap, 200% CPU; LEAN_NUM_THREADS=1
+Passed: lake build
+Passed: lake env lean -t0 -j1 Audit.lean
+Passed: lake env lean -t0 -j1 Catalog.lean
+Passed: lake env lean -t0 -j1 tests/SemanticRegressions.lean
+Passed: lake env lean -t0 -j1 tests/AuditRegressions.lean
+Passed: lake env lean -t0 -j1 tests/FinalAuditRegressions.lean
+Passed: lake env lean -t0 -j1 tests/GDocFollowupRegressions.lean
+Passed: lake env lean -t0 -j1 tests/AuditExtensionRegressions.lean
+Passed: lake env lean -t0 -j1 tests/BoundaryRegressions.lean
+Passed: lake env lean -t0 -j1 tests/Automation.lean
+Passed: lake env lean -t0 -j1 tests/PipelineRegressions.lean
+Passed: lake env lean -t0 -j1 tests/AuctionRegressions.lean
+Passed: lake env lean -t0 -j1 tests/UseCaseRegressions.lean
+Passed: lake env lean -t0 -j1 tests/TheoryRegressions.lean
+Passed: lake env lean -t0 -j1 tests/ReliableBroadcastRegressions.lean
+Passed: lake env lean -t0 -j1 tests/FrontierRegressions.lean
+Passed: lake env lean -t0 -j1 tests/CostSharingRegressions.lean
+Passed: lake env lean -t0 -j1 tests/FragmentFundingRegressions.lean
+Passed: lake env lean -t0 -j1 tests/MultiUnitRegressions.lean
+Passed: lake env lean -t0 -j1 tests/ParticipatoryBudgetingRegressions.lean
+Passed: lake env lean -t0 -j1 tests/StablecoinRegressions.lean
+Passed: lake env lean -t0 -j1 tests/BitcoinRegressions.lean
+Passed: lake env lean -t0 -j1 tests/BitcoinScriptRegressions.lean
+Passed: lake env lean -t0 -j1 tests/BitcoinExecutionRegressions.lean
+Passed: lake env lean -t0 -j1 tests/BitcoinMiningRegressions.lean
+Passed: lake env lean -t0 -j1 docs/examples/Quota.lean
+Passed: lake env lean -t0 -j1 docs/examples/RetryPayment.lean
+Passed: lake env lean -t0 -j1 --run docs/examples/ExecutableFragment.lean
+Passed: lake build dovetail-audit auction-demo use-cases-demo
+Passed: /usr/bin/python3 tests/test_source_fingerprint.py
+Passed: /usr/bin/python3 tests/test_auction_demo.py
+Passed: /usr/bin/python3 tests/test_use_cases_demo.py
+Passed: /usr/bin/python3 tests/test_pipeline_cli.py
+Passed: /usr/bin/python3 tests/test_specification.py
+Passed: /usr/bin/python3 tests/test_audit_extension_request.py
+Passed: /usr/bin/python3 scripts/dovetail.py check protocols/bitcoin-consensus.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py check protocols/combinatorial-auction.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py check protocols/concurrent-mailbox.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py check protocols/economic-risks/agua-morpho.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py check protocols/economic-risks/clearpool.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py check protocols/economic-risks/epay-usdp.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py check protocols/economic-risks/eutbl-morpho.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py check protocols/economic-risks/fxsave-pendle-morpho.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py check protocols/economic-risks/goldfinch.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py check protocols/economic-risks/juicedollar.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py check protocols/economic-risks/maple-morpho.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py check protocols/economic-risks/morini-morpho.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py check protocols/economic-risks/stablebase.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py check protocols/economic-risks/susdv-morpho.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py check protocols/economic-risks/usd3-pendle-morpho.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py check protocols/economic-risks/wildcat.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py check protocols/economic-risks/ynrwax-euler.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py check protocols/fragment-funding.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py check protocols/leader-election.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py check protocols/participatory-budgeting.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py check protocols/private-selection.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py check protocols/reliable-broadcast-integration.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py check protocols/reliable-broadcast.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py check protocols/retained-private-coin.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py check protocols/sealed-auction.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py check protocols/shared-infrastructure.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py check protocols/stablecoin.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py check protocols/theoretical-assumptions.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py check protocols/use-cases/bandwidth-market.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py check protocols/use-cases/bilateral-trade.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py check protocols/use-cases/committee-handover.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py check protocols/use-cases/congestion-routing.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py check protocols/use-cases/facility-location.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py check protocols/use-cases/housing.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py check protocols/use-cases/peer-prediction.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py check protocols/use-cases/plurality.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py check protocols/use-cases/procurement.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py check protocols/use-cases/public-project.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py check protocols/use-cases/quorum-commit.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py check protocols/use-cases/randomized-response.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py check protocols/use-cases/sponsored-search.json --model-only --json
+Passed: /usr/bin/python3 scripts/documentation.py
+Passed: /usr/bin/python3 scripts/documentation.py --check
+{"status": "passed", "completed_utc": "2026-10-12T22:25:59.629864+00:00", "source_sha256": "3c392c540991e774fe63c36f1300b7b0ed48b5d897e67cab4a1316def05d9d91", "production_modules": 316, "lean_regression_and_documentation_commands": 25, "python_integration_suites": 6, "manifests": 41, "requirements": 515, "axiom_audit": "Axiom audit passed for 13533 safe Dovetail declarations.", "kernel_replay_scope": "Every certificate and its Dovetail proof-dependency closure; the baseline every-module replay is recorded separately.", "original_formalization_sha256": "69a98a8dae16e007a2b5bd6c732048c3deb08c8fcdc69a34a59d964e1d918306", "resource_limits": "2048 MiB process tree, no swap, CPU 200%, LEAN_NUM_THREADS=1; sequential invocation"}

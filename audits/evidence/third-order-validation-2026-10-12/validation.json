@@ -1,0 +1,258 @@
+{
+  "recordedAt": "2026-10-12T16:36:47.445070+00:00",
+  "scope": "Focused checks under the default 2 GiB resource_limited_run.py, one invocation at a time; not independent imported-proof replay. The first 13 commands ran sequentially within one limiter-wrapped Python parent; the third-order witness ran separately before that batch.",
+  "checks": [
+    {
+      "source": "audits/SecondOrderAuditChecks.lean",
+      "sha256": "239c363ae15fb7be91704ee73abbb35b30d9c9efdcab042343a3e05f866151d5",
+      "command": [
+        "lake",
+        "env",
+        "lean",
+        "-t0",
+        "-j1",
+        "audits/SecondOrderAuditChecks.lean"
+      ],
+      "exitCode": 0,
+      "log": "01-SecondOrderAuditChecks.log",
+      "printedAxiomReports": 0,
+      "unexpectedPrintedAxioms": [],
+      "axiomFreePrintedReports": 0,
+      "recursiveAuditDeclarations": 32
+    },
+    {
+      "source": "audits/evidence/angelo-audit-8d84bc9/01-safety/InvisibleOutputs.lean",
+      "sha256": "823a364174bbce116ee38a187b574b9844040e4d51fde5e32ad4c0c11b9cc9be",
+      "command": [
+        "lake",
+        "env",
+        "lean",
+        "-t0",
+        "-j1",
+        "audits/evidence/angelo-audit-8d84bc9/01-safety/InvisibleOutputs.lean"
+      ],
+      "exitCode": 0,
+      "log": "02-InvisibleOutputs.log",
+      "printedAxiomReports": 4,
+      "unexpectedPrintedAxioms": [],
+      "axiomFreePrintedReports": 0
+    },
+    {
+      "source": "audits/evidence/angelo-audit-8d84bc9/01-safety/SnapshotSafety.lean",
+      "sha256": "ce874046a35e22a1b84e8bf3ef068b23fe8eae48eed2f7fe7b3cf3858d3cb05f",
+      "command": [
+        "lake",
+        "env",
+        "lean",
+        "-t0",
+        "-j1",
+        "audits/evidence/angelo-audit-8d84bc9/01-safety/SnapshotSafety.lean"
+      ],
+      "exitCode": 0,
+      "log": "03-SnapshotSafety.log",
+      "printedAxiomReports": 3,
+      "unexpectedPrintedAxioms": [],
+      "axiomFreePrintedReports": 0
+    },
+    {
+      "source": "audits/evidence/angelo-audit-8d84bc9/02-agreement/Agreement.lean",
+      "sha256": "aafa8e7bca2580e78dbf77c9b2e9af314b8e4f2bc757955128de667b53c7ce66",
+      "command": [
+        "lake",
+        "env",
+        "lean",
+        "-t0",
+        "-j1",
+        "audits/evidence/angelo-audit-8d84bc9/02-agreement/Agreement.lean"
+      ],
+      "exitCode": 0,
+      "log": "04-Agreement.log",
+      "printedAxiomReports": 5,
+      "unexpectedPrintedAxioms": [],
+      "axiomFreePrintedReports": 0
+    },
+    {
+      "source": "audits/evidence/angelo-audit-8d84bc9/04-finality/Finality.lean",
+      "sha256": "0515f7f1c0d21f7c225aa9616b9df0b744974eddf3689e7a1bbd8f6382506f4e",
+      "command": [
+        "lake",
+        "env",
+        "lean",
+        "-t0",
+        "-j1",
+        "audits/evidence/angelo-audit-8d84bc9/04-finality/Finality.lean"
+      ],
+      "exitCode": 0,
+      "log": "05-Finality.log",
+      "printedAxiomReports": 6,
+      "unexpectedPrintedAxioms": [],
+      "axiomFreePrintedReports": 1
+    },
+    {
+      "source": "audits/evidence/angelo-audit-8d84bc9/07-atomicity-transaction-resolution/Atomicity.lean",
+      "sha256": "143dab7a24fca013ed5c4a8d809e86e7fab52bb9979e7b09ea867560fc91ae25",
+      "command": [
+        "lake",
+        "env",
+        "lean",
+        "-t0",
+        "-j1",
+        "audits/evidence/angelo-audit-8d84bc9/07-atomicity-transaction-resolution/Atomicity.lean"
+      ],
+      "exitCode": 0,
+      "log": "06-Atomicity.log",
+      "printedAxiomReports": 4,
+      "unexpectedPrintedAxioms": [],
+      "axiomFreePrintedReports": 0
+    },
+    {
+      "source": "audits/evidence/angelo-audit-8d84bc9/07-atomicity-transaction-resolution/ExclusiveResolution.lean",
+      "sha256": "2d1d88646379511d74428c997bac7a94cef6e94b34a13cf519b2db085147efe3",
+      "command": [
+        "lake",
+        "env",
+        "lean",
+        "-t0",
+        "-j1",
+        "audits/evidence/angelo-audit-8d84bc9/07-atomicity-transaction-resolution/ExclusiveResolution.lean"
+      ],
+      "exitCode": 0,
+      "log": "07-ExclusiveResolution.log",
+      "printedAxiomReports": 3,
+      "unexpectedPrintedAxioms": [],
+      "axiomFreePrintedReports": 0
+    },
+    {
+      "source": "audits/evidence/angelo-audit-8d84bc9/07-atomicity-transaction-resolution/TransactionResolution.lean",
+      "sha256": "af2d6208232e543ff1ef601b5e9406745c1e85a65315cd236c4355ceedce353d",
+      "command": [
+        "lake",
+        "env",
+        "lean",
+        "-t0",
+        "-j1",
+        "audits/evidence/angelo-audit-8d84bc9/07-atomicity-transaction-resolution/TransactionResolution.lean"
+      ],
+      "exitCode": 0,
+      "log": "08-TransactionResolution.log",
+      "printedAxiomReports": 5,
+      "unexpectedPrintedAxioms": [],
+      "axiomFreePrintedReports": 0
+    },
+    {
+      "source": "audits/evidence/angelo-audit-8d84bc9/07-atomicity-transaction-resolution/TransientResolution.lean",
+      "sha256": "a98b70c4c8a2e55b283b6bd9087c8f3931eb19b26baeecba74a7fa1ded7f74d0",
+      "command": [
+        "lake",
+        "env",
+        "lean",
+        "-t0",
+        "-j1",
+        "audits/evidence/angelo-audit-8d84bc9/07-atomicity-transaction-resolution/TransientResolution.lean"
+      ],
+      "exitCode": 0,
+      "log": "09-TransientResolution.log",
+      "printedAxiomReports": 1,
+      "unexpectedPrintedAxioms": [],
+      "axiomFreePrintedReports": 0
+    },
+    {
+      "source": "audits/evidence/angelo-audit-8d84bc9/10-dominant-strategy/Dominant.lean",
+      "sha256": "b8444d7c1137fc7d55661b758e1faf3da82aa199b1b1fc7001b619cad6f5fb2b",
+      "command": [
+        "lake",
+        "env",
+        "lean",
+        "-t0",
+        "-j1",
+        "audits/evidence/angelo-audit-8d84bc9/10-dominant-strategy/Dominant.lean"
+      ],
+      "exitCode": 0,
+      "log": "10-Dominant.log",
+      "printedAxiomReports": 4,
+      "unexpectedPrintedAxioms": [],
+      "axiomFreePrintedReports": 0
+    },
+    {
+      "source": "audits/evidence/angelo-audit-8d84bc9/10-dominant-strategy/ExPostIC.lean",
+      "sha256": "5e029820eb437778ecde1d0b86a29232648edd0684ea40cd9ad370c8c65aa559",
+      "command": [
+        "lake",
+        "env",
+        "lean",
+        "-t0",
+        "-j1",
+        "audits/evidence/angelo-audit-8d84bc9/10-dominant-strategy/ExPostIC.lean"
+      ],
+      "exitCode": 0,
+      "log": "11-ExPostIC.log",
+      "printedAxiomReports": 2,
+      "unexpectedPrintedAxioms": [],
+      "axiomFreePrintedReports": 0
+    },
+    {
+      "source": "audits/evidence/angelo-audit-8d84bc9/11-nash/Nash.lean",
+      "sha256": "b441dacb65e7ae6796ac2cb8fe278abad7e5f58b655f8b5a5334a9ce7d0ae7d8",
+      "command": [
+        "lake",
+        "env",
+        "lean",
+        "-t0",
+        "-j1",
+        "audits/evidence/angelo-audit-8d84bc9/11-nash/Nash.lean"
+      ],
+      "exitCode": 0,
+      "log": "12-Nash.log",
+      "printedAxiomReports": 3,
+      "unexpectedPrintedAxioms": [],
+      "axiomFreePrintedReports": 0
+    },
+    {
+      "source": "audits/evidence/angelo-audit-8d84bc9/12-coalition/Coalition.lean",
+      "sha256": "1c912ac00ef338f5a1857059ed99dde1a3c0f20064cadd677b439b7cbdcaa79e",
+      "command": [
+        "lake",
+        "env",
+        "lean",
+        "-t0",
+        "-j1",
+        "audits/evidence/angelo-audit-8d84bc9/12-coalition/Coalition.lean"
+      ],
+      "exitCode": 0,
+      "log": "13-Coalition.log",
+      "printedAxiomReports": 4,
+      "unexpectedPrintedAxioms": [],
+      "axiomFreePrintedReports": 0
+    },
+    {
+      "source": "audits/ThirdOrderAuditChecks.lean",
+      "sha256": "61d62bc8e0224b63b3fa2b6d2197ac3dc73a0567a1ea96871e7b3b4ef9a744ec",
+      "command": [
+        "python3",
+        "scripts/resource_limited_run.py",
+        "--",
+        "lake",
+        "env",
+        "lean",
+        "-t0",
+        "-j1",
+        "audits/ThirdOrderAuditChecks.lean"
+      ],
+      "exitCode": 0,
+      "log": "14-ThirdOrderAuditChecks.log",
+      "printedAxiomReports": 0,
+      "recursiveAuditDeclarations": 14,
+      "unexpectedPrintedAxioms": [],
+      "note": "Run separately before the batch; stdout preserved from that successful run."
+    }
+  ],
+  "summary": {
+    "checksPassed": 14,
+    "checksFailed": 0,
+    "pinnedBranchFiles": 12,
+    "branchPrintedAxiomReports": 44,
+    "branchAxiomFreeReports": 1,
+    "secondOrderRecursiveAuditDeclarations": 32,
+    "thirdOrderRecursiveAuditDeclarations": 14
+  }
+}

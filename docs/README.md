@@ -7,6 +7,11 @@ listed propositions and audits their logical dependencies.
 
 ## Start here
 
+The [40-page illustrated guide](../presentations/dovetail-illustrated-guide.pdf)
+combines an example-led introduction, execution and proof diagrams, worked studies,
+and a compact reference to properties, assumptions, primitives, and APIs.
+Its [source, build instructions, and scope](ILLUSTRATED_GUIDE.md) are included.
+
 1. [Getting started](GETTING_STARTED.md): build the library and check a small,
    fully worked service and client.
 2. [Formalization](FORMALIZATION.md): states, observations, randomness, private
@@ -81,3 +86,8 @@ navigation aids; theorem statements remain the authoritative mathematical claims
 The [readiness assessment](READINESS.md) distinguishes theoretical verification
 from deployment. The existence of a property definition does not mean every
 example proves it; a certificate proves its exact, explicitly listed propositions.
+
+The [final-audit implementation record](../audits/IMPLEMENTATION_2026-10-12.md) maps
+repaired property definitions to actual callers, certificates and semantic regressions.
+
+- [Five GDoc implementation follow-ups](../audits/GDOC_FOLLOWUPS_2026-10-12.md): safety, accounting, operational IR, persistence and implementation.

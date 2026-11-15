@@ -1,0 +1,11 @@
+{
+  "schema": "dovetail-verification-v1",
+  "module": "Dovetail.Examples.EconomicRisks",
+  "bundle": "Dovetail.Examples.EconomicRisks.clearpoolBundle",
+  "certificate": "Dovetail.Examples.EconomicRisks.clearpoolCertificate",
+  "assumptions": [
+    "Utilization is modeled as debt divided by lender claims, with liquid cash equal to claims minus debt. Lender redemption reduces the claim denominator and debt remains fixed during the triggering transaction.",
+    "The warning predicate is debt at least threshold times post-withdrawal supply. Interest accrual, insurance/reserve bookkeeping, fees, per-pool parameter changes, transaction ordering, and borrower repayment during the grace period are outside the instantaneous trigger theorem.",
+    "The 85%-to-99% result proves a feasible warning trigger and residual cash exactly. Default or auction still requires the protocol's grace-period condition; external borrower net worth does not itself enter the utilization predicate."
+  ]
+}

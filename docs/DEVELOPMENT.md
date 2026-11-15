@@ -163,10 +163,11 @@ repository selects 4.19.0 through `lean-toolchain`. The volume must remain mount
 These paths are machine-specific and are not requirements for other checkouts.
 
 
-## Maintenance and compatibility
+## API maintenance
 
-The API is experimental. Semantic repairs may intentionally strengthen predicates and
-change their parameters; callers must migrate to the documented contracts. Record API
+The API is experimental. Prefer a direct API over backward-compatibility aliases
+or shims. Semantic repairs may intentionally rename or strengthen predicates and
+change their parameters; migrate callers to the documented contracts. Record API
 changes in `CHANGELOG.md`, add counterexample-based regressions for semantic defects,
 and run the full validator before committing. Keep `docs/ORIGINAL_FORMALIZATION.md`
 as the primary design reference and document bounded-model assumptions explicitly.
@@ -376,3 +377,16 @@ serialized transaction and an input-ordered `spent` array of `{value, script}`
 objects (optional coin `height`/`coinbase`), plus spending `height`/`time`. It returns
 acceptance, fees, remaining balance, burned value and rejection of repeated spending.
 This fixture mode supplies a UTXO context; it does not claim historical block validity.
+
+
+## Meaning of public properties
+
+A public property should match the standard meaning used by its callers. State
+which variant is intended when terminology is overloaded, and cite a primary
+specification for substantive changes. Check an execution bridge as well as the
+abstract predicate; a definition alone does not certify a protocol. Positive
+examples and discriminating counterexamples should exercise the intended promise.
+Remove superseded names, migrate production callers, and update named certificate
+requirements, tests, catalogs
+and user-facing evidence labels together. Do not turn missing implementation or
+deployment evidence into an unconditional model claim.

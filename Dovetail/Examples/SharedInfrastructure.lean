@@ -90,7 +90,7 @@ theorem certificate : Certificate bundle := by
   · intro r
     rw [← infrastructure.payment_balance]
     calc
-      _ = (4 : ℚ) * 10 := infrastructure.rule.escrow_conservation r
+      _ = (4 : ℚ) * 10 := infrastructure.rule.escrow_accounting_identity r
       _ = 40 := by norm_num
   · exact fun _ => Rule.choose_mono
   · exact fun _ => Rule.standalone_admission

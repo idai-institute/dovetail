@@ -43,7 +43,7 @@ def sellerMoney (out : Bool) : ℕ := if out then 2 else 0
 def buyerItem (out : Bool) : ℕ := if out then 1 else 0
 def sellerItem (out : Bool) : ℕ := if out then 0 else 1
 
-theorem conservation : ∀ out : Bool,
+theorem accounting_identity : ∀ out : Bool,
     buyerMoney out + sellerMoney out = 4 ∧ buyerItem out + sellerItem out = 1 := by decide +kernel
 
 theorem voluntary : ∀ r : Reports, trade r = true →
@@ -74,7 +74,7 @@ noncomputable def extra : List (Verification.Requirement setup.model) := [
   ⟨"incentives/posted-price-dominance", mechanism.Dominant⟩,
   ⟨"incentives/arbitrary-memory-deviations", setup.MemoryIncentive⟩,
   ⟨"participation/both-traders-IR", mechanism.IndividuallyRational⟩,
-  ⟨"settlement/money-and-item-conservation", ∀ out : Bool,
+  ⟨"settlement/money-and-item-accounting-identity", ∀ out : Bool,
     buyerMoney out + sellerMoney out = 4 ∧ buyerItem out + sellerItem out = 1⟩,
   ⟨"settlement/both-accept-price", ∀ r : Reports, trade r = true →
     ∃ bid ask, r 0 = some bid ∧ r 1 = some ask ∧ ask.val ≤ 2 ∧ 2 ≤ bid.val⟩,
@@ -90,7 +90,7 @@ theorem certificate : Verification.Certificate bundle := by
   · exact dominant
   · exact setup.memory_incentive dominant
   · exact participation
-  · exact conservation
+  · exact accounting_identity
   · exact voluntary
   · exact midpoint_manipulable
   · exact inefficient

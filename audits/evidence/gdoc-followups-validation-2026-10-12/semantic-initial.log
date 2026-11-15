@@ -1,0 +1,19 @@
+Build limits: 2048 MiB total, no swap, 200% CPU; LEAN_NUM_THREADS=1
+tests/GDocFollowupRegressions.lean:82:10: error: failed to synthesize
+  Subsingleton model.arena.State
+
+Additional diagnostic information may be available using the `set_option diagnostics true` command.
+tests/GDocFollowupRegressions.lean:105:34: error: failed to synthesize
+  OfNat (raisedOutside.arena.PrivateType x✝) 0
+numerals are polymorphic in Lean, but the numeral `0` cannot be used in a context where the expected type is
+  raisedOutside.arena.PrivateType x✝
+due to the absence of the instance above
+
+Additional diagnostic information may be available using the `set_option diagnostics true` command.
+tests/GDocFollowupRegressions.lean:106:60: error: failed to synthesize
+  OfNat (Examples.Auction.arena.PrivateType x✝) 0
+numerals are polymorphic in Lean, but the numeral `0` cannot be used in a context where the expected type is
+  Examples.Auction.arena.PrivateType x✝
+due to the absence of the instance above
+
+Additional diagnostic information may be available using the `set_option diagnostics true` command.

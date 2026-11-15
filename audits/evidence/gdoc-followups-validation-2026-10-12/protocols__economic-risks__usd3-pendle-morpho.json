@@ -1,0 +1,46 @@
+{
+  "source_sha256": "3c392c540991e774fe63c36f1300b7b0ed48b5d897e67cab4a1316def05d9d91",
+  "manifest_sha256": "2a94a5e0d7ae7d2ab96c0b0ee800db0e5d22c11eabccc6b2c90e855ef51d6157",
+  "lean_toolchain": "leanprover/lean4:v4.19.0",
+  "status": "verified",
+  "module": "Dovetail.Examples.EconomicRisks",
+  "bundle": "Dovetail.Examples.EconomicRisks.usd3PendleMorphoBundle",
+  "certificate": "Dovetail.Examples.EconomicRisks.usd3PendleMorphoCertificate",
+  "specification_status": "self-declared",
+  "request_satisfied": false,
+  "specification_sha256": null,
+  "specification": null,
+  "requirements": [
+    "usd3-pendle-morpho/senior-loss-is-residual-writeoff-over-senior-assets",
+    "usd3-pendle-morpho/senior-recovery-remains-between-zero-and-one",
+    "usd3-pendle-morpho/direct-price-gap-before-report",
+    "usd3-pendle-morpho/pt-redemption-tracks-usd3-recovery",
+    "usd3-pendle-morpho/time-only-oracle-is-recovery-invariant",
+    "usd3-pendle-morpho/additional-draw-increases-shortfall-one-for-one",
+    "usd3-pendle-morpho/max-draw-payoff-is-stale-value-gap",
+    "usd3-pendle-morpho/pt-oracle-can-hide-redemption-insolvency",
+    "usd3-pendle-morpho/concrete-40-percent-writeoff-witness"
+  ],
+  "requirement_count": 9,
+  "kernel_checked_declarations": 107,
+  "proof_body_status": "kernel-replayed",
+  "model_assumptions": [
+    "A private-credit write-off above the available junior and locked-profit buffer reduces senior USD3 recovery by the residual loss divided by pre-loss senior assets.",
+    "Before a USD3 report, the direct external oracle retains the stored ERC-4626 price even though live economic NAV reflects the settled write-off.",
+    "The deployed PT-USD3 oracle is represented as a time-only discount and does not contain USD3 recovery, the SY exchange rate, or a loss-adjusted yield-token USD price.",
+    "The PT redemption abstraction assumes a cached nonzero PY index: one PT returns the reciprocal-index quantity of SY and each SY's USDC value is scaled by senior USD3 recovery.",
+    "A stale additional draw is modeled after the collateral is economically impaired; the proof establishes its incremental accounting effect and the non-recourse owner's maximum-draw payoff before costs, not transaction inclusion or actor identity.",
+    "Exact real arithmetic omits Solidity rounding, token decimals, stablecoin basis, authority and keeper timing, liquidation incentives, market depth, recovery proceeds, and implementation drift."
+  ],
+  "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+  "evidence": "'Dovetail.Examples.EconomicRisks.usd3PendleMorphoCertificate' depends on axioms: [propext, Quot.sound, Classical.choice]\n[\"usd3-pendle-morpho/senior-loss-is-residual-writeoff-over-senior-assets\", \"usd3-pendle-morpho/senior-recovery-remains-between-zero-and-one\", \"usd3-pendle-morpho/direct-price-gap-before-report\", \"usd3-pendle-morpho/pt-redemption-tracks-usd3-recovery\", \"usd3-pendle-morpho/time-only-oracle-is-recovery-invariant\", \"usd3-pendle-morpho/additional-draw-increases-shortfall-one-for-one\", \"usd3-pendle-morpho/max-draw-payoff-is-stale-value-gap\", \"usd3-pendle-morpho/pt-oracle-can-hide-redemption-insolvency\", \"usd3-pendle-morpho/concrete-40-percent-writeoff-witness\"]\nDovetail certificate dependency and kernel-replay audit passed.\n",
+  "build": "\u26a0 [2351/2367] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':\n  [MeasurableSingletonClass Y]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [MeasurableSingletonClass Y] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [2352/2367] Replayed Dovetail.InfiniteBridge\nwarning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':\n  [Countable H]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [Countable H] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\nBuild completed successfully.\n",
+  "assurance": null,
+  "assumption_packages": null,
+  "assumption_policy": {
+    "status": "not-audited",
+    "scope": "No package policy was checked."
+  },
+  "banned_logical_axioms": [],
+  "deployment_status": "not-assessed"
+}

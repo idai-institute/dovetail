@@ -1,0 +1,41 @@
+{
+  "source_sha256": "3c392c540991e774fe63c36f1300b7b0ed48b5d897e67cab4a1316def05d9d91",
+  "manifest_sha256": "157854dde19c0b52920d7820d3f51c1777936450bae41b1c4705c63698e8cdc9",
+  "lean_toolchain": "leanprover/lean4:v4.19.0",
+  "status": "verified",
+  "module": "Dovetail.Examples.EconomicRisks",
+  "bundle": "Dovetail.Examples.EconomicRisks.mapleMorphoBundle",
+  "certificate": "Dovetail.Examples.EconomicRisks.mapleMorphoCertificate",
+  "specification_status": "self-declared",
+  "request_satisfied": false,
+  "specification_sha256": null,
+  "specification": null,
+  "requirements": [
+    "maple-morpho/gross-minus-exit-price-equals-impairment-per-share",
+    "maple-morpho/gross-minus-exit-collateral-value-is-pro-rata-impairment",
+    "maple-morpho/impairment-above-equity-buffer-creates-shortfall",
+    "maple-morpho/oracle-can-hide-exit-insolvency",
+    "maple-morpho/discount-acquisition-profit-equals-lender-shortfall",
+    "maple-morpho/concrete-20-percent-impairment-witness"
+  ],
+  "requirement_count": 6,
+  "kernel_checked_declarations": 89,
+  "proof_body_status": "kernel-replayed",
+  "model_assumptions": [
+    "Maple's gross price is totalAssets divided by totalSupply and its exit price during an impairment is (totalAssets - unrealizedLosses) divided by totalSupply.",
+    "The deployed Morpho oracle values syrupUSDC through ERC-4626 convertToAssets and applies the stated LLTV to that gross collateral value.",
+    "A discounted-acquisition witness assumes syrupUSDC can be bought at its net exit value, posted as Morpho collateral, and borrowed against up to the displayed limit. Availability of discounted shares and loan-asset liquidity are deployment constraints outside the algebraic proof.",
+    "Exact real arithmetic omits Solidity rounding, token decimals, stablecoin basis, withdrawal delay, liquidation incentives, transaction costs, recovery timing, borrower behavior, and implementation drift."
+  ],
+  "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+  "evidence": "'Dovetail.Examples.EconomicRisks.mapleMorphoCertificate' depends on axioms: [propext, Quot.sound, Classical.choice]\n[\"maple-morpho/gross-minus-exit-price-equals-impairment-per-share\", \"maple-morpho/gross-minus-exit-collateral-value-is-pro-rata-impairment\", \"maple-morpho/impairment-above-equity-buffer-creates-shortfall\", \"maple-morpho/oracle-can-hide-exit-insolvency\", \"maple-morpho/discount-acquisition-profit-equals-lender-shortfall\", \"maple-morpho/concrete-20-percent-impairment-witness\"]\nDovetail certificate dependency and kernel-replay audit passed.\n",
+  "build": "\u26a0 [4156/4739] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':\n  [MeasurableSingletonClass Y]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [MeasurableSingletonClass Y] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [4157/4739] Replayed Dovetail.InfiniteBridge\nwarning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':\n  [Countable H]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [Countable H] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\nBuild completed successfully.\n",
+  "assurance": null,
+  "assumption_packages": null,
+  "assumption_policy": {
+    "status": "not-audited",
+    "scope": "No package policy was checked."
+  },
+  "banned_logical_axioms": [],
+  "deployment_status": "not-assessed"
+}

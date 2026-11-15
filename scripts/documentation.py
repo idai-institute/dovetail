@@ -80,6 +80,8 @@ def protocol_catalog():
              'This index reads [protocol-output.json](../protocol-output.json), checks its',
              'fingerprint against the current Lean inputs, and links the selected proof modules.',
              'A requirement name is navigation, not a substitute for its proposition.',
+             'Selected entries have author-supplied evidence-kind and scope notes from their',
+             'manifests. These explanatory labels neither change nor restrict Lean propositions.',
              '`boundary/` and `mutation/` entries frequently prove failures or counterexamples.',
              'See [properties](PROPERTY_REFERENCE.md), [assumptions](ASSUMPTIONS.md) and',
              '[example guides](README.md#choose-an-example) for interpretation.', '',
@@ -98,7 +100,17 @@ def protocol_catalog():
                   f"Package policy: **{report['assumption_policy']['status']}**. "
                   f"Requirements: **{report['requirement_count']}**.", '',
                   '<details>', '<summary>Every certified requirement</summary>', '']
-        lines.extend(f'- `{name}`' for name in report['requirements'])
+        manifest = json.loads((ROOT / path).read_text())
+        notes = manifest.get('requirement_notes', {})
+        if not isinstance(notes, dict) or set(notes) - set(report['requirements']):
+            raise ValueError(f'Unmatched requirement notes: {path}')
+        for name in report['requirements']:
+            note = notes.get(name)
+            lines.append(f'- `{name}`')
+            if note:
+                if not isinstance(note.get('kind'), str) or not isinstance(note.get('scope'), str):
+                    raise ValueError(f'Invalid requirement note: {path}: {name}')
+                lines.append(f"  **{note['kind']}** — {note['scope']}")
         lines += ['', '</details>', '', '<details>', '<summary>Declared model assumptions</summary>', '']
         lines.extend(f'- {assumption}' for assumption in report['model_assumptions'])
         lines += ['', '</details>', '']

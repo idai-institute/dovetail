@@ -2,7 +2,7 @@ import Dovetail
 
 -- Every named proof in stress/coverage.json must elaborate.
 #check Dovetail.Examples.Assurance.all_decline_is_nash
-#check Dovetail.Examples.Assurance.arbitrary_strategies_conserve
+#check Dovetail.Examples.Assurance.arbitrary_strategies_ledger_identity
 #check Dovetail.Examples.Assurance.honest_nash
 #check Dovetail.Examples.Assurance.randomized_transferable_resistance
 #check Dovetail.Examples.Assurance.spe_iff_all_join
@@ -29,15 +29,15 @@ import Dovetail
 #check Dovetail.Examples.Auction.adversarial_settlement
 #check Dovetail.Examples.Auction.arbitrary_memory_incentive
 #check Dovetail.Examples.Auction.arena_settlement
-#check Dovetail.Examples.Auction.byzantine_conservation
+#check Dovetail.Examples.Auction.byzantine_derived_ledger_identity
 #check Dovetail.Examples.Auction.certificate
 #check Dovetail.Examples.Auction.collusion_execution_profitable
 #check Dovetail.Examples.Auction.collusion_profitable
-#check Dovetail.Examples.Auction.conservation
+#check Dovetail.Examples.Auction.derived_ledger_identity
+#check Dovetail.Examples.Auction.exact_payment_balance
 #check Dovetail.Examples.Auction.highest_bid_allocation
 #check Dovetail.Examples.Auction.honest_process_execution
 #check Dovetail.Examples.Auction.interpreter_agreement
-#check Dovetail.Examples.Auction.no_mechanism_deficit
 #check Dovetail.Examples.Auction.operational_dominance
 #check Dovetail.Examples.Auction.operational_ir
 #check Dovetail.Examples.Auction.private_memory_bound
@@ -47,7 +47,7 @@ import Dovetail
 #check Dovetail.Examples.Auction.three_service_calls
 #check Dovetail.Examples.Auction.truthful_efficiency
 #check Dovetail.Examples.Auction.winner_agreement
-#check Dovetail.Examples.AuctionMechanism.conservation
+#check Dovetail.Examples.AuctionMechanism.funded_accounting_identity
 #check Dovetail.Examples.AuctionMechanism.truthful_dominant
 #check Dovetail.Examples.Beacon.abort_bias
 #check Dovetail.Examples.Beacon.honest_unbiased

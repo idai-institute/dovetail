@@ -1,0 +1,3 @@
+seed=0, result=some false, work=5, queries=1
+seed=1, result=some true, work=5, queries=1
+fuel=0, result=none, work=0

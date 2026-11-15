@@ -1,0 +1,45 @@
+{
+  "source_sha256": "3c392c540991e774fe63c36f1300b7b0ed48b5d897e67cab4a1316def05d9d91",
+  "manifest_sha256": "1127d3f5740610e59f7f26a8ad687bbced8870eb6609e596fa35345095bf714f",
+  "lean_toolchain": "leanprover/lean4:v4.19.0",
+  "status": "verified",
+  "module": "Dovetail.Examples.EconomicRisks",
+  "bundle": "Dovetail.Examples.EconomicRisks.eutblMorphoBundle",
+  "certificate": "Dovetail.Examples.EconomicRisks.eutblMorphoCertificate",
+  "specification_status": "self-declared",
+  "request_satisfied": false,
+  "specification_sha256": null,
+  "specification": null,
+  "requirements": [
+    "eutbl-morpho/stored-nav-is-recovery-invariant",
+    "eutbl-morpho/recovery-below-lltv-creates-hidden-shortfall",
+    "eutbl-morpho/lltv-buffer-prevents-shortfall",
+    "eutbl-morpho/five-to-one-loss-boundary",
+    "eursafo-morpho/five-to-one-loss-boundary",
+    "eutbl-morpho/paused-token-blocks-seizure",
+    "eutbl-morpho/unapproved-receiver-blocks-seizure",
+    "eutbl-morpho/concrete-25-percent-impairment-witness",
+    "eursafo-morpho/concrete-50-percent-impairment-witness"
+  ],
+  "requirement_count": 9,
+  "kernel_checked_declarations": 104,
+  "proof_body_status": "kernel-replayed",
+  "model_assumptions": [
+    "The deployed EUTBL and eurSAFO tokens require both sender and receiver authorization for non-mint, non-burn transfers and can be paused by an authorized operator.",
+    "Morpho liquidation sends seized EUTBL or eurSAFO from the Morpho contract to the liquidation caller, so the caller must be an approved token receiver while transfers are unpaused.",
+    "The deployed oracles use the latest stored daily NAV without enforcing a maximum report age; the EUTBL market applies 96.5% LLTV and the eurSAFO market applies 94.5% LLTV.",
+    "Recovery is the fraction of the marked collateral value ultimately realizable. A pause or allowlist change alone establishes blocked transfer reachability, not permanent NAV loss.",
+    "Exact real arithmetic omits Solidity rounding, token decimals, liquidation sequencing, liquidation incentive, interest accrual, borrower coordination, transaction costs, offchain remediation, and implementation drift."
+  ],
+  "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+  "evidence": "'Dovetail.Examples.EconomicRisks.eutblMorphoCertificate' depends on axioms: [propext, Quot.sound, Classical.choice]\n[\"eutbl-morpho/stored-nav-is-recovery-invariant\", \"eutbl-morpho/recovery-below-lltv-creates-hidden-shortfall\", \"eutbl-morpho/lltv-buffer-prevents-shortfall\", \"eutbl-morpho/five-to-one-loss-boundary\", \"eursafo-morpho/five-to-one-loss-boundary\", \"eutbl-morpho/paused-token-blocks-seizure\", \"eutbl-morpho/unapproved-receiver-blocks-seizure\", \"eutbl-morpho/concrete-25-percent-impairment-witness\", \"eursafo-morpho/concrete-50-percent-impairment-witness\"]\nDovetail certificate dependency and kernel-replay audit passed.\n",
+  "build": "\u26a0 [3057/4729] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':\n  [MeasurableSingletonClass Y]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [MeasurableSingletonClass Y] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [4708/4739] Replayed Dovetail.InfiniteBridge\nwarning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':\n  [Countable H]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [Countable H] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\nBuild completed successfully.\n",
+  "assurance": null,
+  "assumption_packages": null,
+  "assumption_policy": {
+    "status": "not-audited",
+    "scope": "No package policy was checked."
+  },
+  "banned_logical_axioms": [],
+  "deployment_status": "not-assessed"
+}

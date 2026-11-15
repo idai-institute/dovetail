@@ -1,0 +1,85 @@
+{
+  "repository": "idai-institute/dovetail",
+  "commit": "8d84bc963b85e59af659bfa7e8bad8e37247ed9c",
+  "retrievedVia": "authenticated GitHub API (gh), read-only",
+  "files": [
+    {
+      "path": "01-safety/InvisibleOutputs.lean",
+      "sourcePath": "audit/01-safety/InvisibleOutputs.lean",
+      "gitBlob": "ce7fcfe947ff36bc0b30280077e4d65117e8e707",
+      "sha256": "823a364174bbce116ee38a187b574b9844040e4d51fde5e32ad4c0c11b9cc9be"
+    },
+    {
+      "path": "01-safety/SnapshotSafety.lean",
+      "sourcePath": "audit/01-safety/SnapshotSafety.lean",
+      "gitBlob": "266b77386b319fb7554164be806ff03a40bb028f",
+      "sha256": "ce874046a35e22a1b84e8bf3ef068b23fe8eae48eed2f7fe7b3cf3858d3cb05f"
+    },
+    {
+      "path": "02-agreement/Agreement.lean",
+      "sourcePath": "audit/02-agreement/Agreement.lean",
+      "gitBlob": "d1bb5fcc6c00c791a430cfd4192c79e19c8c56e4",
+      "sha256": "aafa8e7bca2580e78dbf77c9b2e9af314b8e4f2bc757955128de667b53c7ce66"
+    },
+    {
+      "path": "04-finality/Finality.lean",
+      "sourcePath": "audit/04-finality/Finality.lean",
+      "gitBlob": "63bf5641ba10696c6d89e5dc0278b1fc91bdcf46",
+      "sha256": "0515f7f1c0d21f7c225aa9616b9df0b744974eddf3689e7a1bbd8f6382506f4e"
+    },
+    {
+      "path": "07-atomicity-transaction-resolution/Atomicity.lean",
+      "sourcePath": "audit/07-atomicity-transaction-resolution/Atomicity.lean",
+      "gitBlob": "e9a2b72bc9d3bb8bc561a3f6011c7120bab28392",
+      "sha256": "143dab7a24fca013ed5c4a8d809e86e7fab52bb9979e7b09ea867560fc91ae25"
+    },
+    {
+      "path": "07-atomicity-transaction-resolution/ExclusiveResolution.lean",
+      "sourcePath": "audit/07-atomicity-transaction-resolution/ExclusiveResolution.lean",
+      "gitBlob": "52a5ce8ff25d3ae0de687bbad2d1cd9d5e742797",
+      "sha256": "2d1d88646379511d74428c997bac7a94cef6e94b34a13cf519b2db085147efe3"
+    },
+    {
+      "path": "07-atomicity-transaction-resolution/TransactionResolution.lean",
+      "sourcePath": "audit/07-atomicity-transaction-resolution/TransactionResolution.lean",
+      "gitBlob": "17ab8f23e98ed7a6a2234fd0ba5ba5d653cf250d",
+      "sha256": "af2d6208232e543ff1ef601b5e9406745c1e85a65315cd236c4355ceedce353d"
+    },
+    {
+      "path": "07-atomicity-transaction-resolution/TransientResolution.lean",
+      "sourcePath": "audit/07-atomicity-transaction-resolution/TransientResolution.lean",
+      "gitBlob": "88bc01aef75318178cc013f2490118ba9633057f",
+      "sha256": "a98b70c4c8a2e55b283b6bd9087c8f3931eb19b26baeecba74a7fa1ded7f74d0"
+    },
+    {
+      "path": "10-dominant-strategy/Dominant.lean",
+      "sourcePath": "audit/10-dominant-strategy/Dominant.lean",
+      "gitBlob": "8c822d90e77e9ec184c79f41fc739b15e21ea6ab",
+      "sha256": "b8444d7c1137fc7d55661b758e1faf3da82aa199b1b1fc7001b619cad6f5fb2b"
+    },
+    {
+      "path": "10-dominant-strategy/ExPostIC.lean",
+      "sourcePath": "audit/10-dominant-strategy/ExPostIC.lean",
+      "gitBlob": "e5bf39a5081347683486f9c7102cb42f43842214",
+      "sha256": "5e029820eb437778ecde1d0b86a29232648edd0684ea40cd9ad370c8c65aa559"
+    },
+    {
+      "path": "11-nash/Nash.lean",
+      "sourcePath": "audit/11-nash/Nash.lean",
+      "gitBlob": "c3e4f6f16ee0e009de1e882fb4e2b0dac7bcfa73",
+      "sha256": "b441dacb65e7ae6796ac2cb8fe278abad7e5f58b655f8b5a5334a9ce7d0ae7d8"
+    },
+    {
+      "path": "12-coalition/Coalition.lean",
+      "sourcePath": "audit/12-coalition/Coalition.lean",
+      "gitBlob": "df4c218f67fdec4a7c69f05108c8874be19b534f",
+      "sha256": "1c912ac00ef338f5a1857059ed99dde1a3c0f20064cadd677b439b7cbdcaa79e"
+    },
+    {
+      "path": "README.md",
+      "sourcePath": "audit/README.md",
+      "gitBlob": "2e18141149bf89c45812d7a66f26319de56d76ac",
+      "sha256": "fa0ac493d44acc6719f1964b43d381df7b178cfd145a884ece9078a0d0c62dd8"
+    }
+  ]
+}

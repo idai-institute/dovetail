@@ -1,0 +1,50 @@
+{
+  "scope": "Exact copies of the three syntax probes compiled successfully earlier in this turn, sequentially under the default limiter. These use Init to isolate header syntax.",
+  "checks": [
+    {
+      "source": "audits/evidence/fifth-order-validation-2026-10-12/import-header-probes/Comment.lean",
+      "sha256": "09dc866b0100889b8c4f18767153693ef0c73fcdd358f4c79967011915e149f8",
+      "checkedAt": "/tmp/dovetail-fifth-import-probe/Comment.lean",
+      "command": [
+        "lake",
+        "env",
+        "lean",
+        "-t0",
+        "-j1",
+        "/tmp/dovetail-fifth-import-probe/Comment.lean"
+      ],
+      "exitCode": 0,
+      "output": ""
+    },
+    {
+      "source": "audits/evidence/fifth-order-validation-2026-10-12/import-header-probes/Multiline.lean",
+      "sha256": "c26b9f61547273f22a3f329409047dd810a31b7f2cef3fbbd682cdb099304615",
+      "checkedAt": "/tmp/dovetail-fifth-import-probe/Multiline.lean",
+      "command": [
+        "lake",
+        "env",
+        "lean",
+        "-t0",
+        "-j1",
+        "/tmp/dovetail-fifth-import-probe/Multiline.lean"
+      ],
+      "exitCode": 0,
+      "output": ""
+    },
+    {
+      "source": "audits/evidence/fifth-order-validation-2026-10-12/import-header-probes/Quoted.lean",
+      "sha256": "968178324de61cb2088abb82f2df2e604b982145b29c2d4b9743466e331b1c28",
+      "checkedAt": "/tmp/dovetail-fifth-import-probe/Quoted.lean",
+      "command": [
+        "lake",
+        "env",
+        "lean",
+        "-t0",
+        "-j1",
+        "/tmp/dovetail-fifth-import-probe/Quoted.lean"
+      ],
+      "exitCode": 0,
+      "output": ""
+    }
+  ]
+}

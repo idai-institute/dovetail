@@ -81,6 +81,11 @@ libraries, plus every protocol manifest, `scripts/dovetail.py`, `scripts/kernel_
 `scripts/specification.py`, the toolchain, dependency lockfile and Lake configuration,
 in a stable order. Directory
 aliases are followed with cycle detection; `.git` and `.lake` are excluded.
+The top-level `audits/` directory of standalone audit witnesses is also excluded,
+so editing audit records does not make reports stale. Manifests cannot name a
+module there, and fingerprinting fails closed if any included source imports one.
+The guard reads the Lean import header across newlines, nested comments, quoted
+module names and `runtime` imports; text examples in the module body are ignored.
 Dependency contents are represented by the lockfile, so this is not an
 attestation of mutable dependency checkouts or installed compiler binaries.
 Each report also records the exact manifest hash. The CLI rechecks sources and

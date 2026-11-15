@@ -102,12 +102,13 @@ The bounded value domain is explicit for these original `Vickrey` theorems. The 
 `AuctionMechanism` module separately supplies symbolic arbitrary-size, natural-currency
 theorems and a bridge to the finite implementation.
 
-**Operational repair.** `AuctionReports`, `Auction`, `AuctionConservation` and
+**Operational repair.** `AuctionReports`, `Auction`, `AuctionAccounting` and
 `AuctionControllers` add an ideal single-session admission service. Each authenticated
 bidder has two submission opportunities; its first valid report binds. Retries, aborts,
 malformed actions and silence cannot overwrite a report. Missing reports are abstention,
 so an empty auction has no winner. Settlement occurs at the third enabled service step,
-is final, and conserves the four initial wallets of three units each including the seller.
+is final, and its derived-wallet accounting identity totals twelve units including
+the seller. Materialized server balances have separate invariants.
 
 `arena_settlement` connects deterministic contingent plans to the arena. `executePair`
 uses actual substrate transitions; `actual_second_view` verifies the local information
@@ -122,7 +123,7 @@ is not the theorem being claimed by this specialized controller execution. Later
 full-lifetime transcript/memory simulation, independent participant programs and a durable
 reference server. `AuctionEnvironment` and `AuctionCosts` add explicit bounded-availability
 and fee/holding-cost results, with outage and positive-fee participation counterexamples.
-The default expanded certificate checks 33 requirements; see [the auction guide](AUCTION_PIPELINE.md)
+The default expanded certificate checks 34 requirements; see [the auction guide](AUCTION_PIPELINE.md)
 for its typed physical-platform obligations and executable demonstration.
 
 ## 3. Posted-price bilateral trade

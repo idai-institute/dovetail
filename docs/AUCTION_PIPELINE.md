@@ -1,6 +1,6 @@
 # Sealed auction: participant code, service implementation and proofs
 
-The default manifest, `protocols/sealed-auction.json`, checks **33 named requirements**
+The default manifest, `protocols/sealed-auction.json`, checks **34 named requirements**
 and a structured assurance report. Protocol definitions and proofs are supplied by the
 author or agent. Dovetail interprets their programs, checks the proofs and reports the
 explicit deployment obligations.
@@ -20,6 +20,11 @@ claims are checked by Lean's kernel, independently of the executable compiler.
 
 ## The connected pipeline
 
+The certificate includes `server/materialized-ledger-consistency`: every
+replayed log yields the correct balance for each bidder and the seller. This
+is a separate obligation from conservation of the total. A wrong-payer change
+can preserve the total while violating this per-account requirement.
+
 ```mermaid
 flowchart TD
   P[Independent bidder programs] --> C[Private-memory controllers]
@@ -29,7 +34,7 @@ flowchart TD
   A --> V[Full transcript and memory simulation]
   S[Symbolic second-price mechanism] --> G
   T[Timed crash and recovery traces] --> D[Deadline and actual cost bounds]
-  B[33-requirement certificate] --> K[Lean kernel and dependency audit]
+  B[34-requirement certificate] --> K[Lean kernel and dependency audit]
   E[Typed external platform contracts] --> Q[Conditional deployment arguments]
   Q --> K
 ```
@@ -74,16 +79,18 @@ other chosen fixed currency precision. Utility is an integer value minus payment
 
 Symbolic proofs establish winner existence when someone participates, winner
 uniqueness, fixed priority, highest-bid allocation, truthful report dominance,
-individual rationality, truthful allocation efficiency, second-price revenue, no
-mechanism deficit, affordability and conservation. Conservation requires each
-admitted bid to be covered by that bidder's escrow budget. These are report-stage
+individual rationality, truthful allocation efficiency, second-price revenue,
+exact payment balance, affordability and the funded accounting identity.
+`exact_payment_balance` equates total modeled debits with the sale price; it does
+not cover operator costs. `funded_accounting_identity` requires each admitted bid
+to fit its bidder's escrow, so natural-number budget subtraction is exact. These are report-stage
 results; arbitrary adaptive opponents are not silently reduced to fixed reports.
 
 The operational fixture still has four bidders, values/bids 0..3, one session, and
 three escrow units per bidder. It retains its existing arbitrary-memory unilateral
 incentive proof with honest opponents. `AuctionMechanismBridge.lean` proves that its
 executable winner/price folds realize the symbolic mechanism. Only this finite bridge
-uses enumeration; the new general incentive/conservation theorems do not. Scaling
+uses enumeration; the new general incentive/accounting theorems do not. Scaling
 the durable operational fixture to arbitrary counts remains application work, distinct
 from the now-general mechanism theorem.
 
@@ -198,3 +205,19 @@ bundle types, malformed manifests, and verify v1 compatibility. Run everything w
 ```sh
 python3 scripts/validate.py
 ```
+
+## Accounting names and execution participation
+
+The abstract fixture's wallets are formulas derived from its state.
+`Auction.derived_ledger_identity` holds for every abstract state; the all-profile
+and coalition-path requirements explicitly call it a derived accounting identity.
+The server's materialized-ledger conservation and per-account consistency remain
+separate requirements about replayed account updates. Neither discharges an
+external payment or storage implementation's conformance obligation.
+
+The complete certificate names `settlement/exact-payment-balance`,
+`mechanism/arbitrary-size-funded-accounting-identity`, and
+`participation/execution-outside-option`. The last uses the execution context's
+actual outside option, zero in this cost-free fixture. A regression raises only
+that option to one: participation fails at all-zero values, while arbitrary-memory
+unilateral incentive compatibility remains proved.

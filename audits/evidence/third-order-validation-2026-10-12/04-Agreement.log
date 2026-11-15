@@ -1,0 +1,5 @@
+'DovetailAudit.Agreement.run1_static_passes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DovetailAudit.Agreement.run1_while_honest_fails' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DovetailAudit.Agreement.run2_static_with_0_fails' depends on axioms: [propext]
+'DovetailAudit.Agreement.run2_while_honest_passes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DovetailAudit.Agreement.no_static_honest' depends on axioms: [propext, Classical.choice, Quot.sound]

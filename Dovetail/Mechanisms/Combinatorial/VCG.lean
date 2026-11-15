@@ -68,12 +68,12 @@ theorem charge_le_value (M : Menu Outcome) (r : Reports n Outcome) (i : Fin n)
   unfold payoff at h
   linarith
 
-theorem no_deficit (M : Menu Outcome) (r : Reports n Outcome) : 0 ≤ ∑ i, charge M r i :=
+theorem nonnegative_revenue (M : Menu Outcome) (r : Reports n Outcome) : 0 ≤ ∑ i, charge M r i :=
   Finset.sum_nonneg (fun i _ => no_subsidy M r i)
 
-/-- Money moves from bidders to the operator exactly; this asserts ledger
-conservation, not that the operator's revenue is zero. -/
-theorem conservation (M : Menu Outcome) (r : Reports n Outcome) (balances : Fin n → ℚ) :
+/-- An accounting identity on derived balances. It does not check materialized
+account updates or the execution of transfers. -/
+theorem accounting_identity (M : Menu Outcome) (r : Reports n Outcome) (balances : Fin n → ℚ) :
     (∑ i, (balances i - charge M r i)) + (∑ i, charge M r i) = ∑ i, balances i := by
   rw [Finset.sum_sub_distrib]
   ring

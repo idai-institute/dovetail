@@ -1,0 +1,120 @@
+{
+  "source_sha256": "3c392c540991e774fe63c36f1300b7b0ed48b5d897e67cab4a1316def05d9d91",
+  "manifest_sha256": "1184ab9f2b1d80fd85d3a430061461a82e907a2b4738907d7d225047f0c03e70",
+  "lean_toolchain": "leanprover/lean4:v4.19.0",
+  "status": "verified",
+  "module": "Dovetail.Examples.TheoreticalAssumptions",
+  "bundle": "Dovetail.Examples.TheoreticalAssumptions.bundle",
+  "certificate": "Dovetail.Examples.TheoreticalAssumptions.certificate",
+  "specification_status": "self-declared",
+  "request_satisfied": false,
+  "specification_sha256": null,
+  "specification": null,
+  "requirements": [
+    "reference/update-keeps-value",
+    "reference/version-advances"
+  ],
+  "requirement_count": 2,
+  "kernel_checked_declarations": 141,
+  "proof_body_status": "kernel-replayed",
+  "model_assumptions": [
+    "A theoretical protected register with code, payload and version projections. Hardware integrity, rollback resistance, confidentiality and bounded responsiveness are distinct typed predicates on a platform.",
+    "The reference platform witnesses joint satisfiability. Conditional conclusions about another platform require evidence of the listed premises; allowing a package does not establish its truth.",
+    "Bounded responsiveness imposes eventual responses, not honest message contents. The ideal reference arena certificate and conditional platform arguments have different quantified scopes."
+  ],
+  "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+  "evidence": "'Dovetail.Examples.TheoreticalAssumptions.certificate' depends on axioms: [propext, Quot.sound, Classical.choice]\n[\"reference/update-keeps-value\", \"reference/version-advances\"]\nDovetail certificate dependency and kernel-replay audit passed.\n",
+  "build": "\u26a0 [4479/4725] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':\n  [MeasurableSingletonClass Y]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [MeasurableSingletonClass Y] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [4480/4725] Replayed Dovetail.InfiniteBridge\nwarning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':\n  [Countable H]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [Countable H] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\nBuild completed successfully.\n",
+  "assurance": {
+    "external_contracts": [
+      {
+        "name": "hardware/code-integrity",
+        "description": "Interference preserves the protected program's code projection.",
+        "status": "external-obligation"
+      },
+      {
+        "name": "hardware/data-integrity",
+        "description": "Interference preserves the protected payload projection.",
+        "status": "external-obligation"
+      },
+      {
+        "name": "hardware/no-rollback",
+        "description": "Interference cannot lower the protected version counter.",
+        "status": "external-obligation"
+      },
+      {
+        "name": "hardware/observation-boundary",
+        "description": "Equal public code/version gives equal outward observations.",
+        "status": "external-obligation"
+      },
+      {
+        "name": "participants/bounded-response",
+        "description": "A response occurs within the declared bound from every request time; no honesty condition is imposed.",
+        "status": "external-obligation"
+      }
+    ],
+    "established_contracts": [],
+    "conditional_arguments": [
+      {
+        "name": "register/version-advances",
+        "description": "The actual interference operation preserves version advancement.",
+        "dependencies": [
+          "hardware/no-rollback"
+        ]
+      },
+      {
+        "name": "register/value-preserved",
+        "description": "The actual interference operation preserves the value just stored.",
+        "dependencies": [
+          "hardware/data-integrity"
+        ]
+      },
+      {
+        "name": "participants/eventual-response",
+        "description": "Bounded responsiveness implies eventual responsiveness, independently of honest choices.",
+        "dependencies": [
+          "participants/bounded-response"
+        ]
+      }
+    ],
+    "certificate_dependencies": []
+  },
+  "assumption_packages": [
+    {
+      "name": "untampered-hardware",
+      "description": "Code/data integrity and rollback resistance; secrecy is a separate package.",
+      "members": [
+        "hardware/code-integrity",
+        "hardware/data-integrity",
+        "hardware/no-rollback"
+      ]
+    },
+    {
+      "name": "confidential-hardware",
+      "description": "Only the declared public projection may affect outward observations.",
+      "members": [
+        "hardware/observation-boundary"
+      ]
+    },
+    {
+      "name": "responsive-participants",
+      "description": "Bounded responses; participants may still choose malicious or strategically motivated messages.",
+      "members": [
+        "participants/bounded-response"
+      ]
+    }
+  ],
+  "assumption_policy": {
+    "status": "accepted",
+    "allowed": [],
+    "banned": [],
+    "selected_claims": [],
+    "required": [],
+    "dependencies": {
+      "model-certificate": []
+    },
+    "scope": "Declared conditional premises only; permission does not establish truth, minimal dependencies, or completeness of the model."
+  },
+  "banned_logical_axioms": [],
+  "deployment_status": "external-obligations-remain"
+}

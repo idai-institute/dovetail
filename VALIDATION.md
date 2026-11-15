@@ -1,5 +1,29 @@
 # Validation record
 
+## Current validation — 2026-10-12
+
+The [five GDoc follow-ups](audits/GDOC_FOLLOWUPS_2026-10-12.md) passed the full
+316-module production build, the axiom audit of **13,533 safe declarations**,
+all **25** normal Lean regression/documentation commands, and **six** relevant
+Python integration suites. All **41 certificates / 515 named requirements**
+passed `check --model-only`, including independent kernel replay of each
+certificate's Dovetail proof-dependency closure. Generated documentation matches
+the fresh reports in `protocol-output.json`.
+
+The [final source fingerprint, scope and results](audits/evidence/gdoc-followups-validation-2026-10-12/validation.json)
+and [command log](audits/evidence/gdoc-followups-validation-2026-10-12/validation.log)
+record this run. All proof commands used the 2 GiB process-tree limiter,
+sequentially. Browser and PDF checks are recorded separately in the same directory.
+
+Before these five changes, the full `scripts/validate.py` baseline also passed,
+including every-module kernel replay of all 316 modules. Its
+[separate archived record](audits/evidence/implementation-validation-2026-10-12/validation.json)
+binds that broader replay to its own earlier source fingerprint. The follow-up
+checks above do not claim to repeat every-module replay.
+
+## Historical full-workflow snapshot
+
+
 The [2026-10-01 semantic audit follow-up](review/audit-followup-2026-10-01.md)
 records the newer 268-module build, strengthened properties, requester-bound
 verification, and scoped regression/replay evidence. The full-workflow snapshot

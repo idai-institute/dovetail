@@ -979,7 +979,7 @@ The main definitions and protocol studies follow the cited repository sources. N
 
 
 #entry("P01", "Safety: preserve the state invariant", [
-Safety excludes forbidden states from every permitted execution. Balance validity and authorization are common examples.
+State invariance excludes forbidden states from every permitted execution. It is one form of safety: generally, every safety violation has a finite prefix whose every infinite extension also violates the property. Balance validity and authorization are common state-invariant examples.
 $ forall rho in cal(R), forall t in NN, I(rho(t)). $
 Here $cal(R)$ is the set of allowed state traces, t a step number, and I a true/false condition on states, such as “no balance is negative.” A standard proof establishes I initially and preserves it under every supported transition:
 $ I(s) and s' in "supp"(K(s,a)) => I(s'). $
@@ -998,7 +998,7 @@ The inequality also keeps $b_p-a$ nonnegative. Induction extends the argument to
 #entry("P02", "Liveness: eventually reach the goal", [
 Liveness requires a desired event eventually to occur. Let $cal(R)$ be the allowed traces and Q a true/false condition expressing the goal:
 $ forall rho in cal(R), exists t in NN, Q(rho(t)). $
-Taking Q to mean “the operation has finished” gives termination. Taking Q to mean “every honest recipient delivered the source value” gives a broadcast progress obligation. Scheduling and network assumptions restrict $cal(R)$ explicitly.
+Taking Q to mean “the operation has finished” gives eventual completion. Irreversible completion additionally requires persistence from every occurrence; a later stable suffix cannot excuse an earlier revocation. Taking Q to mean “every honest recipient delivered the source value” gives a broadcast progress obligation. Scheduling and network assumptions restrict $cal(R)$ explicitly.
 
 Almost-sure termination instead says
 $ mu[{rho : exists t, Q(rho(t))}] = 1. $
@@ -2051,9 +2051,9 @@ References identify production definitions or results inspected for this documen
 
 *[TX] Transactions.* Dovetail/Examples/AtomicRPC.lean, TwoPC.lean, and TwoPCTimeout.lean. Concrete transaction and progress/boundary examples.
 
-*[AU] Sealed auction.* Dovetail/Examples/AuctionConservation.lean, AuctionPrivacy.lean, AuctionDisclosure.lean, AuctionIncentives.lean, and AuctionProtocol.lean. Distinct accounting, confidentiality, disclosure, incentive, and execution results.
+*[AU] Sealed auction.* Dovetail/Examples/AuctionAccounting.lean, AuctionPrivacy.lean, AuctionDisclosure.lean, AuctionIncentives.lean, and AuctionProtocol.lean. Distinct accounting, confidentiality, disclosure, incentive, and execution results.
 
-*[VCG] Finite-menu allocation and payments.* Dovetail/Mechanisms/Combinatorial/VCG.lean. Exact allocation, feasibility, dominant truthfulness, individual rationality under nonnegativity, nonnegative charges, and ledger conservation.
+*[VCG] Finite-menu allocation and payments.* Dovetail/Mechanisms/Combinatorial/VCG.lean. Exact allocation, feasibility, dominant truthfulness, individual rationality under nonnegativity, nonnegative charges, and a derived ledger accounting identity.
 
 *[OPT] Finite optimization.* Dovetail/Optimization/FiniteMax.lean. A fixed nonempty finite menu, deterministic tie handling, and proved maximization.
 

@@ -1,0 +1,99 @@
+{
+  "repository": "idai-institute/dovetail",
+  "commit": "bd8afd4701bae32c3cddde70bc9095b01fad32cc",
+  "parent": "8d84bc963b85e59af659bfa7e8bad8e37247ed9c",
+  "committedAt": "2026-10-12T16:29:11Z",
+  "branch": "angelo-audit",
+  "branchHeadAtRetrieval": "bd8afd4701bae32c3cddde70bc9095b01fad32cc",
+  "retrievedAt": "2026-10-12T17:09:54Z",
+  "retrievedVia": "authenticated GitHub API (gh), read-only",
+  "note": "Only files added or changed since the 8d84bc9 pin are copied here; unchangedFiles have identical git blobs to the pinned copies listed.",
+  "files": [
+    {
+      "path": "13-participation/Participation.lean",
+      "sourcePath": "audit/13-participation/Participation.lean",
+      "gitBlob": "0ee915a07588c6e18666b84e58502604d88a200f",
+      "sha256": "9fa4d5ec56cb70e9d14345d26a084bf92a0275c4d6c08de27549b9409e6bbdf0"
+    },
+    {
+      "path": "README.md",
+      "sourcePath": "audit/README.md",
+      "gitBlob": "3279908dd215d086756b390bb13d92e0e8a6c9d6",
+      "sha256": "976ff124267380249423e24b1a33e407a5cba9749de208209af438c49202b60e"
+    }
+  ],
+  "unchangedFiles": [
+    {
+      "path": "01-safety/InvisibleOutputs.lean",
+      "sourcePath": "audit/01-safety/InvisibleOutputs.lean",
+      "gitBlob": "ce7fcfe947ff36bc0b30280077e4d65117e8e707",
+      "pinnedCopy": "../angelo-audit-8d84bc9/01-safety/InvisibleOutputs.lean"
+    },
+    {
+      "path": "01-safety/SnapshotSafety.lean",
+      "sourcePath": "audit/01-safety/SnapshotSafety.lean",
+      "gitBlob": "266b77386b319fb7554164be806ff03a40bb028f",
+      "pinnedCopy": "../angelo-audit-8d84bc9/01-safety/SnapshotSafety.lean"
+    },
+    {
+      "path": "02-agreement/Agreement.lean",
+      "sourcePath": "audit/02-agreement/Agreement.lean",
+      "gitBlob": "d1bb5fcc6c00c791a430cfd4192c79e19c8c56e4",
+      "pinnedCopy": "../angelo-audit-8d84bc9/02-agreement/Agreement.lean"
+    },
+    {
+      "path": "04-finality/Finality.lean",
+      "sourcePath": "audit/04-finality/Finality.lean",
+      "gitBlob": "63bf5641ba10696c6d89e5dc0278b1fc91bdcf46",
+      "pinnedCopy": "../angelo-audit-8d84bc9/04-finality/Finality.lean"
+    },
+    {
+      "path": "07-atomicity-transaction-resolution/Atomicity.lean",
+      "sourcePath": "audit/07-atomicity-transaction-resolution/Atomicity.lean",
+      "gitBlob": "e9a2b72bc9d3bb8bc561a3f6011c7120bab28392",
+      "pinnedCopy": "../angelo-audit-8d84bc9/07-atomicity-transaction-resolution/Atomicity.lean"
+    },
+    {
+      "path": "07-atomicity-transaction-resolution/ExclusiveResolution.lean",
+      "sourcePath": "audit/07-atomicity-transaction-resolution/ExclusiveResolution.lean",
+      "gitBlob": "52a5ce8ff25d3ae0de687bbad2d1cd9d5e742797",
+      "pinnedCopy": "../angelo-audit-8d84bc9/07-atomicity-transaction-resolution/ExclusiveResolution.lean"
+    },
+    {
+      "path": "07-atomicity-transaction-resolution/TransactionResolution.lean",
+      "sourcePath": "audit/07-atomicity-transaction-resolution/TransactionResolution.lean",
+      "gitBlob": "17ab8f23e98ed7a6a2234fd0ba5ba5d653cf250d",
+      "pinnedCopy": "../angelo-audit-8d84bc9/07-atomicity-transaction-resolution/TransactionResolution.lean"
+    },
+    {
+      "path": "07-atomicity-transaction-resolution/TransientResolution.lean",
+      "sourcePath": "audit/07-atomicity-transaction-resolution/TransientResolution.lean",
+      "gitBlob": "88bc01aef75318178cc013f2490118ba9633057f",
+      "pinnedCopy": "../angelo-audit-8d84bc9/07-atomicity-transaction-resolution/TransientResolution.lean"
+    },
+    {
+      "path": "10-dominant-strategy/Dominant.lean",
+      "sourcePath": "audit/10-dominant-strategy/Dominant.lean",
+      "gitBlob": "8c822d90e77e9ec184c79f41fc739b15e21ea6ab",
+      "pinnedCopy": "../angelo-audit-8d84bc9/10-dominant-strategy/Dominant.lean"
+    },
+    {
+      "path": "10-dominant-strategy/ExPostIC.lean",
+      "sourcePath": "audit/10-dominant-strategy/ExPostIC.lean",
+      "gitBlob": "e5bf39a5081347683486f9c7102cb42f43842214",
+      "pinnedCopy": "../angelo-audit-8d84bc9/10-dominant-strategy/ExPostIC.lean"
+    },
+    {
+      "path": "11-nash/Nash.lean",
+      "sourcePath": "audit/11-nash/Nash.lean",
+      "gitBlob": "c3e4f6f16ee0e009de1e882fb4e2b0dac7bcfa73",
+      "pinnedCopy": "../angelo-audit-8d84bc9/11-nash/Nash.lean"
+    },
+    {
+      "path": "12-coalition/Coalition.lean",
+      "sourcePath": "audit/12-coalition/Coalition.lean",
+      "gitBlob": "df4c218f67fdec4a7c69f05108c8874be19b534f",
+      "pinnedCopy": "../angelo-audit-8d84bc9/12-coalition/Coalition.lean"
+    }
+  ]
+}

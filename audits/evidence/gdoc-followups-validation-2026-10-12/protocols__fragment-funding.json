@@ -1,0 +1,136 @@
+{
+  "source_sha256": "3c392c540991e774fe63c36f1300b7b0ed48b5d897e67cab4a1316def05d9d91",
+  "manifest_sha256": "d3930107888807fcf45bd7d66c3a7b9187362533a3a2e6a7c02e027298f8c427",
+  "lean_toolchain": "leanprover/lean4:v4.19.0",
+  "status": "verified",
+  "module": "Dovetail.Examples.FragmentFundingAssumptions",
+  "bundle": "Dovetail.Examples.FragmentFunding.bundle",
+  "certificate": "Dovetail.Examples.FragmentFunding.certificate",
+  "specification_status": "self-declared",
+  "request_satisfied": false,
+  "specification_sha256": null,
+  "specification": null,
+  "requirements": [
+    "admission/binding",
+    "settlement/finality",
+    "semantics/independent-participant-programs",
+    "semantics/service-interpreter",
+    "settlement/arbitrary-memory-coalitions",
+    "payoffs/actual-honest-execution",
+    "privacy/adaptive-coalitions-before-settlement",
+    "algorithm/affordable-within-population-passes",
+    "algorithm/greatest-affordable-set",
+    "funding/no-deficit",
+    "participation/individual-rationality",
+    "payments/escrow-bounded",
+    "payments/refunds-plus-revenue-equals-escrow",
+    "aliases/deterministic-coalition-resistance",
+    "aliases/random-populations-and-correlated-attacks",
+    "aliases/actual-arbitrary-memory-owner-payoffs",
+    "execution/fragmented-DSL-settlement",
+    "trace/complete-workload-counted-once",
+    "trace/incomplete-paid-fragments-lose-value",
+    "mutation/equal-splitting-allows-cloning",
+    "trace/half-cost-floor-blocks-cloning",
+    "boundary/invented-demands-enable-gain",
+    "boundary/side-transfers-enable-gain",
+    "boundary/surplus-revenue"
+  ],
+  "requirement_count": 24,
+  "kernel_checked_declarations": 510,
+  "proof_body_status": "kernel-replayed",
+  "model_assumptions": [
+    "Research candidate: the per-resource full-cost/half-cost rule is known from Mazorra, Proposition 3.3. Novelty of the complementary-workload composition and randomized alias theorem is unestablished; no named open conjecture is claimed solved.",
+    "Fixed public complete workloads and nonnegative rational resource activation costs. Each real owner values its complete workload once and incomplete delivery at zero, while paying every served alias charge. No side transfers, resale, externalities, fees or compensation outside this utility model.",
+    "Coalition aliases may clone, overlap or fragment their owners' workloads, submit arbitrary rational bids or abstain. Every requested resource must belong to the real owner's fixed workload. A checked invented-demand attack shows this restriction is essential; the algorithm does not authenticate ownership or enforce the restriction itself.",
+    "Each outsider retains exactly one identity requesting its full workload and reporting its true value. The coalition may create arbitrarily many aliases. Ownership is used only in the specification and payoff accounting, not to compute prices or elimination.",
+    "The expected-utility theorem allows arbitrary correlated PMFs over alias count, ownership, fragmentation and reports, with explicit payoff integrability. True valuations are fixed before the expectation. It excludes a Pareto improvement for the coalition, not losses imposed on outsiders or ex-ante insurance across unknown values.",
+    "The operational theorem uses any fixed registered alias population and arbitrary-memory coalition controllers. Binding sealed admission and enabled atomic settlement are the existing service semantics; actual physical delivery, workload attestation, cryptography and money movement remain realization obligations.",
+    "Complete elimination terminates within the identity-population bound, computes the greatest affordable set, and funds every activated resource. Payments are nonnegative, bounded by funded reports and escrow, and refunds plus revenue conserve escrow. Surplus is possible; exact budget balance and optimal welfare are not claimed.",
+    "The v3 deployment argument takes raw registration, correlated observations and utilities. Four separately bannable predicates state fragment validity, outsider behavior, algorithmic settlement and the physical owner payoff model. None assumes the coalition-resistance conclusion. A jointly valid split-workload reference proves the package is nonvacuous."
+  ],
+  "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+  "evidence": "'Dovetail.Examples.FragmentFunding.certificate' depends on axioms: [propext, Quot.sound, Classical.choice]\n[\"admission/binding\", \"settlement/finality\", \"semantics/independent-participant-programs\", \"semantics/service-interpreter\", \"settlement/arbitrary-memory-coalitions\", \"payoffs/actual-honest-execution\", \"privacy/adaptive-coalitions-before-settlement\", \"algorithm/affordable-within-population-passes\", \"algorithm/greatest-affordable-set\", \"funding/no-deficit\", \"participation/individual-rationality\", \"payments/escrow-bounded\", \"payments/refunds-plus-revenue-equals-escrow\", \"aliases/deterministic-coalition-resistance\", \"aliases/random-populations-and-correlated-attacks\", \"aliases/actual-arbitrary-memory-owner-payoffs\", \"execution/fragmented-DSL-settlement\", \"trace/complete-workload-counted-once\", \"trace/incomplete-paid-fragments-lose-value\", \"mutation/equal-splitting-allows-cloning\", \"trace/half-cost-floor-blocks-cloning\", \"boundary/invented-demands-enable-gain\", \"boundary/side-transfers-enable-gain\", \"boundary/surplus-revenue\"]\nDovetail certificate dependency and kernel-replay audit passed.\n",
+  "build": "\u26a0 [3371/4734] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':\n  [MeasurableSingletonClass Y]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [MeasurableSingletonClass Y] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [3372/4734] Replayed Dovetail.InfiniteBridge\nwarning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':\n  [Countable H]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [Countable H] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [4728/4746] Replayed Dovetail.Mechanisms.FragmentFunding.Aliases\nwarning: ././././Dovetail/Mechanisms/FragmentFunding/Aliases.lean:33:64: unused variable `r`\nnote: this linter can be disabled with `set_option linter.unusedVariables false`\nBuild completed successfully.\n",
+  "assurance": {
+    "external_contracts": [
+      {
+        "name": "registration/fragments-of-fixed-workloads",
+        "description": "Every alias requests only resources in its real owner's fixed public complete workload. This restricts the attack class; the price algorithm does not authenticate owners or enforce this condition.",
+        "status": "external-obligation"
+      },
+      {
+        "name": "admission/unchanged-truthful-outsiders",
+        "description": "Each noncoalition owner has exactly one identity, requesting its entire fixed workload and submitting its true value in every supported outcome.",
+        "status": "external-obligation"
+      },
+      {
+        "name": "execution/verified-fragment-settlement",
+        "description": "The actual delivered alias set is the result of complete elimination on the admitted reports, with the verified full-or-half per-resource prices.",
+        "status": "external-obligation"
+      },
+      {
+        "name": "economics/complete-value-minus-all-owned-charges",
+        "description": "An owner receives its value once if served aliases cover its entire workload, zero gross value otherwise, minus every owned alias charge. No resale, externalities, fees or side transfers. Values are fixed before attack randomness.",
+        "status": "external-obligation"
+      }
+    ],
+    "established_contracts": [
+      {
+        "name": "theory/random-populations",
+        "description": "The algorithmic theorem permits correlated randomness in alias count, owners, fragments and reports; it does not assume its incentive conclusion.",
+        "status": "proved"
+      }
+    ],
+    "conditional_arguments": [
+      {
+        "name": "aliases/deployed-expected-Pareto-resistance",
+        "description": "At each fixed true profile, no allowed correlated alias attack weakly benefits every coalition member and strictly benefits one in expected physical owner utility. Fragment restriction and no transfers are essential.",
+        "dependencies": [
+          "registration/fragments-of-fixed-workloads",
+          "admission/unchanged-truthful-outsiders",
+          "execution/verified-fragment-settlement",
+          "economics/complete-value-minus-all-owned-charges"
+        ]
+      }
+    ],
+    "certificate_dependencies": []
+  },
+  "assumption_packages": [
+    {
+      "name": "fixed-workload-fragments",
+      "description": "Subset-only aliases and unchanged truthful outsiders.",
+      "members": [
+        "registration/fragments-of-fixed-workloads",
+        "admission/unchanged-truthful-outsiders"
+      ]
+    },
+    {
+      "name": "atomic-fragment-service",
+      "description": "Verified complete elimination and delivery.",
+      "members": [
+        "execution/verified-fragment-settlement"
+      ]
+    },
+    {
+      "name": "complete-workload-no-transfers",
+      "description": "Physical owner utility, without bribes or resale.",
+      "members": [
+        "economics/complete-value-minus-all-owned-charges"
+      ]
+    }
+  ],
+  "assumption_policy": {
+    "status": "accepted",
+    "allowed": [],
+    "banned": [],
+    "selected_claims": [],
+    "required": [],
+    "dependencies": {
+      "model-certificate": []
+    },
+    "scope": "Declared conditional premises only; permission does not establish truth, minimal dependencies, or completeness of the model."
+  },
+  "banned_logical_axioms": [],
+  "deployment_status": "external-obligations-remain"
+}

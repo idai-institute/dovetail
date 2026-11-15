@@ -48,7 +48,7 @@ for claim, package, premise in [
     report = json.loads(accepted.stdout)
     assert report['status'] == 'inspected'
     assert report['proof_body_status'] == 'not-replayed'
-    assert report['requirement_count'] == 70
+    assert report['requirement_count'] == 71
     rejected = policy('--claim', claim, '--allow-package', package, '--ban-assumption', premise)
     assert rejected.returncode != 0, rejected.stdout
     assert premise in rejected.stdout + rejected.stderr

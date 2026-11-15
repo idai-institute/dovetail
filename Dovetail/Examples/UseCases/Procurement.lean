@@ -25,7 +25,7 @@ noncomputable def extra : List (Verification.Requirement setup.model) := [
   ⟨"participation/supplier-IR", mechanism.IndividuallyRational⟩,
   ⟨"allocation/lowest-admitted-cost", ∀ r i, winner r = some i →
     ∃ cost, r i = some cost ∧ ∀ j c, r j = some c → cost ≤ c⟩,
-  ⟨"payments/funded-conservation", ∀ out : Outcome, buyer out + ∑ i, supplier out i = 4⟩,
+  ⟨"payments/funded-accounting-identity", ∀ out : Outcome, buyer out + ∑ i, supplier out i = 4⟩,
   ⟨"boundary/profitable-bidding-ring", mechanism.reportUtility ringCosts ringReports 0 >
     mechanism.reportUtility ringCosts (fun i => some (ringCosts i)) 0 ∧
       mechanism.reportUtility ringCosts ringReports 1 = 0⟩]
@@ -39,6 +39,6 @@ theorem certificate : Verification.Certificate bundle := by
   · exact setup.memory_incentive dominant
   · exact participation
   · exact efficient
-  · exact conservation
+  · exact accounting_identity
   · exact bidding_ring_profit
 end Dovetail.Examples.UseCases.Procurement

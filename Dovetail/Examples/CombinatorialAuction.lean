@@ -1,5 +1,6 @@
 import Dovetail.Mechanisms.Combinatorial.Scenarios
 import Dovetail.Protocol.CertificateBuilders
+import Dovetail.Participation
 
 noncomputable section
 namespace Dovetail.Examples.CombinatorialAuction
@@ -31,8 +32,9 @@ def extra : List (Requirement setup.model) := [
   ⟨"incentives/report-DSIC", (mechanism menu 20).Dominant⟩,
   ⟨"incentives/arbitrary-memory-unilateral-attacks", setup.MemoryIncentive⟩,
   ⟨"participation/ex-post-IR", (mechanism menu 20).IndividuallyRational⟩,
-  ⟨"payments/no-deficit", ∀ r : Submitted 3 2 20, 0 ≤ ∑ i, charge menu (reported r) i⟩,
-  ⟨"payments/escrow-conservation", ∀ r : Submitted 3 2 20,
+  ⟨"participation/actual-abstention", (mechanism menu 20).AbstentionIR⟩,
+  ⟨"payments/nonnegative-revenue", ∀ r : Submitted 3 2 20, 0 ≤ ∑ i, charge menu (reported r) i⟩,
+  ⟨"payments/escrow-accounting-identity", ∀ r : Submitted 3 2 20,
     (∑ i, ((20 : ℚ) - (settle menu r).payments i)) + (∑ i, (settle menu r).payments i) = 60⟩,
   ⟨"payments/escrow-solvency", ∀ (r : Submitted 3 2 20) i, 0 ≤ (20 : ℚ) - (settle menu r).payments i⟩,
   ⟨"trace/complementary-jobs-optimal-split", result.assignment 0 = some 1 ∧ result.assignment 1 = some 2 ∧
@@ -50,7 +52,7 @@ theorem certificate : Certificate bundle := by
   apply setup.privateCertificate extra (by decide)
   intro r member
   simp only [extra, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at member
-  rcases member with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  rcases member with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact enumeration_complete
   · exact fun _ => Optimization.Menu.maximize_optimal
   · exact fun _ _ => bundle_truthfulness
@@ -60,10 +62,11 @@ theorem certificate : Certificate bundle := by
   · exact dominant menu 20
   · exact arbitrary_memory_incentive menu 20
   · exact participation menu 20
-  · exact fun r => no_deficit menu (reported r)
+  · exact Mechanisms.Sealed.dominant_abstentionIR _ (dominant menu 20)
+  · exact fun r => nonnegative_revenue menu (reported r)
   · intro r
     calc
-      _ = (3 : ℚ) * 20 := escrow_conservation menu r
+      _ = (3 : ℚ) * 20 := escrow_accounting_identity menu r
       _ = 60 := by norm_num
   · exact solvent menu
   · exact optimal_split

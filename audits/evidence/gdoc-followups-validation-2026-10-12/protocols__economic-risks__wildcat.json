@@ -1,0 +1,39 @@
+{
+  "source_sha256": "3c392c540991e774fe63c36f1300b7b0ed48b5d897e67cab4a1316def05d9d91",
+  "manifest_sha256": "31929d8f52de770568a1113163daab7b75564e1c79255de3ab2e785d707ba037",
+  "lean_toolchain": "leanprover/lean4:v4.19.0",
+  "status": "verified",
+  "module": "Dovetail.Examples.EconomicRisks",
+  "bundle": "Dovetail.Examples.EconomicRisks.wildcatBundle",
+  "certificate": "Dovetail.Examples.EconomicRisks.wildcatCertificate",
+  "specification_status": "self-declared",
+  "request_satisfied": false,
+  "specification_sha256": null,
+  "specification": null,
+  "requirements": [
+    "wildcat/withdrawal-shortfall-identity",
+    "wildcat/positive-withdrawal-causes-delinquency",
+    "wildcat/cure-amount-is-exact",
+    "wildcat/retained-balance-earns-conditional-penalty",
+    "wildcat/concrete-one-percent-trigger-witness"
+  ],
+  "requirement_count": 5,
+  "kernel_checked_declarations": 76,
+  "proof_body_status": "kernel-replayed",
+  "model_assumptions": [
+    "The market begins exactly at its reserve requirement. A positive withdrawal no larger than both available reserve assets and supply is funded, burned from interest-bearing supply, and retained as a 100%-reserved unclaimed withdrawal liability.",
+    "Required liquidity after funding is the unclaimed withdrawal plus the reserve ratio times remaining supply. The ratio is below 100%; exact real arithmetic omits ray rounding and protocol-fee dust.",
+    "Positive penalty yield is conditional on the borrower remaining delinquent through a positive penalty interval. Prompt cure prevents that conclusion, lender credentials and token ownership are assumed, and accrued debt may still default rather than pay in cash."
+  ],
+  "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+  "evidence": "'Dovetail.Examples.EconomicRisks.wildcatCertificate' depends on axioms: [propext, Quot.sound, Classical.choice]\n[\"wildcat/withdrawal-shortfall-identity\", \"wildcat/positive-withdrawal-causes-delinquency\", \"wildcat/cure-amount-is-exact\", \"wildcat/retained-balance-earns-conditional-penalty\", \"wildcat/concrete-one-percent-trigger-witness\"]\nDovetail certificate dependency and kernel-replay audit passed.\n",
+  "build": "\u26a0 [3577/4735] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':\n  [MeasurableSingletonClass Y]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [MeasurableSingletonClass Y] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [3578/4735] Replayed Dovetail.InfiniteBridge\nwarning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':\n  [Countable H]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [Countable H] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\nBuild completed successfully.\n",
+  "assurance": null,
+  "assumption_packages": null,
+  "assumption_policy": {
+    "status": "not-audited",
+    "scope": "No package policy was checked."
+  },
+  "banned_logical_axioms": [],
+  "deployment_status": "not-assessed"
+}

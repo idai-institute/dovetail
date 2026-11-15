@@ -1,0 +1,12 @@
+{
+  "scope": "Evidence available for the final-audit implementation; no external communication was sent.",
+  "pinned_source_revisions": [
+    "8d84bc963b85e59af659bfa7e8bad8e37247ed9c",
+    "bd8afd4701bae32c3cddde70bc9095b01fad32cc"
+  ],
+  "deployment_conformance": "Not established by this implementation. Conditional external contracts remain premises.",
+  "current_economic_exposure": "Not established by the fourteen model certificates.",
+  "reviewer_confirmation": "Not obtained; preserved reviews are source evidence, not confirmation of this implementation.",
+  "branch_push_time": "Not established by commit timestamps.",
+  "google_snapshot_equality": "Historical subset comparison reported; full comparison inputs unavailable and five nonempty blocks unexplained."
+}

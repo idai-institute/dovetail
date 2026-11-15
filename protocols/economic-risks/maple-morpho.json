@@ -1,0 +1,12 @@
+{
+  "schema": "dovetail-verification-v1",
+  "module": "Dovetail.Examples.EconomicRisks",
+  "bundle": "Dovetail.Examples.EconomicRisks.mapleMorphoBundle",
+  "certificate": "Dovetail.Examples.EconomicRisks.mapleMorphoCertificate",
+  "assumptions": [
+    "Maple's gross price is totalAssets divided by totalSupply and its exit price during an impairment is (totalAssets - unrealizedLosses) divided by totalSupply.",
+    "The deployed Morpho oracle values syrupUSDC through ERC-4626 convertToAssets and applies the stated LLTV to that gross collateral value.",
+    "A discounted-acquisition witness assumes syrupUSDC can be bought at its net exit value, posted as Morpho collateral, and borrowed against up to the displayed limit. Availability of discounted shares and loan-asset liquidity are deployment constraints outside the algebraic proof.",
+    "Exact real arithmetic omits Solidity rounding, token decimals, stablecoin basis, withdrawal delay, liquidation incentives, transaction costs, recovery timing, borrower behavior, and implementation drift."
+  ]
+}

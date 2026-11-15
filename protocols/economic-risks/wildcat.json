@@ -1,0 +1,11 @@
+{
+  "schema": "dovetail-verification-v1",
+  "module": "Dovetail.Examples.EconomicRisks",
+  "bundle": "Dovetail.Examples.EconomicRisks.wildcatBundle",
+  "certificate": "Dovetail.Examples.EconomicRisks.wildcatCertificate",
+  "assumptions": [
+    "The market begins exactly at its reserve requirement. A positive withdrawal no larger than both available reserve assets and supply is funded, burned from interest-bearing supply, and retained as a 100%-reserved unclaimed withdrawal liability.",
+    "Required liquidity after funding is the unclaimed withdrawal plus the reserve ratio times remaining supply. The ratio is below 100%; exact real arithmetic omits ray rounding and protocol-fee dust.",
+    "Positive penalty yield is conditional on the borrower remaining delinquent through a positive penalty interval. Prompt cure prevents that conclusion, lender credentials and token ownership are assumed, and accrued debt may still default rather than pay in cash."
+  ]
+}

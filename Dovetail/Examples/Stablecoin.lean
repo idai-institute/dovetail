@@ -41,8 +41,8 @@ def context : OperationalContext arena where
 def model : Model 1 := ⟨arena, context, fun _ _ _ => PMF.pure .restart,
   "Atomic durable integer cash reserve and account ledger, stable redeemable external numeraire, no custody loss or settlement censorship. The reference arena executes account requests. Separate Terra results assume external constant-product liquidity, fresh oracle, cash-linear holder utility and stated continuation benefit. Endogenous guarantees require executable equity demand; zero demand is an explicit failure. No historical replay, deployed smart contract, unconditional market peg or empirical calibration is claimed."⟩
 
-theorem arena_safe : model.Safety (Reserve.Valid (Reserve.total cash)) := by
-  apply model.safety_of_invariant
+theorem arena_safe : model.StateInvariant (Reserve.Valid (Reserve.total cash)) := by
+  apply model.stateInvariant_of_invariant
   intro theta
   constructor
   · intro s hs
@@ -76,7 +76,7 @@ def requirements : List (Requirement model) := [
   ⟨"reserve/full-run-any-covering-order", ∀ n budget (order : List (Fin n)) (s : Reserve.State n),
     Reserve.Valid budget s → (∀ i, i ∈ order) →
     Reserve.total (Reserve.drain order s).coins = 0 ∧ Reserve.CashConserved budget (Reserve.drain order s)⟩,
-  ⟨"reserve/all-strategy-arena-safety", model.Safety (Reserve.Valid (Reserve.total cash))⟩,
+  ⟨"reserve/all-strategy-arena-safety", model.StateInvariant (Reserve.Valid (Reserve.total cash))⟩,
   ⟨"collateral/sharp-minimum", ∀ liabilities collateral retention support : ℝ,
     0 ≤ collateral → 0 < retention →
     (Collateral.RobustlyCovered liabilities collateral retention support ↔
@@ -95,7 +95,7 @@ def requirements : List (Requirement model) := [
     s.claims = 1 ∧ ¬ Endogenous.Covered s ∧ (Endogenous.handle (.redeem 1 1) s).2 = false⟩,
   ⟨"boundary/arbitrary-collateral-loss", ∀ liabilities collateral : ℝ, 0 < liabilities → 0 ≤ collateral →
     ¬ Collateral.RobustlyCovered liabilities collateral 0 0⟩,
-  ⟨"price/no-arbitrage-band", ∀ price cost : ℝ, Collateral.NoArbitrage price cost →
+  ⟨"price/band-rearrangement", ∀ price cost : ℝ, Collateral.PriceBand price cost →
     1 - cost ≤ price ∧ price ≤ 1 + cost⟩]
 
 def bundle : Bundle 1 := ⟨model, requirements, by simp [requirements], by decide⟩

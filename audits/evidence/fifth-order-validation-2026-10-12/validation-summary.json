@@ -1,0 +1,98 @@
+{
+  "recordedAt": "2026-10-12T17:47:08.026699+00:00",
+  "checks": {
+    "fingerprintTests": 12,
+    "browserModelTests": 4,
+    "browserSmoke": "passed, desktop and mobile",
+    "productionBuild": "passed",
+    "safeProductionDeclarationsAudited": 13307,
+    "auctionRequirements": 34,
+    "auctionKernelReplayedDeclarations": 712,
+    "pinnedFilesHashed": 15,
+    "referencedUnchangedBlobs": 12,
+    "localLinksChecked": 32,
+    "auctionInputDigestStillMatches": true
+  },
+  "files": [
+    {
+      "path": "scripts/dovetail.py",
+      "sha256": "914fdf8c7aa92151e5c11256ceb2b992699e981c94c0fe305cbfd02e199e2411"
+    },
+    {
+      "path": "tests/test_source_fingerprint.py",
+      "sha256": "bc1841145301a2efbea8adbac5346a6cedcec08f052d6ba2f0800dde8b0c83b9"
+    },
+    {
+      "path": "Dovetail/Examples/AuctionComplete.lean",
+      "sha256": "d002122fb13b381baa39fbf38ec47f0c51feb095093ccd65b0d52c6db2a34a58"
+    },
+    {
+      "path": "docs/DOVETAIL_AUDIT.md",
+      "sha256": "5f349400db6e3bcde8cbc1d4b327e3f1d602f0ba1fcf16cefed9e474e66e55d9"
+    },
+    {
+      "path": "docs/RANKED_PROPERTIES_PROOFS_PRIMITIVES.md",
+      "sha256": "c0c1eaae0303c4cadce4fb8a7655b4a35fec9a3b9e87a060d098de5ff2b4272b"
+    },
+    {
+      "path": "docs/VERIFICATION.md",
+      "sha256": "232411c662f43f316dd5197a500fb3d799c63fbf6e83c5876e332e1d2d68707b"
+    },
+    {
+      "path": "docs/AUCTION_PIPELINE.md",
+      "sha256": "147844a8daaa02722f1b4afcdfaa44d3b65803f836d1d4af61fee3f0f2056a4f"
+    },
+    {
+      "path": "docs/READINESS.md",
+      "sha256": "e84265428162109a6a3a9824db1fc0463f5a16980cd997baaad09623efba8b1d"
+    },
+    {
+      "path": "docs/PROTOCOL_PIPELINE.md",
+      "sha256": "74621bba40deb96ca6228f736e74dd9a6456690d01c80d66c79562bd43d5efa4"
+    },
+    {
+      "path": "docs/STRESS_TESTS.md",
+      "sha256": "e6fa6240c4c52257ab240b79d54a5e55868aa3cecbcf831b76d6391bba7a9f71"
+    },
+    {
+      "path": "docs/EXTENSIONS.md",
+      "sha256": "b0ea05f810dae4a76b33e5584ae90ce451ed5598f17866860231a2d70aa86741"
+    },
+    {
+      "path": "website/README.md",
+      "sha256": "b4a9646540582211749163be262f00bf2b9c63a442263b57db592aadc11f3fb9"
+    },
+    {
+      "path": "website/app.js",
+      "sha256": "e8f24ac03a6121fb4d0affb398717ffe504500ff87b964650ca045e1c49508c6"
+    },
+    {
+      "path": "website/browser.test.cjs",
+      "sha256": "e149c60a6107b691e5c97cef446c79627215cd8fdeb2bb0116545d57ef8c4550"
+    },
+    {
+      "path": "website/data.js",
+      "sha256": "891b378d123c096f26b02e29d09031b02632c0a4d89048b7cdee81367572cec4"
+    },
+    {
+      "path": "website/index.html",
+      "sha256": "b5da917cba619fda85f1eafbfbd834d93d34009f84360001e4a391f666fed0b3"
+    },
+    {
+      "path": "website/models.mjs",
+      "sha256": "7a7636771f74fdc85a2ee6c0c84a62213c86b8446ea09cb4919a6375c68cf86e"
+    },
+    {
+      "path": "website/models.test.mjs",
+      "sha256": "d626586332492ddf7ed872052c12bd0b0ee7a591b879a88fb746752cbf397d84"
+    },
+    {
+      "path": "website/serve.py",
+      "sha256": "3cbc22c9146cb3fa20b0f39e4f57ab079fa1bade4c4daf591d496480bfb9b823"
+    },
+    {
+      "path": "website/styles.css",
+      "sha256": "4e72becabfd0c8ccbf45af3674768b39a9eb466935f1296a43ec2790c03e934a"
+    }
+  ]
+}

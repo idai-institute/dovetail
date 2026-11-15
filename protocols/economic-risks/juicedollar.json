@@ -1,0 +1,11 @@
+{
+  "schema": "dovetail-verification-v1",
+  "module": "Dovetail.Examples.EconomicRisks",
+  "bundle": "Dovetail.Examples.EconomicRisks.juiceDollarBundle",
+  "certificate": "Dovetail.Examples.EconomicRisks.juiceDollarCertificate",
+  "assumptions": [
+    "All bridge instances issue and accept one fungible JUSD claim. The path deposits an impaired source asset, mints JUSD, and burns the same amount against a healthy bridge, so net JUSD supply is unchanged.",
+    "Execution requires enough impaired-bridge mint headroom, healthy-bridge minted accounting, and healthy reserve balance. Transfers, minting, burning, and withdrawal are assumed atomic and uncensored for the witness quantity.",
+    "The impaired source asset has the stated executable dollar price while the healthy asset is worth one dollar. Fees, slippage, emergency governance, bridge compromise, and deployment-bytecode correspondence remain outside the proof."
+  ]
+}

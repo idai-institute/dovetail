@@ -1,0 +1,33 @@
+{
+  "status": "passed",
+  "viewports": [
+    "1440\u00d71100",
+    "390\u00d7844"
+  ],
+  "checks": [
+    "six experiment controls and reset",
+    "auction outside option changes IR while incentives stay fixed",
+    "zero-payment mutation edge",
+    "accounting clamp",
+    "decision search and progress filters",
+    "source dialog and Escape",
+    "keyboard tab navigation",
+    "all rendered source buttons",
+    "source route restrictions",
+    "mobile layout and interaction",
+    "no page errors"
+  ],
+  "sourceLinks": 39,
+  "checked_utc": "2026-10-12T22:28:58.010957+00:00",
+  "url": "http://vps.taile8ac7a.ts.net:8765",
+  "runner": "Headless Chromium on the development host, through the Tailscale-forwarded URL. The actual desktop browser was not exercised.",
+  "model_tests": {
+    "passed": 6,
+    "failed": 0
+  },
+  "screenshots": {
+    "desktop.png": "aa7d664583f1f00ca267de597090c5c348fa173d325af2a6bb8630ac135bffff",
+    "mobile.png": "ad5a217efe56b4ab3d45dd3405e93df734acf93804a4b63e91395f25fc1d233b",
+    "outside-mobile.png": "bca8dc9c3bdb366696b137ffd1d85b4404377987416be9356cc28c2fd9ad7d10"
+  }
+}

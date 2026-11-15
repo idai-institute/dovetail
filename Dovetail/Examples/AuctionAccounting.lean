@@ -5,7 +5,7 @@ open scoped BigOperators
 set_option maxHeartbeats 0
 set_option maxRecDepth 32768
 
-theorem conservation (s : State) : ledgerTotal s = 12 := by
+theorem derived_ledger_identity (s : State) : ledgerTotal s = 12 := by
   have finite : ∀ (r : Reports),
       (if (chooseWinner r).isSome then price r else 0) +
         (∑ i : Player, if chooseWinner r = some i then 3 - price r else 3) = 12 := by

@@ -20,7 +20,7 @@ noncomputable def extra : List (Verification.Requirement setup.model) := [
   ⟨"allocation/no-double-slot", ∀ b : Bids, Feasible (clicks b)⟩,
   ⟨"welfare/efficient-slot-allocation", ∀ (values : Bids) (alternative : Allocation), Feasible alternative →
     welfare values alternative ≤ welfare values (clicks values)⟩,
-  ⟨"payments/funded-conservation", ∀ out : Outcome, (∑ i, wallet out i) + platform out = 24⟩,
+  ⟨"payments/funded-accounting-identity", ∀ out : Outcome, (∑ i, wallet out i) + platform out = 24⟩,
   ⟨"boundary/GSP-bid-shading", gspPayoff witnessValues shadedBids 0 >
     gspPayoff witnessValues witnessValues 0⟩]
 noncomputable def bundle := setup.privateBundle extra (by decide)
@@ -34,6 +34,6 @@ theorem certificate : Verification.Certificate bundle := by
   · exact participation
   · exact feasible
   · exact efficient
-  · exact conservation
+  · exact accounting_identity
   · exact GSP_not_truthful
 end Dovetail.Examples.UseCases.SponsoredSearch

@@ -153,7 +153,7 @@ theorem efficient (values : Fin n → ℕ) (i : Fin n)
 
 def debit (r : Reports n) (i : Fin n) : ℕ := if winner r = some i then price r else 0
 
-theorem no_deficit (r : Reports n) : ∑ i, debit r i = price r := by
+theorem exact_payment_balance (r : Reports n) : ∑ i, debit r i = price r := by
   cases hw : winner r with
   | none => simp [debit, price, hw]
   | some i =>
@@ -173,10 +173,10 @@ theorem debit_affordable (r : Reports n) (budget : Fin n → ℕ)
     simpa [price, hw] using bound.trans (funded i b hb)
   · exact Nat.zero_le _
 
-theorem conservation (r : Reports n) (budget : Fin n → ℕ)
+theorem funded_accounting_identity (r : Reports n) (budget : Fin n → ℕ)
     (funded : ∀ i b, r i = some b → b ≤ budget i) :
     (∑ i, (budget i - debit r i)) + price r = ∑ i, budget i := by
-  rw [← no_deficit r, ← Finset.sum_add_distrib]
+  rw [← exact_payment_balance r, ← Finset.sum_add_distrib]
   apply Finset.sum_congr rfl
   intro i _
   exact Nat.sub_add_cancel (debit_affordable r budget funded i)

@@ -1,0 +1,18 @@
+{
+  "status": "passed",
+  "completed_utc": "2026-10-12T21:16:17.496285+00:00",
+  "source_sha256": "f8d1568570c163ca1b2604c62f2707b090d5e5ddde86a33fe715086aba5dab7f",
+  "manifests": 41,
+  "requirements": 515,
+  "axiom_audit_safe_declarations": 13522,
+  "kernel_replay": {
+    "declaration_entries": 13506,
+    "dependency_checks_with_overlap": 43655,
+    "duplicate_declaration_entries": 80,
+    "modules": 316,
+    "status": "verified",
+    "unique_declaration_names": 13426
+  },
+  "original_formalization_sha256": "69a98a8dae16e007a2b5bd6c732048c3deb08c8fcdc69a34a59d964e1d918306",
+  "scope": "Completed implementation baseline, before the five GDoc follow-ups."
+}

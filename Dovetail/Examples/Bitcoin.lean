@@ -146,6 +146,12 @@ def requirements : List (Requirement model) := [
     balance final + fees + transactionBurns txs = balance u ∧ unique final⟩,
   ⟨"chain/global-supply-cap-excludes-genesis", ∀ p now blocks s, replay p now blocks = some s →
     balance s.utxo + initialSubsidy ≤ scheduledSupply⟩,
+  ⟨"chain/exact-issuance-accounting", ∀ p now blocks s, replay p now blocks = some s →
+    ∃ accounts, replayAccounts p now blocks = some (s, accounts) ∧
+      accounts.length = blocks.length ∧
+      (∀ a ∈ accounts, a.claimed ≤ a.subsidy + a.fees) ∧
+      balance s.utxo + (blocks.map blockBurns).sum +
+        (accounts.map BlockAccount.unclaimed).sum + initialSubsidy = subsidyPrefix s.headers.length⟩,
   ⟨"chain/accepted-block-has-valid-header", ∀ p now s next b, connect p now s b = some next →
     headerValid p now s b.header = true⟩,
   ⟨"script/instruction-count-specification", ∀ accurate script n,
@@ -265,6 +271,7 @@ theorem certificate : Certificate bundle := by
   apply certify_cons transaction_conservation
   apply certify_cons execution_conservation
   apply certify_cons replay_supply_cap
+  apply certify_cons replay_exact_supply
   apply certify_cons connect_header
   apply certify_cons Sigops.count_specification
   apply certify_cons execution_sigops

@@ -1,0 +1,33 @@
+{
+  "status": "passed",
+  "viewports": [
+    "1440\u00d71100",
+    "390\u00d7844"
+  ],
+  "checks": [
+    "six experiment controls and reset",
+    "zero-payment mutation edge",
+    "accounting clamp",
+    "decision search and progress filters",
+    "source dialog and Escape",
+    "keyboard tab navigation",
+    "all rendered source buttons",
+    "source route restrictions",
+    "mobile layout and interaction",
+    "no page errors"
+  ],
+  "sourceLinks": 33,
+  "checked_at_utc": "2026-10-12T19:26:27.009703+00:00",
+  "url": "http://vps.taile8ac7a.ts.net:8765",
+  "runner": "Headless Chromium on the development host, through the Tailscale forwarded endpoint",
+  "desktop_pc_browser": "Not directly exercised",
+  "screenshots": {
+    "desktop.png": "aa7d664583f1f00ca267de597090c5c348fa173d325af2a6bb8630ac135bffff",
+    "mobile.png": "ad5a217efe56b4ab3d45dd3405e93df734acf93804a4b63e91395f25fc1d233b"
+  },
+  "model_tests": {
+    "command": "node --test website/models.test.mjs",
+    "passed": 6,
+    "failed": 0
+  }
+}

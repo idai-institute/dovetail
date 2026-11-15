@@ -50,7 +50,8 @@ theorem all_guarded_paths_agree : AllGuardedPathsAgree := by
   apply Properties.agreement_of_persistence
   · intro t i _ j _ a b ha hb
     exact agreement _ (safe t) i j a b ha hb
-  · intro t i value old
+  · apply Properties.finality_of_step
+    intro t i value old
     have possible := arena.coalitionNext_possible values outsiders environment attack active idle (execution.2 t)
     obtain ⟨caller, actions, events, witness⟩ := possible
     have eq : (History.current (trace (t+1)).1, events) =
@@ -90,7 +91,7 @@ noncomputable def model : Verification.Model 4 :=
     "Crash-fault handover at height 7: old committee 0,1,2 and new 1,2,3 use majorities of two; no Byzantine equivocation; persistent vote locks and ideal authenticated board; new commits require an installed joint checkpoint; arbitrary scheduling."⟩
 
 noncomputable def requirements : List (Verification.Requirement model) := [
-  ⟨"safety/actual-arena-agreement", model.Safety Agreement⟩,
+  ⟨"safety/actual-arena-agreement", model.StateInvariant Agreement⟩,
   ⟨"safety/all-command-sequences", ∀ commands, Agreement (execute commands)⟩,
   ⟨"semantics/DSL-interpreter", ∀ commands,
     Protocol.Program.run service (program commands) = PMF.pure (execute commands, ())⟩,

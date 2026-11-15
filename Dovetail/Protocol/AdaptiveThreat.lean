@@ -197,14 +197,14 @@ structure Request extends M.Context where
 namespace Request
 variable {M} (R : M.Request)
 
-def Safety (invariant : M.State → Prop) : Prop :=
+def StateInvariant (invariant : M.State → Prop) : Prop :=
   ∀ input ∈ R.inputs, ∀ environment ∈ R.environments,
     ∀ (Memory : Type) (attack : M.Policy Memory), ∀ time,
       ∀ w ∈ (M.run R.toContext attack environment input time).support, invariant w.state
 
 /-- Complete runtime observations include current corrupt contents, every
 recorded exposure/signal, and retained attacker memory. -/
-def Confidentiality (publicEquivalent : ℕ → M.Input → M.Input → Prop) : Prop :=
+def BoundedConfidentiality (publicEquivalent : ℕ → M.Input → M.Input → Prop) : Prop :=
   ∀ (Memory : Type) (attack : M.Policy Memory), ∀ environment ∈ R.environments,
     ∀ time ≤ R.horizon, ∀ x ∈ R.inputs, ∀ y ∈ R.inputs, publicEquivalent time x y →
       (M.run R.toContext attack environment x time).map M.observation =

@@ -71,7 +71,7 @@ theorem efficient : ∀ (values : Bids) (alternative : Allocation), Feasible alt
 def wallet (out : Outcome) (i : Player) : ℕ := 8 - (out.2 i).val
 def platform (out : Outcome) : ℕ := ∑ i, (out.2 i).val
 
-theorem conservation (out : Outcome) : (∑ i, wallet out i) + platform out = 24 := by
+theorem accounting_identity (out : Outcome) : (∑ i, wallet out i) + platform out = 24 := by
   simp only [wallet, platform, Fin.sum_univ_succ, Finset.sum_empty, Finset.univ_eq_empty, add_zero]
   have h0 := (out.2 0).isLt
   have h1 := (out.2 1).isLt

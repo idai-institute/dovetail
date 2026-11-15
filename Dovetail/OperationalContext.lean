@@ -23,6 +23,14 @@ variable {n : ℕ} {A : Arena n} (C : OperationalContext A)
 def game (θ : A.Types) (η : A.Environment) (hη : η ∈ C.environments) : StrategicGame (Fin n) :=
   Probability.finiteGame A θ η C.horizon (C.utility θ) (fun σ i => C.integrable θ σ η hη i)
 
+/-- Individual rationality at every complete type profile, taking expectation
+over the actual execution at the declared horizon. The reservation utility is
+type-dependent. This is neither prior-interim IR nor a pathwise payoff bound;
+equating the benchmark with an available abstention action needs a separate proof. -/
+def IndividuallyRational (honest : A.Profile) : Prop :=
+  ∀ θ η (hη : η ∈ C.environments) i,
+    C.outside i (θ i) ≤ (C.game θ η hη).payoff honest i
+
 def bayesianGame (η : A.Environment) (hη : η ∈ C.environments) : BayesianGame (Fin n) :=
   Probability.bayesianFiniteGame A η C.horizon C.utility (fun θ σ i => C.integrable θ σ η hη i)
 

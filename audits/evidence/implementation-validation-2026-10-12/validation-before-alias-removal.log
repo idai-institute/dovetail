@@ -1,0 +1,73 @@
+Build limits: 2048 MiB total, no swap, 200% CPU; LEAN_NUM_THREADS=1
+Passed: umbrella covers all 316 library modules
+Passed: /usr/bin/python3 tests/test_source_fingerprint.py
+Catalog: 20 examples, 138 named proofs/boundaries.
+Passed: catalog regeneration matches
+Passed: /usr/bin/python3 stress/generate_certificates.py
+Passed: node stress/suite.js
+Passed: lake build Duper
+Passed: lake build
+Passed: lake env lean Audit.lean
+Passed: lake build dovetail-audit
+Passed: lake env lean Catalog.lean
+Passed: lake env lean tests/SemanticRegressions.lean
+Passed: lake env lean tests/AuditRegressions.lean
+Passed: lake env lean tests/FinalAuditRegressions.lean
+Passed: lake env lean tests/AuditExtensionRegressions.lean
+Passed: lake env lean tests/BoundaryRegressions.lean
+Passed: lake env lean tests/Automation.lean
+Passed: lake env lean tests/PipelineRegressions.lean
+Passed: lake env lean tests/AuctionRegressions.lean
+Passed: lake env lean tests/UseCaseRegressions.lean
+Passed: lake env lean tests/TheoryRegressions.lean
+Passed: lake env lean tests/ReliableBroadcastRegressions.lean
+Passed: lake env lean tests/FrontierRegressions.lean
+Passed: lake env lean tests/CostSharingRegressions.lean
+Passed: lake env lean tests/FragmentFundingRegressions.lean
+Passed: lake env lean tests/MultiUnitRegressions.lean
+Passed: lake env lean tests/ParticipatoryBudgetingRegressions.lean
+Passed: lake env lean tests/StablecoinRegressions.lean
+Passed: lake env lean tests/BitcoinRegressions.lean
+Passed: lake env lean tests/BitcoinScriptRegressions.lean
+Passed: lake env lean tests/BitcoinExecutionRegressions.lean
+Passed: lake env lean tests/BitcoinMiningRegressions.lean
+Passed: lake env lean docs/examples/Quota.lean
+Passed: lake env lean docs/examples/RetryPayment.lean
+Passed: lake env lean --run docs/examples/ExecutableFragment.lean
+Passed: lake build auction-demo
+Passed: /usr/bin/python3 tests/test_auction_demo.py
+Passed: lake build use-cases-demo
+Passed: /usr/bin/python3 tests/test_use_cases_demo.py
+Passed: /usr/bin/python3 tests/test_pipeline_cli.py
+Passed: /usr/bin/python3 tests/test_specification.py
+Passed: /usr/bin/python3 tests/test_audit_extension_request.py
+Passed: lake build reliable-broadcast-demo
+Passed: /usr/bin/python3 tests/test_reliable_broadcast.py
+Passed: lake build frontier-demo
+Passed: /usr/bin/python3 tests/test_frontier.py
+Passed: lake build cost-sharing-demo
+Passed: /usr/bin/python3 tests/test_cost_sharing.py
+Passed: lake build fragment-funding-demo
+Passed: /usr/bin/python3 tests/test_fragment_funding.py
+Passed: lake build participatory-budgeting-demo
+Passed: /usr/bin/python3 tests/test_participatory_budgeting.py
+Passed: lake build bitcoin-demo
+Passed: /usr/bin/python3 tests/test_bitcoin.py
+Passed: lake build bitcoin-wire-demo
+Passed: /usr/bin/python3 tests/test_bitcoin_wire.py
+Passed: /usr/bin/python3 tests/test_bitcoin_script_primitives.py
+Passed: /usr/bin/python3 tests/test_bitcoin_signatures.py
+Passed: /usr/bin/python3 tests/test_bitcoin_script.py
+Passed: /usr/bin/python3 tests/test_bitcoin_transaction_scripts.py
+Passed: /usr/bin/python3 tests/test_bitcoin_concrete.py
+Traceback (most recent call last):
+  File "/home/sam/source/dovetail/scripts/validate.py", line 112, in <module>
+    kernel_output = command([sys.executable, 'scripts/kernel_replay.py'], 'review/kernel.txt')
+  File "/home/sam/source/dovetail/scripts/validate.py", line 13, in command
+    result = subprocess.run(args, cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+  File "/usr/lib/python3.13/subprocess.py", line 556, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/subprocess.py", line 1209, in communicate
+    stdout = self.stdout.read()
+KeyboardInterrupt

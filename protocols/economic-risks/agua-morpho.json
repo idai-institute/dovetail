@@ -1,0 +1,12 @@
+{
+  "schema": "dovetail-verification-v1",
+  "module": "Dovetail.Examples.EconomicRisks",
+  "bundle": "Dovetail.Examples.EconomicRisks.aguaMorphoBundle",
+  "certificate": "Dovetail.Examples.EconomicRisks.aguaMorphoCertificate",
+  "assumptions": [
+    "The deployed Agua vault conversion is determined by its accumulated rate factor and does not contain actual USDC balance or external-strategy recovery.",
+    "The deployed Morpho oracle uses the Agua ERC-4626 conversion as its collateral price and applies the stated LLTV.",
+    "The recovery price represents value ultimately realizable from the external strategies and on-contract assets. The proof does not determine that recovery or assert that a current loss exists.",
+    "Exact real arithmetic omits Solidity rounding, token decimals, role behavior, liquidation incentive, transaction costs, redemption timing, external-strategy identity, recovery timing, and implementation drift."
+  ]
+}

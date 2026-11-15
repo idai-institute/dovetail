@@ -35,8 +35,8 @@ def Confidential : Prop :=
       (T.run C attack θ η time).map (T.observation C θ) =
         (T.run C attack θ' η time).map (T.observation C θ')
 
-theorem of_confidentiality
-    (h : T.Confidentiality (fun time θ θ' => R.release time θ = R.release time θ')) :
+theorem of_bounded_confidentiality
+    (h : T.BoundedConfidentiality (fun time θ θ' => R.release time θ = R.release time θ')) :
     R.Confidential := by
   intro C time scope Memory attack η hη θ hθ θ' hθ' release own
   exact h C (R.scope C time scope).1 Memory attack η hη time (R.scope C time scope).2

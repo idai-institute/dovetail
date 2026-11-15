@@ -1,0 +1,40 @@
+{
+  "source_sha256": "3c392c540991e774fe63c36f1300b7b0ed48b5d897e67cab4a1316def05d9d91",
+  "manifest_sha256": "25203d050f0e115f31d6f8414b318c30ca65b9decd2b0eb526edff994e02d00b",
+  "lean_toolchain": "leanprover/lean4:v4.19.0",
+  "status": "verified",
+  "module": "Dovetail.Examples.EconomicRisks",
+  "bundle": "Dovetail.Examples.EconomicRisks.moriniMorphoBundle",
+  "certificate": "Dovetail.Examples.EconomicRisks.moriniMorphoCertificate",
+  "specification_status": "self-declared",
+  "request_satisfied": false,
+  "specification_sha256": null,
+  "specification": null,
+  "requirements": [
+    "morini-morpho/stale-price-is-recovery-invariant",
+    "morini-morpho/additional-draw-increases-shortfall-one-for-one",
+    "morini-morpho/stale-oracle-hides-shortfall-below-lltv",
+    "morini-morpho/lltv-buffer-absorbs-loss",
+    "morini-morpho/concrete-50-percent-loss-witness"
+  ],
+  "requirement_count": 5,
+  "kernel_checked_declarations": 80,
+  "proof_body_status": "kernel-replayed",
+  "model_assumptions": [
+    "The deployed Morini collateral feed returns its last manually submitted answer until a new round is submitted.",
+    "The deployed Morpho oracle uses that answer without rejecting it based on age and applies the stated LLTV.",
+    "Recovery is an exogenous fraction of the last marked collateral value. The proof does not predict a TRY move, strategy loss, or reporting delay.",
+    "Exact real arithmetic omits Solidity rounding, token decimals, feed-role behavior, liquidation incentive, settlement delay, transaction costs, owner behavior, and implementation drift."
+  ],
+  "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+  "evidence": "'Dovetail.Examples.EconomicRisks.moriniMorphoCertificate' depends on axioms: [propext, Quot.sound, Classical.choice]\n[\"morini-morpho/stale-price-is-recovery-invariant\", \"morini-morpho/additional-draw-increases-shortfall-one-for-one\", \"morini-morpho/stale-oracle-hides-shortfall-below-lltv\", \"morini-morpho/lltv-buffer-absorbs-loss\", \"morini-morpho/concrete-50-percent-loss-witness\"]\nDovetail certificate dependency and kernel-replay audit passed.\n",
+  "build": "\u26a0 [3366/4739] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':\n  [MeasurableSingletonClass Y]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [MeasurableSingletonClass Y] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [3367/4739] Replayed Dovetail.InfiniteBridge\nwarning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':\n  [Countable H]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [Countable H] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\nBuild completed successfully.\n",
+  "assurance": null,
+  "assumption_packages": null,
+  "assumption_policy": {
+    "status": "not-audited",
+    "scope": "No package policy was checked."
+  },
+  "banned_logical_axioms": [],
+  "deployment_status": "not-assessed"
+}

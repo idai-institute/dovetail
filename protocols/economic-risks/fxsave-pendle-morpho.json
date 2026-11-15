@@ -1,0 +1,14 @@
+{
+  "schema": "dovetail-verification-v1",
+  "module": "Dovetail.Examples.EconomicRisks",
+  "bundle": "Dovetail.Examples.EconomicRisks.fxsavePendleMorphoBundle",
+  "certificate": "Dovetail.Examples.EconomicRisks.fxsavePendleMorphoCertificate",
+  "assumptions": [
+    "fxSP NAV is modeled from its fxUSD and USDC quantities, their USD prices, and fxSP total supply, matching the deployed NAV formula at the snapshot.",
+    "One matured PT-fxSAVE accounting unit is represented as one fxSP unit after the fxSAVE-per-fxSP Pendle index conversion cancels.",
+    "The deployed PT feed is represented as a time-only discount and does not contain fxSP NAV, fxUSD price, USDC price, or fxSAVE NAV.",
+    "The deployed direct fxSAVE adapter is represented as the ERC-4626 fxSP-per-fxSAVE conversion multiplied by fxSP NAV.",
+    "The maximum-leverage witness assumes borrowing up to the displayed oracle limit; transaction inclusion, liquidity, intervention, and actor identity are external deployment constraints.",
+    "Exact real arithmetic omits Solidity rounding, token decimals, Curve EMA dynamics, pool-composition changes, liquidation incentives, recovery, transaction costs, and implementation drift."
+  ]
+}

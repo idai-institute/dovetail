@@ -56,8 +56,8 @@ theorem release_reveals :
 def bundle : Verification.Bundle 4 where
   model := verificationModel
   requirements := [
-    ⟨"conservation/all-behavioral-executions", verificationModel.Safety (fun s => ledgerTotal s = 12)⟩,
-    ⟨"conservation/arbitrary-memory-Byzantine-paths", context.StatefulByzantineCorrect honest 4
+    ⟨"accounting/derived-ledger-identity-all-profiles", verificationModel.StateInvariant (fun s => ledgerTotal s = 12)⟩,
+    ⟨"accounting/derived-ledger-identity-coalition-paths", context.StatefulByzantineCorrect honest 4
       (fun _ => true) (fun _ => .silence) (fun _ ρ => ∀ t, ledgerTotal (History.current (ρ t)) = 12)⟩,
     ⟨"privacy/adaptive-coalitions-before-release", ∀ C, verificationModel.ConfidentialUntil 3 C
       (fun _ _ => True) (fun _ => true) (fun _ => .silence)⟩,
@@ -66,7 +66,7 @@ def bundle : Verification.Bundle 4 where
     ⟨"admission/retry-and-abort-cannot-rewrite", ∀ id bid a, admit (some (id, bid)) a = some (id, bid)⟩,
     ⟨"incentives/current-view-Nash", verificationModel.ViewIncentive 0⟩,
     ⟨"incentives/arbitrary-private-memory-deviation", MemoryIncentives⟩,
-    ⟨"participation/ex-post-individual-rationality", ∀ values i, 0 ≤ (context.game values service (by rfl)).payoff honest i⟩,
+    ⟨"participation/execution-outside-option", verificationModel.IndividuallyRational⟩,
     ⟨"semantics/program-interpreter-agreement", ∀ plans,
       ((executionProgram plans).run roundService).map Prod.fst = PMF.pure (runPlans plans 3)⟩,
     ⟨"resources/three-service-calls", ∀ plans,
@@ -82,8 +82,8 @@ theorem certificate : Verification.Certificate bundle := by
   intro requirement member
   simp only [bundle, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at member
   rcases member with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact verificationModel.safety_of_invariant _ funds_invariant
-  · exact byzantine_conservation
+  · exact verificationModel.stateInvariant_of_invariant _ derived_ledger_invariant
+  · exact byzantine_derived_ledger_identity
   · exact active_privacy_before_release
   · exact adversarial_settlement
   · exact settlement_final

@@ -1,0 +1,40 @@
+{
+  "source_sha256": "3c392c540991e774fe63c36f1300b7b0ed48b5d897e67cab4a1316def05d9d91",
+  "manifest_sha256": "dddd984c00c2912fbb41bc63a0db230877ff72babbb8470b299750e4772a91d5",
+  "lean_toolchain": "leanprover/lean4:v4.19.0",
+  "status": "verified",
+  "module": "Dovetail.Examples.EconomicRisks",
+  "bundle": "Dovetail.Examples.EconomicRisks.ynrwaxEulerBundle",
+  "certificate": "Dovetail.Examples.EconomicRisks.ynrwaxEulerCertificate",
+  "specification_status": "self-declared",
+  "request_satisfied": false,
+  "specification_sha256": null,
+  "specification": null,
+  "requirements": [
+    "ynrwax-euler/accounting-oracle-can-hide-recovery-insolvency",
+    "ynrwax-euler/acquisition-profit-equals-lender-shortfall",
+    "ynrwax-euler/discounted-acquisition-is-profitable",
+    "ynrwax-euler/liquidation-is-unprofitable-below-discounted-oracle",
+    "ynrwax-euler/current-price-witness"
+  ],
+  "requirement_count": 5,
+  "kernel_checked_declarations": 93,
+  "proof_body_status": "kernel-replayed",
+  "model_assumptions": [
+    "Euler values the deployed ynRWAx collateral through the ERC-4626 convertToAssets accounting conversion and applies the configured borrow and liquidation LTVs.",
+    "The recovery price represents realizable secondary-market or final redemption value per ynRWAx, while the accounting oracle remains at its stated value.",
+    "The liquidation-proceeds model assumes a full-debt quote at the maximum configured oracle discount and sufficient seized collateral. Actual Euler rounding and close behavior are checked separately with deployed checkLiquidation calls.",
+    "Exact real arithmetic omits token decimals, Curve price impact, transaction costs, changing redemption estimates, legal enforcement, borrower behavior, and implementation drift. The live evidence bundle measures these deployment constraints separately."
+  ],
+  "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+  "evidence": "'Dovetail.Examples.EconomicRisks.ynrwaxEulerCertificate' depends on axioms: [propext, Quot.sound, Classical.choice]\n[\"ynrwax-euler/accounting-oracle-can-hide-recovery-insolvency\", \"ynrwax-euler/acquisition-profit-equals-lender-shortfall\", \"ynrwax-euler/discounted-acquisition-is-profitable\", \"ynrwax-euler/liquidation-is-unprofitable-below-discounted-oracle\", \"ynrwax-euler/current-price-witness\"]\nDovetail certificate dependency and kernel-replay audit passed.\n",
+  "build": "\u26a0 [4508/4739] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':\n  [MeasurableSingletonClass Y]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [MeasurableSingletonClass Y] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [4509/4739] Replayed Dovetail.InfiniteBridge\nwarning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':\n  [Countable H]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [Countable H] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\nBuild completed successfully.\n",
+  "assurance": null,
+  "assumption_packages": null,
+  "assumption_policy": {
+    "status": "not-audited",
+    "scope": "No package policy was checked."
+  },
+  "banned_logical_axioms": [],
+  "deployment_status": "not-assessed"
+}

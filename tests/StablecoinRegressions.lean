@@ -91,8 +91,8 @@ theorem finite_slippage_without_zero_demand :
 theorem run_incentive_boundary : (Run.game (1 / 6)).Nash Run.allWait :=
   Run.waiting_equilibrium (by norm_num)
 
-theorem market_price_needs_extra_premise : ¬ Collateral.NoArbitrage (1 / 2) 0 := by
-  norm_num [Collateral.NoArbitrage]
+theorem market_price_needs_extra_premise : ¬ Collateral.PriceBand (1 / 2) 0 := by
+  norm_num [Collateral.PriceBand]
 
 end StablecoinRegressions
 

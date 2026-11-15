@@ -1,0 +1,14 @@
+{
+  "url": "http://vps.taile8ac7a.ts.net:8765",
+  "ipUrl": "http://100.70.60.26:8765",
+  "service": "dovetail-proof-explorer.service",
+  "forwarding": {
+    "TCP": {
+      "8765": {
+        "TCPForward": "127.0.0.1:8765"
+      }
+    }
+  },
+  "httpStatusFromDevelopmentHost": 200,
+  "desktopBrowserRemotelyTested": false
+}

@@ -1,0 +1,100 @@
+{
+  "source_sha256": "3c392c540991e774fe63c36f1300b7b0ed48b5d897e67cab4a1316def05d9d91",
+  "manifest_sha256": "f8b3db2a2466354ca4e31266f1e67ab15fee0e6d22178819410692acde0832c5",
+  "lean_toolchain": "leanprover/lean4:v4.19.0",
+  "status": "verified",
+  "module": "Dovetail.Examples.PrivateSelectionAssumptions",
+  "bundle": "Dovetail.Examples.PrivateSelection.bundle",
+  "certificate": "Dovetail.Examples.PrivateSelection.certificate",
+  "specification_status": "self-declared",
+  "request_satisfied": false,
+  "specification_sha256": null,
+  "specification": null,
+  "requirements": [
+    "privacy/symbolic-exponential-event-bound",
+    "sensitivity/whole-record-replacement",
+    "sampling/exact-rational-exponential-law",
+    "privacy/all-adaptive-randomized-DSL-clients",
+    "budget/arbitrary-callers-cannot-overspend",
+    "accuracy/empirical-score-tail",
+    "semantics/server-sampling-DSL",
+    "semantics/actual-arena-public-law",
+    "privacy/concrete-full-query-transcript",
+    "accuracy/classifier-four-fifths",
+    "boundary/ticket-total-leak-breaks-DP"
+  ],
+  "requirement_count": 11,
+  "kernel_checked_declarations": 262,
+  "proof_body_status": "kernel-replayed",
+  "model_assumptions": [
+    "Central private empirical selection for an arbitrary finite public candidate family and public fixed database size. Replacement adjacency protects one complete record. Boolean score sensitivity is proved for every query family.",
+    "Exact rational-base exponential sampling: integer weights are numerator^score * denominator^(N-score). A uniform private ticket realizes the real exponential law exactly. No floating-point probability or cryptographic randomness implementation is assumed proved.",
+    "Every terminating adaptive randomized DSL client is covered. A persistent service budget bounds accepted calls and enforces data-independent refusals after exhaustion. Privacy protects the entire public query/reply/refusal log plus client output, with epsilon = budget * 2 * log(numerator/denominator), delta = 0.",
+    "The database, random coins, ticket total, allocation size and timing are private. Revealing the data-dependent ticket total is proved to destroy every finite pure-DP guarantee in a concrete neighboring pair. The reference sampler materializes exponentially many tickets and is not a constant-time or efficient production implementation.",
+    "Accuracy is an empirical-score tail guarantee relative to any candidate. No population generalization, local-DP, cryptographic custody, unbounded-horizon client theorem, cross-session budget reset safety or adversarial private-database writes are asserted. The typed deployment argument separately audits sampling and the complete observed service law."
+  ],
+  "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+  "evidence": "'Dovetail.Examples.PrivateSelection.certificate' depends on axioms: [propext, Quot.sound, Classical.choice]\n[\"privacy/symbolic-exponential-event-bound\", \"sensitivity/whole-record-replacement\", \"sampling/exact-rational-exponential-law\", \"privacy/all-adaptive-randomized-DSL-clients\", \"budget/arbitrary-callers-cannot-overspend\", \"accuracy/empirical-score-tail\", \"semantics/server-sampling-DSL\", \"semantics/actual-arena-public-law\", \"privacy/concrete-full-query-transcript\", \"accuracy/classifier-four-fifths\", \"boundary/ticket-total-leak-breaks-DP\"]\nDovetail certificate dependency and kernel-replay audit passed.\n",
+  "build": "\u26a0 [4295/4744] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':\n  [MeasurableSingletonClass Y]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [MeasurableSingletonClass Y] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [4296/4744] Replayed Dovetail.InfiniteBridge\nwarning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':\n  [Countable H]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [Countable H] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [4731/4744] Replayed Dovetail.Sampling\nwarning: ././././Dovetail/Sampling.lean:34:0: automatically included section variable(s) unused in theorem 'Dovetail.Sampling.event_bound':\n  [DecidableEq Output]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [DecidableEq Output] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\nBuild completed successfully.\n",
+  "assurance": {
+    "external_contracts": [
+      {
+        "name": "sampling/exact-private-randomness",
+        "description": "Every response uses the proved exact rational-weight distribution and fresh private randomness. Integer ticket counts, workspace, random coins and timing are not released.",
+        "status": "external-obligation"
+      },
+      {
+        "name": "execution/budgeted-complete-public-view",
+        "description": "The observer sees exactly the persistent two-token service's full query/reply/refusal log and client output; queries receive no other access to the database and no reset replenishes this budget.",
+        "status": "external-obligation"
+      }
+    ],
+    "established_contracts": [
+      {
+        "name": "mathematics/query-sensitivity",
+        "description": "Replacing one complete record changes every candidate's score by at most one; this is proved for all Boolean query families.",
+        "status": "proved"
+      }
+    ],
+    "conditional_arguments": [
+      {
+        "name": "privacy/deployed-adaptive-transcript",
+        "description": "The actual entire observed transcript satisfies pure differential privacy for replacement of one complete record.",
+        "dependencies": [
+          "sampling/exact-private-randomness",
+          "execution/budgeted-complete-public-view"
+        ]
+      }
+    ],
+    "certificate_dependencies": []
+  },
+  "assumption_packages": [
+    {
+      "name": "exact-hidden-randomness",
+      "description": "Private exact sampling with no sampler side-channel output.",
+      "members": [
+        "sampling/exact-private-randomness"
+      ]
+    },
+    {
+      "name": "persistent-private-query-service",
+      "description": "Complete mediation through a persistent, nonresetting budgeted API.",
+      "members": [
+        "execution/budgeted-complete-public-view"
+      ]
+    }
+  ],
+  "assumption_policy": {
+    "status": "accepted",
+    "allowed": [],
+    "banned": [],
+    "selected_claims": [],
+    "required": [],
+    "dependencies": {
+      "model-certificate": []
+    },
+    "scope": "Declared conditional premises only; permission does not establish truth, minimal dependencies, or completeness of the model."
+  },
+  "banned_logical_axioms": [],
+  "deployment_status": "external-obligations-remain"
+}

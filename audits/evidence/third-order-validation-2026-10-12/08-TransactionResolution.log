@@ -1,0 +1,7 @@
+'DovetailAudit.TransactionResolution.vanish_resolves' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DovetailAudit.TransactionResolution.vanish_not_stably_resolved' depends on axioms: [propext, Quot.sound]
+'DovetailAudit.TransactionResolution.abortAll_resolves' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DovetailAudit.TransactionResolution.abortAll_stably_resolved' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'DovetailAudit.TransactionResolution.abortAll_never_pays' depends on axioms: [propext, Classical.choice, Quot.sound]

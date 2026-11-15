@@ -1,0 +1,3 @@
+'DovetailAudit.Nash.not_fully_implemented' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DovetailAudit.Nash.rigged_full_implementation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DovetailAudit.Nash.robustNash_horizon_zero' depends on axioms: [propext, Classical.choice, Quot.sound]

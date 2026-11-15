@@ -1,0 +1,41 @@
+{
+  "source_sha256": "3c392c540991e774fe63c36f1300b7b0ed48b5d897e67cab4a1316def05d9d91",
+  "manifest_sha256": "1e213454016233f4c7970acb7e08509df4028f0ee3ac11e0af6adc9622da0336",
+  "lean_toolchain": "leanprover/lean4:v4.19.0",
+  "status": "verified",
+  "module": "Dovetail.Examples.EconomicRisks",
+  "bundle": "Dovetail.Examples.EconomicRisks.aguaMorphoBundle",
+  "certificate": "Dovetail.Examples.EconomicRisks.aguaMorphoCertificate",
+  "specification_status": "self-declared",
+  "request_satisfied": false,
+  "specification_sha256": null,
+  "specification": null,
+  "requirements": [
+    "agua-morpho/virtual-price-is-recovery-invariant",
+    "agua-morpho/additional-draw-increases-shortfall-one-for-one",
+    "agua-morpho/deterministic-oracle-can-hide-strategy-loss",
+    "agua-morpho/recovery-at-or-above-lltv-prevents-shortfall",
+    "agua-morpho/pledged-collateral-profitable-below-limit",
+    "agua-morpho/concrete-20-percent-loss-witness"
+  ],
+  "requirement_count": 6,
+  "kernel_checked_declarations": 87,
+  "proof_body_status": "kernel-replayed",
+  "model_assumptions": [
+    "The deployed Agua vault conversion is determined by its accumulated rate factor and does not contain actual USDC balance or external-strategy recovery.",
+    "The deployed Morpho oracle uses the Agua ERC-4626 conversion as its collateral price and applies the stated LLTV.",
+    "The recovery price represents value ultimately realizable from the external strategies and on-contract assets. The proof does not determine that recovery or assert that a current loss exists.",
+    "Exact real arithmetic omits Solidity rounding, token decimals, role behavior, liquidation incentive, transaction costs, redemption timing, external-strategy identity, recovery timing, and implementation drift."
+  ],
+  "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+  "evidence": "'Dovetail.Examples.EconomicRisks.aguaMorphoCertificate' depends on axioms: [propext, Quot.sound, Classical.choice]\n[\"agua-morpho/virtual-price-is-recovery-invariant\", \"agua-morpho/additional-draw-increases-shortfall-one-for-one\", \"agua-morpho/deterministic-oracle-can-hide-strategy-loss\", \"agua-morpho/recovery-at-or-above-lltv-prevents-shortfall\", \"agua-morpho/pledged-collateral-profitable-below-limit\", \"agua-morpho/concrete-20-percent-loss-witness\"]\nDovetail certificate dependency and kernel-replay audit passed.\n",
+  "build": "\u26a0 [4692/4739] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':\n  [MeasurableSingletonClass Y]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [MeasurableSingletonClass Y] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [4693/4739] Replayed Dovetail.InfiniteBridge\nwarning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':\n  [Countable H]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [Countable H] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\nBuild completed successfully.\n",
+  "assurance": null,
+  "assumption_packages": null,
+  "assumption_policy": {
+    "status": "not-audited",
+    "scope": "No package policy was checked."
+  },
+  "banned_logical_axioms": [],
+  "deployment_status": "not-assessed"
+}

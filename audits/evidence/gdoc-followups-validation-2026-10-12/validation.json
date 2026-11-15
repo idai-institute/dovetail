@@ -1,0 +1,14 @@
+{
+  "status": "passed",
+  "completed_utc": "2026-10-12T22:25:59.629864+00:00",
+  "source_sha256": "3c392c540991e774fe63c36f1300b7b0ed48b5d897e67cab4a1316def05d9d91",
+  "production_modules": 316,
+  "lean_regression_and_documentation_commands": 25,
+  "python_integration_suites": 6,
+  "manifests": 41,
+  "requirements": 515,
+  "axiom_audit": "Axiom audit passed for 13533 safe Dovetail declarations.",
+  "kernel_replay_scope": "Every certificate and its Dovetail proof-dependency closure; the baseline every-module replay is recorded separately.",
+  "original_formalization_sha256": "69a98a8dae16e007a2b5bd6c732048c3deb08c8fcdc69a34a59d964e1d918306",
+  "resource_limits": "2048 MiB process tree, no swap, CPU 200%, LEAN_NUM_THREADS=1; sequential invocation"
+}

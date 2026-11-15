@@ -1,0 +1,107 @@
+{
+  "source_sha256": "3c392c540991e774fe63c36f1300b7b0ed48b5d897e67cab4a1316def05d9d91",
+  "manifest_sha256": "509c953eb6db23cd0b09bfb69c967dd16d34eb9694685e34390da7c8d1f3afa0",
+  "lean_toolchain": "leanprover/lean4:v4.19.0",
+  "status": "verified",
+  "module": "Dovetail.Examples.ParticipatoryBudgetingAssumptions",
+  "bundle": "Dovetail.Examples.ParticipatoryBudgeting.bundle",
+  "certificate": "Dovetail.Examples.ParticipatoryBudgeting.certificate",
+  "specification_status": "self-declared",
+  "request_satisfied": false,
+  "specification_sha256": null,
+  "specification": null,
+  "requirements": [
+    "allocation/feasible-FJR-and-exhaustive",
+    "allocation/approval-EJR",
+    "allocation/approval-core-and-linear-scan-bound",
+    "allocation/score-proposal-bound",
+    "boundary/one-voter-exact-knapsack-optimality",
+    "clients/all-adaptive-randomized-invariant",
+    "treasury/cash-plus-actual-credits",
+    "finalization/every-final-outcome-meets-requirements",
+    "finalization/stable-through-arbitrary-clients",
+    "payment/delayed-retry-rejected",
+    "payment/unselected-rejected",
+    "restart/durable-state-preserved",
+    "execution/exact-DSL-result",
+    "execution/exact-project-count-plus-one-calls",
+    "execution/all-selected-projects-paid",
+    "arena/all-strategy-execution-safety",
+    "representation/minority-project-funded",
+    "mutation/approval-score-majority-capture",
+    "boundary/profitable-ballot-manipulation",
+    "boundary/zero-budget-free-projects"
+  ],
+  "requirement_count": 20,
+  "kernel_checked_declarations": 388,
+  "proof_body_status": "kernel-replayed",
+  "model_assumptions": [
+    "Externally sourced requirement: Full Justified Representation in Peters, Pierczynski and Skowron, NeurIPS 2021, Definition 10. Approval ballots use project-cost Residual-Budget Greedy (Teh, 2026 preprint, Algorithm 3); general integer scores use an optimized Greedy Cohesive Rule. Both receive exhaustive completion. No new voting rule, solved open conjecture, external review or institutional endorsement is claimed.",
+    "The main allocation and settlement theorems quantify arbitrary finite positive voter populations and finite project sets, nonnegative integer costs, budget and additive scores. Approval EJR is a proved specialization. Real-valued and negative scores are outside this implementation's domain.",
+    "Registry, costs, fixed project accounts and the closed accepted ballot profile are model inputs. Registration, eligibility, ballot collection, privacy and honest reporting are not proved. FJR is representation of some member of every qualifying group, not strategic coalition resistance or the cooperative core. A kernel-checked profitable misreport demonstrates lack of strategyproofness.",
+    "The reference service is an atomic durable treasury with explicit outcome, paid-project ledger, cash and actual project credits. Restart preserves durable state; arbitrary corruption, rollback, distributed consensus, external bank transfers and physical project delivery are outside the semantics.",
+    "Safety covers every adaptive randomized terminating typed DSL client. The honest script finalizes and attempts every project, pays all selected projects, and makes exactly m+1 service calls. No liveness under a permanently silent client is claimed; finalization's internal search is not unit-time.",
+    "Approval allocation uses exact rational capped payments and a polynomial project search, with a direct proof of the original exact FJR predicate. A state-equivalent meter proves at most 2m project scans (at most 2m^2 affordability tests), followed by m completion steps. General-score allocation enumerates project bundles and observed utility thresholds, at most n*2^m proposals per round; voter coalitions and score magnitudes are not enumeration dimensions. A proved one-voter reduction connects exact general-score FJR to optimal knapsack. Arithmetic bit complexity and elapsed machine time are not formalized; no city-scale deployment is claimed.",
+    "The certificate's one-controller arena is the concrete three-voter/four-project majority/minority fixture and executes the same actual handler. General certificate requirements separately quantify arbitrary finite elections. The arena utility is zero; no incentive conclusion is inferred from this reporting context.",
+    "The v3 deployment subject supplies raw initial state and raw dependent reply operations for the concrete fixture. Two separately bannable conformance predicates support conditional conservation and retry rejection. A generic platform transfer theorem covers arbitrary elections, and the reference jointly witnesses the package. No desired fairness or safety property is introduced as a domain axiom."
+  ],
+  "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+  "evidence": "'Dovetail.Examples.ParticipatoryBudgeting.certificate' depends on axioms: [propext, Quot.sound, Classical.choice]\n[\"allocation/feasible-FJR-and-exhaustive\", \"allocation/approval-EJR\", \"allocation/approval-core-and-linear-scan-bound\", \"allocation/score-proposal-bound\", \"boundary/one-voter-exact-knapsack-optimality\", \"clients/all-adaptive-randomized-invariant\", \"treasury/cash-plus-actual-credits\", \"finalization/every-final-outcome-meets-requirements\", \"finalization/stable-through-arbitrary-clients\", \"payment/delayed-retry-rejected\", \"payment/unselected-rejected\", \"restart/durable-state-preserved\", \"execution/exact-DSL-result\", \"execution/exact-project-count-plus-one-calls\", \"execution/all-selected-projects-paid\", \"arena/all-strategy-execution-safety\", \"representation/minority-project-funded\", \"mutation/approval-score-majority-capture\", \"boundary/profitable-ballot-manipulation\", \"boundary/zero-budget-free-projects\"]\nDovetail certificate dependency and kernel-replay audit passed.\n",
+  "build": "\u26a0 [4475/4747] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':\n  [MeasurableSingletonClass Y]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [MeasurableSingletonClass Y] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [4476/4747] Replayed Dovetail.InfiniteBridge\nwarning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':\n  [Countable H]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [Countable H] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\nBuild completed successfully.\n",
+  "assurance": {
+    "external_contracts": [
+      {
+        "name": "treasury/initial-state",
+        "description": "The actual initial outcome, ledger, cash and project credits equal the specified genesis state. Registry, costs and accepted scores are fixed model inputs.",
+        "status": "external-obligation"
+      },
+      {
+        "name": "treasury/atomic-durable-steps",
+        "description": "Every actual call equals the specified atomic handler, including durable restart and fixed project credit accounts. This is raw operation conformance, not an assumption of fairness or ledger safety.",
+        "status": "external-obligation"
+      }
+    ],
+    "established_contracts": [],
+    "conditional_arguments": [
+      {
+        "name": "treasury/deployed-conservation",
+        "description": "Every adaptive randomized terminating client preserves cash plus actual credits on the supplied platform.",
+        "dependencies": [
+          "treasury/initial-state",
+          "treasury/atomic-durable-steps"
+        ]
+      },
+      {
+        "name": "treasury/deployed-retry-rejection",
+        "description": "An already-paid project is rejected by the actual payment operation; this local property requires only step conformance.",
+        "dependencies": [
+          "treasury/atomic-durable-steps"
+        ]
+      }
+    ],
+    "certificate_dependencies": []
+  },
+  "assumption_packages": [
+    {
+      "name": "atomic-durable-treasury",
+      "description": "Correct genesis and exact atomic durable operation conformance; no fairness conclusion is assumed.",
+      "members": [
+        "treasury/initial-state",
+        "treasury/atomic-durable-steps"
+      ]
+    }
+  ],
+  "assumption_policy": {
+    "status": "accepted",
+    "allowed": [],
+    "banned": [],
+    "selected_claims": [],
+    "required": [],
+    "dependencies": {
+      "model-certificate": []
+    },
+    "scope": "Declared conditional premises only; permission does not establish truth, minimal dependencies, or completeness of the model."
+  },
+  "banned_logical_axioms": [],
+  "deployment_status": "external-obligations-remain"
+}

@@ -1,0 +1,46 @@
+{
+  "source_sha256": "3c392c540991e774fe63c36f1300b7b0ed48b5d897e67cab4a1316def05d9d91",
+  "manifest_sha256": "239f42921979a95bb9ec8216bfd598a4704cb2c225ff654553474ccdfe8b7a9e",
+  "lean_toolchain": "leanprover/lean4:v4.19.0",
+  "status": "verified",
+  "module": "Dovetail.Examples.UseCases.QuorumCommit",
+  "bundle": "Dovetail.Examples.UseCases.QuorumCommit.bundle",
+  "certificate": "Dovetail.Examples.UseCases.QuorumCommit.certificate",
+  "specification_status": "self-declared",
+  "request_satisfied": false,
+  "specification_sha256": null,
+  "specification": null,
+  "requirements": [
+    "safety/actual-arena-agreement",
+    "safety/all-command-sequences",
+    "semantics/DSL-interpreter",
+    "liveness/honest-votes-delivered",
+    "adversaries/duplicate-signers-rejected",
+    "adversaries/stale-certificates-rejected",
+    "settlement/decision-finality",
+    "boundary/two-Byzantine-fork",
+    "boundary/split-honest-votes-stall",
+    "safety/arbitrary-memory-fault-coalitions",
+    "safety/original-cross-time-agreement"
+  ],
+  "requirement_count": 11,
+  "kernel_checked_declarations": 186,
+  "proof_body_status": "kernel-replayed",
+  "model_assumptions": [
+    "Four authenticated validators operate at height 7. At most one can equivocate; honest vote-once state persists. The public vote board is an ideal authentication substrate, and certificates require three distinct signers.",
+    "The stateful-adversary requirement quantifies over every fault configuration with at most one identity and arbitrary randomized private memory; the coalition identities equal the configured equivocation permissions. Safety is independent of activation and scheduling. The original cross-time agreement property is checked on every supported execution path.",
+    "Agreement covers arbitrary scheduling and actions. Termination requires a common honest value and delivery; split honest votes can stall. Two Byzantine validators can fork. This is quorum finality, not full asynchronous consensus.",
+    "Finite domain claims apply to the stated domains. Mathematical certificates do not by themselves establish a deployed storage, network, payment, delivery or cryptographic implementation."
+  ],
+  "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+  "evidence": "'Dovetail.Examples.UseCases.QuorumCommit.certificate' depends on axioms: [propext, Quot.sound, Classical.choice]\n[\"safety/actual-arena-agreement\", \"safety/all-command-sequences\", \"semantics/DSL-interpreter\", \"liveness/honest-votes-delivered\", \"adversaries/duplicate-signers-rejected\", \"adversaries/stale-certificates-rejected\", \"settlement/decision-finality\", \"boundary/two-Byzantine-fork\", \"boundary/split-honest-votes-stall\", \"safety/arbitrary-memory-fault-coalitions\", \"safety/original-cross-time-agreement\"]\nDovetail certificate dependency and kernel-replay audit passed.\n",
+  "build": "\u26a0 [3446/4731] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':\n  [MeasurableSingletonClass Y]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [MeasurableSingletonClass Y] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [3447/4731] Replayed Dovetail.InfiniteBridge\nwarning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':\n  [Countable H]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [Countable H] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\nBuild completed successfully.\n",
+  "assurance": null,
+  "assumption_packages": null,
+  "assumption_policy": {
+    "status": "not-audited",
+    "scope": "No package policy was checked."
+  },
+  "banned_logical_axioms": [],
+  "deployment_status": "not-assessed"
+}

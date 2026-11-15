@@ -1,0 +1,11 @@
+{
+  "schema": "dovetail-verification-v1",
+  "module": "Dovetail.Examples.EconomicRisks",
+  "bundle": "Dovetail.Examples.EconomicRisks.stableBaseBundle",
+  "certificate": "Dovetail.Examples.EconomicRisks.stableBaseCertificate",
+  "assumptions": [
+    "Redemption activates only when debt is strictly above the fixed bootstrap threshold. Repayment reduces debt one-for-one and a borrower can acquire repayment tokens at the stated market price.",
+    "The persistence theorem covers repayment-only paths summarized by final debt no greater than initial debt. It deliberately does not assume that new borrowing, governance intervention, or external demand is impossible.",
+    "Private repayment benefit is face liability retired minus market acquisition cost, before transaction costs and borrower-specific constraints. The certificate proves a possible self-reinforcing direction, not inevitable permanent deadlock."
+  ]
+}

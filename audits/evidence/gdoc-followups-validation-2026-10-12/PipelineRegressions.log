@@ -1,0 +1,5 @@
+Dovetail.Examples.Auction.release_reveals :
+  Examples.Auction.view (Examples.Auction.runPlans (Examples.Auction.recommendations fun x => 0) 3) 3 ≠
+    Examples.Auction.view
+      (Examples.Auction.runPlans (Examples.Auction.recommendations fun j => if j = 1 then 3 else 0) 3) 3
+Pipeline regression audit passed for 17 declarations.

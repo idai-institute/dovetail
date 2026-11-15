@@ -1,0 +1,13 @@
+{
+  "schema": "dovetail-verification-v1",
+  "module": "Dovetail.Examples.EconomicRisks",
+  "bundle": "Dovetail.Examples.EconomicRisks.eutblMorphoBundle",
+  "certificate": "Dovetail.Examples.EconomicRisks.eutblMorphoCertificate",
+  "assumptions": [
+    "The deployed EUTBL and eurSAFO tokens require both sender and receiver authorization for non-mint, non-burn transfers and can be paused by an authorized operator.",
+    "Morpho liquidation sends seized EUTBL or eurSAFO from the Morpho contract to the liquidation caller, so the caller must be an approved token receiver while transfers are unpaused.",
+    "The deployed oracles use the latest stored daily NAV without enforcing a maximum report age; the EUTBL market applies 96.5% LLTV and the eurSAFO market applies 94.5% LLTV.",
+    "Recovery is the fraction of the marked collateral value ultimately realizable. A pause or allowlist change alone establishes blocked transfer reachability, not permanent NAV loss.",
+    "Exact real arithmetic omits Solidity rounding, token decimals, liquidation sequencing, liquidation incentive, interest accrual, borrower coordination, transaction costs, offchain remediation, and implementation drift."
+  ]
+}

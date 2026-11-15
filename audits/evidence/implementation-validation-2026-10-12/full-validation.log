@@ -1,0 +1,107 @@
+Build limits: 2048 MiB total, no swap, 200% CPU; LEAN_NUM_THREADS=1
+Passed: umbrella covers all 316 library modules
+Passed: /usr/bin/python3 tests/test_source_fingerprint.py
+Catalog: 20 examples, 138 named proofs/boundaries.
+Passed: catalog regeneration matches
+Passed: /usr/bin/python3 stress/generate_certificates.py
+Passed: node stress/suite.js
+Passed: lake build Duper
+Passed: lake build
+Passed: lake env lean Audit.lean
+Passed: lake build dovetail-audit
+Passed: lake env lean Catalog.lean
+Passed: lake env lean tests/SemanticRegressions.lean
+Passed: lake env lean tests/AuditRegressions.lean
+Passed: lake env lean tests/FinalAuditRegressions.lean
+Passed: lake env lean tests/AuditExtensionRegressions.lean
+Passed: lake env lean tests/BoundaryRegressions.lean
+Passed: lake env lean tests/Automation.lean
+Passed: lake env lean tests/PipelineRegressions.lean
+Passed: lake env lean tests/AuctionRegressions.lean
+Passed: lake env lean tests/UseCaseRegressions.lean
+Passed: lake env lean tests/TheoryRegressions.lean
+Passed: lake env lean tests/ReliableBroadcastRegressions.lean
+Passed: lake env lean tests/FrontierRegressions.lean
+Passed: lake env lean tests/CostSharingRegressions.lean
+Passed: lake env lean tests/FragmentFundingRegressions.lean
+Passed: lake env lean tests/MultiUnitRegressions.lean
+Passed: lake env lean tests/ParticipatoryBudgetingRegressions.lean
+Passed: lake env lean tests/StablecoinRegressions.lean
+Passed: lake env lean tests/BitcoinRegressions.lean
+Passed: lake env lean tests/BitcoinScriptRegressions.lean
+Passed: lake env lean tests/BitcoinExecutionRegressions.lean
+Passed: lake env lean tests/BitcoinMiningRegressions.lean
+Passed: lake env lean docs/examples/Quota.lean
+Passed: lake env lean docs/examples/RetryPayment.lean
+Passed: lake env lean --run docs/examples/ExecutableFragment.lean
+Passed: lake build auction-demo
+Passed: /usr/bin/python3 tests/test_auction_demo.py
+Passed: lake build use-cases-demo
+Passed: /usr/bin/python3 tests/test_use_cases_demo.py
+Passed: /usr/bin/python3 tests/test_pipeline_cli.py
+Passed: /usr/bin/python3 tests/test_specification.py
+Passed: /usr/bin/python3 tests/test_audit_extension_request.py
+Passed: lake build reliable-broadcast-demo
+Passed: /usr/bin/python3 tests/test_reliable_broadcast.py
+Passed: lake build frontier-demo
+Passed: /usr/bin/python3 tests/test_frontier.py
+Passed: lake build cost-sharing-demo
+Passed: /usr/bin/python3 tests/test_cost_sharing.py
+Passed: lake build fragment-funding-demo
+Passed: /usr/bin/python3 tests/test_fragment_funding.py
+Passed: lake build participatory-budgeting-demo
+Passed: /usr/bin/python3 tests/test_participatory_budgeting.py
+Passed: lake build bitcoin-demo
+Passed: /usr/bin/python3 tests/test_bitcoin.py
+Passed: lake build bitcoin-wire-demo
+Passed: /usr/bin/python3 tests/test_bitcoin_wire.py
+Passed: /usr/bin/python3 tests/test_bitcoin_script_primitives.py
+Passed: /usr/bin/python3 tests/test_bitcoin_signatures.py
+Passed: /usr/bin/python3 tests/test_bitcoin_script.py
+Passed: /usr/bin/python3 tests/test_bitcoin_transaction_scripts.py
+Passed: /usr/bin/python3 tests/test_bitcoin_concrete.py
+Passed: /usr/bin/python3 scripts/kernel_replay.py
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/bitcoin-consensus.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/combinatorial-auction.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/concurrent-mailbox.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/economic-risks/agua-morpho.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/economic-risks/clearpool.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/economic-risks/epay-usdp.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/economic-risks/eutbl-morpho.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/economic-risks/fxsave-pendle-morpho.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/economic-risks/goldfinch.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/economic-risks/juicedollar.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/economic-risks/maple-morpho.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/economic-risks/morini-morpho.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/economic-risks/stablebase.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/economic-risks/susdv-morpho.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/economic-risks/usd3-pendle-morpho.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/economic-risks/wildcat.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/economic-risks/ynrwax-euler.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/fragment-funding.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/leader-election.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/participatory-budgeting.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/private-selection.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/reliable-broadcast-integration.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/reliable-broadcast.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/retained-private-coin.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/sealed-auction.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/shared-infrastructure.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/stablecoin.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/theoretical-assumptions.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/use-cases/bandwidth-market.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/use-cases/bilateral-trade.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/use-cases/committee-handover.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/use-cases/congestion-routing.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/use-cases/facility-location.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/use-cases/housing.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/use-cases/peer-prediction.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/use-cases/plurality.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/use-cases/procurement.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/use-cases/public-project.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/use-cases/quorum-commit.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/use-cases/randomized-response.json --model-only --json
+Passed: /usr/bin/python3 scripts/dovetail.py inspect protocols/use-cases/sponsored-search.json --model-only --json
+Passed: all 41 discovered protocol manifests, 515 named requirements
+Axiom audit passed for 13522 safe Dovetail declarations.
+All 20 topics, finite certificate regeneration, named references, semantic/pipeline/CLI regressions, automation, build and axiom audit passed.

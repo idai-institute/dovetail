@@ -1,0 +1,12 @@
+{
+  "schema": "dovetail-verification-v1",
+  "module": "Dovetail.Examples.EconomicRisks",
+  "bundle": "Dovetail.Examples.EconomicRisks.moriniMorphoBundle",
+  "certificate": "Dovetail.Examples.EconomicRisks.moriniMorphoCertificate",
+  "assumptions": [
+    "The deployed Morini collateral feed returns its last manually submitted answer until a new round is submitted.",
+    "The deployed Morpho oracle uses that answer without rejecting it based on age and applies the stated LLTV.",
+    "Recovery is an exogenous fraction of the last marked collateral value. The proof does not predict a TRY move, strategy loss, or reporting delay.",
+    "Exact real arithmetic omits Solidity rounding, token decimals, feed-role behavior, liquidation incentive, settlement delay, transaction costs, owner behavior, and implementation drift."
+  ]
+}

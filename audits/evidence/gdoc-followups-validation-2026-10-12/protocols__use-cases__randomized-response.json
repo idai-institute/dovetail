@@ -1,0 +1,41 @@
+{
+  "source_sha256": "3c392c540991e774fe63c36f1300b7b0ed48b5d897e67cab4a1316def05d9d91",
+  "manifest_sha256": "894583c423ec904d12dfbd17429c9ab6e1d637d206f4f8bd5c300017c06fce78",
+  "lean_toolchain": "leanprover/lean4:v4.19.0",
+  "status": "verified",
+  "module": "Dovetail.Examples.UseCases.RandomizedResponse",
+  "bundle": "Dovetail.Examples.UseCases.RandomizedResponse.bundle",
+  "certificate": "Dovetail.Examples.UseCases.RandomizedResponse.certificate",
+  "specification_status": "self-declared",
+  "request_satisfied": false,
+  "specification_sha256": null,
+  "specification": null,
+  "requirements": [
+    "semantics/DSL-collector-transcript",
+    "semantics/actual-arena-law",
+    "privacy/sampler-epsilon-log-three",
+    "privacy/actual-collector-transcript",
+    "privacy/two-release-composition",
+    "accuracy/three-quarters-correct",
+    "boundary/raw-release-no-finite-DP"
+  ],
+  "requirement_count": 7,
+  "kernel_checked_declarations": 114,
+  "proof_body_status": "kernel-replayed",
+  "model_assumptions": [
+    "One client randomizes a binary survey answer using a private uniform seed in Fin 4, reports truth on three seeds and flips on one, and releases only the report to a public collector.",
+    "The exact DSL collector transcript has epsilon log(3), delta 0 differential privacy. Two independent releases compose additively. Seeds, source inputs and additional side channels are not released; a physical RNG implementation is not proved.",
+    "Finite domain claims apply to the stated domains. Mathematical certificates do not by themselves establish a deployed storage, network, payment, delivery or cryptographic implementation."
+  ],
+  "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+  "evidence": "'Dovetail.Examples.UseCases.RandomizedResponse.certificate' depends on axioms: [propext, Quot.sound, Classical.choice]\n[\"semantics/DSL-collector-transcript\", \"semantics/actual-arena-law\", \"privacy/sampler-epsilon-log-three\", \"privacy/actual-collector-transcript\", \"privacy/two-release-composition\", \"accuracy/three-quarters-correct\", \"boundary/raw-release-no-finite-DP\"]\nDovetail certificate dependency and kernel-replay audit passed.\n",
+  "build": "\u26a0 [3395/4737] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':\n  [MeasurableSingletonClass Y]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [MeasurableSingletonClass Y] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [3396/4737] Replayed Dovetail.InfiniteBridge\nwarning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':\n  [Countable H]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [Countable H] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [4732/4737] Replayed Dovetail.Sampling\nwarning: ././././Dovetail/Sampling.lean:34:0: automatically included section variable(s) unused in theorem 'Dovetail.Sampling.event_bound':\n  [DecidableEq Output]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [DecidableEq Output] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [4737/4737] Replayed Dovetail.Examples.UseCases.RandomizedResponse\nwarning: ././././Dovetail/Examples/UseCases/RandomizedResponse.lean:64:2: try 'simp at bound' instead of 'simpa using bound'\nnote: this linter can be disabled with `set_option linter.unnecessarySimpa false`\nBuild completed successfully.\n",
+  "assurance": null,
+  "assumption_packages": null,
+  "assumption_policy": {
+    "status": "not-audited",
+    "scope": "No package policy was checked."
+  },
+  "banned_logical_axioms": [],
+  "deployment_status": "not-assessed"
+}

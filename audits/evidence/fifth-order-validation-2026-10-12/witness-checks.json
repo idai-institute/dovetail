@@ -1,0 +1,48 @@
+{
+  "recordedAt": "2026-10-12T17:39:57.225298+00:00",
+  "scope": "Sequential checks within default 2 GiB limiter; no independent imported proof-body replay for these audit witnesses.",
+  "checks": [
+    {
+      "source": "audits/FourthOrderAuditChecks.lean",
+      "sha256": "864c8deceaec75b3497b08c9ecd326b1469246cc1d2110d059ecee372b58fca9",
+      "command": [
+        "lake",
+        "env",
+        "lean",
+        "-t0",
+        "-j1",
+        "audits/FourthOrderAuditChecks.lean"
+      ],
+      "exitCode": 0,
+      "log": "FourthOrderAuditChecks.log"
+    },
+    {
+      "source": "audits/evidence/angelo-audit-bd8afd4/13-participation/Participation.lean",
+      "sha256": "9fa4d5ec56cb70e9d14345d26a084bf92a0275c4d6c08de27549b9409e6bbdf0",
+      "command": [
+        "lake",
+        "env",
+        "lean",
+        "-t0",
+        "-j1",
+        "audits/evidence/angelo-audit-bd8afd4/13-participation/Participation.lean"
+      ],
+      "exitCode": 0,
+      "log": "Participation.log"
+    },
+    {
+      "source": "audits/ThirdOrderAuditChecks.lean",
+      "sha256": "61d62bc8e0224b63b3fa2b6d2197ac3dc73a0567a1ea96871e7b3b4ef9a744ec",
+      "command": [
+        "lake",
+        "env",
+        "lean",
+        "-t0",
+        "-j1",
+        "audits/ThirdOrderAuditChecks.lean"
+      ],
+      "exitCode": 0,
+      "log": "ThirdOrderAuditChecks.log"
+    }
+  ]
+}

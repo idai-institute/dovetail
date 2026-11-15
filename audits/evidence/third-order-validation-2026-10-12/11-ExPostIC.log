@@ -1,0 +1,2 @@
+'DovetailAudit.ExPostIC.truthful_ex_post' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DovetailAudit.ExPostIC.truthful_not_dominant' depends on axioms: [propext, Classical.choice, Quot.sound]

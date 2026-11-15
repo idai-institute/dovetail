@@ -78,7 +78,7 @@ noncomputable def model : Verification.Model 4 :=
     "Four authenticated validators at height 7; node 0 may equivocate; honest persistent vote-once state, public authentication board and local certificate verification; arbitrary scheduling; no blanket termination or economic incentive claim."⟩
 
 noncomputable def requirements : List (Verification.Requirement model) := [
-  ⟨"safety/actual-arena-agreement", model.Safety Agreement⟩,
+  ⟨"safety/actual-arena-agreement", model.StateInvariant Agreement⟩,
   ⟨"safety/all-command-sequences", ∀ C : Config, C.faults.card ≤ 1 →
     ∀ commands, Agreement (execute C commands)⟩,
   ⟨"semantics/DSL-interpreter", ∀ C commands,

@@ -1,0 +1,36 @@
+{
+  "source_sha256": "3c392c540991e774fe63c36f1300b7b0ed48b5d897e67cab4a1316def05d9d91",
+  "manifest_sha256": "03cabbd14caaf275542545967378972e5c177b769107c0d167c621f2fb35cf6d",
+  "lean_toolchain": "leanprover/lean4:v4.19.0",
+  "status": "verified",
+  "module": "Dovetail.Examples.LeaderElectionCertificate",
+  "bundle": "Dovetail.Examples.LeaderElection.bundle",
+  "certificate": "Dovetail.Examples.LeaderElection.certificate",
+  "specification_status": "self-declared",
+  "request_satisfied": false,
+  "specification_sha256": null,
+  "specification": null,
+  "requirements": [
+    "semantics/arena-to-sampling-law",
+    "probability/finite-failure",
+    "progress/almost-sure-termination"
+  ],
+  "requirement_count": 3,
+  "kernel_checked_declarations": 112,
+  "proof_body_status": "kernel-replayed",
+  "model_assumptions": [
+    "Synchronous reliable rounds with four fresh independent fair coins, as defined by the arena transition.",
+    "Almost-sure termination is a property of this model\u2019s own infinite execution law, not of all support paths or a deployed random-number generator."
+  ],
+  "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+  "evidence": "'Dovetail.Examples.LeaderElection.certificate' depends on axioms: [propext, Quot.sound, Classical.choice]\n[\"semantics/arena-to-sampling-law\", \"probability/finite-failure\", \"progress/almost-sure-termination\"]\nDovetail certificate dependency and kernel-replay audit passed.\n",
+  "build": "\u26a0 [3755/4733] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':\n  [MeasurableSingletonClass Y]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [MeasurableSingletonClass Y] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [3756/4733] Replayed Dovetail.InfiniteBridge\nwarning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':\n  [Countable H]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [Countable H] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [4726/4733] Replayed Dovetail.Sampling\nwarning: ././././Dovetail/Sampling.lean:34:0: automatically included section variable(s) unused in theorem 'Dovetail.Sampling.event_bound':\n  [DecidableEq Output]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [DecidableEq Output] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\nBuild completed successfully.\n",
+  "assurance": null,
+  "assumption_packages": null,
+  "assumption_policy": {
+    "status": "not-audited",
+    "scope": "No package policy was checked."
+  },
+  "banned_logical_axioms": [],
+  "deployment_status": "not-assessed"
+}

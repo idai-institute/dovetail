@@ -24,6 +24,7 @@ structure Established where
 structure Argument (Subject : Type) (premises : List (Premise Subject)) where
   name : String
   description : String
+  /-- A sound permitted dependency set, not a claim of minimality or necessity. -/
   dependencies : List String
   known : ∀ name ∈ dependencies, ∃ premise ∈ premises, premise.name = name
   conclusion : Subject → Prop
@@ -42,6 +43,9 @@ structure Assurance {n : ℕ} (bundle : Bundle n) where
   unique_arguments : (arguments.map Argument.name).Nodup
   certificateDependencies : List String
   known_dependencies : ∀ name ∈ certificateDependencies, ∃ premise ∈ premises, premise.name = name
+  /-- The conclusion is a closed model certificate. Deployment-sensitive
+  conclusions belong in `arguments`, whose conclusion depends on `subject`.
+  An already-closed certificate may therefore ignore these premises. -/
   certify : ∀ subject, (∀ premise ∈ premises, premise.name ∈ certificateDependencies → premise.holds subject) →
     Certificate bundle
 

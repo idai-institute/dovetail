@@ -143,8 +143,11 @@ theorem robust_nash : verificationModel.ViewIncentive 0 := by
       (behavioral_admitted values i deviation 3 (by decide) h hh))
 
 
-theorem individual_rationality (values : arena.Types) (i : Player) :
-    0 ≤ (context.game values service (by rfl)).payoff honest i := by
+theorem individual_rationality : verificationModel.IndividuallyRational := by
+  intro values η hη i
+  have env : η = service := hη
+  subst η
+  change 0 ≤ (context.game values service (by rfl)).payoff honest i
   rw [honest_payoff]
   have h := truthful_report_ir (fun j => some (values j)) i (values i)
   rw [Function.update_eq_self] at h

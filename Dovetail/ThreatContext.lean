@@ -35,7 +35,7 @@ def observation (C : Finset (Fin n)) {Memory : Type} (θ : M.arena.Types)
   ((fun i : (↑C : Set (Fin n)) => θ i.val), T.transcript C w.1, w.2)
 
 /-- All supported finite states, for every admitted coalition, memory and code. -/
-def Safety (invariant : M.arena.State → Prop) : Prop :=
+def StateInvariant (invariant : M.arena.State → Prop) : Prop :=
   ∀ θ ∈ T.types, ∀ η ∈ M.context.environments, ∀ C ∈ T.coalitions,
     ∀ (Memory : Type) (attack : M.arena.CoalitionPolicy (↑C : Set (Fin n)) Memory),
       ∀ time, ∀ w ∈ (T.run C attack θ η time).support, invariant (History.current w.1)
@@ -48,7 +48,7 @@ def Byzantine (property : Finset (Fin n) → Trace M.arena.Hist → Prop) : Prop
 
 /-- The release policy supplies public equivalence; own inputs are always fixed.
 The full declared transcript and retained adversary memory are compared. -/
-def Confidentiality (publicEquivalent : ℕ → M.arena.Types → M.arena.Types → Prop) : Prop :=
+def BoundedConfidentiality (publicEquivalent : ℕ → M.arena.Types → M.arena.Types → Prop) : Prop :=
   ∀ C ∈ T.coalitions, ∀ (Memory : Type)
     (attack : M.arena.CoalitionPolicy (↑C : Set (Fin n)) Memory),
     ∀ η ∈ M.context.environments, ∀ time ≤ M.context.horizon,
@@ -86,15 +86,15 @@ structure Restricts (small large : ThreatContext M) : Prop where
   active : small.active = large.active
   idle : small.idle = large.idle
 
-theorem Restricts.safety {small large : ThreatContext M} (h : small.Restricts large)
-    {I : M.arena.State → Prop} (safe : large.Safety I) : small.Safety I := by
+theorem Restricts.stateInvariant {small large : ThreatContext M} (h : small.Restricts large)
+    {I : M.arena.State → Prop} (safe : large.StateInvariant I) : small.StateInvariant I := by
   intro θ hθ η hη C hC Memory attack time w hw
   apply safe θ (h.types hθ) η hη C (h.coalitions hC) Memory attack time w
   simpa only [run, h.active, h.idle] using hw
 
-theorem Restricts.confidentiality {small large : ThreatContext M} (h : small.Restricts large)
+theorem Restricts.bounded_confidentiality {small large : ThreatContext M} (h : small.Restricts large)
     {public : ℕ → M.arena.Types → M.arena.Types → Prop}
-    (confidential : large.Confidentiality public) : small.Confidentiality public := by
+    (confidential : large.BoundedConfidentiality public) : small.BoundedConfidentiality public := by
   intro C hC Memory attack η hη time ht θ hθ θ' hθ' hp own
   have result := confidential C (h.coalitions hC) Memory attack η hη time ht
     θ (h.types hθ) θ' (h.types hθ') hp own

@@ -1,0 +1,25 @@
+[
+  {
+    "name": "production-build",
+    "command": [
+      "lake",
+      "build",
+      "Dovetail"
+    ],
+    "exitCode": 0,
+    "log": "production-build.log"
+  },
+  {
+    "name": "production-axioms",
+    "command": [
+      "lake",
+      "env",
+      "lean",
+      "-t0",
+      "-j1",
+      "Audit.lean"
+    ],
+    "exitCode": 0,
+    "log": "production-axioms.log"
+  }
+]

@@ -11,6 +11,17 @@ def Always (P : S → Prop) (ρ : Trace S) : Prop := ∀ t, P (ρ t)
 def Eventually (P : S → Prop) (ρ : Trace S) : Prop := ∃ t, P (ρ t)
 def InfinitelyOften (P : S → Prop) (ρ : Trace S) : Prop := ∀ t, ∃ u ≥ t, P (ρ u)
 def EventuallyAlways (P : S → Prop) (ρ : Trace S) : Prop := ∃ t, ∀ u ≥ t, P (ρ u)
+/-- Once true, the predicate remains true at every later time. -/
+def Persistent (P : S → Prop) (ρ : Trace S) : Prop :=
+  ∀ t u, t ≤ u → P (ρ t) → P (ρ u)
+
+theorem persistent_of_step {P : S → Prop} {ρ : Trace S}
+    (step : ∀ t, P (ρ t) → P (ρ (t + 1))) : Persistent P ρ := by
+  intro t u le old
+  induction u, le using Nat.le_induction with
+  | base => exact old
+  | succ k _ ih => exact step k ih
+
 def LeadsTo (P Q : S → Prop) (ρ : Trace S) : Prop :=
   ∀ t, P (ρ t) → ∃ u ≥ t, Q (ρ u)
 def Within (k : ℕ) (P Q : S → Prop) (ρ : Trace S) : Prop :=

@@ -81,7 +81,7 @@ theorem correlation_matters :
 noncomputable def extra : List (Verification.Requirement setup.model) := [
   ⟨"incentives/truth-best-response-on-prior-support", ∀ values ∈ prior.support, mechanism.ReportNashAt values⟩,
   ⟨"incentives/supported-arbitrary-memory-deviations", setup.SupportedMemoryIncentive⟩,
-  ⟨"payments/sponsor-inclusive-conservation", ∀ out : Bool, sponsor out + credit out + credit out = 2⟩,
+  ⟨"payments/sponsor-inclusive-accounting-identity", ∀ out : Bool, sponsor out + credit out + credit out = 2⟩,
   ⟨"boundary/uninformative-equilibrium", poolingMechanism.ReportNash⟩,
   ⟨"boundary/pooling-arbitrary-memory-stable", poolingSetup.MemoryIncentive⟩,
   ⟨"boundary/actual-pooling-maximum-reward", ∀ values i,

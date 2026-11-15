@@ -1,0 +1,47 @@
+{
+  "source_sha256": "3c392c540991e774fe63c36f1300b7b0ed48b5d897e67cab4a1316def05d9d91",
+  "manifest_sha256": "e6b984e6cd5159226d72578303a7aef3db8ba0fc0e27d4b39cd6aa385c8e9afe",
+  "lean_toolchain": "leanprover/lean4:v4.19.0",
+  "status": "verified",
+  "module": "Dovetail.Examples.UseCases.FacilityLocation",
+  "bundle": "Dovetail.Examples.UseCases.FacilityLocation.bundle",
+  "certificate": "Dovetail.Examples.UseCases.FacilityLocation.certificate",
+  "specification_status": "self-declared",
+  "request_satisfied": false,
+  "specification_sha256": null,
+  "specification": null,
+  "requirements": [
+    "admission/binding",
+    "settlement/finality",
+    "semantics/independent-participant-programs",
+    "semantics/service-interpreter",
+    "settlement/arbitrary-memory-coalitions",
+    "payoffs/actual-honest-execution",
+    "privacy/adaptive-coalitions-before-settlement",
+    "incentives/truthful-location",
+    "incentives/arbitrary-memory-deviations",
+    "welfare/minimum-total-distance",
+    "adversaries/two-resident-interval",
+    "boundary/quadratic-welfare-is-different"
+  ],
+  "requirement_count": 12,
+  "kernel_checked_declarations": 308,
+  "proof_body_status": "kernel-replayed",
+  "model_assumptions": [
+    "Three enrolled residents choose among sites 0..4. Utility is negative distance. The median is selected; missing reports use site 2.",
+    "The reference substrate provides authenticated sealed admission followed by atomic settlement in two enabled rounds. All malformed, abort, silence and abstention actions are interpreted. There are no execution fees, identity creation or compromised service in this model. Privacy ends at the public settlement outcome.",
+    "No participation relative to a zero outside option is claimed. Total-distance optimality does not imply squared-distance optimality.",
+    "Finite domain claims apply to the stated domains. Mathematical certificates do not by themselves establish a deployed storage, network, payment, delivery or cryptographic implementation."
+  ],
+  "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+  "evidence": "'Dovetail.Examples.UseCases.FacilityLocation.certificate' depends on axioms: [propext, Quot.sound, Classical.choice]\n[\"admission/binding\", \"settlement/finality\", \"semantics/independent-participant-programs\", \"semantics/service-interpreter\", \"settlement/arbitrary-memory-coalitions\", \"payoffs/actual-honest-execution\", \"privacy/adaptive-coalitions-before-settlement\", \"incentives/truthful-location\", \"incentives/arbitrary-memory-deviations\", \"welfare/minimum-total-distance\", \"adversaries/two-resident-interval\", \"boundary/quadratic-welfare-is-different\"]\nDovetail certificate dependency and kernel-replay audit passed.\n",
+  "build": "\u26a0 [4084/4733] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':\n  [MeasurableSingletonClass Y]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [MeasurableSingletonClass Y] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [4085/4733] Replayed Dovetail.InfiniteBridge\nwarning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':\n  [Countable H]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [Countable H] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\nBuild completed successfully.\n",
+  "assurance": null,
+  "assumption_packages": null,
+  "assumption_policy": {
+    "status": "not-audited",
+    "scope": "No package policy was checked."
+  },
+  "banned_logical_axioms": [],
+  "deployment_status": "not-assessed"
+}

@@ -33,14 +33,14 @@ def extensions : List (Verification.Requirement Auction.bundle.model) := [
     (i : Fin n) (value : ℕ) (d : Option ℕ),
     AuctionMechanism.utility value (Function.update r i d) i ≤
       AuctionMechanism.utility value (Function.update r i (some value)) i⟩,
-  ⟨"mechanism/arbitrary-size-funded-conservation", ∀ (n : ℕ) (r : AuctionMechanism.Reports n)
+  ⟨"mechanism/arbitrary-size-funded-accounting-identity", ∀ (n : ℕ) (r : AuctionMechanism.Reports n)
     (budget : Fin n → ℕ), (∀ i b, r i = some b → b ≤ budget i) →
     (∑ i, (budget i - AuctionMechanism.debit r i)) + AuctionMechanism.price r = ∑ i, budget i⟩,
   ⟨"allocation/highest-admitted-bid", ∀ r i, chooseWinner r = some i →
     ∃ b, naturalReports r i = some b ∧ ∀ j c, naturalReports r j = some c → c ≤ b⟩,
   ⟨"allocation/truthful-efficiency", ∀ (values : Player → Bid) i,
     chooseWinner (fun j => some (values j)) = some i → ∀ j, (values j).val ≤ (values i).val⟩,
-  ⟨"settlement/no-mechanism-deficit", ∀ r : Reports,
+  ⟨"settlement/exact-payment-balance", ∀ r : Reports,
     ∑ i, (if chooseWinner r = some i then price r else 0) = price r⟩,
   ⟨"settlement/second-price-specification", ∀ r i, chooseWinner r = some i →
     price r = AuctionMechanism.threshold (naturalReports r) i⟩,
@@ -55,6 +55,8 @@ def extensions : List (Verification.Requirement Auction.bundle.model) := [
   ⟨"server/repeated-commit-idempotence", ∀ s, Server.commit (Server.commit s) = Server.commit s⟩,
   ⟨"server/materialized-ledger-conservation", ∀ s : Server.State,
     (Server.replay s.durable).ledger.seller + ∑ i, (Server.replay s.durable).ledger.bidder i = 12⟩,
+  ⟨"server/materialized-ledger-consistency", ∀ log : List Server.Request,
+    Server.Consistent (Server.replay log)⟩,
   ⟨"availability/bounded-crash-recovery-deadline", ∀ faults actions delayBound,
     (∀ k, (faults k).length ≤ delayBound) →
     (Server.project (Server.run Server.initial (Server.session faults actions))).clock = 3 ∧
@@ -88,16 +90,16 @@ theorem extension_certificate : ∀ r ∈ extensions, r.statement := by
   intro r member
   simp only [extensions, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at member
   rcases member with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact honest_process_execution
   · intro i Memory attack
     exact Protocol.Process.compile_surjective (A := arena) (i := i) .silence attack
   · exact fun _ _ values attack time => Disclosure.full_lifetime_simulation values attack time
   · exact fun _ => AuctionMechanism.truthful_dominant
-  · exact fun _ => AuctionMechanism.conservation
+  · exact fun _ => AuctionMechanism.funded_accounting_identity
   · exact highest_bid_allocation
   · exact truthful_efficiency
-  · exact no_mechanism_deficit
+  · exact exact_payment_balance
   · exact price_specification
   · exact Server.all_programs
   · exact fun _ _ values attack time => Server.full_lifetime_privacy values attack time
@@ -105,6 +107,7 @@ theorem extension_certificate : ∀ r ∈ extensions, r.statement := by
   · exact Server.committed_survives_crash
   · exact Server.commit_once
   · exact Server.ledger_conservation
+  · exact Server.replay_consistent
   · exact Server.deadline
   · intro fee rate commands i slots hf hr bound
     exact Server.cost_bound fee rate commands i hf hr slots bound

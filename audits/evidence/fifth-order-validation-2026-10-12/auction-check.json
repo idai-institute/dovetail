@@ -1,0 +1,203 @@
+{
+  "source_sha256": "f7be6683de6d52f713b32ae4716a28aed144ec885c27dddd133dc14bed6f3ee0",
+  "manifest_sha256": "e400b2d9a10400af4c4823f838b59c46c9041ad5c0f66d012b0e0a72eaecc601",
+  "lean_toolchain": "leanprover/lean4:v4.19.0",
+  "status": "verified",
+  "module": "Dovetail.Examples.AuctionAssumptions",
+  "bundle": "Dovetail.Examples.Auction.Complete.bundle",
+  "certificate": "Dovetail.Examples.Auction.Complete.certificate",
+  "specification_status": "self-declared",
+  "request_satisfied": false,
+  "specification_sha256": null,
+  "specification": null,
+  "requirements": [
+    "conservation/all-behavioral-executions",
+    "conservation/arbitrary-memory-Byzantine-paths",
+    "privacy/adaptive-coalitions-before-release",
+    "settlement/three-enabled-rounds-against-coalitions",
+    "settlement/finality",
+    "admission/retry-and-abort-cannot-rewrite",
+    "incentives/current-view-Nash",
+    "incentives/arbitrary-private-memory-deviation",
+    "participation/ex-post-individual-rationality",
+    "semantics/program-interpreter-agreement",
+    "resources/three-service-calls",
+    "boundary/collusion-counterexample",
+    "programs/independent-bidder-execution",
+    "programs/all-controller-deviations",
+    "privacy/full-lifetime-disclosure-simulation",
+    "mechanism/arbitrary-size-truthful-dominance",
+    "mechanism/arbitrary-size-funded-conservation",
+    "allocation/highest-admitted-bid",
+    "allocation/truthful-efficiency",
+    "settlement/no-mechanism-deficit",
+    "settlement/second-price-specification",
+    "server/all-client-program-refinement",
+    "server/full-lifetime-adversarial-privacy",
+    "server/uncommitted-crash-atomicity",
+    "server/committed-crash-durability",
+    "server/repeated-commit-idempotence",
+    "server/materialized-ledger-conservation",
+    "server/materialized-ledger-consistency",
+    "availability/bounded-crash-recovery-deadline",
+    "resources/actual-trace-fee-and-holding-bound",
+    "boundary/permanent-service-outage",
+    "server/independent-local-program-execution",
+    "incentives/actual-cost-approximate-bound",
+    "boundary/positive-fee-participation-failure"
+  ],
+  "requirement_count": 34,
+  "kernel_checked_declarations": 712,
+  "proof_body_status": "kernel-replayed",
+  "model_assumptions": [
+    "The operational fixture has four authenticated bidders, bids/values 0..3 and three escrow units each. Symbolic mechanism theorems separately quantify over arbitrary finite bidder counts and natural-number amounts.",
+    "The trusted reference server uses an atomic durable append-only log, volatile prepared requests, materialized escrow balances and crash recovery. A particular storage/authentication/payment deployment must discharge the structured external contracts.",
+    "Each bidder runs a resumable local process. Coalitions may pool views and retain arbitrary private memory. Full-lifetime simulation permits one winner/price disclosure query at close.",
+    "Enabled service calls preserve the original three-round auction. The timed execution layer proves a deadline under bounded successful service windows; permanent outage remains a checked failure case.",
+    "Exact unilateral incentives and ex-post participation concern zero-cost quasi-linear utility. Actual trace fees and capital holding costs have separate bounds; positive costs can invalidate zero-cost participation guarantees.",
+    "The certificate includes a profitable collusion counterexample. Physical delivery, service compromise, identity creation, side channels outside the declared views and a cryptographic server replacement require separate models and proofs."
+  ],
+  "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+  "evidence": "'Dovetail.Examples.Auction.Complete.certificate' depends on axioms: [propext, Quot.sound, Classical.choice]\n[\"conservation/all-behavioral-executions\", \"conservation/arbitrary-memory-Byzantine-paths\", \"privacy/adaptive-coalitions-before-release\", \"settlement/three-enabled-rounds-against-coalitions\", \"settlement/finality\", \"admission/retry-and-abort-cannot-rewrite\", \"incentives/current-view-Nash\", \"incentives/arbitrary-private-memory-deviation\", \"participation/ex-post-individual-rationality\", \"semantics/program-interpreter-agreement\", \"resources/three-service-calls\", \"boundary/collusion-counterexample\", \"programs/independent-bidder-execution\", \"programs/all-controller-deviations\", \"privacy/full-lifetime-disclosure-simulation\", \"mechanism/arbitrary-size-truthful-dominance\", \"mechanism/arbitrary-size-funded-conservation\", \"allocation/highest-admitted-bid\", \"allocation/truthful-efficiency\", \"settlement/no-mechanism-deficit\", \"settlement/second-price-specification\", \"server/all-client-program-refinement\", \"server/full-lifetime-adversarial-privacy\", \"server/uncommitted-crash-atomicity\", \"server/committed-crash-durability\", \"server/repeated-commit-idempotence\", \"server/materialized-ledger-conservation\", \"server/materialized-ledger-consistency\", \"availability/bounded-crash-recovery-deadline\", \"resources/actual-trace-fee-and-holding-bound\", \"boundary/permanent-service-outage\", \"server/independent-local-program-execution\", \"incentives/actual-cost-approximate-bound\", \"boundary/positive-fee-participation-failure\"]\nDovetail certificate dependency and kernel-replay audit passed.\n",
+  "build": "\u26a0 [4679/4736] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':\n  [MeasurableSingletonClass Y]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [MeasurableSingletonClass Y] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [4680/4736] Replayed Dovetail.InfiniteBridge\nwarning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':\n  [Countable H]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [Countable H] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u2714 [4761/4763] Built Dovetail.Examples.AuctionComplete\n\u2714 [4762/4763] Built Dovetail.Examples.AuctionAssurance\n\u2714 [4763/4763] Built Dovetail.Examples.AuctionAssumptions\nBuild completed successfully.\n",
+  "assurance": {
+    "external_contracts": [
+      {
+        "name": "authenticated-ports",
+        "description": "The platform binds every request to its actual bidder and preserves the payload.",
+        "status": "external-obligation"
+      },
+      {
+        "name": "atomic-durable-storage",
+        "description": "Successful append is atomic and durable; recovery retains every committed log entry.",
+        "status": "external-obligation"
+      },
+      {
+        "name": "sealed-server-observations",
+        "description": "The trusted server exports only each bidder's declared view, including the public result.",
+        "status": "external-obligation"
+      },
+      {
+        "name": "collectible-escrow",
+        "description": "The platform's spendable escrow balances agree with the materialized ledger; physical delivery is separate.",
+        "status": "external-obligation"
+      },
+      {
+        "name": "bounded-service-windows",
+        "description": "Authenticated batch delivery and recovery supply bounded successful windows and bounded command-slot duration.",
+        "status": "external-obligation"
+      }
+    ],
+    "established_contracts": [
+      {
+        "name": "local-program-semantics",
+        "description": "Independent bidder programs execute the proved honest auction.",
+        "status": "proved"
+      },
+      {
+        "name": "symbolic-auction-mechanism",
+        "description": "Truthful dominance is symbolic in bidder count and monetary units.",
+        "status": "proved"
+      },
+      {
+        "name": "durable-server-refinement",
+        "description": "Every interface program agrees with the abstract service.",
+        "status": "proved"
+      },
+      {
+        "name": "disclosure-simulation",
+        "description": "Full-lifetime observation and memory simulation for arbitrary coalitions.",
+        "status": "proved"
+      },
+      {
+        "name": "crash-recovery-atomicity",
+        "description": "Crashes discard uncommitted work without changing the durable outcome.",
+        "status": "proved"
+      }
+    ],
+    "conditional_arguments": [
+      {
+        "name": "deployment/auction-transition",
+        "description": "The actual platform append/restart operations implement the auction transition.",
+        "dependencies": [
+          "atomic-durable-storage"
+        ]
+      },
+      {
+        "name": "deployment/authenticated-delivery",
+        "description": "A routed request cannot overwrite another authenticated bidder's buffer slot.",
+        "dependencies": [
+          "authenticated-ports"
+        ]
+      },
+      {
+        "name": "deployment/observation-boundary",
+        "description": "The platform exports exactly the view used by the privacy simulation.",
+        "dependencies": [
+          "sealed-server-observations"
+        ]
+      },
+      {
+        "name": "deployment/escrow-conservation",
+        "description": "The platform's escrow balances conserve all twelve funded units.",
+        "dependencies": [
+          "collectible-escrow"
+        ]
+      },
+      {
+        "name": "deployment/physical-deadline",
+        "description": "Settlement completes within the declared real-time delivery/recovery budget.",
+        "dependencies": [
+          "atomic-durable-storage",
+          "bounded-service-windows"
+        ]
+      }
+    ],
+    "certificate_dependencies": []
+  },
+  "assumption_packages": [
+    {
+      "name": "durable-state",
+      "description": "Atomic append and retention of committed state through recovery.",
+      "members": [
+        "atomic-durable-storage"
+      ]
+    },
+    {
+      "name": "private-authenticated-service",
+      "description": "Authenticated participant ports and exactly the declared observations.",
+      "members": [
+        "authenticated-ports",
+        "sealed-server-observations"
+      ]
+    },
+    {
+      "name": "responsive-service",
+      "description": "Bounded delivery/recovery windows; this does not assume truthful participants.",
+      "members": [
+        "bounded-service-windows"
+      ]
+    },
+    {
+      "name": "funded-settlement",
+      "description": "Persistent settlement with collectible ledger balances.",
+      "members": [
+        "atomic-durable-storage",
+        "collectible-escrow"
+      ]
+    }
+  ],
+  "assumption_policy": {
+    "status": "accepted",
+    "allowed": [],
+    "banned": [],
+    "selected_claims": [],
+    "required": [],
+    "dependencies": {
+      "model-certificate": []
+    },
+    "scope": "Declared conditional premises only; permission does not establish truth, minimal dependencies, or completeness of the model."
+  },
+  "banned_logical_axioms": [],
+  "deployment_status": "external-obligations-remain"
+}

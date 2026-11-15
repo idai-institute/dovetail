@@ -78,23 +78,24 @@ noncomputable def arena : Arena 4 where
 noncomputable def honest : arena.Profile := fun _ _ _ => PMF.pure true
 noncomputable def noTimeout : arena.Environment := fun _ => PMF.pure false
 
-def Conserved (s : State) : Prop :=
+def LedgerIdentity (s : State) : Prop :=
   (∑ i : Player, wallets s i) + escrow s + paid s = 40
 
-theorem conservation (s : State) : Conserved s := by
+theorem ledger_identity (s : State) : LedgerIdentity s := by
   cases s with
-  | «open» k => fin_cases k <;> norm_num [Conserved, wallets, escrow, paid, Fin.sum_univ_succ]
-  | aborted => norm_num [Conserved, wallets, escrow, paid, Fin.sum_univ_succ]
-  | funded => norm_num [Conserved, wallets, escrow, paid, Fin.sum_univ_succ]
+  | «open» k => fin_cases k <;> norm_num [LedgerIdentity, wallets, escrow, paid, Fin.sum_univ_succ]
+  | aborted => norm_num [LedgerIdentity, wallets, escrow, paid, Fin.sum_univ_succ]
+  | funded => norm_num [LedgerIdentity, wallets, escrow, paid, Fin.sum_univ_succ]
 
-theorem conservation_invariant (θ : arena.Types) : arena.Invariant θ Conserved :=
-  ⟨fun s _ => conservation s, fun _ s' _ _ => conservation s'⟩
+theorem ledger_identity_invariant (θ : arena.Types) : arena.Invariant θ LedgerIdentity :=
+  ⟨fun s _ => ledger_identity s, fun _ s' _ _ => ledger_identity s'⟩
 
-/-- All strategies and all timeout policies preserve the money supply. -/
-theorem arbitrary_strategies_conserve (θ : arena.Types) (σ : arena.Profile)
+/-- The derived wallet/escrow formulas satisfy the accounting identity on all runs;
+this does not verify a materialized payment implementation. -/
+theorem arbitrary_strategies_ledger_identity (θ : arena.Types) (σ : arena.Profile)
     (η : arena.Environment) (t : ℕ) (h : arena.Hist) (hh : h ∈ (arena.run θ σ η t).support) :
-    Conserved (History.current h) :=
-  arena.run_invariant (conservation_invariant θ) σ η t h hh
+    LedgerIdentity (History.current h) :=
+  arena.run_invariant (ledger_identity_invariant θ) σ η t h hh
 
 theorem atomic_settlement (s : State) :
     activated s ↔ paid s = 40 ∧ ∀ i, wallets s i = 0 := by

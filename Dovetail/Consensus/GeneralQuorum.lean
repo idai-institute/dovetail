@@ -224,7 +224,8 @@ theorem coalition_cross_time_agreement (C : Config n) (threshold : n + C.faults.
   apply Properties.agreement_of_persistence
   · intro time i _ j _ a b ha hb
     exact agreement C threshold _ (safe time) i j a b ha hb
-  · intro time i value old
+  · apply Properties.finality_of_step
+    intro time i value old
     have possible := (arena (Value := Value) C).coalitionNext_possible values outsiders environment attack active idle (execution.2 time)
     obtain ⟨caller, actions, events, witness⟩ := possible
     have eq : (History.current (trace (time+1)).1, events) =

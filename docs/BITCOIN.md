@@ -156,7 +156,7 @@ UTXO with Bob's. The long concrete trace is runtime-tested, while the generic
 supply/validation proofs apply to every such execution. This trace uses synthetic
 hashes and permissive scripts; the genesis calculation uses actual SHA256d.
 
-The [70-requirement bundle](../Dovetail/Examples/Bitcoin.lean) and
+The [71-requirement bundle](../Dovetail/Examples/Bitcoin.lean) and
 [typed audit](../Dovetail/Examples/BitcoinAssumptions.lean) expose two independently
 bannable packages:
 
@@ -227,6 +227,15 @@ burned value. Coinbase insertion has its own burn accounting equality. A miner
 cannot collect a burn as a fee: fees still subtract **all** output values from
 input values. The global supply proofs continue to hold for the pruned ledger.
 The pruning rule is syntactic; a retained coin need not have a satisfiable script.
+
+Across a whole accepted branch, `replay_exact_supply` refines the supply cap into
+an equality: the UTXO balance, plus value pruned as unspendable in every block,
+plus reward that coinbases did not claim, plus the genesis subsidy, equals the
+subsidy prefix at the chain's height. Burns are a function of the blocks alone;
+each block's unclaimed reward (subsidy plus fees minus the coinbase claim) is
+recorded by `replayAccounts`, which accepts exactly the chains of `replay`. This
+is supply accounting, not coin identity: it does not show that one output is
+never consumed twice.
 
 ### Serialized blocks and the DSL
 
@@ -424,7 +433,7 @@ it has no fallback that constructs enormous ordinary powers.
 Lucas/Pratt certificates for the actual `Secp256k1.p` and `Secp256k1.n` constants.
 These close primality of both moduli. Their certificate data is attributed to the
 Apache-2.0 source recorded in the module and third-party notice; no native-decision
-proof or primality axiom is imported. The bundle now includes 70 requirements.
+proof or primality axiom is imported. The bundle now includes 71 requirements.
 
 Primality of `n` alone is not a proof that the curve or generator has order `n`.
 Curve cardinality, group-operation correspondence and cryptographic unforgeability

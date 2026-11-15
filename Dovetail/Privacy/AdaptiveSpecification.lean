@@ -28,7 +28,7 @@ structure AdaptiveReleasePolicy (R : M.Request) where
 namespace AdaptiveReleasePolicy
 variable {R : M.Request} (P : AdaptiveReleasePolicy R)
 
-def Confidential : Prop := R.Confidentiality (fun time x y =>
+def Confidential : Prop := R.BoundedConfidentiality (fun time x y =>
   P.protects time ∧ P.release time x = P.release time y ∧
     initialObservation R x = initialObservation R y)
 

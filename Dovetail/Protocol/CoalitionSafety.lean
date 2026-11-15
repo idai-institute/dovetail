@@ -12,18 +12,12 @@ theorem agreement_of_persistence (honest : Set Player) (decision : S → Player 
     (trace : Trace S)
     (snapshot : ∀ t, ∀ i ∈ honest, ∀ j ∈ honest, ∀ x y,
       decision (trace t) i = some x → decision (trace t) j = some y → x = y)
-    (persistent : ∀ t i value, decision (trace t) i = some value →
-      decision (trace (t+1)) i = some value) : Agreement honest decision trace := by
-  have keeps : ∀ t u, t ≤ u → ∀ i value, decision (trace t) i = some value →
-      decision (trace u) i = some value := by
-    intro t u le i value old
-    induction u, le using Nat.le_induction with
-    | base => exact old
-    | succ k hk ih => exact persistent k i value ih
+    (persistent : Finality (fun s i value => decision s i = some value) trace) :
+    Agreement honest decision trace := by
   intro t u i hi j hj x y hx hy
   rcases le_total t u with order | order
-  · exact snapshot u i hi j hj x y (keeps t u order i x hx) hy
-  · exact snapshot t i hi j hj x y hx (keeps u t order j y hy)
+  · exact snapshot u i hi j hj x y (persistent t u order i x hx) hy
+  · exact snapshot t i hi j hj x y hx (persistent u t order j y hy)
 end Dovetail.Properties
 
 noncomputable section

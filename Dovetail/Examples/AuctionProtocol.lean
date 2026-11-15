@@ -1,5 +1,5 @@
 import Dovetail.Examples.AuctionControllers
-import Dovetail.Examples.AuctionConservation
+import Dovetail.Examples.AuctionAccounting
 import Dovetail.ControllerGame
 import Dovetail.BoundedUtility
 import Dovetail.Protocol.Verification
@@ -48,21 +48,21 @@ def verificationModel : Verification.Model 4 :=
   ⟨arena, context, honest,
     "Authenticated fixed bidder identities; sealed binding admission; atomic collectible settlement; enabled service rounds."⟩
 
-theorem funds_invariant (values : arena.Types) : arena.Invariant values (fun s => ledgerTotal s = 12) :=
-  ⟨fun s _ => conservation s, fun _ s _ _ => conservation s⟩
+theorem derived_ledger_invariant (values : arena.Types) : arena.Invariant values (fun s => ledgerTotal s = 12) :=
+  ⟨fun s _ => derived_ledger_identity s, fun _ s _ _ => derived_ledger_identity s⟩
 
-theorem all_memory_conservation {Memory : Player → Type} (values : arena.Types)
+theorem all_memory_derived_ledger_identity {Memory : Player → Type} (values : arena.Types)
     (controllers : arena.ControllerProfile Memory) (environment : arena.Environment)
     (activation : arena.Activation) (time : ℕ) :
     ∀ w ∈ (arena.runControllers values controllers environment activation time).support,
       ledgerTotal (History.current w.1) = 12 :=
-  arena.runControllers_invariant values controllers environment activation (funds_invariant values) time
+  arena.runControllers_invariant values controllers environment activation (derived_ledger_invariant values) time
 
-theorem byzantine_conservation : context.StatefulByzantineCorrect honest 4
+theorem byzantine_derived_ledger_identity : context.StatefulByzantineCorrect honest 4
     (fun _ => true) (fun _ => .silence) (fun _ ρ => ∀ t, ledgerTotal (History.current (ρ t)) = 12) := by
   refine ⟨context.environments_nonempty, ?_⟩
   intro θ η _ C _ Memory attack ρ run
-  exact arena.coalition_invariant_all_paths θ honest η attack _ _ (funds_invariant θ) run
+  exact arena.coalition_invariant_all_paths θ honest η attack _ _ (derived_ledger_invariant θ) run
 
 theorem clock_service (s : State) (a : Player → Action) (before : s.clock < 3) :
     (transition s true a).clock = s.clock + 1 := by

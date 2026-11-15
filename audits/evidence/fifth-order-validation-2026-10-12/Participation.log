@@ -1,0 +1,6 @@
+'DovetailAudit.Participation.ir_of_own_payoff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DovetailAudit.Participation.ir_payoff_invariant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DovetailAudit.Participation.no_constant_outside' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DovetailAudit.Participation.sealed_ir' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DovetailAudit.Participation.sealed_abstaining_better' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DovetailAudit.Participation.sealed_abstain_is_missing_report' depends on axioms: [propext]

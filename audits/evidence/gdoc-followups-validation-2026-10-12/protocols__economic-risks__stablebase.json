@@ -1,0 +1,38 @@
+{
+  "source_sha256": "3c392c540991e774fe63c36f1300b7b0ed48b5d897e67cab4a1316def05d9d91",
+  "manifest_sha256": "e3a5e79b921d53a61d58e62a172d4d5ee823a8cddbdc49476891db1ed04d3461",
+  "lean_toolchain": "leanprover/lean4:v4.19.0",
+  "status": "verified",
+  "module": "Dovetail.Examples.EconomicRisks",
+  "bundle": "Dovetail.Examples.EconomicRisks.stableBaseBundle",
+  "certificate": "Dovetail.Examples.EconomicRisks.stableBaseCertificate",
+  "specification_status": "self-declared",
+  "request_satisfied": false,
+  "specification_sha256": null,
+  "specification": null,
+  "requirements": [
+    "stablebase/underpeg-repayment-profitable",
+    "stablebase/repayment-only-path-cannot-enable-redemption",
+    "stablebase/incentive-moves-debt-away-from-threshold",
+    "stablebase/concrete-bootstrap-witness"
+  ],
+  "requirement_count": 4,
+  "kernel_checked_declarations": 72,
+  "proof_body_status": "kernel-replayed",
+  "model_assumptions": [
+    "Redemption activates only when debt is strictly above the fixed bootstrap threshold. Repayment reduces debt one-for-one and a borrower can acquire repayment tokens at the stated market price.",
+    "The persistence theorem covers repayment-only paths summarized by final debt no greater than initial debt. It deliberately does not assume that new borrowing, governance intervention, or external demand is impossible.",
+    "Private repayment benefit is face liability retired minus market acquisition cost, before transaction costs and borrower-specific constraints. The certificate proves a possible self-reinforcing direction, not inevitable permanent deadlock."
+  ],
+  "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+  "evidence": "'Dovetail.Examples.EconomicRisks.stableBaseCertificate' depends on axioms: [propext, Quot.sound, Classical.choice]\n[\"stablebase/underpeg-repayment-profitable\", \"stablebase/repayment-only-path-cannot-enable-redemption\", \"stablebase/incentive-moves-debt-away-from-threshold\", \"stablebase/concrete-bootstrap-witness\"]\nDovetail certificate dependency and kernel-replay audit passed.\n",
+  "build": "\u26a0 [4062/4739] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':\n  [MeasurableSingletonClass Y]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [MeasurableSingletonClass Y] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [4063/4739] Replayed Dovetail.InfiniteBridge\nwarning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':\n  [Countable H]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [Countable H] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\nBuild completed successfully.\n",
+  "assurance": null,
+  "assumption_packages": null,
+  "assumption_policy": {
+    "status": "not-audited",
+    "scope": "No package policy was checked."
+  },
+  "banned_logical_axioms": [],
+  "deployment_status": "not-assessed"
+}

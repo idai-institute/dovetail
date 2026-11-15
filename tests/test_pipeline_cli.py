@@ -68,8 +68,14 @@ with tempfile.TemporaryDirectory() as directory:
                 assert report['kernel_checked_declarations'] is None
                 assert report['proof_body_status'] == 'not-replayed'
             if auction:
-                assert report['requirement_count'] == 33
-                assert len(report['requirements']) == 33
+                assert report['requirement_count'] == 34
+                assert len(report['requirements']) == report['requirement_count']
+                assert 'server/materialized-ledger-consistency' in report['requirements']
+                assert {'settlement/exact-payment-balance',
+                        'mechanism/arbitrary-size-funded-accounting-identity',
+                        'accounting/derived-ledger-identity-all-profiles',
+                        'accounting/derived-ledger-identity-coalition-paths',
+                        'participation/execution-outside-option'} <= set(report['requirements'])
                 assert 'privacy/adaptive-coalitions-before-release' in report['requirements']
                 assert 'privacy/adaptive-coalitions-before-release' in report['evidence']
             if data['schema'] in ('dovetail-verification-v2', 'dovetail-verification-v3'):

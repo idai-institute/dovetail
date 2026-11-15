@@ -1,5 +1,35 @@
 # Unreleased
 
+## 2026-10-12 — five GDoc follow-ups
+
+- Separate state invariance from finite-bad-prefix safety; add type-indexed history
+  safety and inductive bridges over actual arena runs.
+- Finish derived-accounting and exact-payment names throughout auction, shared
+  mechanisms and use cases, with callers and certificate scope notes migrated.
+- Connect the auction participation certificate to its context's outside option;
+  test that raising the benchmark can break IR without changing incentives.
+- Extract persistence/finality proofs and derive irreversible completion as
+  eventual completion plus persistence.
+- Remove duplicate implementation predicates in favor of the existing
+  `Implementation.Specification`, exercised by Congestion.
+
+
+## 2026-10-12 — implement the final property audit
+
+- Added participant-level atomic commitment, actual-abstention participation,
+  coalition execution coverage, adaptive decision histories, explicit privacy
+  horizons, and a controller-to-profile bridge preserving retained memory.
+- Added own-execution leader-election and retained-private-coin certificates;
+  named exact Bitcoin issuance accounting and actual-abstention IR requirements.
+- Renamed numerical price bands, eventual view agreement, exact payment balance
+  and nonnegative revenue to state their precise promises. Removed the former
+  `NoArbitrage`, `EventualConsistency` and auction/combinatorial `no_deficit` names.
+  Bounded threat privacy is directly `BoundedConfidentiality`, without aliases.
+- Migrated production callers, report labels, semantic regressions and guides;
+  added evidence-kind catalog notes and six interactive website illustrations.
+- See [the implementation record](audits/IMPLEMENTATION_2026-10-12.md) for the
+  complete R1–R18 disposition, validation evidence and remaining external boundaries.
+
 ## 2026-09-22 — faster exact public-budget allocation
 
 - Added project-cost Residual-Budget Greedy for approval ballots, with direct Lean

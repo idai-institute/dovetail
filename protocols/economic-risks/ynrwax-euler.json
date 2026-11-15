@@ -1,0 +1,12 @@
+{
+  "schema": "dovetail-verification-v1",
+  "module": "Dovetail.Examples.EconomicRisks",
+  "bundle": "Dovetail.Examples.EconomicRisks.ynrwaxEulerBundle",
+  "certificate": "Dovetail.Examples.EconomicRisks.ynrwaxEulerCertificate",
+  "assumptions": [
+    "Euler values the deployed ynRWAx collateral through the ERC-4626 convertToAssets accounting conversion and applies the configured borrow and liquidation LTVs.",
+    "The recovery price represents realizable secondary-market or final redemption value per ynRWAx, while the accounting oracle remains at its stated value.",
+    "The liquidation-proceeds model assumes a full-debt quote at the maximum configured oracle discount and sufficient seized collateral. Actual Euler rounding and close behavior are checked separately with deployed checkLiquidation calls.",
+    "Exact real arithmetic omits token decimals, Curve price impact, transaction costs, changing redemption estimates, legal enforcement, borrower behavior, and implementation drift. The live evidence bundle measures these deployment constraints separately."
+  ]
+}

@@ -287,7 +287,7 @@ The [auction guide](AUCTION_PIPELINE.md) documents resumable participant program
 controller/game/deviation correspondence, concrete history realization, symbolic
 second-price proofs, full-lifetime disclosure simulation, a durable reference service,
 timed crash/recovery and cost analysis, and proof-connected deployment contracts.
-The default manifest checks 33 requirements. Existing exact privacy/incentive contracts
+The default manifest checks 34 requirements. Existing exact privacy/incentive contracts
 are preserved; deployment obligations and counterexamples remain explicit.
 
 

@@ -1,0 +1,49 @@
+Build limits: 2048 MiB total, no swap, 200% CPU; LEAN_NUM_THREADS=1
+Passed: umbrella covers all 316 library modules
+Passed: /usr/bin/python3 tests/test_source_fingerprint.py
+Catalog: 20 examples, 138 named proofs/boundaries.
+Passed: catalog regeneration matches
+Passed: /usr/bin/python3 stress/generate_certificates.py
+Passed: node stress/suite.js
+Passed: lake build Duper
+Passed: lake build
+Passed: lake env lean Audit.lean
+Passed: lake build dovetail-audit
+Passed: lake env lean Catalog.lean
+Passed: lake env lean tests/SemanticRegressions.lean
+Passed: lake env lean tests/AuditRegressions.lean
+Passed: lake env lean tests/FinalAuditRegressions.lean
+Passed: lake env lean tests/AuditExtensionRegressions.lean
+Passed: lake env lean tests/BoundaryRegressions.lean
+Passed: lake env lean tests/Automation.lean
+Passed: lake env lean tests/PipelineRegressions.lean
+Passed: lake env lean tests/AuctionRegressions.lean
+Passed: lake env lean tests/UseCaseRegressions.lean
+Passed: lake env lean tests/TheoryRegressions.lean
+Passed: lake env lean tests/ReliableBroadcastRegressions.lean
+Passed: lake env lean tests/FrontierRegressions.lean
+Passed: lake env lean tests/CostSharingRegressions.lean
+Passed: lake env lean tests/FragmentFundingRegressions.lean
+Passed: lake env lean tests/MultiUnitRegressions.lean
+Passed: lake env lean tests/ParticipatoryBudgetingRegressions.lean
+Passed: lake env lean tests/StablecoinRegressions.lean
+Passed: lake env lean tests/BitcoinRegressions.lean
+Passed: lake env lean tests/BitcoinScriptRegressions.lean
+Passed: lake env lean tests/BitcoinExecutionRegressions.lean
+Passed: lake env lean tests/BitcoinMiningRegressions.lean
+Passed: lake env lean docs/examples/Quota.lean
+Passed: lake env lean docs/examples/RetryPayment.lean
+Passed: lake env lean --run docs/examples/ExecutableFragment.lean
+Passed: lake build auction-demo
+Passed: /usr/bin/python3 tests/test_auction_demo.py
+Passed: lake build use-cases-demo
+Passed: /usr/bin/python3 tests/test_use_cases_demo.py
+Traceback (most recent call last):
+  File "/home/sam/source/dovetail/tests/test_pipeline_cli.py", line 88, in <module>
+    check(base, True)
+    ~~~~~^^^^^^^^^^^^
+  File "/home/sam/source/dovetail/tests/test_pipeline_cli.py", line 72, in check
+    assert len(report['requirements']) == 33
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+

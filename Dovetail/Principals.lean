@@ -52,8 +52,12 @@ structure Specification where
   outcome : G.Profile → Outcome
   good : Outcome → Prop
 
+/-- Some equilibrium realizes an accepted outcome under the declared solution concept. -/
 def Specification.Weak (S : Specification (Outcome := Outcome) G) : Prop :=
   ∃ σ, S.equilibrium σ ∧ S.good (S.outcome σ)
+/-- Equilibria exist and every equilibrium realizes an accepted outcome. This
+implements a goal predicate; it does not assert that every accepted outcome is
+realized, or quantify over strategies absent from the underlying game. -/
 def Specification.Full (S : Specification (Outcome := Outcome) G) : Prop :=
   (∃ σ, S.equilibrium σ) ∧ ∀ σ, S.equilibrium σ → S.good (S.outcome σ)
 

@@ -1,9 +1,9 @@
 Dovetail.Examples.Assurance.all_decline_is_nash :
   Dovetail.Examples.Assurance.game.Nash Dovetail.Examples.Assurance.allDecline
-Dovetail.Examples.Assurance.arbitrary_strategies_conserve (θ : Dovetail.Examples.Assurance.arena.Types)
+Dovetail.Examples.Assurance.arbitrary_strategies_ledger_identity (θ : Dovetail.Examples.Assurance.arena.Types)
   (σ : Dovetail.Examples.Assurance.arena.Profile) (η : Dovetail.Examples.Assurance.arena.Environment) (t : ℕ)
   (h : Dovetail.Examples.Assurance.arena.Hist) (hh : h ∈ (Dovetail.Examples.Assurance.arena.run θ σ η t).support) :
-  Dovetail.Examples.Assurance.Conserved (Dovetail.History.current h)
+  Dovetail.Examples.Assurance.LedgerIdentity (Dovetail.History.current h)
 Dovetail.Examples.Assurance.honest_nash : Dovetail.Examples.Assurance.game.Nash Dovetail.Examples.Assurance.allJoin
 Dovetail.Examples.Assurance.randomized_transferable_resistance (k : ℕ) :
   Dovetail.Examples.Assurance.outcomeCoalitions.Transferable k Dovetail.Examples.Assurance.allJoin
@@ -152,7 +152,7 @@ Dovetail.Examples.Auction.arena_settlement (values : Dovetail.Examples.Auction.P
       (Dovetail.Examples.Auction.arena.run values (Dovetail.Examples.Auction.planProfile plans)
         Dovetail.Examples.Auction.service 3) =
     PMF.pure (Dovetail.Examples.Auction.runPlans plans 3)
-Dovetail.Examples.Auction.byzantine_conservation :
+Dovetail.Examples.Auction.byzantine_derived_ledger_identity :
   Dovetail.Examples.Auction.context.StatefulByzantineCorrect Dovetail.Examples.Auction.honest 4 (fun x => true)
     (fun x => Dovetail.Examples.Auction.Action.silence) fun x ρ =>
     ∀ (t : ℕ), Dovetail.Examples.Auction.ledgerTotal (Dovetail.History.current (ρ t)) = 12
@@ -175,8 +175,11 @@ Dovetail.Examples.Auction.collusion_profitable :
         (fun j => some (Dovetail.Examples.Auction.collusionValues j)) 0 +
       Dovetail.Examples.Auction.reportUtility (Dovetail.Examples.Auction.collusionValues 1)
         (fun j => some (Dovetail.Examples.Auction.collusionValues j)) 1
-Dovetail.Examples.Auction.conservation (s : Dovetail.Examples.Auction.State) :
+Dovetail.Examples.Auction.derived_ledger_identity (s : Dovetail.Examples.Auction.State) :
   Dovetail.Examples.Auction.ledgerTotal s = 12
+Dovetail.Examples.Auction.exact_payment_balance (r : Dovetail.Examples.Auction.Reports) :
+  (∑ i, if Dovetail.Examples.Auction.chooseWinner r = some i then Dovetail.Examples.Auction.price r else 0) =
+    Dovetail.Examples.Auction.price r
 Dovetail.Examples.Auction.highest_bid_allocation (r : Dovetail.Examples.Auction.Reports)
   (i : Dovetail.Examples.Auction.Player) (hw : Dovetail.Examples.Auction.chooseWinner r = some i) :
   ∃ b,
@@ -192,9 +195,6 @@ Dovetail.Examples.Auction.interpreter_agreement
       (Dovetail.Protocol.Program.run Dovetail.Examples.Auction.roundService
         (Dovetail.Examples.Auction.executionProgram plans)) =
     PMF.pure (Dovetail.Examples.Auction.runPlans plans 3)
-Dovetail.Examples.Auction.no_mechanism_deficit (r : Dovetail.Examples.Auction.Reports) :
-  (∑ i, if Dovetail.Examples.Auction.chooseWinner r = some i then Dovetail.Examples.Auction.price r else 0) =
-    Dovetail.Examples.Auction.price r
 Dovetail.Examples.Auction.operational_dominance
   (values : Dovetail.Examples.Auction.Player → Dovetail.Examples.Auction.Bid)
   (plans : Dovetail.Examples.Auction.Player → Dovetail.Examples.Auction.Plan) (i : Dovetail.Examples.Auction.Player)
@@ -218,7 +218,7 @@ Dovetail.Examples.Auction.release_reveals :
     Dovetail.Examples.Auction.view
       (Dovetail.Examples.Auction.runPlans (Dovetail.Examples.Auction.recommendations fun j => if j = 1 then 3 else 0) 3)
       3
-Dovetail.Examples.Auction.robust_nash : Dovetail.Examples.Auction.verificationModel.Incentive 0
+Dovetail.Examples.Auction.robust_nash : Dovetail.Examples.Auction.verificationModel.ViewIncentive 0
 Dovetail.Examples.Auction.settlement_final (s : Dovetail.Examples.Auction.State) (h : 3 ≤ s.clock) (service : Bool)
   (a : Dovetail.Examples.Auction.Player → Dovetail.Examples.Auction.Action) :
   Dovetail.Examples.Auction.transition s service a = s
@@ -235,7 +235,7 @@ Dovetail.Examples.Auction.truthful_efficiency
 Dovetail.Examples.Auction.winner_agreement (r : Dovetail.Examples.Auction.Reports) :
   Dovetail.Examples.Auction.chooseWinner r =
     Dovetail.Examples.AuctionMechanism.winner (Dovetail.Examples.Auction.naturalReports r)
-Dovetail.Examples.AuctionMechanism.conservation {n : ℕ} (r : Dovetail.Examples.AuctionMechanism.Reports n)
+Dovetail.Examples.AuctionMechanism.funded_accounting_identity {n : ℕ} (r : Dovetail.Examples.AuctionMechanism.Reports n)
   (budget : Fin n → ℕ) (funded : ∀ (i : Fin n) (b : ℕ), r i = some b → b ≤ budget i) :
   ∑ i, (budget i - Dovetail.Examples.AuctionMechanism.debit r i) + Dovetail.Examples.AuctionMechanism.price r =
     ∑ i, budget i

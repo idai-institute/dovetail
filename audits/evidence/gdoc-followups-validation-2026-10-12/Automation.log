@@ -1,0 +1,2 @@
+'DovetailAutomationTests.rejected_action_preserves' depends on axioms: [propext, Classical.choice, Quot.sound]
+Duper proof reconstruction audit passed.

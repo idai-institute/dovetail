@@ -63,10 +63,6 @@ def TransferableCoalitionResistant (k : ℕ) (σ : G.Profile) : Prop :=
 def Welfare [Fintype Player] (σ : G.Profile) : ℝ := ∑ i, G.payoff σ i
 def Efficient [Fintype Player] (feasible : Set G.Profile) (σ : G.Profile) : Prop :=
   σ ∈ feasible ∧ ∀ τ ∈ feasible, G.Welfare τ ≤ G.Welfare σ
-def WeakImplementation (good : G.Profile → Prop) : Prop := ∃ σ, G.Nash σ ∧ good σ
-/-- Nonemptiness prevents a vacuous 'all equilibria are good' implementation claim. -/
-def FullImplementation (equilibrium good : G.Profile → Prop) : Prop :=
-  (∃ σ, equilibrium σ) ∧ ∀ σ, equilibrium σ → good σ
 
 end StrategicGame
 

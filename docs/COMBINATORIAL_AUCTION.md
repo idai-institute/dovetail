@@ -52,9 +52,9 @@ bounds; truthfulness itself does not require nonnegativity.
 | No double allocation | `exclusive`, for every assignment, including adversarial reports |
 | Global welfare optimum | `allocation_efficient`, against every assignment satisfying the public predicate when using the full menu |
 | Dominant truthful bundle reporting | `bundle_truthfulness`, against arbitrary other reports and every alternative valuation table |
-| Nonnegative charges / no deficit | `no_subsidy`, `no_deficit` |
+| Nonnegative charges / revenue | `no_subsidy`, `nonnegative_revenue` |
 | Ex-post individual rationality | `individual_rationality`, for nonnegative values; truthful value covers its charge |
-| Funded transfers | `escrow_conservation`, `solvent`; the bounded operational mechanism's actual result includes proved payment bounds |
+| Derived accounting / payment bounds | `escrow_accounting_identity`, `solvent`; balances sum algebraically and each charge fits escrow. Materialized transfers need a realization proof |
 | Actual participant execution | The sealed `Process` and service DSL execution laws identify the admitted reports and settlement |
 | Arbitrary-memory unilateral attacks | `arbitrary_memory_incentive`, covering randomized private-memory attacks against truthful other participants in the stated two-round service |
 | Secrecy before settlement | The inherited sealed-service coupling covers adaptive coalitions before the public result is released |
@@ -125,3 +125,14 @@ solver approximations. Utilities exclude externalities and use fixed economic id
 - [Protocol.lean](../Dovetail/Mechanisms/Combinatorial/Protocol.lean): sealed admission, bounded escrow and private-memory deviations.
 - [Scenarios.lean](../Dovetail/Mechanisms/Combinatorial/Scenarios.lean): actual outcomes, coalition and solver failures.
 - [Assumptions](../Dovetail/Examples/CombinatorialAuctionAssumptions.lean): deployed utility/conformance policies.
+
+
+The certificate distinguishes `participation/ex-post-IR` (zero benchmark) from
+`participation/actual-abstention` (the actual missing-report outcome). The latter
+follows from report dominance, including abstention. `payments/nonnegative-revenue`
+is not a claim about operator costs. `payments/escrow-accounting-identity` is an
+identity on derived balances; `payments/escrow-solvency` separately bounds the
+charges. None establishes a deployed transfer service. The older report labels
+`payments/no-deficit` and `payments/escrow-conservation` have been replaced by
+these narrower names. The Lean theorem is `nonnegative_revenue`; the superseded
+`no_deficit` name has been removed from this mechanism.

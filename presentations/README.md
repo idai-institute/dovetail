@@ -1,5 +1,13 @@
 # Dovetail technical introduction
 
+For an example-led introduction and visual reference, open the
+[40-page illustrated guide](dovetail-illustrated-guide.pdf). It follows the style
+of [Dovetail by example](dovetail-mathematical-reference.pdf), with native vector
+diagrams, worked studies, and the full property/assumption/primitive reference IDs.
+See its [source, scope, and validation record](../docs/ILLUSTRATED_GUIDE.md).
+Build it with `python3 scripts/build_illustrated_guide.py`; use `--check` for a
+reproducible rebuild and `--render DIR` to render all pages. This does not run Lean.
+
 For the Bitcoin-specific mathematical companion, see
 [Bitcoin in Dovetail](bitcoin-mathematical-guide.pdf) and its
 [scope, source, and build guide](../docs/BITCOIN_GUIDE.md).

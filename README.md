@@ -9,7 +9,11 @@ their logical dependencies.
 
 Start with the [documentation hub](docs/README.md), the
 [checked tutorial](docs/GETTING_STARTED.md), or the
-[technical introduction PDF](presentations/dovetail-introduction.pdf).
+[illustrated guide PDF](presentations/dovetail-illustrated-guide.pdf), which combines
+an example-led introduction with diagrams and a property, assumption, and primitive
+reference. The
+[technical introduction PDF](presentations/dovetail-introduction.pdf) walks through
+complete Lean proofs.
 The [original formalization](docs/ORIGINAL_FORMALIZATION.md) is the design reference.
 
 ## Build and check

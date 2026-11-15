@@ -142,7 +142,7 @@ theorem ledger_conservation (s : State) :
     (replay s.durable).ledger.seller + ∑ i, (replay s.durable).ledger.bidder i = 12 := by
   have safe := replay_consistent s.durable
   rw [safe.1, safe.2]
-  exact conservation _
+  exact derived_ledger_identity _
 
 /-- Raw per-bidder payload. Identity comes from the authenticated port. Submitting
 on one port cannot write a different bidder's slot. Delivery/retry policy is explicit. -/

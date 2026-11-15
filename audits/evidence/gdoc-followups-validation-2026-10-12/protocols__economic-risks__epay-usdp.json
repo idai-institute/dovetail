@@ -1,0 +1,37 @@
+{
+  "source_sha256": "3c392c540991e774fe63c36f1300b7b0ed48b5d897e67cab4a1316def05d9d91",
+  "manifest_sha256": "6673407aebf2c9bc74c579bdaac302752447aec67a5a400cc924a4692cb48cfe",
+  "lean_toolchain": "leanprover/lean4:v4.19.0",
+  "status": "verified",
+  "module": "Dovetail.Examples.EconomicRisks",
+  "bundle": "Dovetail.Examples.EconomicRisks.epayBundle",
+  "certificate": "Dovetail.Examples.EconomicRisks.epayCertificate",
+  "specification_status": "self-declared",
+  "request_satisfied": false,
+  "specification_sha256": null,
+  "specification": null,
+  "requirements": [
+    "epay/liquidation-loses-at-peg",
+    "epay/nonloss-requires-stablecoin-discount",
+    "epay/concrete-95-percent-collateral-witness"
+  ],
+  "requirement_count": 3,
+  "kernel_checked_declarations": 73,
+  "proof_body_status": "kernel-replayed",
+  "model_assumptions": [
+    "The model reconstructs the Manager's all-or-nothing liquidation payoff: the liquidator burns the position debt and receives the position collateral, with no bonus or reserve subsidy.",
+    "Collateral, USD.P and execution cost are valued in one external dollar numeraire. The theorem treats collateral as executable market value and assumes debt is positive; oracle correctness and market depth are not proved.",
+    "The proof establishes structural unprofitability at a one-dollar USD.P price and a concrete profitable discounted-price witness. It does not establish that the reviewed source is deployed, that a liquidator can source USD.P, or that a transaction will be included."
+  ],
+  "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+  "evidence": "'Dovetail.Examples.EconomicRisks.epayCertificate' depends on axioms: [propext, Quot.sound, Classical.choice]\n[\"epay/liquidation-loses-at-peg\", \"epay/nonloss-requires-stablecoin-discount\", \"epay/concrete-95-percent-collateral-witness\"]\nDovetail certificate dependency and kernel-replay audit passed.\n",
+  "build": "\u26a0 [3024/4731] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':\n  [MeasurableSingletonClass Y]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [MeasurableSingletonClass Y] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [3025/4731] Replayed Dovetail.InfiniteBridge\nwarning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':\n  [Countable H]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [Countable H] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\nBuild completed successfully.\n",
+  "assurance": null,
+  "assumption_packages": null,
+  "assumption_policy": {
+    "status": "not-audited",
+    "scope": "No package policy was checked."
+  },
+  "banned_logical_axioms": [],
+  "deployment_status": "not-assessed"
+}

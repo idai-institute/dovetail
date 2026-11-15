@@ -1,0 +1,4 @@
+'DovetailAudit.Dominant.restricted_truthful_dominant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DovetailAudit.Dominant.restricted_abstain_dominant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DovetailAudit.Dominant.shading_beats_truth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DovetailAudit.Dominant.full_truthful_not_dominant' depends on axioms: [propext, Classical.choice, Quot.sound]

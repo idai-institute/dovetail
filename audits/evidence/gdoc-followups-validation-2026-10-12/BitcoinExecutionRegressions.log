@@ -1,0 +1,9 @@
+'Dovetail.Consensus.Bitcoin.Script.tapscript_signature_checked' depends on axioms: [propext, Quot.sound]
+'Dovetail.Consensus.Bitcoin.Script.runFuel_iff' depends on axioms: [propext, Quot.sound]
+'Dovetail.Consensus.Bitcoin.Script.verify_unspendable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Consensus.Bitcoin.Concrete.every_program_supply' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Consensus.Bitcoin.Script.encodeNumber_decodeNumber' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Consensus.Bitcoin.Script.transaction_keyPath_authorized' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+Bitcoin concrete execution regression audit passed for 44 declarations.

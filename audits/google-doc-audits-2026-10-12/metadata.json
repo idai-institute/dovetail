@@ -1,0 +1,55 @@
+{
+  "sourceDocumentId": "1uk2WMSEpfVpD5-vPNAhM0_Ysl10aCc7IOltbfnXBrcU",
+  "title": "dovetail Audit",
+  "url": "https://docs.google.com/document/d/1uk2WMSEpfVpD5-vPNAhM0_Ysl10aCc7IOltbfnXBrcU/edit",
+  "mimeType": "application/vnd.google-apps.document",
+  "modifiedTime": "2026-10-12T10:06:30.961Z",
+  "importedAt": "2026-10-12T14:16:11Z",
+  "revisionId": "AHj4eMQxCBhJ3rDMvtXZlIGZQZPAZiWhcARvltwO94qzE5gJB0SStVmFx3M_-KVQ2sZcwG8cVK-LSKfV3tL7SlGcGwtNxNqeepAqmmJdLHg",
+  "suggestionsViewMode": "SUGGESTIONS_INLINE",
+  "tabs": [
+    {
+      "id": "t.0",
+      "title": "Tab 1",
+      "parentTabId": null,
+      "index": 0,
+      "url": "https://docs.google.com/document/d/1uk2WMSEpfVpD5-vPNAhM0_Ysl10aCc7IOltbfnXBrcU/edit?tab=t.0",
+      "file": "01-overview.md",
+      "htmlAnchor": "t.0",
+      "paragraphs": 279,
+      "sourceTextCharacters": 28432,
+      "tables": 0,
+      "equations": 16
+    },
+    {
+      "id": "t.5diw8tt5nr5f",
+      "title": "Audit",
+      "parentTabId": null,
+      "index": 1,
+      "url": "https://docs.google.com/document/d/1uk2WMSEpfVpD5-vPNAhM0_Ysl10aCc7IOltbfnXBrcU/edit?tab=t.5diw8tt5nr5f",
+      "file": "02-audit.md",
+      "htmlAnchor": "t.5diw8tt5nr5f",
+      "paragraphs": 357,
+      "sourceTextCharacters": 21638,
+      "tables": 2,
+      "equations": 0
+    },
+    {
+      "id": "t.getx4xlppnal",
+      "title": "Audit (Gab) (in progress)",
+      "parentTabId": null,
+      "index": 2,
+      "url": "https://docs.google.com/document/d/1uk2WMSEpfVpD5-vPNAhM0_Ysl10aCc7IOltbfnXBrcU/edit?tab=t.getx4xlppnal",
+      "file": "03-audit-gab-in-progress.md",
+      "htmlAnchor": "t.getx4xlppnal",
+      "paragraphs": 188,
+      "sourceTextCharacters": 21267,
+      "tables": 4,
+      "equations": 0
+    }
+  ],
+  "validation": {
+    "independentTextReadParagraphs": 659,
+    "paragraphMismatches": 0
+  }
+}

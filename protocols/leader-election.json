@@ -1,0 +1,16 @@
+{
+  "schema": "dovetail-verification-v1",
+  "module": "Dovetail.Examples.LeaderElectionCertificate",
+  "bundle": "Dovetail.Examples.LeaderElection.bundle",
+  "certificate": "Dovetail.Examples.LeaderElection.certificate",
+  "assumptions": [
+    "Synchronous reliable rounds with four fresh independent fair coins, as defined by the arena transition.",
+    "Almost-sure termination is a property of this model’s own infinite execution law, not of all support paths or a deployed random-number generator."
+  ],
+  "requirement_notes": {
+    "progress/almost-sure-termination": {
+      "kind": "Own-execution probability",
+      "scope": "Measure-zero perpetual failure under this arena’s infinite run, with fresh independent fair coins."
+    }
+  }
+}

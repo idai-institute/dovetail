@@ -1,0 +1,262 @@
+Build limits: 2048 MiB total, no swap, 200% CPU; LEAN_NUM_THREADS=1
+⚠ [2347/2364] Replayed Dovetail.Resources
+warning: ././././Dovetail/Resources.lean:94:23: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+note: this linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+✔ [2358/2437] Built Dovetail.Examples.Assurance
+⚠ [2369/2437] Replayed Dovetail.Sampling
+warning: ././././Dovetail/Sampling.lean:34:0: automatically included section variable(s) unused in theorem 'Dovetail.Sampling.event_bound':
+  [DecidableEq Output]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [DecidableEq Output] in theorem ...
+note: this linter can be disabled with `set_option linter.unusedSectionVars false`
+⚠ [2374/2437] Replayed Dovetail.Principals
+warning: ././././Dovetail/Principals.lean:32:0: automatically included section variable(s) unused in theorem 'Dovetail.Ownership.same_owner_control':
+  [DecidableEq Principal]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [DecidableEq Principal] in theorem ...
+note: this linter can be disabled with `set_option linter.unusedSectionVars false`
+⚠ [2390/2437] Replayed Dovetail.KernelArena
+warning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':
+  [MeasurableSingletonClass Y]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [MeasurableSingletonClass Y] in theorem ...
+note: this linter can be disabled with `set_option linter.unusedSectionVars false`
+⚠ [2391/2437] Replayed Dovetail.InfiniteBridge
+warning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':
+  [Countable H]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [Countable H] in theorem ...
+note: this linter can be disabled with `set_option linter.unusedSectionVars false`
+✔ [2423/2437] Built Dovetail.Examples.AuctionReports
+✔ [2424/2605] Built Dovetail.Examples.HTTPSCorrespondence
+✔ [2428/2605] Built Dovetail.ApproximatePrivacy
+✔ [2429/2605] Built Dovetail.Examples.Auction
+✔ [2432/2605] Built Dovetail.ControllerGame
+✔ [2433/2605] Built Dovetail.CouplingBind
+✔ [2436/2605] Built Dovetail.Examples.CASLinearizability
+✔ [2437/2605] Built Dovetail.Sequential
+✔ [2438/2605] Built Dovetail.Examples.AuctionMechanism
+✔ [2439/2605] Built Dovetail.Protocol.Realization
+✔ [2440/2605] Built Dovetail.GameDynamics
+✔ [2441/2605] Built Dovetail.Protocol.Async.Execution
+✔ [2443/2605] Built Dovetail.Mechanisms.CostSharing.Core
+✔ [2446/2605] Built Dovetail.Consensus.Bitcoin.AdaptiveMining
+⚠ [2448/2605] Built Dovetail.InfiniteEvents
+warning: ././././Dovetail/InfiniteEvents.lean:49:8: automatically included section variable(s) unused in theorem 'Dovetail.Probability.last_extendPrefix':
+  [Countable H]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [Countable H] in theorem ...
+note: this linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ././././Dovetail/InfiniteEvents.lean:53:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.extendPrefix_before':
+  [Countable H]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [Countable H] in theorem ...
+note: this linter can be disabled with `set_option linter.unusedSectionVars false`
+✔ [2449/2605] Built Dovetail.AdaptivePrivacy
+✔ [2450/2605] Built Dovetail.Examples.AuctionControllers
+✔ [2451/2605] Built Dovetail.Examples.AuctionAccounting
+✔ [2453/2605] Built Dovetail.Protocol.CoalitionSafety
+✔ [2456/2605] Built Dovetail.Protocol.Process
+✔ [2459/2605] Built Dovetail.Protocol.Refinement
+✔ [2460/2605] Built Dovetail.Examples.AuctionMechanismBridge
+✔ [2461/2605] Built Dovetail.Protocol.Async.Suspension
+✔ [2462/2605] Built Dovetail.Protocol.Async.Composition
+✔ [2463/2605] Built Dovetail.Protocol.Async.Arena
+✔ [2464/2605] Built Dovetail.Protocol.Async.Scheduler
+✔ [2465/2605] Built Dovetail.Mechanisms.CostSharing.Resources
+✔ [2466/2605] Built Dovetail.Mechanisms.CostSharing.Coalitions
+✔ [2470/2605] Built Dovetail.Consensus.Bitcoin.InfiniteRace
+✔ [2471/2605] Built Dovetail.Protocol.PrivateService
+✔ [2472/2605] Built Dovetail.Privacy.PrivateSelection.Weighted
+✔ [2474/2605] Built Dovetail.ApproximateComposition
+✔ [2475/2605] Built Dovetail.Protocol.ProcessGame
+✔ [2476/2605] Built Dovetail.Consensus.GeneralQuorum
+✔ [2477/2605] Built Dovetail.Protocol.CertificateBuilders
+✔ [2478/2605] Built Dovetail.Consensus.Quorum
+✔ [2479/2605] Built Dovetail.Protocol.Assurance
+⚠ [2481/2605] Built Dovetail.Examples.UseCases.RandomizedResponse
+warning: ././././Dovetail/Examples/UseCases/RandomizedResponse.lean:64:2: try 'simp at bound' instead of 'simpa using bound'
+note: this linter can be disabled with `set_option linter.unnecessarySimpa false`
+✔ [2483/2605] Built Dovetail.Consensus.ReliableBroadcast.Model
+✔ [2484/2605] Built Dovetail.Protocol.Game
+✔ [2485/2605] Built Dovetail.Protocol.Cost
+✔ [2486/2609] Built Dovetail.Protocol.Async.CountableScheduler
+✔ [2488/2609] Built Dovetail.Mechanisms.FragmentFunding.Prices
+✔ [2490/2610] Built Dovetail.Privacy.PrivateSelection.Exponential
+✔ [2491/2610] Built Dovetail.Mechanisms.Sealed
+✔ [2492/2610] Built Dovetail.Consensus.QuorumCoalitions
+✔ [2493/2610] Built Dovetail.Consensus.Reconfiguration
+✔ [2494/2610] Built Dovetail.Protocol.Assumptions
+✔ [2495/2610] Built Dovetail.Examples.ConcurrentMailbox
+✔ [2496/2610] Built Dovetail.Consensus.ReliableBroadcast.Safety
+✔ [2497/2610] Built Dovetail.Examples.AuctionProtocol
+⚠ [2500/2610] Built Dovetail.Mechanisms.FragmentFunding.Aliases
+warning: ././././Dovetail/Mechanisms/FragmentFunding/Aliases.lean:33:64: unused variable `r`
+note: this linter can be disabled with `set_option linter.unusedVariables false`
+✔ [2502/2610] Built Dovetail.Privacy.PrivateSelection.ExactSampler
+✔ [2504/2610] Built Dovetail.Mechanisms.CoalitionResistance
+✔ [2505/2610] Built Dovetail.Participation
+✔ [2506/2610] Built Dovetail.Mechanisms.Groves
+✔ [2507/2610] Built Dovetail.Examples.UseCases.SponsoredSearchCore
+✔ [2508/2610] Built Dovetail.Examples.UseCases.PublicProjectCore
+✔ [2509/2612] Built Dovetail.Mechanisms.FiniteReports
+✔ [2510/2612] Built Dovetail.Mechanisms.Execution
+✔ [2511/2612] Built Dovetail.Examples.UseCases.HousingCore
+✔ [2512/2612] Built Dovetail.Mechanisms.Equilibrium
+✔ [2513/2612] Built Dovetail.Mechanisms.Privacy
+✔ [2514/2612] Built Dovetail.Examples.UseCases.QuorumCommit
+✔ [2515/2612] Built Dovetail.Examples.UseCases.CommitteeHandoverTrace
+✔ [2516/2612] Built Dovetail.Protocol.AssumptionContracts
+✔ [2517/2612] Built Dovetail.Protocol.Metadata
+✔ [2518/2612] Built Dovetail.Consensus.ReliableBroadcast.Liveness
+✔ [2519/2612] Built Dovetail.Examples.AuctionServer
+✔ [2520/2612] Built Dovetail.Examples.AuctionPrivacy
+✔ [2523/2612] Built Dovetail.Mechanisms.FragmentFunding.Coalitions
+✔ [2526/2617] Built Dovetail.Privacy.PrivateSelection.Queries
+✔ [2527/2617] Built Dovetail.Optimization.FiniteMax
+✔ [2528/2617] Built Dovetail.Examples.UseCases.ProcurementCore
+✔ [2530/2617] Built Dovetail.Mechanisms.Supported
+✔ [2531/2617] Built Dovetail.Mechanisms.CostSharing.Protocol
+✔ [2532/2617] Built Dovetail.Examples.UseCases.SponsoredSearch
+✔ [2533/2617] Built Dovetail.Examples.UseCases.PublicProject
+✔ [2534/2617] Built Dovetail.Examples.UseCases.Plurality
+✔ [2535/2617] Built Dovetail.Examples.UseCases.Housing
+✔ [2536/2617] Built Dovetail.Examples.UseCases.FacilityLocation
+✔ [2537/2617] Built Dovetail.Examples.UseCases.CongestionRouting
+✔ [2538/2617] Built Dovetail.Examples.UseCases.BilateralTrade
+✔ [2539/2617] Built Dovetail.Examples.UseCases.BandwidthMarket
+✔ [2540/2617] Built Dovetail.Examples.UseCases.CommitteeHandover
+✔ [2541/2617] Built Dovetail.Examples.TheoreticalAssumptions
+✔ [2542/2617] Built Dovetail.Consensus.ReliableBroadcast.CountableSchedules
+⚠ [2543/2617] Built Dovetail.Consensus.ReliableBroadcast.Guarantees
+warning: ././././Dovetail/Consensus/ReliableBroadcast/Guarantees.lean:57:0: automatically included section variable(s) unused in theorem 'Dovetail.Consensus.ReliableBroadcast.quadratic_transmission_bound':
+  [DecidableEq Value]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [DecidableEq Value] in theorem ...
+note: this linter can be disabled with `set_option linter.unusedSectionVars false`
+✔ [2544/2617] Built Dovetail.Consensus.ReliableBroadcast.Fairness
+✔ [2545/2617] Built Dovetail.Consensus.ReliableBroadcast.Schedules
+✔ [2546/2618] Built Dovetail.Examples.AuctionIncentives
+✔ [2548/2618] Built Dovetail.Mechanisms.FragmentFunding.Lotteries
+✔ [2550/2618] Built Dovetail.Continuous
+✔ [2551/2619] Built Dovetail.Privacy.PrivateSelection.Rational
+✔ [2552/2619] Built Dovetail.Mechanisms.Combinatorial.VCG
+✔ [2553/2619] Built Dovetail.Examples.UseCases.Procurement
+✔ [2556/2619] Built Dovetail.Examples.UseCases.PeerPrediction
+✔ [2557/2619] Built Dovetail.Mechanisms.CostSharing.Scenarios
+✔ [2558/2619] Built Dovetail.Examples.UseCases.RoutingDynamics
+✔ [2559/2619] Built Dovetail.Consensus.ReliableBroadcast.Scenarios
+✔ [2560/2619] Built Dovetail.Consensus.ReliableBroadcast.Boundaries
+✔ [2561/2619] Built Dovetail.Examples.AuctionEnvironment
+✔ [2562/2619] Built Dovetail.Examples.AuctionDisclosure
+✔ [2563/2619] Built Dovetail.Examples.AuctionProcesses
+✔ [2564/2619] Built Dovetail.Examples.SealedAuction
+✔ [2567/2619] Built Dovetail.Mechanisms.FragmentFunding.Protocol
+✔ [2570/2619] Built Dovetail.ContinuousBridge
+✔ [2571/2621] Built Dovetail.Privacy.PrivateSelection.Protocol
+✔ [2573/2621] Built Dovetail.Mechanisms.Combinatorial.Allocation
+✔ [2575/2625] Built Dovetail.Examples.SharedInfrastructure
+✔ [2576/2625] Built Dovetail.Consensus.ReliableBroadcast.Specification
+✔ [2577/2625] Built Dovetail.Examples.AuctionCosts
+✔ [2578/2652] Built Dovetail.Examples.AuctionRealization
+✔ [2579/2652] Built Dovetail.Mechanisms.FragmentFunding.Scenarios
+⚠ [2581/2652] Replayed Dovetail.Consensus.Bitcoin.Wire
+warning: ././././Dovetail/Consensus/Bitcoin/Wire.lean:169:41: try 'simp' instead of 'simpa'
+note: this linter can be disabled with `set_option linter.unnecessarySimpa false`
+✔ [2584/2652] Built Dovetail.Consensus.Bitcoin.Network
+✔ [2585/2652] Built Dovetail.ContinuousBayesian
+✔ [2586/2652] Built Dovetail.Privacy.PrivateSelection.Scenarios
+⚠ [2588/2652] Built Dovetail.Mechanisms.Combinatorial.Protocol
+warning: ././././Dovetail/Mechanisms/Combinatorial/Protocol.lean:94:2: try 'simp' instead of 'simpa'
+note: this linter can be disabled with `set_option linter.unnecessarySimpa false`
+✔ [2590/2652] Built Dovetail.Examples.SharedInfrastructureAssumptions
+✔ [2592/2652] Built Dovetail.Consensus.ReliableBroadcast.Recovery
+✔ [2593/2652] Built Dovetail.Consensus.ReliableBroadcast.Programs
+✔ [2594/2652] Built Dovetail.Consensus.ReliableBroadcast.Composition
+✔ [2595/2652] Built Dovetail.Examples.ReliableBroadcast
+✔ [2597/2709] Built Dovetail.Examples.AuctionComplete
+✔ [2603/2709] Built Dovetail.Protocol.Invariant
+✔ [2604/2709] Built Dovetail.Examples.FragmentFunding
+✔ [2607/2709] Built Dovetail.Consensus.Bitcoin.Scenarios
+✔ [2608/2709] Built Dovetail.Consensus.Bitcoin.MiningExecution
+✔ [2609/2709] Built Dovetail.Examples.PrivateSelection
+✔ [2611/2709] Built Dovetail.Mechanisms.Combinatorial.Scenarios
+✔ [2613/2709] Built Dovetail.Consensus.ReliableBroadcast.Contracts
+✔ [2614/2709] Built Dovetail.Examples.ReliableBroadcastAssumptions
+✔ [2615/2709] Built Dovetail.Examples.AuctionAssurance
+✔ [2634/2709] Built Dovetail.ThreatContext
+✔ [2635/2709] Built Dovetail.Protocol.AdaptiveThreat
+✔ [2636/2709] Built Dovetail.Protocol.OpenRefinement
+✔ [2637/2709] Built Dovetail.Refinement.Stuttering
+⚠ [2638/2709] Built Dovetail.Refinement.PathLaw
+warning: ././././Dovetail/Refinement/PathLaw.lean:50:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.MarkovRefinement.measurable_path':
+  [Countable A]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [Countable A] in theorem ...
+note: this linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ././././Dovetail/Refinement/PathLaw.lean:53:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.MarkovRefinement.extend':
+  [Countable C]
+  [Countable A]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [Countable C] [Countable A] in theorem ...
+note: this linter can be disabled with `set_option linter.unusedSectionVars false`
+✔ [2640/2709] Built Dovetail.CoalitionCoverage
+✔ [2642/2709] Built Dovetail.ControllerLift
+✔ [2643/2709] Built Dovetail.Examples.LeaderElectionCertificate
+✔ [2644/2709] Built Dovetail.Protocol.AuditBackend
+✔ [2647/2709] Built Dovetail.Finance.Stablecoin.Endogenous
+✔ [2648/2709] Built Dovetail.Finance.Stablecoin.Reserve
+✔ [2649/2709] Built Dovetail.Examples.FragmentFundingAssumptions
+✔ [2652/2709] Built Dovetail.Consensus.Bitcoin.MiningGrowth
+✔ [2653/2709] Built Dovetail.Examples.PrivateSelectionAssumptions
+✔ [2655/2709] Built Dovetail.Examples.CombinatorialAuction
+✔ [2657/2709] Built Dovetail.Examples.ReliableBroadcastIntegration
+✔ [2658/2709] Built Dovetail.Examples.AuctionAssumptions
+✔ [2661/2709] Built Dovetail.Examples.EconomicRisks
+✔ [2662/2709] Built Dovetail.Privacy.Specification
+✔ [2663/2709] Built Dovetail.Protocol.PrivacyScope
+✔ [2664/2709] Built Dovetail.Protocol.AdaptiveHistory
+✔ [2665/2709] Built Dovetail.Protocol.StaticEmbedding
+✔ [2666/2709] Built Dovetail.Examples.AuditExtensions.Adaptive
+✔ [2667/2709] Built Dovetail.Examples.AuditExtensions.Ports
+✔ [2668/2709] Built Dovetail.Refinement.FairStuttering
+⚠ [2669/2709] Built Dovetail.Refinement.MeasuredStuttering
+warning: ././././Dovetail/Refinement/MeasuredStuttering.lean:86:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.sample_delay':
+  [MeasurableSpace A]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [MeasurableSpace A] in theorem ...
+note: this linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ././././Dovetail/Refinement/MeasuredStuttering.lean:107:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.clock_completion':
+  [MeasurableSpace A]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [MeasurableSpace A] in theorem ...
+note: this linter can be disabled with `set_option linter.unusedSectionVars false`
+✔ [2671/2709] Built Dovetail.Privacy.Computational
+⚠ [2672/2709] Built Dovetail.Examples.AssuranceCoverage
+warning: ././././Dovetail/Examples/AssuranceCoverage.lean:60:46: unused variable `w`
+note: this linter can be disabled with `set_option linter.unusedVariables false`
+warning: ././././Dovetail/Examples/AssuranceCoverage.lean:73:11: unused variable `C`
+note: this linter can be disabled with `set_option linter.unusedVariables false`
+✔ [2676/2709] Built Dovetail.Examples.AuditRepairs.RetainedCoin
+✔ [2677/2709] Built Dovetail.Examples.CombinatorialAuctionAssumptions
+✔ [2680/2709] Built Dovetail.Requests.BinarySurvey
+✔ [2681/2709] Built Dovetail.Privacy.AdaptiveSpecification
+✔ [2682/2709] Built Dovetail.Examples.AuditRepairs.AdaptiveAgreement
+✔ [2683/2709] Built Dovetail.Refinement.FairService
+⚠ [2691/2709] Built Dovetail.Examples.AuditExtensions.Privacy
+warning: ././././Dovetail/Examples/AuditExtensions/Privacy.lean:39:2: try 'simp at impossible' instead of 'simpa using impossible'
+note: this linter can be disabled with `set_option linter.unnecessarySimpa false`
+✔ [2692/2709] Built Dovetail.Finance.Stablecoin.Run
+✔ [2694/2709] Built Dovetail.Examples.AuditExtensions.Retry
+✔ [2697/2709] Built Dovetail.Institutions.ParticipatoryBudgeting.Allocation
+✔ [2698/2709] Built Dovetail.Examples.Stablecoin
+✔ [2699/2709] Built Dovetail.Institutions.ParticipatoryBudgeting.Protocol
+✔ [2701/2709] Built Dovetail.Institutions.ParticipatoryBudgeting.SearchCost
+✔ [2702/2709] Built Dovetail.Institutions.ParticipatoryBudgeting.Progress
+✔ [2703/2709] Built Dovetail.Examples.Bitcoin
+✔ [2704/2709] Built Dovetail.Institutions.ParticipatoryBudgeting.Scenarios
+✔ [2705/2709] Built Dovetail.Examples.BitcoinAssumptions
+✔ [2706/2709] Built Dovetail.Examples.ParticipatoryBudgeting
+✔ [2707/2709] Built Dovetail.Examples.ParticipatoryBudgetingAssumptions
+✔ [2708/2709] Built Dovetail
+Build completed successfully.

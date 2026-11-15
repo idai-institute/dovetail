@@ -95,7 +95,7 @@ theorem efficient : ∀ (r : Reports) (i : Player), winner r = some i →
 def buyer (out : Outcome) : ℕ := if out.1.isSome then 4 - out.2.val else 4
 def supplier (out : Outcome) (i : Player) : ℕ := if out.1 = some i then out.2.val else 0
 
-theorem conservation : ∀ out : Outcome, buyer out + ∑ i, supplier out i = 4 := by decide +kernel
+theorem accounting_identity : ∀ out : Outcome, buyer out + ∑ i, supplier out i = 4 := by decide +kernel
 
 theorem payoff_bounded : ∀ (cost : Cost) (out : Outcome) (i : Player), |payoff cost out i| ≤ 4 := by
   decide +kernel

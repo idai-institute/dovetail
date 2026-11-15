@@ -1,0 +1,4 @@
+'DovetailAudit.Coalition.allDefect_not_strong' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DovetailAudit.Coalition.rigged_no_member_gain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DovetailAudit.Coalition.product_detects' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DovetailAudit.Coalition.side_payment_gap' depends on axioms: [propext, Classical.choice, Quot.sound]

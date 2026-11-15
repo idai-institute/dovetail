@@ -1,0 +1,20 @@
+Build limits: 2048 MiB total, no swap, 200% CPU; LEAN_NUM_THREADS=1
+Passed: umbrella covers all 316 library modules
+Passed: /usr/bin/python3 tests/test_source_fingerprint.py
+Catalog: 20 examples, 138 named proofs/boundaries.
+Passed: catalog regeneration matches
+Passed: /usr/bin/python3 stress/generate_certificates.py
+Passed: node stress/suite.js
+Passed: lake build Duper
+Traceback (most recent call last):
+  File "/home/sam/source/dovetail/scripts/validate.py", line 51, in <module>
+    command(['lake','build'], 'build-output.txt')
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/sam/source/dovetail/scripts/validate.py", line 13, in command
+    result = subprocess.run(args, cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+  File "/usr/lib/python3.13/subprocess.py", line 556, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/subprocess.py", line 1209, in communicate
+    stdout = self.stdout.read()
+KeyboardInterrupt

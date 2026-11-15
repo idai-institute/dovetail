@@ -50,7 +50,8 @@ theorem all_coalition_paths_agree : AllCoalitionPathsAgree := by
   apply Properties.agreement_of_persistence
   · intro t i _ j _ a b ha hb
     exact agreement C small _ (safe t) i j a b ha hb
-  · intro t i value old
+  · apply Properties.finality_of_step
+    intro t i value old
     have possible := (arena C).coalitionNext_possible values outsiders environment attack active idle (execution.2 t)
     obtain ⟨caller, actions, events, witness⟩ := possible
     have eq : (History.current (trace (t+1)).1, events) =

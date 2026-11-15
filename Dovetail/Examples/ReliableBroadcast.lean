@@ -31,7 +31,7 @@ def model : Model 4 := ⟨arena config, context, Protocol.Async.profile 4 initia
 def requirements : List (Requirement model) := [
   ⟨"theory/arbitrary-membership-and-payload-full-contract", ∀ (n : ℕ) (Value : Type) [DecidableEq Value]
     (C : Config n Value), Resilient C → Correct C⟩,
-  ⟨"safety/actual-arena-agreement", model.Safety Agreement⟩,
+  ⟨"safety/actual-arena-agreement", model.StateInvariant Agreement⟩,
   ⟨"safety/cross-time-agreement-without-fairness", ∀ run : Run config,
     Properties.Agreement (↑(honest config) : Set (Fin 4)) (fun s i => s.delivered i) run.state⟩,
   ⟨"liveness/faulty-source-totality", ∀ run : Run config, Fair run → ∀ t i v,

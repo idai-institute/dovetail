@@ -48,7 +48,7 @@ theorem untolled_congestion : PureNash false (fun _ => true) ∧
 def driverBalance (out : Routes) (i : Player) : ℕ := 5 - toll out i
 def operatorBalance (out : Routes) : ℕ := ∑ i, toll out i
 
-theorem conservation : ∀ out : Routes, (∑ i, driverBalance out i) + operatorBalance out = 15 := by
+theorem accounting_identity : ∀ out : Routes, (∑ i, driverBalance out i) + operatorBalance out = 15 := by
   decide +kernel
 
 theorem cost_bounded : ∀ (out : Routes) (i : Player), |(-(cost true out i : ℚ))| ≤ 5 := by
@@ -69,7 +69,7 @@ noncomputable def extra : List (Verification.Requirement setup.model) := [
   ⟨"welfare/all-priced-equilibria-optimal", ∀ out : Routes, PureNash true out →
     ∀ alternative : Routes, totalLatency out ≤ totalLatency alternative⟩,
   ⟨"welfare/minimum-latency-seven", totalLatency recommended = 7 ∧ ∀ out : Routes, 7 ≤ totalLatency out⟩,
-  ⟨"payments/toll-conservation", ∀ out : Routes,
+  ⟨"payments/toll-accounting-identity", ∀ out : Routes,
     (∑ i, driverBalance out i) + operatorBalance out = 15⟩,
   ⟨"boundary/untolled-inefficient-equilibrium", PureNash false (fun _ => true) ∧
     totalLatency (fun _ => true) = 9⟩]
@@ -83,6 +83,6 @@ theorem certificate : Verification.Certificate bundle := by
   · exact setup.nash_memory_incentive recommended_nash
   · exact priced_equilibria_efficient
   · exact optimum_cost
-  · exact conservation
+  · exact accounting_identity
   · exact untolled_congestion
 end Dovetail.Examples.UseCases.CongestionRouting

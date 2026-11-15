@@ -1,0 +1,5 @@
+'Dovetail.Documentation.RetryPayment.retry_balances' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Documentation.RetryPayment.every_client_conserves' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Documentation.RetryPayment.run_conserves' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dovetail.Documentation.RetryPayment.transfer_idempotent' depends on axioms: [propext, Quot.sound]
+'Dovetail.Documentation.RetryPayment.delayed_replay_ignored' depends on axioms: [propext, Classical.choice, Quot.sound]

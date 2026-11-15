@@ -44,7 +44,7 @@ existing survey protocol; it is not counted as an additional protocol.
 
 `ThreatContext M` fixes admissible private inputs, admissible coalitions,
 activation and idle actions. `M.context` already fixes environments, utilities,
-prior and horizon. `Safety`, `Byzantine`, `Confidentiality` and `Incentive` use
+prior and horizon. `Safety`, `Byzantine`, `BoundedConfidentiality` and `Incentive` use
 these same choices. Incentives include every participant's singleton deviation,
 arbitrary private memory, nonnegative error, and an actual-payoff summability
 obligation. `Incentive` requires enabled deviations, matching `Model.Incentive`.

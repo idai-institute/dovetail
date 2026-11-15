@@ -18,7 +18,7 @@ dissemination assumptions; common prefix and settlement remain open.
 
 ## Proof statements and assumptions
 
-The bundle contains 70 named requirements. Its certificate and established
+The bundle contains 71 named requirements. Its certificate and established
 supply fact use zero external-premise dependencies. The deployment audit has
 two separately bannable predicates on raw execution laws. Neither predicate
 asserts the desired supply inequality or catch-up probability bound.
@@ -43,7 +43,7 @@ not certified.
 | Area | Review result |
 | --- | --- |
 | Subsidy | Integer satoshis, 210,000-block halvings, 64-shift guard, zero from halving 33. Prefix sums are proved bounded for every height, not merely a computed list of sample rewards. |
-| Global cap | The chain's allowance is proved equal to its subsidy prefix minus the genesis subsidy. Replay derives the UTXO bound from transaction conservation and coinbase inequalities. The allowance is not a freely assumed invariant. |
+| Global cap | The chain's allowance is proved equal to its subsidy prefix minus the genesis subsidy. Replay derives the UTXO bound from transaction conservation and coinbase inequalities. The allowance is not a freely assumed invariant. `replay_exact_supply` refines the bound into an exact equality with per-block burns and unclaimed reward; it does not address coin identity. |
 | Compact target | Sign and overflow use the post-shift mantissa, including small-exponent negative zero. Overflow values are retained as naturals and rejected, rather than treated as valid wrapped targets. Four independent Core retarget vectors pass. |
 | Retarget | Mainnet interval 2016; last minus first timestamp spans 2015 gaps. Signed elapsed time is clamped to one-quarter/four-times two weeks, then integer division, powLimit and compact rounding apply. No testnet/signet/regtest mode is claimed. |
 | Proof of work | The hash is computed by the selected header function, not a submitted `valid` flag. Required `nBits` is checked separately from claimed PoW. Actual genesis SHA256d and PoW are kernel-checked. |

@@ -1,0 +1,49 @@
+{
+  "source_sha256": "3c392c540991e774fe63c36f1300b7b0ed48b5d897e67cab4a1316def05d9d91",
+  "manifest_sha256": "05b2d0f647e3723d3e045132f140d8ee0d5fc18eb83fbc88b5c3b3fbd20f5059",
+  "lean_toolchain": "leanprover/lean4:v4.19.0",
+  "status": "verified",
+  "module": "Dovetail.Examples.UseCases.PeerPrediction",
+  "bundle": "Dovetail.Examples.UseCases.PeerPrediction.bundle",
+  "certificate": "Dovetail.Examples.UseCases.PeerPrediction.certificate",
+  "specification_status": "self-declared",
+  "request_satisfied": false,
+  "specification_sha256": null,
+  "specification": null,
+  "requirements": [
+    "admission/binding",
+    "settlement/finality",
+    "semantics/independent-participant-programs",
+    "semantics/service-interpreter",
+    "settlement/arbitrary-memory-coalitions",
+    "payoffs/actual-honest-execution",
+    "privacy/adaptive-coalitions-before-settlement",
+    "incentives/truth-best-response-on-prior-support",
+    "incentives/supported-arbitrary-memory-deviations",
+    "payments/sponsor-inclusive-accounting-identity",
+    "boundary/uninformative-equilibrium",
+    "boundary/pooling-arbitrary-memory-stable",
+    "boundary/actual-pooling-maximum-reward",
+    "boundary/correlation-assumption-essential"
+  ],
+  "requirement_count": 14,
+  "kernel_checked_declarations": 301,
+  "proof_body_status": "kernel-replayed",
+  "model_assumptions": [
+    "Two observers receive the same uniformly random binary signal. Both receive one unit when their submitted reports match; sponsor escrows two units.",
+    "The reference substrate provides authenticated sealed admission followed by atomic settlement in two enabled rounds. All malformed, abort, silence and abstention actions are interpreted. There are no execution fees, identity creation or compromised service in this model. Privacy ends at the public settlement outcome.",
+    "Truthful incentives quantify only over the explicitly correlated prior support. Constant uninformative reporting is also stable against arbitrary-memory unilateral deviations and earns the maximum reward.",
+    "Finite domain claims apply to the stated domains. Mathematical certificates do not by themselves establish a deployed storage, network, payment, delivery or cryptographic implementation."
+  ],
+  "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+  "evidence": "'Dovetail.Examples.UseCases.PeerPrediction.certificate' depends on axioms: [propext, Quot.sound, Classical.choice]\n[\"admission/binding\", \"settlement/finality\", \"semantics/independent-participant-programs\", \"semantics/service-interpreter\", \"settlement/arbitrary-memory-coalitions\", \"payoffs/actual-honest-execution\", \"privacy/adaptive-coalitions-before-settlement\", \"incentives/truth-best-response-on-prior-support\", \"incentives/supported-arbitrary-memory-deviations\", \"payments/sponsor-inclusive-accounting-identity\", \"boundary/uninformative-equilibrium\", \"boundary/pooling-arbitrary-memory-stable\", \"boundary/actual-pooling-maximum-reward\", \"boundary/correlation-assumption-essential\"]\nDovetail certificate dependency and kernel-replay audit passed.\n",
+  "build": "\u26a0 [3281/4736] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':\n  [MeasurableSingletonClass Y]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [MeasurableSingletonClass Y] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [3282/4736] Replayed Dovetail.InfiniteBridge\nwarning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':\n  [Countable H]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [Countable H] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\n\u26a0 [4742/4743] Replayed Dovetail.Sampling\nwarning: ././././Dovetail/Sampling.lean:34:0: automatically included section variable(s) unused in theorem 'Dovetail.Sampling.event_bound':\n  [DecidableEq Output]\nconsider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:\n  omit [DecidableEq Output] in theorem ...\nnote: this linter can be disabled with `set_option linter.unusedSectionVars false`\nBuild completed successfully.\n",
+  "assurance": null,
+  "assumption_packages": null,
+  "assumption_policy": {
+    "status": "not-audited",
+    "scope": "No package policy was checked."
+  },
+  "banned_logical_axioms": [],
+  "deployment_status": "not-assessed"
+}

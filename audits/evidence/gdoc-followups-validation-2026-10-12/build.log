@@ -1,0 +1,104 @@
+Build limits: 2048 MiB total, no swap, 200% CPU; LEAN_NUM_THREADS=1
+✔ [1533/1556] Built Dovetail.Temporal
+✔ [1555/1634] Built Dovetail.GameTheory
+✔ [2338/2363] Built Dovetail.Bellman
+✔ [2339/2363] Built Dovetail.Refinement
+✖ [2340/2363] Building Dovetail.Properties.Trace
+trace: .> LEAN_PATH=././.lake/packages/Cli/.lake/build/lib/lean:././.lake/packages/Qq/.lake/build/lib/lean:././.lake/packages/aesop/.lake/build/lib/lean:././.lake/packages/proofwidgets/.lake/build/lib/lean:././.lake/packages/importGraph/.lake/build/lib/lean:././.lake/packages/LeanSearchClient/.lake/build/lib/lean:././.lake/packages/plausible/.lake/build/lib/lean:././.lake/packages/auto/.lake/build/lib/lean:././.lake/packages/batteries/.lake/build/lib/lean:././.lake/packages/mathlib/.lake/build/lib/lean:././.lake/packages/Duper/.lake/build/lib/lean:././.lake/build/lib/lean /mnt/HC_Volume_106408095/ax/dovetail-deps/elan/toolchains/leanprover--lean4---v4.19.0/bin/lean -DautoImplicit=false ././././Dovetail/Properties/Trace.lean -R ./././. -o ././.lake/build/lib/lean/Dovetail/Properties/Trace.olean -i ././.lake/build/lib/lean/Dovetail/Properties/Trace.ilean -c ././.lake/build/ir/Dovetail/Properties/Trace.c --json
+error: ././././Dovetail/Properties/Trace.lean:30:82: unsolved goals
+case intro
+S : Type u_1
+safe : S → Prop
+ρ : Trace S
+bad : ¬StateInvariant safe ρ
+t : ℕ
+ht : ¬safe (ρ t)
+τ : Trace S
+⊢ SamePrefix (t + 1) ρ τ → ¬StateInvariant safe τ
+error: ././././Dovetail/Properties/Trace.lean:35:16: unexpected identifier; expected ':'
+error: ././././Dovetail/Properties/Trace.lean:37:12: unexpected identifier; expected ':'
+error: ././././Dovetail/Properties/Trace.lean:216:40: type mismatch
+  step time k v
+has type
+  finalized (ρ time) k v → finalized (ρ (time + 1)) k v : Prop
+but is expected to have type
+  ?m.7026 (?m.7027 time) → ?m.7026 (?m.7027 (time + 1)) : Prop
+error: Lean exited with code 1
+✔ [2342/2363] Built Dovetail.Properties.Privacy
+✔ [2343/2363] Built Dovetail.PerfectInformation
+✔ [2344/2363] Built Dovetail.StrategyUpdate
+✔ [2348/2364] Built Dovetail.Finite
+⚠ [2349/2364] Replayed Dovetail.Resources
+warning: ././././Dovetail/Resources.lean:94:23: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+note: this linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+✔ [2351/2400] Built Dovetail.Certificates
+✔ [2354/2423] Built Dovetail.Examples.FiniteSystems
+✔ [2356/2423] Built Dovetail.FiniteGame
+⚠ [2357/2423] Built Dovetail.Principals
+warning: ././././Dovetail/Principals.lean:32:0: automatically included section variable(s) unused in theorem 'Dovetail.Ownership.same_owner_control':
+  [DecidableEq Principal]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [DecidableEq Principal] in theorem ...
+note: this linter can be disabled with `set_option linter.unusedSectionVars false`
+✔ [2359/2423] Built Dovetail.OneShot
+✔ [2360/2423] Built Dovetail.Progress
+✔ [2361/2423] Built Dovetail.Online
+✔ [2362/2423] Built Dovetail.Examples.TwoPC
+✔ [2363/2423] Built Dovetail.Examples.TokenRing
+✔ [2364/2423] Built Dovetail.Examples.LostUpdate
+✔ [2365/2423] Built Dovetail.Examples.TLSRecords
+✔ [2366/2423] Built Dovetail.Examples.GCounter
+✔ [2367/2423] Built Dovetail.Examples.EarlyDataReplay
+✔ [2368/2423] Built Dovetail.Examples.EarlyDataDedup
+✔ [2369/2423] Built Dovetail.Examples.CAS
+✔ [2370/2423] Built Dovetail.Examples.AtomicRPC
+✔ [2372/2423] Built Dovetail.Examples.SplitRPC
+✔ [2373/2423] Built Dovetail.Examples.TEEDurable
+✔ [2374/2423] Built Dovetail.Examples.TEERollback
+✔ [2377/2424] Built Dovetail.Examples.TwoPCTimeout
+✔ [2379/2424] Built Dovetail.Examples.PostedPrice
+✔ [2380/2424] Built Dovetail.Examples.Vickrey
+✔ [2381/2424] Built Dovetail.Examples.Congestion
+✔ [2382/2424] Built Dovetail.Examples.Sybil
+✔ [2387/2427] Built Dovetail.Examples.ProgressCases
+✔ [2393/2427] Built Dovetail.Probability
+⚠ [2394/2427] Built Dovetail.Sampling
+warning: ././././Dovetail/Sampling.lean:34:0: automatically included section variable(s) unused in theorem 'Dovetail.Sampling.event_bound':
+  [DecidableEq Output]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [DecidableEq Output] in theorem ...
+note: this linter can be disabled with `set_option linter.unusedSectionVars false`
+✔ [2396/2433] Built Dovetail.ExpectedTime
+⚠ [2397/2433] Built Dovetail.KernelArena
+warning: ././././Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem 'Dovetail.MeasureSemantics.discrete_comp':
+  [MeasurableSingletonClass Y]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [MeasurableSingletonClass Y] in theorem ...
+note: this linter can be disabled with `set_option linter.unusedSectionVars false`
+✔ [2398/2433] Built Dovetail.Utility
+✔ [2399/2433] Built Dovetail.Properties.Protocol
+✔ [2400/2433] Built Dovetail.Primitives.Emulation
+✔ [2401/2433] Built Dovetail.Examples.Shamir
+✔ [2402/2433] Built Dovetail.Examples.RandomizedResponse
+✔ [2403/2433] Built Dovetail.Examples.OneTimePad
+✔ [2404/2435] Built Dovetail.Examples.Beacon
+⚠ [2406/2435] Built Dovetail.InfiniteBridge
+warning: ././././Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem 'Dovetail.Probability.lastPrefix_measurable':
+  [Countable H]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [Countable H] in theorem ...
+note: this linter can be disabled with `set_option linter.unusedSectionVars false`
+✔ [2407/2435] Built Dovetail.Bayesian
+✔ [2408/2435] Built Dovetail.Examples.Integration
+✔ [2409/2435] Built Dovetail.BoundedUtility
+✔ [2410/2435] Built Dovetail.Enforcement
+✔ [2411/2435] Built Dovetail.Primitives.Interface
+✔ [2412/2435] Built Dovetail.Examples.Blockchain
+✔ [2413/2435] Built Dovetail.Computational
+✔ [2416/2435] Built Dovetail.Controllers
+✔ [2417/2437] Built Dovetail.Examples.LeaderElection
+✔ [2418/2437] Built Dovetail.Examples.HTTPS
+✔ [2419/2437] Built Dovetail.Primitives.Hardware
+✔ [2420/2605] Built Dovetail.Interactive
+✔ [2423/2605] Built Dovetail.OperationalContext
+✔ [2424/2605] Built Dovetail.Coupling

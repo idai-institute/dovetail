@@ -27,7 +27,7 @@ noncomputable def extra : List (Verification.Requirement setup.model) := [
   ⟨"participation/ex-post-IR", mechanism.IndividuallyRational⟩,
   ⟨"welfare/efficient-public-project", ∀ values alternative,
     welfare values alternative ≤ welfare values (build (fun i => some (values i)))⟩,
-  ⟨"payments/sponsor-inclusive-conservation", ∀ r : Reports,
+  ⟨"payments/sponsor-inclusive-accounting-identity", ∀ r : Reports,
     (∑ i, residents (settle r) i) + sponsor (settle r) + operator (settle r) = 16⟩,
   ⟨"boundary/external-subsidy-required", (settle deficitReports).1 = true ∧
     (∑ i, ((settle deficitReports).2 i).val) = 0 ∧ subsidy (settle deficitReports) = 4⟩]
@@ -41,6 +41,6 @@ theorem certificate : Verification.Certificate bundle := by
   · exact setup.memory_incentive dominant
   · exact participation
   · exact efficient
-  · exact funded_conservation
+  · exact funded_accounting_identity
   · exact sponsor_is_necessary
 end Dovetail.Examples.UseCases.PublicProject

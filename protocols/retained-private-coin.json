@@ -1,0 +1,16 @@
+{
+  "schema": "dovetail-verification-v1",
+  "module": "Dovetail.Examples.AuditRepairs.RetainedCoin",
+  "bundle": "Dovetail.Examples.AuditRepairs.RetainedCoin.bundle",
+  "certificate": "Dovetail.Examples.AuditRepairs.RetainedCoin.certificate",
+  "assumptions": [
+    "Requester-fixed private uniform initialization and owner-only memory. The public view is Unit; the two emitted bits are observable outputs.",
+    "The fixed-interface certificate proves the correlated two-round output law. Arbitrary lifted deviations over-approximate scheduled controller moves; no privacy or equilibrium conclusion is asserted."
+  ],
+  "requirement_notes": {
+    "request/fixed-interface": {
+      "kind": "Fixed-interface model certificate",
+      "scope": "Two uses of the same private seed in the fixed lifted arena. This is a self-declared request, not an independently sealed requester policy."
+    }
+  }
+}

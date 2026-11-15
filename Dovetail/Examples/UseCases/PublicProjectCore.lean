@@ -55,7 +55,7 @@ def subsidy (out : Outcome) : ℕ := if out.1 then 4 - ∑ i, (out.2 i).val else
 def sponsor (out : Outcome) : ℕ := 4 - subsidy out
 def operator (out : Outcome) : ℕ := if out.1 then 4 else 0
 
-theorem funded_conservation : ∀ r : Reports,
+theorem funded_accounting_identity : ∀ r : Reports,
     (∑ i, residents (settle r) i) + sponsor (settle r) + operator (settle r) = 16 := by decide +kernel
 
 theorem no_excess_tax : ∀ r : Reports, (∑ i, ((settle r).2 i).val) ≤ 4 := by decide +kernel
