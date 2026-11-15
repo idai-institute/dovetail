@@ -1,0 +1,55 @@
+{
+  "id": "resource-time-and-asymptotic-complexity-bounds",
+  "kind": "property",
+  "title": "Resource, time and asymptotic complexity bounds",
+  "rank": 19,
+  "meaning": "A declared cost stays below a bound on every selected execution, a\nresponse arrives within a stated number of rounds, or worst-case cost is\nasymptotically bounded over an explicitly chosen execution family. The reusable\ndefinitions are `ResourceBound`, `TimeBound`, and `ComplexityBound` in\n[`Properties.Trace`](../Dovetail/Properties/Trace.lean), with program-level cost\naccounting in [`Protocol.Cost`](../Dovetail/Protocol/Cost.lean).",
+  "lean": [
+    {
+      "name": "Dovetail.Properties.Trace",
+      "module": "Dovetail/Properties/Trace.lean",
+      "kind": "module"
+    },
+    {
+      "name": "Dovetail.Protocol.Cost",
+      "module": "Dovetail/Protocol/Cost.lean",
+      "kind": "module"
+    },
+    {
+      "name": "Dovetail.Properties.ResourceBound",
+      "module": "Dovetail/Properties/Trace.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.Properties.TimeBound",
+      "module": "Dovetail/Properties/Trace.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.Properties.ComplexityBound",
+      "module": "Dovetail/Properties/Trace.lean",
+      "kind": "declaration"
+    }
+  ],
+  "boundary": "",
+  "tags": [
+    "liveness",
+    "resources"
+  ],
+  "related": [],
+  "source": "dovetail",
+  "check": {
+    "status": "unchecked",
+    "declarations": [],
+    "lean_toolchain": null,
+    "dovetail_commit": null,
+    "checked_at": null,
+    "duration_s": null,
+    "diagnostics": null
+  },
+  "review": {
+    "human_reviewed": false,
+    "reviewers": []
+  },
+  "template": null
+}

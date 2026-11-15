@@ -1,0 +1,36 @@
+{
+  "id": "differential-privacy",
+  "kind": "property",
+  "title": "Differential privacy",
+  "rank": 9,
+  "meaning": "For adjacent inputs and every output event \\(B\\),\n\n\\[\n\\Pr[M(x)\\in B]\\le e^\\varepsilon\\Pr[M(y)\\in B]+\\delta.\n\\]\n\n[`Properties.DifferentialPrivacy`](../Dovetail/Properties/Privacy.lean) uses\nevent-level inequalities over discrete output laws. The library also contains\npostprocessing, adaptive service, and composition results. Symmetry of adjacency\nis required when a two-direction interpretation is intended.",
+  "lean": [
+    {
+      "name": "Dovetail.Properties.DifferentialPrivacy",
+      "module": "Dovetail/Properties/Privacy.lean",
+      "kind": "declaration"
+    }
+  ],
+  "boundary": "",
+  "tags": [
+    "privacy"
+  ],
+  "related": [
+    "aggregate-private-selection"
+  ],
+  "source": "dovetail",
+  "check": {
+    "status": "unchecked",
+    "declarations": [],
+    "lean_toolchain": null,
+    "dovetail_commit": null,
+    "checked_at": null,
+    "duration_s": null,
+    "diagnostics": null
+  },
+  "review": {
+    "human_reviewed": false,
+    "reviewers": []
+  },
+  "template": null
+}

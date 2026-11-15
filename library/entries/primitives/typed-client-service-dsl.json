@@ -1,0 +1,69 @@
+{
+  "id": "typed-client-service-dsl",
+  "kind": "primitive",
+  "title": "Typed client/service DSL",
+  "rank": 2,
+  "meaning": "[`Interface`, `Service`, and `Program`](../Dovetail/Protocol/Language.lean)\nprovide dependent request/reply APIs, persistent probabilistic service state,\ntyped calls, finite random sampling, and terminating adaptive clients. The\ninterpreter returns the full state/result law. Linking and parallel composition\nallow services to be assembled without replacing their semantics with prose.",
+  "lean": [
+    {
+      "name": "Dovetail.Protocol.Interface",
+      "module": "Dovetail/Protocol/Language.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.Protocol.Service",
+      "module": "Dovetail/Protocol/Language.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.Protocol.Program",
+      "module": "Dovetail/Protocol/Language.lean",
+      "kind": "declaration"
+    }
+  ],
+  "boundary": "",
+  "tags": [],
+  "related": [],
+  "source": "dovetail",
+  "check": {
+    "status": "machine-checked",
+    "declarations": [
+      {
+        "name": "Dovetail.Protocol.Interface",
+        "kind": "declaration",
+        "found": true,
+        "axioms": []
+      },
+      {
+        "name": "Dovetail.Protocol.Service",
+        "kind": "declaration",
+        "found": true,
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "Dovetail.Protocol.Program",
+        "kind": "declaration",
+        "found": true,
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      }
+    ],
+    "lean_toolchain": "leanprover/lean4:v4.19.0",
+    "dovetail_commit": "f1d131d9ba6f2dbfc84a998e47f8ec70d9428952",
+    "checked_at": "2026-10-26T12:29:38.514772Z",
+    "duration_s": 12.756,
+    "diagnostics": null
+  },
+  "review": {
+    "human_reviewed": false,
+    "reviewers": []
+  },
+  "template": null
+}

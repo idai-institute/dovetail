@@ -1,0 +1,35 @@
+{
+  "id": "proportional-representation-fjr-and-ejr",
+  "kind": "property",
+  "title": "Proportional representation: FJR and EJR",
+  "rank": 20,
+  "meaning": "A cohesive voter group that can proportionally afford a bundle and\nwhose members value it to level \\(\\beta\\) must have some member receive utility\nat least \\(\\beta\\) from the chosen allocation. For FJR:\n\n\\[\nnC(T)\\le |S|B\\land\n(\\forall i\\in S,\\;u_i(T)\\ge\\beta)\n\\Longrightarrow\n\\exists i\\in S,\\;u_i(W)\\ge\\beta.\n\\]\n\nThe formal definitions are in\n[`ParticipatoryBudgeting.Model`](../Dovetail/Institutions/ParticipatoryBudgeting/Model.lean).\nApproval EJR is derived as a specialization. This ranks below the more general\nproperties only because it applies to a narrower institutional domain.",
+  "lean": [
+    {
+      "name": "Dovetail.Institutions.ParticipatoryBudgeting.Model",
+      "module": "Dovetail/Institutions/ParticipatoryBudgeting/Model.lean",
+      "kind": "module"
+    }
+  ],
+  "boundary": "",
+  "tags": [
+    "finance",
+    "verification"
+  ],
+  "related": [],
+  "source": "dovetail",
+  "check": {
+    "status": "unchecked",
+    "declarations": [],
+    "lean_toolchain": null,
+    "dovetail_commit": null,
+    "checked_at": null,
+    "duration_s": null,
+    "diagnostics": null
+  },
+  "review": {
+    "human_reviewed": false,
+    "reviewers": []
+  },
+  "template": null
+}

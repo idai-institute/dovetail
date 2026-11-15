@@ -1,0 +1,35 @@
+{
+  "id": "bitcoin-supply-cap-for-every-adaptive-byte-level-client",
+  "kind": "proof",
+  "title": "Bitcoin supply cap for every adaptive byte-level client",
+  "rank": 6,
+  "meaning": "Every terminating adaptive and randomized DSL program submitting arbitrary byte\nstrings leaves the full-replay node within the scheduled monetary supply bound.\nThe path runs through exact wire decoding, contextual block validation,\ntransaction and block conservation, reorganizations, and cumulative subsidy\narithmetic rather than assuming that submitted objects are well formed.",
+  "lean": [
+    {
+      "name": "Dovetail.Consensus.Bitcoin.Wire.every_program_supply_cap",
+      "module": "Dovetail/Consensus/Bitcoin/Wire.lean",
+      "kind": "declaration"
+    }
+  ],
+  "boundary": "this is monetary safety, not full Bitcoin consensus security. Full\nBitcoin Core equivalence, cryptographic unforgeability, common prefix, and\nnetwork settlement remain open.",
+  "tags": [
+    "bitcoin",
+    "security"
+  ],
+  "related": [],
+  "source": "dovetail",
+  "check": {
+    "status": "unchecked",
+    "declarations": [],
+    "lean_toolchain": null,
+    "dovetail_commit": null,
+    "checked_at": null,
+    "duration_s": null,
+    "diagnostics": null
+  },
+  "review": {
+    "human_reviewed": false,
+    "reviewers": []
+  },
+  "template": null
+}

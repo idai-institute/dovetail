@@ -1,0 +1,47 @@
+{
+  "id": "reliable-broadcast-cross-time-agreement",
+  "kind": "proof",
+  "title": "Reliable broadcast cross-time agreement",
+  "rank": 1,
+  "meaning": "For arbitrary finite membership and decidable payloads, every possibly unfair\ninfinite execution under the stated static \\(f<n/3\\) resilience condition\nprevents honest participants from delivering different values at any two times.\nThe proof derives quorum origin and intersection from the executable local\ntransition system; agreement is not a transition premise. Honest-source validity\nand faulty-source totality are separately proved under explicit fairness.",
+  "lean": [
+    {
+      "name": "Dovetail.Consensus.ReliableBroadcast.cross_time_agreement",
+      "module": "Dovetail/Consensus/ReliableBroadcast/Safety.lean",
+      "kind": "declaration"
+    }
+  ],
+  "boundary": "ideal session authentication, static faults, and durable honest\nlocal state are part of the model. Reliable broadcast is not total-order\nconsensus.",
+  "tags": [
+    "broadcast",
+    "consensus",
+    "fairness"
+  ],
+  "related": [],
+  "source": "dovetail",
+  "check": {
+    "status": "machine-checked",
+    "declarations": [
+      {
+        "name": "Dovetail.Consensus.ReliableBroadcast.cross_time_agreement",
+        "kind": "declaration",
+        "found": true,
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      }
+    ],
+    "lean_toolchain": "leanprover/lean4:v4.19.0",
+    "dovetail_commit": "f1d131d9ba6f2dbfc84a998e47f8ec70d9428952",
+    "checked_at": "2026-10-26T12:29:25.740015Z",
+    "duration_s": 28.356,
+    "diagnostics": null
+  },
+  "review": {
+    "human_reviewed": false,
+    "reviewers": []
+  },
+  "template": null
+}

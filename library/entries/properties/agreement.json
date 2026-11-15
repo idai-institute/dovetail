@@ -1,0 +1,46 @@
+{
+  "id": "agreement",
+  "kind": "property",
+  "title": "Agreement",
+  "rank": 2,
+  "meaning": "Honest participants never decide different values, even at\ndifferent times:\n\n\\[\nd(\\rho(t),i)=x\\land d(\\rho(u),j)=y\\Longrightarrow x=y.\n\\]\n\n[`Properties.Agreement`](../Dovetail/Properties/Trace.lean) is deliberately\ncross-time rather than a same-state snapshot. This is the central safety target\nfor consensus, quorum commit, committee handover, and reliable broadcast.",
+  "lean": [
+    {
+      "name": "Dovetail.Properties.Agreement",
+      "module": "Dovetail/Properties/Trace.lean",
+      "kind": "declaration"
+    }
+  ],
+  "boundary": "",
+  "tags": [
+    "broadcast",
+    "consensus",
+    "safety"
+  ],
+  "related": [
+    "broadcast-reliable",
+    "consensus-quorum-commit"
+  ],
+  "source": "dovetail",
+  "check": {
+    "status": "machine-checked",
+    "declarations": [
+      {
+        "name": "Dovetail.Properties.Agreement",
+        "kind": "declaration",
+        "found": true,
+        "axioms": []
+      }
+    ],
+    "lean_toolchain": "leanprover/lean4:v4.19.0",
+    "dovetail_commit": "f1d131d9ba6f2dbfc84a998e47f8ec70d9428952",
+    "checked_at": "2026-10-26T12:27:33.961317Z",
+    "duration_s": 47.835,
+    "diagnostics": null
+  },
+  "review": {
+    "human_reviewed": false,
+    "reviewers": []
+  },
+  "template": null
+}

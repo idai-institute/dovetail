@@ -1,0 +1,51 @@
+{
+  "id": "dominant-strategy-incentive-compatibility",
+  "kind": "property",
+  "title": "Dominant-strategy incentive compatibility",
+  "rank": 10,
+  "meaning": "Truthful or recommended behavior maximizes a participant's utility\nfor every behavior of the other participants. In a direct mechanism this is\n\n\\[\nu_i(\\theta_i,M(\\theta_i,b_{-i}))\\ge\nu_i(\\theta_i,M(b_i',b_{-i})).\n\\]\n\nThe generic `Dominant`, `DominantProfile`, and Bayesian `ExPostIC` definitions\nare in [`GameTheory`](../Dovetail/GameTheory.lean). Mechanism-specific adapters\nconnect report-level DSIC to actual protocol executions and arbitrary-memory\nunilateral attacks.",
+  "lean": [
+    {
+      "name": "Dovetail.GameTheory",
+      "module": "Dovetail/GameTheory.lean",
+      "kind": "module"
+    },
+    {
+      "name": "Dovetail.StrategicGame.Dominant",
+      "module": "Dovetail/GameTheory.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.StrategicGame.DominantProfile",
+      "module": "Dovetail/GameTheory.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.BayesianGame.ExPostIC",
+      "module": "Dovetail/GameTheory.lean",
+      "kind": "declaration"
+    }
+  ],
+  "boundary": "",
+  "tags": [
+    "game-theory"
+  ],
+  "related": [
+    "auction-sealed"
+  ],
+  "source": "dovetail",
+  "check": {
+    "status": "unchecked",
+    "declarations": [],
+    "lean_toolchain": null,
+    "dovetail_commit": null,
+    "checked_at": null,
+    "duration_s": null,
+    "diagnostics": null
+  },
+  "review": {
+    "human_reviewed": false,
+    "reviewers": []
+  },
+  "template": null
+}

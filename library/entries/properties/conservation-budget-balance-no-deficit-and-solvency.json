@@ -1,0 +1,55 @@
+{
+  "id": "conservation-budget-balance-no-deficit-and-solvency",
+  "kind": "property",
+  "title": "Conservation, budget balance, no deficit and solvency",
+  "rank": 15,
+  "meaning": "Assets are accounted for, payments cover the declared cost when\nrequired, and outstanding claims remain backed. These related properties are\nkept distinct:\n\n- budget balance: total payments equal cost;\n- no deficit: total payments are at least cost;\n- conservation: modeled assets do not appear or disappear;\n- solvency: liabilities do not exceed backing.\n\nGeneric `BudgetBalanced` and `NoDeficit` definitions appear in\n[`GameTheory`](../Dovetail/GameTheory.lean). Protocols provide ledger-specific\nconservation invariants, while the reserve stablecoin defines `Solvent` in\n[`Finance.Stablecoin.Reserve`](../Dovetail/Finance/Stablecoin/Reserve.lean).",
+  "lean": [
+    {
+      "name": "Dovetail.GameTheory",
+      "module": "Dovetail/GameTheory.lean",
+      "kind": "module"
+    },
+    {
+      "name": "Dovetail.Finance.Stablecoin.Reserve",
+      "module": "Dovetail/Finance/Stablecoin/Reserve.lean",
+      "kind": "namespace"
+    },
+    {
+      "name": "Dovetail.BudgetBalanced",
+      "module": "Dovetail/GameTheory.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.NoDeficit",
+      "module": "Dovetail/GameTheory.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.Finance.Stablecoin.Reserve.Solvent",
+      "module": "Dovetail/Finance/Stablecoin/Reserve.lean",
+      "kind": "declaration"
+    }
+  ],
+  "boundary": "",
+  "tags": [
+    "finance",
+    "safety"
+  ],
+  "related": [],
+  "source": "dovetail",
+  "check": {
+    "status": "unchecked",
+    "declarations": [],
+    "lean_toolchain": null,
+    "dovetail_commit": null,
+    "checked_at": null,
+    "duration_s": null,
+    "diagnostics": null
+  },
+  "review": {
+    "human_reviewed": false,
+    "reviewers": []
+  },
+  "template": null
+}

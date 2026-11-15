@@ -1,0 +1,36 @@
+{
+  "id": "cross-time-agreement-through-a-repaired-committee-handover",
+  "kind": "proof",
+  "title": "Cross-time agreement through a repaired committee handover",
+  "rank": 10,
+  "meaning": "Every supported arena execution, including arbitrary coalition membership,\nrandomized private memory, participant requests, and scheduling, preserves\ncross-time agreement because all requests pass through persistent\nnon-equivocating guards and new-committee commits require the joint checkpoint.\nThe same development proves that the naive independent-majority switch can fork\nwithout any Byzantine voter.",
+  "lean": [
+    {
+      "name": "Dovetail.Examples.UseCases.CommitteeHandover.all_guarded_paths_agree",
+      "module": "Dovetail/Examples/UseCases/CommitteeHandover.lean",
+      "kind": "declaration"
+    }
+  ],
+  "boundary": "this is one finite old/new committee transition with omission or\ncrash behavior. Repeated reconfiguration, state transfer, and Byzantine\nequivocation during handover require a larger model.",
+  "tags": [
+    "byzantine",
+    "consensus",
+    "game-theory"
+  ],
+  "related": [],
+  "source": "dovetail",
+  "check": {
+    "status": "unchecked",
+    "declarations": [],
+    "lean_toolchain": null,
+    "dovetail_commit": null,
+    "checked_at": null,
+    "duration_s": null,
+    "diagnostics": null
+  },
+  "review": {
+    "human_reviewed": false,
+    "reviewers": []
+  },
+  "template": null
+}

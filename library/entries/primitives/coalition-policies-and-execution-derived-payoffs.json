@@ -1,0 +1,42 @@
+{
+  "id": "coalition-policies-and-execution-derived-payoffs",
+  "kind": "primitive",
+  "title": "Coalition policies and execution-derived payoffs",
+  "rank": 4,
+  "meaning": "[`CoalitionPolicy`](../Dovetail/Controllers.lean), `runCoalition`, pooled views,\nshared memory, and coalition payoff operators represent centralized,\ncorrelated, stateful attacks. This is the key primitive behind Byzantine safety,\nadaptive privacy, arbitrary-memory incentive proofs, and coalition resistance.",
+  "lean": [
+    {
+      "name": "Dovetail.Arena.CoalitionPolicy",
+      "module": "Dovetail/Controllers.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.Arena.runCoalition",
+      "module": "Dovetail/Controllers.lean",
+      "kind": "declaration"
+    }
+  ],
+  "boundary": "",
+  "tags": [
+    "byzantine",
+    "game-theory",
+    "privacy",
+    "safety"
+  ],
+  "related": [],
+  "source": "dovetail",
+  "check": {
+    "status": "unchecked",
+    "declarations": [],
+    "lean_toolchain": null,
+    "dovetail_commit": null,
+    "checked_at": null,
+    "duration_s": null,
+    "diagnostics": null
+  },
+  "review": {
+    "human_reviewed": false,
+    "reviewers": []
+  },
+  "template": null
+}

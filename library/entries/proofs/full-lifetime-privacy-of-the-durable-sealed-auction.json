@@ -1,0 +1,37 @@
+{
+  "id": "full-lifetime-privacy-of-the-durable-sealed-auction",
+  "kind": "proof",
+  "title": "Full-lifetime privacy of the durable sealed auction",
+  "rank": 4,
+  "meaning": "For every coalition, memory type, arbitrary-memory attack, and finite horizon,\nthe durable server's permitted public transcript plus retained coalition memory\nhas exactly the simulator's law. The simulator exposes only coalition-owned\nvalues and the declared winner/price release oracle. The proof is transported\nthrough an exact realization theorem from the abstract arena to the durable\nserver.",
+  "lean": [
+    {
+      "name": "Dovetail.Examples.Auction.Server.full_lifetime_privacy",
+      "module": "Dovetail/Examples/AuctionRealization.lean",
+      "kind": "declaration"
+    }
+  ],
+  "boundary": "the operational auction has four bidders and bounded bids, the\nserver is trusted with bids, and the theorem permits the declared settlement\ndisclosure.",
+  "tags": [
+    "auction",
+    "game-theory",
+    "privacy",
+    "refinement"
+  ],
+  "related": [],
+  "source": "dovetail",
+  "check": {
+    "status": "unchecked",
+    "declarations": [],
+    "lean_toolchain": null,
+    "dovetail_commit": null,
+    "checked_at": null,
+    "duration_s": null,
+    "diagnostics": null
+  },
+  "review": {
+    "human_reviewed": false,
+    "reviewers": []
+  },
+  "template": null
+}

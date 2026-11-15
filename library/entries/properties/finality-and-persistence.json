@@ -1,0 +1,38 @@
+{
+  "id": "finality-and-persistence",
+  "kind": "property",
+  "title": "Finality and persistence",
+  "rank": 4,
+  "meaning": "Once a keyed value is finalized, it remains finalized at every\nlater time:\n\n\\[\nF(\\rho(t),k,v)\\Longrightarrow\\forall u\\ge t,\\;F(\\rho(u),k,v).\n\\]\n\n[`Properties.Finality`](../Dovetail/Properties/Trace.lean) captures temporal\npersistence. It is separate from agreement: a protocol may have compatible\ndecisions that can later disappear, or permanent decisions without proving that\nany decision is eventually made.",
+  "lean": [
+    {
+      "name": "Dovetail.Properties.Finality",
+      "module": "Dovetail/Properties/Trace.lean",
+      "kind": "declaration"
+    }
+  ],
+  "boundary": "",
+  "tags": [
+    "consensus",
+    "liveness"
+  ],
+  "related": [
+    "broadcast-reliable",
+    "consensus-quorum-commit"
+  ],
+  "source": "dovetail",
+  "check": {
+    "status": "unchecked",
+    "declarations": [],
+    "lean_toolchain": null,
+    "dovetail_commit": null,
+    "checked_at": null,
+    "duration_s": null,
+    "diagnostics": null
+  },
+  "review": {
+    "human_reviewed": false,
+    "reviewers": []
+  },
+  "template": null
+}

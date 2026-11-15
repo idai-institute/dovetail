@@ -1,0 +1,43 @@
+{
+  "id": "confidentiality-and-perfect-statistical-privacy",
+  "kind": "property",
+  "title": "Confidentiality and perfect/statistical privacy",
+  "rank": 8,
+  "meaning": "Inputs equivalent under the permitted public information induce the\nsame observable law, or laws within a stated statistical distance.\n\n[`Properties.PerfectPrivacy`](../Dovetail/Properties/Privacy.lean) and\n`StatisticalPrivacy` quantify over an explicit observation. The operational\n`Confidentiality` and `ConfidentialUntil` adapters additionally quantify over\ncoalition views, retained memory, environments, attacks, and time horizons.\nPrivacy therefore protects only what the specified observer can see.",
+  "lean": [
+    {
+      "name": "Dovetail.Properties.PerfectPrivacy",
+      "module": "Dovetail/Properties/Privacy.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.Properties.StatisticalPrivacy",
+      "module": "Dovetail/Properties/Privacy.lean",
+      "kind": "declaration"
+    }
+  ],
+  "boundary": "",
+  "tags": [
+    "game-theory",
+    "privacy"
+  ],
+  "related": [
+    "data-access-projection",
+    "data-access-row-filter"
+  ],
+  "source": "dovetail",
+  "check": {
+    "status": "unchecked",
+    "declarations": [],
+    "lean_toolchain": null,
+    "dovetail_commit": null,
+    "checked_at": null,
+    "duration_s": null,
+    "diagnostics": null
+  },
+  "review": {
+    "human_reviewed": false,
+    "reviewers": []
+  },
+  "template": null
+}

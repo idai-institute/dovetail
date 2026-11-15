@@ -1,0 +1,35 @@
+{
+  "id": "participatory-budgeting-meets-feasibility-fjr-and-exhaustiveness",
+  "kind": "proof",
+  "title": "Participatory budgeting meets feasibility, FJR and exhaustiveness",
+  "rank": 2,
+  "meaning": "For every nonempty finite electorate with arbitrary nonnegative integer project\ncosts and additive integer scores, the executable allocation is budget-feasible,\nFull Justified Representation, and exhaustive. Approval elections additionally\nderive EJR. The result covers a residual-budget construction for approvals and\nexact cohesive-bundle search for general scores.",
+  "lean": [
+    {
+      "name": "Dovetail.Institutions.ParticipatoryBudgeting.Election.allocation_meets",
+      "module": "Dovetail/Institutions/ParticipatoryBudgeting/Allocation.lean",
+      "kind": "declaration"
+    }
+  ],
+  "boundary": "it is a fixed-report fairness theorem, not strategyproofness; the\nrepository contains a profitable reporting deviation. General-score bundle\nsearch is exponential.",
+  "tags": [
+    "finance",
+    "verification"
+  ],
+  "related": [],
+  "source": "dovetail",
+  "check": {
+    "status": "unchecked",
+    "declarations": [],
+    "lean_toolchain": null,
+    "dovetail_commit": null,
+    "checked_at": null,
+    "duration_s": null,
+    "diagnostics": null
+  },
+  "review": {
+    "human_reviewed": false,
+    "reviewers": []
+  },
+  "template": null
+}

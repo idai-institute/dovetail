@@ -1,0 +1,80 @@
+{
+  "id": "aggregate-private-selection",
+  "kind": "template",
+  "title": "Differentially private selection over a private database (certified)",
+  "rank": null,
+  "meaning": "Dovetail's certified central private empirical selection (protocols/private-selection.json, 11 requirements). A service holding a private database of public fixed size answers selection queries over an arbitrary finite public candidate family by exact rational-base exponential sampling. Certified: for every terminating adaptive randomized client, the whole public query/reply/refusal log plus the client's output is (budget x 2 x log(numerator/denominator), 0)-differentially private under replacement of one complete record; a persistent budget cannot be overspent by arbitrary callers; an empirical-score accuracy tail bound; the exact sampling law and DSL/arena semantics. It also certifies that revealing the data-dependent ticket total destroys every finite pure-DP guarantee. The reference sampler is exponential-size and not constant-time; no population generalization, local DP or cryptographic custody is claimed. It has no requester-owned specification, so v1 accepts it only through the library-trust rule; the authoritative claim is the manifest's exact requirement list.",
+  "lean": [
+    {
+      "name": "Dovetail.Properties.DifferentialPrivacy",
+      "module": "Dovetail/Properties/Privacy.lean",
+      "kind": "declaration"
+    }
+  ],
+  "boundary": "",
+  "tags": [
+    "aggregate"
+  ],
+  "related": [
+    "differential-privacy"
+  ],
+  "source": "dovetail",
+  "check": {
+    "status": "unchecked",
+    "declarations": [],
+    "lean_toolchain": null,
+    "dovetail_commit": null,
+    "checked_at": null,
+    "duration_s": null,
+    "diagnostics": null
+  },
+  "review": {
+    "human_reviewed": false,
+    "reviewers": []
+  },
+  "template": {
+    "entry_id": "aggregate/private-selection",
+    "kind": "certified",
+    "title": "Differentially private selection over a private database (certified)",
+    "family": "aggregate",
+    "english": "Dovetail's certified central private empirical selection (protocols/private-selection.json, 11 requirements). A service holding a private database of public fixed size answers selection queries over an arbitrary finite public candidate family by exact rational-base exponential sampling. Certified: for every terminating adaptive randomized client, the whole public query/reply/refusal log plus the client's output is (budget x 2 x log(numerator/denominator), 0)-differentially private under replacement of one complete record; a persistent budget cannot be overspent by arbitrary callers; an empirical-score accuracy tail bound; the exact sampling law and DSL/arena semantics. It also certifies that revealing the data-dependent ticket total destroys every finite pure-DP guarantee. The reference sampler is exponential-size and not constant-time; no population generalization, local DP or cryptographic custody is claimed. It has no requester-owned specification, so v1 accepts it only through the library-trust rule; the authoritative claim is the manifest's exact requirement list.",
+    "properties": [
+      "Dovetail.Properties.DifferentialPrivacy"
+    ],
+    "cost": "minutes",
+    "validated": false,
+    "params_schema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "spec": {
+      "files": {
+        "@@spec_path@@": "import Dovetail.Examples.PrivateSelectionAssumptions\n\n/-! Library entry `aggregate/private-selection` (certified), recorded for client `@@client@@`, negotiation\n`@@neg@@`, spec version @@version@@. Documentation only: this entry has no requester-owned\nspecification and is accepted only through the library-trust rule.\n\nDovetail manifest: `protocols/private-selection.json` (dovetail-verification-v3)\nBundle: `Dovetail.Examples.PrivateSelection.bundle`\nCertificate: `Dovetail.Examples.PrivateSelection.certificate` -/\n"
+      },
+      "module": "@@spec_module@@",
+      "declaration": null
+    },
+    "reference": {
+      "files": {},
+      "manifest": {
+        "schema": "dovetail-verification-v3",
+        "module": "Dovetail.Examples.PrivateSelectionAssumptions",
+        "bundle": "Dovetail.Examples.PrivateSelection.bundle",
+        "certificate": "Dovetail.Examples.PrivateSelection.certificate",
+        "assurance": "Dovetail.Examples.PrivateSelection.assurance",
+        "assumption_audit": "Dovetail.Examples.PrivateSelection.assumptionAudit",
+        "assumptions": [
+          "Central private empirical selection for an arbitrary finite public candidate family and public fixed database size. Replacement adjacency protects one complete record. Boolean score sensitivity is proved for every query family.",
+          "Exact rational-base exponential sampling: integer weights are numerator^score * denominator^(N-score). A uniform private ticket realizes the real exponential law exactly. No floating-point probability or cryptographic randomness implementation is assumed proved.",
+          "Every terminating adaptive randomized DSL client is covered. A persistent service budget bounds accepted calls and enforces data-independent refusals after exhaustion. Privacy protects the entire public query/reply/refusal log plus client output, with epsilon = budget * 2 * log(numerator/denominator), delta = 0.",
+          "The database, random coins, ticket total, allocation size and timing are private. Revealing the data-dependent ticket total is proved to destroy every finite pure-DP guarantee in a concrete neighboring pair. The reference sampler materializes exponentially many tickets and is not a constant-time or efficient production implementation.",
+          "Accuracy is an empirical-score tail guarantee relative to any candidate. No population generalization, local-DP, cryptographic custody, unbounded-horizon client theorem, cross-session budget reset safety or adversarial private-database writes are asserted. The typed deployment argument separately audits sampling and the complete observed service law."
+        ]
+      },
+      "entrypoint": null,
+      "io": null
+    }
+  }
+}

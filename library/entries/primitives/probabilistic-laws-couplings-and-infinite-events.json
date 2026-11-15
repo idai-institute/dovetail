@@ -1,0 +1,34 @@
+{
+  "id": "probabilistic-laws-couplings-and-infinite-events",
+  "kind": "primitive",
+  "title": "Probabilistic laws, couplings and infinite events",
+  "rank": 8,
+  "meaning": "The probability layer supplies PMF execution laws, expectations, support\nreasoning, event probabilities, couplings, postprocessing, and composition.\n[`InfiniteEvents`](../Dovetail/InfiniteEvents.lean) constructs infinite path\nmeasures from countable-state transitions and transfers finite hitting bounds to\nactual eventual events under an absorbing predicate.",
+  "lean": [
+    {
+      "name": "Dovetail.InfiniteEvents",
+      "module": "Dovetail/InfiniteEvents.lean",
+      "kind": "module"
+    }
+  ],
+  "boundary": "",
+  "tags": [
+    "probability"
+  ],
+  "related": [],
+  "source": "dovetail",
+  "check": {
+    "status": "unchecked",
+    "declarations": [],
+    "lean_toolchain": null,
+    "dovetail_commit": null,
+    "checked_at": null,
+    "duration_s": null,
+    "diagnostics": null
+  },
+  "review": {
+    "human_reviewed": false,
+    "reviewers": []
+  },
+  "template": null
+}

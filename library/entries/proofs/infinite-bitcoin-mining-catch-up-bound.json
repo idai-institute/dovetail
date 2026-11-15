@@ -1,0 +1,36 @@
+{
+  "id": "infinite-bitcoin-mining-catch-up-bound",
+  "kind": "proof",
+  "title": "Infinite Bitcoin mining catch-up bound",
+  "rank": 8,
+  "meaning": "For an attacker share \\(q<1/2\\) and initial deficit \\(z\\), the measure of the\nactual infinite path event of ever reaching deficit zero is bounded by\n\n\\[\n\\Pr[\\text{ever catch up}]\\le\n\\left(\\frac{q}{1-q}\\right)^z.\n\\]\n\nThe development proves finite-prefix agreement, absorption, and passage from\nall finite hitting bounds to the infinite measurable event. A separate theorem\ngives the lower bound \\(q^z\\).",
+  "lean": [
+    {
+      "name": "Dovetail.Consensus.Bitcoin.MiningRace.ever_catchup_bound",
+      "module": "Dovetail/Consensus/Bitcoin/InfiniteRace.lean",
+      "kind": "declaration"
+    }
+  ],
+  "boundary": "winners are IID, difficulty and hash shares are fixed, ties count\nas attacker success, and the race is not yet refined to the Bitcoin node/network\nmodel.",
+  "tags": [
+    "bitcoin",
+    "consensus",
+    "probability"
+  ],
+  "related": [],
+  "source": "dovetail",
+  "check": {
+    "status": "unchecked",
+    "declarations": [],
+    "lean_toolchain": null,
+    "dovetail_commit": null,
+    "checked_at": null,
+    "duration_s": null,
+    "diagnostics": null
+  },
+  "review": {
+    "human_reviewed": false,
+    "reviewers": []
+  },
+  "template": null
+}

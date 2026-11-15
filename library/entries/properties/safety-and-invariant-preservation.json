@@ -1,0 +1,75 @@
+{
+  "id": "safety-and-invariant-preservation",
+  "kind": "property",
+  "title": "Safety and invariant preservation",
+  "rank": 1,
+  "meaning": "Nothing bad happens on any reachable execution:\n\n\\[\n\\forall \\rho\\in R,\\;\\forall t,\\quad I(\\rho(t)).\n\\]\n\nThis is the most fundamental protocol property. Dovetail has both trace-level\n[`Properties.Safety`](../Dovetail/Properties/Trace.lean) and execution-level\n[`Verification.Model.Safety`](../Dovetail/Protocol/Verification.lean). The latter\nquantifies over all private types, participant profiles, allowed environments,\nhorizons, and histories in the support of the actual run. The usual initial-state\nand step-preservation method is connected by `safety_of_invariant`.",
+  "lean": [
+    {
+      "name": "Dovetail.Properties.Safety",
+      "module": "Dovetail/Properties/Trace.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.Verification.Model.Safety",
+      "module": "Dovetail/Protocol/Verification.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.Verification.Model.safety_of_invariant",
+      "module": "Dovetail/Protocol/Verification.lean",
+      "kind": "declaration"
+    }
+  ],
+  "boundary": "",
+  "tags": [
+    "safety"
+  ],
+  "related": [
+    "auction-sealed",
+    "broadcast-reliable",
+    "consensus-quorum-commit"
+  ],
+  "source": "dovetail",
+  "check": {
+    "status": "machine-checked",
+    "declarations": [
+      {
+        "name": "Dovetail.Properties.Safety",
+        "kind": "declaration",
+        "found": true,
+        "axioms": []
+      },
+      {
+        "name": "Dovetail.Verification.Model.Safety",
+        "kind": "declaration",
+        "found": true,
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "Dovetail.Verification.Model.safety_of_invariant",
+        "kind": "declaration",
+        "found": true,
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      }
+    ],
+    "lean_toolchain": "leanprover/lean4:v4.19.0",
+    "dovetail_commit": "f1d131d9ba6f2dbfc84a998e47f8ec70d9428952",
+    "checked_at": "2026-10-26T12:26:46.098010Z",
+    "duration_s": 85.229,
+    "diagnostics": null
+  },
+  "review": {
+    "human_reviewed": false,
+    "reviewers": []
+  },
+  "template": null
+}

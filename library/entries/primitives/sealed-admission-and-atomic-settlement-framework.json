@@ -1,0 +1,36 @@
+{
+  "id": "sealed-admission-and-atomic-settlement-framework",
+  "kind": "primitive",
+  "title": "Sealed admission and atomic settlement framework",
+  "rank": 7,
+  "meaning": "[`Mechanisms.Sealed`](../Dovetail/Mechanisms/Sealed.lean) packages authenticated\nbinding reports, abstention and malformed actions, funded escrow, settlement,\nexecution-derived utilities, participant processes, privacy-before-settlement,\nand report-to-controller incentive bridges. It supports many of the mechanism\ndesign examples without duplicating their operational plumbing.",
+  "lean": [
+    {
+      "name": "Dovetail.Mechanisms.Sealed",
+      "module": "Dovetail/Mechanisms/Sealed.lean",
+      "kind": "declaration"
+    }
+  ],
+  "boundary": "",
+  "tags": [
+    "finance",
+    "game-theory",
+    "privacy"
+  ],
+  "related": [],
+  "source": "dovetail",
+  "check": {
+    "status": "unchecked",
+    "declarations": [],
+    "lean_toolchain": null,
+    "dovetail_commit": null,
+    "checked_at": null,
+    "duration_s": null,
+    "diagnostics": null
+  },
+  "review": {
+    "human_reviewed": false,
+    "reviewers": []
+  },
+  "template": null
+}

@@ -1,0 +1,42 @@
+{
+  "id": "refinement-and-operational-realization",
+  "kind": "primitive",
+  "title": "Refinement and operational realization",
+  "rank": 6,
+  "meaning": "[`ServiceRefinement`](../Dovetail/Protocol/Refinement.lean) relates concrete and\nabstract services, while [`Protocol.Realization`](../Dovetail/Protocol/Realization.lean)\nprojects a concrete arena onto an abstract one and transports controller and\ncoalition execution laws. These are what let a theorem about an abstract\nprotocol apply to a durable implementation model.",
+  "lean": [
+    {
+      "name": "Dovetail.Protocol.ServiceRefinement",
+      "module": "Dovetail/Protocol/Refinement.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.Protocol.Realization",
+      "module": "Dovetail/Protocol/Realization.lean",
+      "kind": "declaration"
+    }
+  ],
+  "boundary": "",
+  "tags": [
+    "game-theory",
+    "refinement"
+  ],
+  "related": [
+    "auction-sealed"
+  ],
+  "source": "dovetail",
+  "check": {
+    "status": "unchecked",
+    "declarations": [],
+    "lean_toolchain": null,
+    "dovetail_commit": null,
+    "checked_at": null,
+    "duration_s": null,
+    "diagnostics": null
+  },
+  "review": {
+    "human_reviewed": false,
+    "reviewers": []
+  },
+  "template": null
+}

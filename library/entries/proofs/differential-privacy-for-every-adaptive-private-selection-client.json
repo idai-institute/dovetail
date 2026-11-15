@@ -1,0 +1,37 @@
+{
+  "id": "differential-privacy-for-every-adaptive-private-selection-client",
+  "kind": "proof",
+  "title": "Differential privacy for every adaptive private-selection client",
+  "rank": 7,
+  "meaning": "For every terminating adaptive randomized client program, the complete public\nquery/reply/refusal log and client result satisfy pure differential privacy with\nbudget-scaled parameter. Queries may depend on previous replies. The proof rests\non an exact integer-ticket implementation of the rational-base exponential\nmechanism, not floating-point probability approximations.",
+  "lean": [
+    {
+      "name": "Dovetail.Privacy.PrivateSelection.client_privacy",
+      "module": "Dovetail/Privacy/PrivateSelection/Protocol.lean",
+      "kind": "declaration"
+    }
+  ],
+  "boundary": "no constant-time sampler, physical random-number generator, or\nrestart-persistent external budget store is supplied.",
+  "tags": [
+    "finance",
+    "game-theory",
+    "privacy",
+    "probability"
+  ],
+  "related": [],
+  "source": "dovetail",
+  "check": {
+    "status": "unchecked",
+    "declarations": [],
+    "lean_toolchain": null,
+    "dovetail_commit": null,
+    "checked_at": null,
+    "duration_s": null,
+    "diagnostics": null
+  },
+  "review": {
+    "human_reviewed": false,
+    "reviewers": []
+  },
+  "template": null
+}

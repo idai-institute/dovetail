@@ -1,0 +1,34 @@
+{
+  "id": "arbitrary-memory-coalition-resistance-for-shared-infrastructure",
+  "kind": "proof",
+  "title": "Arbitrary-memory coalition resistance for shared infrastructure",
+  "rank": 5,
+  "meaning": "Every coalition size, private-value profile, correlated randomized controller,\nand private memory type is covered. At a fixed true profile, actual sealed-service\nexecution cannot weakly improve all coalition members and strictly improve one.\nA stronger theorem bounds every already-served member individually and yields\naggregate resistance even with balanced internal transfers.",
+  "lean": [
+    {
+      "name": "Dovetail.Mechanisms.CostSharing.Rule.arbitrary_memory_coalitions",
+      "module": "Dovetail/Mechanisms/CostSharing/Protocol.lean",
+      "kind": "declaration"
+    }
+  ],
+  "boundary": "identities and public resource requirements are fixed; arbitrary\nSybils, dishonest needs, externalities, and bribes are outside the main theorem.",
+  "tags": [
+    "game-theory"
+  ],
+  "related": [],
+  "source": "dovetail",
+  "check": {
+    "status": "unchecked",
+    "declarations": [],
+    "lean_toolchain": null,
+    "dovetail_commit": null,
+    "checked_at": null,
+    "duration_s": null,
+    "diagnostics": null
+  },
+  "review": {
+    "human_reviewed": false,
+    "reviewers": []
+  },
+  "template": null
+}

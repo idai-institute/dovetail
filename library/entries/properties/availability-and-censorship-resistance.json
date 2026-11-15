@@ -1,0 +1,45 @@
+{
+  "id": "availability-and-censorship-resistance",
+  "kind": "property",
+  "title": "Availability and censorship resistance",
+  "rank": 16,
+  "meaning": "Every identified valid pending request is eventually processed or\nincluded. [`Properties.Availability`](../Dovetail/Properties/Trace.lean),\n`RequestFairness`, and `CensorshipResistance` instantiate `LeadsTo` per request,\nso an unrelated later request cannot witness progress for the original request.",
+  "lean": [
+    {
+      "name": "Dovetail.Properties.Availability",
+      "module": "Dovetail/Properties/Trace.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.Properties.RequestFairness",
+      "module": "Dovetail/Properties/Trace.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.Properties.CensorshipResistance",
+      "module": "Dovetail/Properties/Trace.lean",
+      "kind": "declaration"
+    }
+  ],
+  "boundary": "",
+  "tags": [
+    "fairness",
+    "liveness"
+  ],
+  "related": [],
+  "source": "dovetail",
+  "check": {
+    "status": "unchecked",
+    "declarations": [],
+    "lean_toolchain": null,
+    "dovetail_commit": null,
+    "checked_at": null,
+    "duration_s": null,
+    "diagnostics": null
+  },
+  "review": {
+    "human_reviewed": false,
+    "reviewers": []
+  },
+  "template": null
+}

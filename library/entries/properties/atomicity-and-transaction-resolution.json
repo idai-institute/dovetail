@@ -1,0 +1,47 @@
+{
+  "id": "atomicity-and-transaction-resolution",
+  "kind": "property",
+  "title": "Atomicity and transaction resolution",
+  "rank": 7,
+  "meaning": "Transaction effects are all-or-none, committed transactions produce\nall required effects, abort excludes commitment and effects, and every started\ntransaction eventually commits or aborts.\n\n[`Properties.Atomicity`](../Dovetail/Properties/Trace.lean),\n`TransactionResolution`, and `ExclusiveResolution` keep safety, liveness, and\nmutual exclusion separate. This family is used when reasoning about escrow,\nsettlement, two-phase commit, durable auctions, and payments.",
+  "lean": [
+    {
+      "name": "Dovetail.Properties.Atomicity",
+      "module": "Dovetail/Properties/Trace.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.Properties.TransactionResolution",
+      "module": "Dovetail/Properties/Trace.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.Properties.ExclusiveResolution",
+      "module": "Dovetail/Properties/Trace.lean",
+      "kind": "declaration"
+    }
+  ],
+  "boundary": "",
+  "tags": [
+    "auction",
+    "finance",
+    "liveness",
+    "safety"
+  ],
+  "related": [],
+  "source": "dovetail",
+  "check": {
+    "status": "unchecked",
+    "declarations": [],
+    "lean_toolchain": null,
+    "dovetail_commit": null,
+    "checked_at": null,
+    "duration_s": null,
+    "diagnostics": null
+  },
+  "review": {
+    "human_reviewed": false,
+    "reviewers": []
+  },
+  "template": null
+}

@@ -1,0 +1,37 @@
+{
+  "id": "labeled-asynchronous-executions-and-fair-schedulers",
+  "kind": "primitive",
+  "title": "Labeled asynchronous executions and fair schedulers",
+  "rank": 5,
+  "meaning": "[`Protocol.Async`](../Dovetail/Protocol/Async/Execution.lean) provides labeled\nstate transitions, full-history runs, enabled-action scheduling, collection\nlemmas, and fairness reasoning. Scheduler and countable-scheduler modules make\nunbounded asynchronous executions explicit enough to prove reliable-broadcast\nliveness and recovery.",
+  "lean": [
+    {
+      "name": "Dovetail.Protocol.Async",
+      "module": "Dovetail/Protocol/Async/Execution.lean",
+      "kind": "namespace"
+    }
+  ],
+  "boundary": "",
+  "tags": [
+    "broadcast",
+    "concurrency",
+    "fairness",
+    "liveness"
+  ],
+  "related": [],
+  "source": "dovetail",
+  "check": {
+    "status": "unchecked",
+    "declarations": [],
+    "lean_toolchain": null,
+    "dovetail_commit": null,
+    "checked_at": null,
+    "duration_s": null,
+    "diagnostics": null
+  },
+  "review": {
+    "human_reviewed": false,
+    "reviewers": []
+  },
+  "template": null
+}
