@@ -95,7 +95,7 @@
   #small[*Diagram key:* teal = operations or claims; blue = states or retained data; amber = a boundary or failure. Labels carry the meaning as well as color. Arrows mean the relation named beside them.]
 ]
 
-#chapter("purpose", "Introduction / 01", "A protocol, a claim, and a proof", sources: ("Dovetail/Protocol/Verification.lean", "docs/PROTOCOL_PIPELINE.md"))[
+#chapter("purpose", "Introduction / 01", "A protocol, a claim, and a proof", sources: ("Dovetail/Protocol/Verification.lean", "docs/reference/PROTOCOL_PIPELINE.md"))[
   “Retries are safe” is a design intention. To make it checkable, define the allowed requests, how the ledger changes, and what “safe” means for every execution covered by the claim.
   #fig(218, [The author constructs the left-hand artifacts. Lean checks their formal relationship.])[
     #node(0, 5, 152, 65, [Model], detail: [state + transitions\ observations + faults], kind: "state")
@@ -141,7 +141,7 @@
   #boundary[*Keys carry meaning.* This tutorial has two fixed accounts and uses the key alone for deduplication. Reusing a successful key with a different amount is still rejected. A real multi-user design must specify ownership, session scope, and payload binding.]
 ]
 
-#chapter("payment", "Introduction / 03", "Walk through the repeated payment", sources: ("docs/examples/RetryPayment.lean", "docs/RETRY_PAYMENT_WALKTHROUGH.md"))[
+#chapter("payment", "Introduction / 03", "Walk through the repeated payment", sources: ("docs/examples/RetryPayment.lean", "docs/guides/RETRY_PAYMENT_WALKTHROUGH.md"))[
   Initialize the ledger with ten units. The client calls `pay(7,3)`, repeats that call, and then asks for the balances. The server remembers successful requests even if the client ignores a reply.
   #fig(294, [A sequence diagram: time runs downward; arrows are calls and replies.])[
     #node(0, 0, 105, 36, [Client])
@@ -306,7 +306,7 @@
   #note[*Expressiveness versus implementation.* `Process.ofController` represents semantic controllers. This is a mathematical representation theorem, not a compiler from every Lean function to deployed machine code.]
 ]
 
-#chapter("schedule", "Models / 05 · A07 / R04", "Delivery and processing are different steps", sources: ("Dovetail/Temporal.lean", "Dovetail/Protocol/Async/Execution.lean", "docs/RELIABLE_BROADCAST.md"))[
+#chapter("schedule", "Models / 05 · A07 / R04", "Delivery and processing are different steps", sources: ("Dovetail/Temporal.lean", "Dovetail/Protocol/Async/Execution.lean", "docs/guides/RELIABLE_BROADCAST.md"))[
   Sending a message can make it available to the network without placing it in the recipient’s inbox. Receipt can fill that inbox without scheduling the local operation that handles it. Progress needs the relevant steps to occur.
   #fig(175, [An illustrative execution: a message can wait in either gap.])[
     #node(0, 8, 133, 64, [Sent], detail: [packet may be delivered], kind: "state")
@@ -331,7 +331,7 @@
   #boundary[*Units matter.* An arena round, an asynchronous transition, a service call, and one second are different units. Fairness supplies no fixed latency bound. A deadline needs a timed model and bounded-response premises.]
 ]
 
-#chapter("concurrent", "Models / 06 · R08 / R09", "Tasks share only what they are allowed to", sources: ("Dovetail/Protocol/Concurrent.lean", "Dovetail/Protocol/ConcurrentSafety.lean", "docs/DSL_REFERENCE.md"))[
+#chapter("concurrent", "Models / 06 · R08 / R09", "Tasks share only what they are allowed to", sources: ("Dovetail/Protocol/Concurrent.lean", "Dovetail/Protocol/ConcurrentSafety.lean", "docs/reference/DSL_REFERENCE.md"))[
   `Concurrent.Code` models scheduled tasks, spawning and joining, FIFO channels, capability delegation, and iteration. A scheduler chooses task steps. The runtime checks ownership and channel permissions.
   #fig(230, [A task graph: possession of a channel identifier is not possession of its capability.])[
     #node(0, 0, 136, 58, [Parent task], detail: [owner Alice · capability c])
@@ -403,7 +403,7 @@
   #boundary[*Independent guarantees.* An idle system can satisfy safety and never terminate. Two nodes can each preserve a different finalized value. Finality alone does not establish agreement, and fairness alone does not establish a fixed deadline.]
 ]
 
-#chapter("auth", "Properties / 02 · P03 / P05 / P07", "Authorize, deduplicate, and settle together", sources: ("Dovetail/Properties/Trace.lean", "docs/PROPERTY_REFERENCE.md"))[
+#chapter("auth", "Properties / 02 · P03 / P05 / P07", "Authorize, deduplicate, and settle together", sources: ("Dovetail/Properties/Trace.lean", "docs/reference/PROPERTY_REFERENCE.md"))[
   Three requirements often appear together in a payment design. Authentication connects an accepted action to a prior matching authorization. Replay resistance limits repeated effects. Atomicity couples the participants’ effects.
   #fig(217, [A schematic event order. A repeated authentic message still needs a deduplication guard.])[
     #node(0, 0, 140, 62, [running(k)], detail: [matching peer/role\ session/payload])
@@ -425,7 +425,7 @@
   #boundary[*Event order.* If one transition emits several events, their list must be flattened into a definite event order before comparing indices. A state diagram without that order is insufficient for an authentication proof.]
 ]
 
-#chapter("agreement", "Properties / 03 · P04 / P09", "Agreement compares different decision times", sources: ("Dovetail/Properties/Trace.lean", "docs/RELIABLE_BROADCAST.md"))[
+#chapter("agreement", "Properties / 03 · P04 / P09", "Agreement compares different decision times", sources: ("Dovetail/Properties/Trace.lean", "docs/guides/RELIABLE_BROADCAST.md"))[
   Honest participants need not decide simultaneously. Agreement says that any two honest decisions, even at different times, carry the same value. Byzantine resistance quantifies over the allowed faulty sets and all their permitted executions.
   #fig(236, [Two size-five quorums among seven identities intersect in at least three identities.])[
     #tag(0, 0, 505, [n = 7 · f = 2 · quorum size n − f = 5], color: ink, size: 11pt)
@@ -445,7 +445,7 @@
   #boundary[*Thresholds are protocol-specific.* The inequality here uses the broadcast condition $n>3f$. It is one ingredient of its proof, not a universal recipe for consensus. Agreement also does not prove that anyone eventually decides.]
 ]
 
-#chapter("privacy", "Properties / 04 · P08 / P12", "Privacy compares what can be observed", sources: ("Dovetail/Properties/Privacy.lean", "docs/PROPERTY_REFERENCE.md", "docs/USE_CASES.md"))[
+#chapter("privacy", "Properties / 04 · P08 / P12", "Privacy compares what can be observed", sources: ("Dovetail/Properties/Privacy.lean", "docs/reference/PROPERTY_REFERENCE.md", "docs/guides/USE_CASES.md"))[
   Choose two inputs the observer should have difficulty distinguishing. Run the same specified interaction on each, project to the observer’s view, and compare those output distributions. Private internal states need not be equal.
   #fig(218, [Illustrative randomized response: output 1 is three times as likely under secret 1.])[
     #node(0, 0, 134, 50, [Secret bit 0], kind: "state")
@@ -465,7 +465,7 @@
   #boundary[*Include the whole intended view.* Queries, replies, refusals, public accounting, adversary memory, timing, and logs can all reveal information. A theorem about a released bit alone does not protect additional secret-dependent outputs.]
 ]
 
-#chapter("incentive", "Properties / 05 · P11 / P15", "Truthfulness is a payoff inequality", sources: ("Dovetail/GameTheory.lean", "Dovetail/OperationalContext.lean", "docs/COMBINATORIAL_AUCTION.md"))[
+#chapter("incentive", "Properties / 05 · P11 / P15", "Truthfulness is a payoff inequality", sources: ("Dovetail/GameTheory.lean", "Dovetail/OperationalContext.lean", "docs/guides/COMBINATORIAL_AUCTION.md"))[
   A protocol can be safe while rewarding dishonest behavior. To study incentives, define the true value, payment, outside option, information, and allowed deviations. For quasilinear preferences, utility is value received minus payment.
   #fig(181, [Illustrative second-price auction: true value 8, highest competing bid 5, no fees.])[
     #tag(0, 9, 160, [Report 8: win, pay 5], color: ink)
@@ -488,7 +488,7 @@
   #boundary[*Changing utility changes the claim.* In the picture, utility is 3. A participation fee of 4 makes it −1, below a zero outside option. DSIC under value-minus-payment utility does not prove willingness to participate after adding fees, delays, or externalities.]
 ]
 
-#chapter("coalition", "Properties / 06 · P10", "A group can win in several different senses", sources: ("Dovetail/GameTheory.lean", "docs/SHARED_INFRASTRUCTURE.md"))[
+#chapter("coalition", "Properties / 06 · P10", "A group can win in several different senses", sources: ("Dovetail/GameTheory.lean", "docs/guides/SHARED_INFRASTRUCTURE.md"))[
   Fix a nonempty coalition and the same true values before and after its attack. Let $Delta_i=U'_i-U_i$ be each member’s utility change. Three resistance notions rule out different regions of possible change vectors.
   #fig(239, [Two-member examples. “Yes” means this change vector is profitable by that criterion.])[
     #node(0, 0, 140, 50, [Changes (+1, +1)], detail: [both strictly gain])
@@ -533,7 +533,7 @@
   #boundary[*Evidence is not automatically causality.* Soundly identifying a faulty actor and proving that actor caused the failure are different claims. Likewise, a logical-message bound excludes retries or bytes unless the chosen cost projection counts them.]
 ]
 
-#chapter("auction", "Worked study / 01 · P11 / P15 / P16", "Choose the allocation, then price its impact", sources: ("docs/COMBINATORIAL_AUCTION.md", "Dovetail/Mechanisms/Groves.lean"))[
+#chapter("auction", "Worked study / 01 · P11 / P15 / P16", "Choose the allocation, then price its impact", sources: ("docs/guides/COMBINATORIAL_AUCTION.md", "Dovetail/Mechanisms/Groves.lean"))[
   There are two resources. A values the pair at 9, B values the first at 6, and C values the second at 5. Exact welfare maximization compares feasible allocations, including splitting the resources.
   #fig(177, [The split has value 11. A highest-single-bid shortcut would choose value 9.])[
     #node(0, 0, 180, 42, [Both resources → A])
@@ -555,7 +555,7 @@
   #boundary[*Separate mechanism and deployment.* Nonnegative valuations and the feasible menu matter for participation claims. The funded service additionally enforces admission and settlement. Exact maximization need not be computationally cheap, and unilateral truthfulness does not rule out profitable collusion.]
 ]
 
-#chapter("sharing", "Worked study / 02 · P10", "Recompute shares when users drop out", sources: ("docs/SHARED_INFRASTRUCTURE.md", "Dovetail/Mechanisms/CostSharing/Resources.lean"))[
+#chapter("sharing", "Worked study / 02 · P10", "Recompute shares when users drop out", sources: ("docs/guides/SHARED_INFRASTRUCTURE.md", "Dovetail/Mechanisms/CostSharing/Resources.lean"))[
   Three organizations want the same resource, costing 12. Their values are 8, 7, and 3. Start with everyone, split the cost equally, and remove users whose value is below their proposed share. Recompute until nobody leaves.
   #fig(230, [Illustrative one-resource instance of the cost-sharing rule. Values and costs use exact arithmetic.])[
     #node(0, 0, 143, 79, [A · value 8], detail: [share 4 · stays])
@@ -577,7 +577,7 @@
   #boundary[*What stays fixed.* Resource needs and identities are public model inputs. Rounding rational shares, changing identities, or insuring losses across future value realizations changes the problem. A pass bound is not a machine-time bound.]
 ]
 
-#chapter("survey", "Worked study / 03 · P12", "Budget the entire adaptive transcript", sources: ("docs/PRIVATE_SELECTION.md", "Dovetail/Protocol/PrivateService.lean"))[
+#chapter("survey", "Worked study / 03 · P12", "Budget the entire adaptive transcript", sources: ("docs/guides/PRIVATE_SELECTION.md", "Dovetail/Protocol/PrivateService.lean"))[
   A private-selection service returns a useful candidate without revealing exact database scores. A persistent budget limits accepted queries. The same client may choose each next query from its previous replies.
   #fig(179, [With two tokens, the third call is refused. The refusal is included in the protected public view.])[
     #node(0, 0, 140, 75, [Query 1], detail: [budget 2 → 1\ release answer y₁])
@@ -597,7 +597,7 @@
   #boundary[*The observation contract matters.* The database, sampler coins, ticket allocation, and secret-dependent timing are outside the public view. The exact ticket sampler is a reference construction; it can use exponentially many tickets and does not establish efficient or constant-time sampling.]
 ]
 
-#chapter("broadcast", "Worked study / 04 · P04 / P09", "ECHO establishes support; READY spreads it", sources: ("docs/RELIABLE_BROADCAST.md", "docs/PROPERTY_REFERENCE.md"))[
+#chapter("broadcast", "Worked study / 04 · P04 / P09", "ECHO establishes support; READY spreads it", sources: ("docs/guides/RELIABLE_BROADCAST.md", "docs/reference/PROPERTY_REFERENCE.md"))[
   In reliable broadcast, one designated source proposes a value. It may equivocate or stop. With $n>3f$, authenticated distinct identities, and at most f static faults, honest participants execute these local rules.
   #fig(257, [Three local guards for a valid value and an empty output slot. Counts use distinct senders in this recipient’s inbox; multicast does not itself deliver a packet.])[
     #node(0, 0, 265, 52, [First valid INIT from source])
@@ -638,7 +638,7 @@
   #boundary[*Fairness is not strategyproofness.* The guarantee is at the accepted reported profile. A profitable misreport exists in the development. A count of settlement calls also does not measure the internal cost of searching for a fair allocation.]
 ]
 
-#chapter("atlas", "Worked studies / further directions", "The same method reaches other domains", sources: ("docs/BITCOIN.md", "docs/STABLECOINS.md", "docs/USE_CASES.md"))[
+#chapter("atlas", "Worked studies / further directions", "The same method reaches other domains", sources: ("docs/bitcoin/BITCOIN.md", "docs/guides/STABLECOINS.md", "docs/guides/USE_CASES.md"))[
   Each development chooses a different state, transition rule, adversary, and requirement. The reusable method is to identify those objects, connect an execution to its property, and state what the proof leaves open.
   #fig(210, [Two schematic models. Arrows show modeled transformations, not an end-to-end deployment theorem.])[
     #tag(0, 0, 505, [BITCOIN · validation state], color: teal)
@@ -663,7 +663,7 @@
   #note[*Read the protocol catalog as an index.* A `boundary/...` or `mutation/...` requirement may certify that a desirable claim fails. Verification establishes the listed proposition, including when that proposition is a counterexample.]
 ]
 
-#chapter("assurance", "Premises / 01", "A model theorem and a platform contract", sources: ("Dovetail/Protocol/Assurance.lean", "Dovetail/Protocol/Assumptions.lean", "docs/ASSUMPTIONS.md"))[
+#chapter("assurance", "Premises / 01", "A model theorem and a platform contract", sources: ("Dovetail/Protocol/Assurance.lean", "Dovetail/Protocol/Assumptions.lean", "docs/reference/ASSUMPTIONS.md"))[
   A theorem can say: for every platform satisfying these predicates, the desired property holds. Those predicates are explicit mathematical premises. Permitting them in a policy does not establish that a particular machine satisfies them.
   #fig(263, [The deployment argument receives evidence for each required premise.])[
     #node(0, 0, 219, 67, [Verified model], detail: [defined transitions\ + property proof])
@@ -683,7 +683,7 @@
   #boundary[*A policy is not a deployment certificate.* Strict assumption mode requires the typed metadata. It does not prove that the inventory captures every relevant physical behavior or that allowed premises hold on the chosen platform.]
 ]
 
-#chapter("assumptions-a", "Assumption reference / A01–A05", "Check the boundary before the first step", sources: ("docs/ASSUMPTIONS.md", "docs/PROPERTY_REFERENCE.md"))[
+#chapter("assumptions-a", "Assumption reference / A01–A05", "Check the boundary before the first step", sources: ("docs/reference/ASSUMPTIONS.md", "docs/reference/PROPERTY_REFERENCE.md"))[
   These IDs match *Dovetail by example*. Each names a kind of obligation, not a universal assumption that every model must make. Use the predicates actually named in the selected assurance record.
   #fig(132, [A local correctness proof has both an initial-state obligation and a transition obligation.])[
     #node(0, 4, 150, 65, [A02 · Start correctly], detail: [initial states satisfy I], kind: "state")
@@ -704,7 +704,7 @@
   #note[*Weaken deliberately.* A safety proof may tolerate extra stuttering steps. A provenance-free set-union board may converge under eventual exchange, but it cannot establish authorship or one-person-one-vote. Changing the assumption may require changing the promised property.]
 ]
 
-#chapter("assumptions-b", "Assumption reference / A06–A10", "Freshness, progress, integrity, and payoffs", sources: ("Dovetail/Protocol/AssumptionContracts.lean", "docs/ASSUMPTIONS.md", "docs/SHARED_INFRASTRUCTURE.md"))[
+#chapter("assumptions-b", "Assumption reference / A06–A10", "Freshness, progress, integrity, and payoffs", sources: ("Dovetail/Protocol/AssumptionContracts.lean", "docs/reference/ASSUMPTIONS.md", "docs/guides/SHARED_INFRASTRUCTURE.md"))[
   These conditions constrain different parts of an execution. None follows merely from calling a service “trusted,” “sealed,” or “responsive.”
   #fig(133, [An authentic older snapshot is still old; a larger version can still carry corrupted data.])[
     #node(0, 0, 140, 67, [Version 6], detail: [key 7 remembered], kind: "state")
@@ -725,7 +725,7 @@
   #boundary[*When comparing alternatives.* Fresh independent randomness is one sufficient contract. A weaker conditional-distribution bound can also support a quantitative privacy result, with a different budget. Marginal randomness or an informal secrecy label is not enough.]
 ]
 
-#chapter("primitives-a", "Primitive reference / R01–R05", "Build interactions from explicit operations", sources: ("docs/DSL_REFERENCE.md", "Dovetail/Protocol/Language.lean", "Dovetail/Primitives/Interface.lean"))[
+#chapter("primitives-a", "Primitive reference / R01–R05", "Build interactions from explicit operations", sources: ("docs/reference/DSL_REFERENCE.md", "Dovetail/Protocol/Language.lean", "Dovetail/Primitives/Interface.lean"))[
   A primitive supplies specified behavior. The protocol combines primitives, and its proof uses that behavior. This page maps the first five primitive IDs to the pictures already developed.
   #fig(167, [A participant observes, remembers, sends, and later resumes. The network has its own steps.])[
     #node(0, 0, 137, 63, [View + memory], detail: [what this actor knows], kind: "state")
@@ -766,7 +766,7 @@
   #boundary[*Pick the needed contract.* A saved payment ledger needs authenticity and freshness. A program using multiple ports needs explicit shared state if operations interact. A task graph needs ownership and scheduling. One primitive rarely supplies every obligation.]
 ]
 
-#chapter("author", "Practice / 01", "Build a reviewable development", sources: ("docs/PROTOCOL_PIPELINE.md", "docs/DEVELOPMENT.md", "protocols/private-selection.json"))[
+#chapter("author", "Practice / 01", "Build a reviewable development", sources: ("docs/reference/PROTOCOL_PIPELINE.md", "docs/DEVELOPMENT.md", "protocols/private-selection.json"))[
   Begin with the question a reviewer should be able to answer. Then define the model, state the exact requirements, and supply proofs. Lean is both the authoring language for the DSL and the language of the propositions.
   #fig(144, [An authoring loop: a failed claim should lead to a counterexample or a deliberate revision.])[
     #node(0, 0, 110, 61, [Model], detail: [state · faults\ views · utilities], kind: "state")
@@ -797,7 +797,7 @@
   #boundary[*Build discipline.* Run one proof build/check at a time through the limiter. Keep the default 2 GiB budget and never retry unconstrained after a resource failure. Do not edit inputs while a proof command is building them. The PDF build itself does not run Lean.]
 ]
 
-#chapter("certificate", "Practice / 02", "Read the proposition behind the green result", sources: ("docs/VERIFICATION.md", "docs/ASSUMPTIONS.md", "docs/PROTOCOL_CATALOG.md"))[
+#chapter("certificate", "Practice / 02", "Read the proposition behind the green result", sources: ("docs/audits/VERIFICATION.md", "docs/reference/ASSUMPTIONS.md", "docs/reference/PROTOCOL_CATALOG.md"))[
   A successful check answers a formal question about specific declarations. To decide whether it answers the design question, inspect the requirement’s execution law, observer, quantifiers, premises, and conclusion.
   #fig(200, [Dependency arrows mean “the argument relies on.” A package groups names; it does not discharge them.])[
     #node(0, 0, 143, 60, [Model certificate], detail: [all listed requirements])
@@ -821,7 +821,7 @@
   #note[*Evidence status.* `check` includes proof-body replay. `inspect` reports an inspection and omits that replay. Repository validation may use it after a source-identical whole-library replay; a standalone inspection is not interchangeable with a verification.]
 ]
 
-#chapter("properties-a", "Property reference / P01–P10", "Correctness, information, and coordinated behavior", sources: ("docs/PROPERTY_REFERENCE.md", "Dovetail/Properties/Trace.lean", "Dovetail/GameTheory.lean"))[
+#chapter("properties-a", "Property reference / P01–P10", "Correctness, information, and coordinated behavior", sources: ("docs/reference/PROPERTY_REFERENCE.md", "Dovetail/Properties/Trace.lean", "Dovetail/GameTheory.lean"))[
   These IDs retain the original guide’s reference scheme. A definition is a target; each protocol needs a proof for its own run family and premises. Symbols are collected on p. #pageof("notation").
   #fig(90, [Use a state predicate, trace relation, or law comparison to match the question.])[
     #node(0, 0, 150, 62, [State], detail: [What holds now?], kind: "state")
@@ -843,7 +843,7 @@
   )
 ]
 
-#chapter("properties-b", "Property reference / P11–P20", "Value, representation, evidence, and implementation", sources: ("docs/PROPERTY_REFERENCE.md", "Dovetail/Protocol/Refinement.lean"))[
+#chapter("properties-b", "Property reference / P11–P20", "Value, representation, evidence, and implementation", sources: ("docs/reference/PROPERTY_REFERENCE.md", "Dovetail/Protocol/Refinement.lean"))[
   Mechanism properties require a utility model; privacy requires an observer; performance requires units. None is implied simply by choosing an API or naming a requirement.
   #fig(86, [The same implementation can satisfy one target and violate another.])[
     #node(0, 0, 150, 59, [Truthful alone], detail: [may still permit collusion])
@@ -865,7 +865,7 @@
   )
 ]
 
-#chapter("notation", "Reference / notation and vocabulary", "Translate the symbols back into executions", sources: ("Dovetail/Core.lean", "docs/FORMALIZATION.md", "Dovetail/InfiniteEvents.lean"))[
+#chapter("notation", "Reference / notation and vocabulary", "Translate the symbols back into executions", sources: ("Dovetail/Core.lean", "docs/reference/FORMALIZATION.md", "Dovetail/InfiniteEvents.lean"))[
   Symbols are local to their definition. A prime denotes a new value. A subscript selects a player or time. In privacy, $x~y$ names a relation; in $x~p$ it denotes sampling when p is a law.
   #reftable(
     [*Notation*], [*Read it as*],
@@ -890,7 +890,7 @@
   #boundary[*An “ever” event needs care.* With an absorbing predicate, finite endpoint probabilities equal finite hitting probabilities. The infinite-event bridge can then bound eventual hitting. Without absorption, a small probability at each time need not bound the probability of ever visiting the event.]
 ]
 
-#chapter("api", "Reference / DSL and semantics", "Choose the execution model your claim needs", sources: ("docs/DSL_REFERENCE.md", "docs/MODULE_INDEX.md"))[
+#chapter("api", "Reference / DSL and semantics", "Choose the execution model your claim needs", sources: ("docs/reference/DSL_REFERENCE.md", "docs/reference/MODULE_INDEX.md"))[
   These layers provide different operational models. The arrows below mark named mathematical connections; the library does not claim one universal compiler connecting every layer to a distributed implementation.
   #fig(157, [Use proved bridges where available; state new bridge obligations for new combinations.])[
     #node(0, 0, 143, 59, [Program], detail: [terminating client tree])
@@ -916,7 +916,7 @@
   )
 ]
 
-#chapter("recipes", "Reference / proof patterns", "Prove the claim; try to break its stronger cousin", sources: ("Dovetail/Protocol/Invariant.lean", "Dovetail/Protocol/Refinement.lean", "docs/VERIFICATION.md"))[
+#chapter("recipes", "Reference / proof patterns", "Prove the claim; try to break its stronger cousin", sources: ("Dovetail/Protocol/Invariant.lean", "Dovetail/Protocol/Refinement.lean", "docs/audits/VERIFICATION.md"))[
   A small set of proof patterns recurs throughout the repository. Select the pattern from the shape of the claim, then construct a boundary example to check that the English description is not stronger than the proposition.
   #fig(120, [A boundary witness explains exactly why an extra premise or weaker conclusion is needed.])[
     #node(0, 0, 144, 66, [Desired claim])
@@ -943,22 +943,22 @@
 
   == Read the foundations
   #reftable(
-    [Introduction], [#src("docs/GETTING_STARTED.md", title: "Getting started") · #src("docs/RETRY_PAYMENT_WALKTHROUGH.md", title: "Retrying-payment walkthrough") · #src("docs/examples/RetryPayment.lean", title: "complete checked teaching source")],
-    [Models], [#src("docs/FORMALIZATION.md", title: "Formalization") · #src("Dovetail/Core.lean", title: "Arena semantics") · #src("docs/DSL_REFERENCE.md", title: "DSL reference")],
-    [Properties], [#src("docs/PROPERTY_REFERENCE.md", title: "Property reference") · #src("Dovetail/Properties/Trace.lean", title: "Trace predicates") · #src("Dovetail/Properties/Privacy.lean", title: "Privacy predicates") · #src("Dovetail/GameTheory.lean", title: "Incentives and coalitions")],
-    [Proof boundaries], [#src("docs/ASSUMPTIONS.md", title: "Assumptions and packages") · #src("docs/VERIFICATION.md", title: "Verification") · #src("docs/READINESS.md", title: "Readiness and remaining obligations")],
+    [Introduction], [#src("docs/guides/GETTING_STARTED.md", title: "Getting started") · #src("docs/guides/RETRY_PAYMENT_WALKTHROUGH.md", title: "Retrying-payment walkthrough") · #src("docs/examples/RetryPayment.lean", title: "complete checked teaching source")],
+    [Models], [#src("docs/reference/FORMALIZATION.md", title: "Formalization") · #src("Dovetail/Core.lean", title: "Arena semantics") · #src("docs/reference/DSL_REFERENCE.md", title: "DSL reference")],
+    [Properties], [#src("docs/reference/PROPERTY_REFERENCE.md", title: "Property reference") · #src("Dovetail/Properties/Trace.lean", title: "Trace predicates") · #src("Dovetail/Properties/Privacy.lean", title: "Privacy predicates") · #src("Dovetail/GameTheory.lean", title: "Incentives and coalitions")],
+    [Proof boundaries], [#src("docs/reference/ASSUMPTIONS.md", title: "Assumptions and packages") · #src("docs/audits/VERIFICATION.md", title: "Verification") · #src("docs/audits/READINESS.md", title: "Readiness and remaining obligations")],
   )
 
   == Follow a worked development
   #reftable(
-    [Mechanisms], [#src("docs/COMBINATORIAL_AUCTION.md", title: "Combinatorial allocation") · #src("docs/SHARED_INFRASTRUCTURE.md", title: "Shared infrastructure") · #src("docs/AUCTION_PIPELINE.md", title: "Sealed auction and assurance")],
-    [Privacy / agreement], [#src("docs/PRIVATE_SELECTION.md", title: "Private selection") · #src("docs/RELIABLE_BROADCAST.md", title: "Reliable broadcast")],
-    [Institutions / finance], [#src("docs/research/PARTICIPATORY_BUDGETING.md", title: "Public budgeting") · #src("docs/BITCOIN.md", title: "Bitcoin") · #src("docs/STABLECOINS.md", title: "Stablecoins")],
-    [More examples], [#src("docs/USE_CASES.md", title: "Thirteen use cases") · #src("docs/STRESS_TESTS.md", title: "Stress tests") · #src("docs/research/FRAGMENT_FUNDING.md", title: "Fragment funding") · #src("docs/research/MULTI_UNIT_AUCTIONS.md", title: "Multi-unit research boundaries")],
+    [Mechanisms], [#src("docs/guides/COMBINATORIAL_AUCTION.md", title: "Combinatorial allocation") · #src("docs/guides/SHARED_INFRASTRUCTURE.md", title: "Shared infrastructure") · #src("docs/guides/AUCTION_PIPELINE.md", title: "Sealed auction and assurance")],
+    [Privacy / agreement], [#src("docs/guides/PRIVATE_SELECTION.md", title: "Private selection") · #src("docs/guides/RELIABLE_BROADCAST.md", title: "Reliable broadcast")],
+    [Institutions / finance], [#src("docs/research/PARTICIPATORY_BUDGETING.md", title: "Public budgeting") · #src("docs/bitcoin/BITCOIN.md", title: "Bitcoin") · #src("docs/guides/STABLECOINS.md", title: "Stablecoins")],
+    [More examples], [#src("docs/guides/USE_CASES.md", title: "Thirteen use cases") · #src("docs/guides/STRESS_TESTS.md", title: "Stress tests") · #src("docs/research/FRAGMENT_FUNDING.md", title: "Fragment funding") · #src("docs/research/MULTI_UNIT_AUCTIONS.md", title: "Multi-unit research boundaries")],
   )
 
   == Find every declaration and reproduce the work
-  #src("docs/MODULE_INDEX.md", title: "Module index") locates production modules. #src("docs/PROTOCOL_CATALOG.md", title: "Protocol catalog") lists certified requirement names. #src("docs/PROTOCOL_PIPELINE.md", title: "Authoring pipeline") and #src("docs/DEVELOPMENT.md", title: "Development instructions") describe checking and contribution.
+  #src("docs/reference/MODULE_INDEX.md", title: "Module index") locates production modules. #src("docs/reference/PROTOCOL_CATALOG.md", title: "Protocol catalog") lists certified requirement names. #src("docs/reference/PROTOCOL_PIPELINE.md", title: "Authoring pipeline") and #src("docs/DEVELOPMENT.md", title: "Development instructions") describe checking and contribution.
 
   The editable source is `presentations/dovetail-illustrated-guide.typ`, with native drawing helpers in `illustrated-theme.typ`. Run `python3 scripts/build_illustrated_guide.py`; add `--check` to compare a deterministic rebuild or `--render DIR` to inspect the pages. No network assets or external Typst packages are used.
 

@@ -44,7 +44,7 @@ theorem allocated_iff_winner : ∀ (bids : Bids) (i : Fin 4),
 theorem settlement_utility (value : Bid) (bids : Bids) (i : Fin 4) :
     outcomeUtility value (.returned (settlement bids)) i = utility value bids i := by
   have bound := price_bound bids
-  simp only [outcomeUtility, settlement, utility]
+  dsimp only [outcomeUtility, settlement, utility]
   have div : ((winner bids).val * 4 + price bids) / 4 = (winner bids).val := by omega
   have mod : ((winner bids).val * 4 + price bids) % 4 = price bids := by omega
   rw [div, mod]
@@ -55,7 +55,7 @@ theorem settlement_utility (value : Bid) (bids : Bids) (i : Fin 4) :
     have ha : allocated bids i ≠ true := fun e => h ((allocated_iff_winner bids i).1 e)
     simp [hv, ha]
 
-def game (code : List Instruction) (initial : State) (fuel : Nat) (values : Bids) :
+abbrev game (code : List Instruction) (initial : State) (fuel : Nat) (values : Bids) :
     RationalGame (Fin 4) where
   Strategy := fun _ => Bid
   payoff bids i := outcomeUtility (values i) (drive code bids fuel initial).status i
@@ -68,7 +68,11 @@ theorem payoff_correspondence {code initial fuel} (correct : Correct code initia
 theorem truthful_nash {code initial fuel} (correct : Correct code initial fuel) (values : Bids) :
     (game code initial fuel values).Nash values := by
   intro i deviation
-  simpa only [RationalGame.change, payoff_correspondence correct] using Vickrey.truthful_nash values i deviation
+  change outcomeUtility (values i)
+      (drive code (Function.update values i deviation) fuel initial).status i ≤
+    outcomeUtility (values i) (drive code values fuel initial).status i
+  rw [correct _, correct _, settlement_utility, settlement_utility]
+  exact Vickrey.truthful_nash values i deviation
 
 theorem individual_rational {code initial fuel} (correct : Correct code initial fuel) (values : Bids) (i : Fin 4) :
     0 ≤ (game code initial fuel values).payoff values i := by

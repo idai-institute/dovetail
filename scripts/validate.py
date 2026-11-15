@@ -38,7 +38,11 @@ missing = modules - imports
 if missing:
     raise SystemExit('Unaudited library modules: ' + ', '.join(sorted(missing)))
 print(f'Passed: umbrella covers all {len(modules)} library modules')
+command([sys.executable, 'scripts/library.py', '--check'])
+command([sys.executable, 'tests/test_library.py'])
+command([sys.executable, 'tests/test_sybil_search.py'])
 command([sys.executable, 'tests/test_source_fingerprint.py'])
+command([sys.executable, 'tests/test_source_manifest.py'])
 
 spec = importlib.util.spec_from_file_location('catalog_generator', ROOT/'scripts/make_catalog.py')
 generator = importlib.util.module_from_spec(spec)
@@ -61,11 +65,13 @@ if actual != expected:
 command(['lake','build','Duper'])
 command(['lake','build'], 'review/build-output.txt')
 command(['lake','env','lean','Audit.lean'], 'review/audit-output.txt')
+command(['lake','env','lean','tests/LibraryReferences.lean'])
 if ARGS.core:
     print((ROOT/'review/audit-output.txt').read_text().splitlines()[-1])
     print('Core validation passed: inventory, catalog, exploration, library build and axiom audit.')
     raise SystemExit(0)
 command(['lake','build','dovetail-audit'])
+command([sys.executable, 'tests/test_library_templates.py'])
 command(['lake','env','lean','Catalog.lean'], 'review/catalog-output.txt')
 command(['lake','env','lean','tests/SemanticRegressions.lean'])
 command(['lake','env','lean','tests/AuditRegressions.lean'])

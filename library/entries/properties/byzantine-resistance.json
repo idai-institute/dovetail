@@ -27,37 +27,48 @@
   ],
   "source": "dovetail",
   "check": {
-    "status": "machine-checked",
-    "declarations": [
-      {
-        "name": "Dovetail.Properties.ByzantineResistance",
-        "kind": "declaration",
-        "found": true,
-        "axioms": [
-          "propext",
-          "Quot.sound"
-        ]
-      },
-      {
-        "name": "Dovetail.Verification.Model.Byzantine",
-        "kind": "declaration",
-        "found": true,
-        "axioms": [
-          "propext",
-          "Classical.choice",
-          "Quot.sound"
-        ]
-      }
-    ],
-    "lean_toolchain": "leanprover/lean4:v4.19.0",
-    "dovetail_commit": "f1d131d9ba6f2dbfc84a998e47f8ec70d9428952",
-    "checked_at": "2026-10-26T12:28:57.366060Z",
-    "duration_s": 83.372,
+    "status": "unchecked",
+    "declarations": [],
+    "lean_toolchain": null,
+    "dovetail_commit": null,
+    "checked_at": null,
+    "duration_s": null,
     "diagnostics": null
   },
   "review": {
     "human_reviewed": false,
     "reviewers": []
   },
-  "template": null
+  "template": null,
+  "historical_checks": [
+    {
+      "status": "machine-checked",
+      "declarations": [
+        {
+          "name": "Dovetail.Properties.ByzantineResistance",
+          "kind": "declaration",
+          "found": true,
+          "axioms": [
+            "propext",
+            "Quot.sound"
+          ]
+        },
+        {
+          "name": "Dovetail.Verification.Model.Byzantine",
+          "kind": "declaration",
+          "found": true,
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ]
+        }
+      ],
+      "lean_toolchain": "leanprover/lean4:v4.19.0",
+      "dovetail_commit": "f1d131d9ba6f2dbfc84a998e47f8ec70d9428952",
+      "checked_at": "2026-10-26T12:28:57.366060Z",
+      "duration_s": 83.372,
+      "diagnostics": null
+    }
+  ]
 }

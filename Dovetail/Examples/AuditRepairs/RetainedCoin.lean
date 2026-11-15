@@ -50,7 +50,7 @@ theorem retained_law (θ : arena.Types) :
         simpa only [PMF.map_comp, Function.comp_def, honest] using projected
     _ = _ := controller_two_rounds θ
 
-def context : OperationalContext arena where
+abbrev context : OperationalContext arena where
   prior := PMF.pure (fun _ => ())
   environments := {service}
   environments_nonempty := ⟨service, rfl⟩
@@ -59,7 +59,7 @@ def context : OperationalContext arena where
   outside _ _ := 0
   integrable := by intros; simpa only [mul_zero] using (summable_zero : Summable (fun _ : arena.Hist => (0 : ℝ)))
 
-def request : FixedInterfaceRequest 1 where
+abbrev request : FixedInterfaceRequest 1 where
   arena := arena
   context := context
   substrate := "Private fair initialization and owner-only retained memory; two reliable synchronous rounds. No privacy of the publicly emitted bits is claimed."

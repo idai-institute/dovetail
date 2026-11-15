@@ -34,6 +34,7 @@ import domain as d
 HERE = Path(__file__).resolve().parent
 LOG = HERE / 'results.tsv'
 BEST = HERE / 'best.json'
+COALITION_BEST = HERE / 'best-coalition.json'
 TABLE_LEN = d.M_OTHERS + d.K_ALIASES  # population sizes the falsifier can reach
 
 
@@ -56,12 +57,18 @@ def record_row(source: str, candidate: str, r: dict) -> dict:
             'surplus': f"{r['surplus']:.3f}" if 'surplus' in r else '', 'note': note}
 
 
-def save_best(extra_cost: int, r: dict) -> None:
-    best = json.loads(BEST.read_text()) if BEST.exists() else {}
+def objective(r: dict) -> tuple[float, float]:
+    """Maximize efficiency, then minimize surplus within the same constraints."""
+    return r['efficiency'], -r['surplus']
+
+
+def save_best(extra_cost: int, r: dict, *, coalition: bool = False) -> None:
+    path = COALITION_BEST if coalition else BEST
+    best = json.loads(path.read_text()) if path.exists() else {}
     key = str(extra_cost)
-    if key not in best or r['efficiency'] > best[key]['efficiency'] + 1e-12:
+    if key not in best or objective(r) > objective(best[key]):
         best[key] = {'table': r['table'], 'efficiency': r['efficiency'], 'surplus': r['surplus']}
-        BEST.write_text(json.dumps(best, indent=2, sort_keys=True) + '\n')
+        path.write_text(json.dumps(best, indent=2, sort_keys=True) + '\n')
 
 
 # --------------------------------------------------------------------------
@@ -91,7 +98,7 @@ def table_search(extra_cost: int, iters: int, seed: int, coalition: bool, verbos
         if key not in seen:
             r = d.evaluate(d.moulin(t), extra_cost, coalition=coalition, cache=cache)
             seen[key] = r
-            log(record_row('table-search', json.dumps(t), r))
+            log(record_row('table-search-coalition' if coalition else 'table-search', json.dumps(t), r))
         return seen[key]
 
     stale = 0
@@ -104,20 +111,20 @@ def table_search(extra_cost: int, iters: int, seed: int, coalition: bool, verbos
                 continue
         proposal = mutate(current, rng)
         r = score(proposal)
-        if r['status'] == 'pass' and r['efficiency'] >= seen[tuple(current)]['efficiency']:
-            improved = r['efficiency'] > seen[tuple(current)]['efficiency']
+        if r['status'] == 'pass' and objective(r) >= objective(seen[tuple(current)]):
+            improved = objective(r) > objective(seen[tuple(current)])
             current, stale = proposal, 0 if improved else stale + 1
         else:
             stale += 1
         top = seen[tuple(current)] if current else None
-        if top and top['status'] == 'pass' and (best is None or top['efficiency'] > best['efficiency']):
+        if top and top['status'] == 'pass' and (best is None or objective(top) > objective(best)):
             best = top
             if verbose:
                 print(f"[cost={extra_cost}] step {step}: new best {best['table']} "
                       f"eff={best['efficiency']:.4f} surplus={best['surplus']:.3f} "
                       f"(cached attacks: {len(cache)})", flush=True)
     if best:
-        save_best(extra_cost, best)
+        save_best(extra_cost, best, coalition=coalition)
     return best
 
 
@@ -130,7 +137,7 @@ def exhaustive(extra_cost: int, coalition: bool) -> list[dict]:
         r = d.evaluate(d.moulin(t), extra_cost, coalition=coalition, cache=cache)
         if r['status'] == 'pass':
             passing.append(r)
-    passing.sort(key=lambda r: -r['efficiency'])
+    passing.sort(key=objective, reverse=True)
     return passing
 
 
@@ -138,9 +145,11 @@ def load_module(path: Path):
     spec = importlib.util.spec_from_file_location(path.stem, path)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    mech = mod.mechanism
     if hasattr(mod, 'TABLE'):
-        mech = d.moulin(mod.TABLE)
+        return d.moulin(mod.TABLE)
+    mech = getattr(mod, 'mechanism', None)
+    if not callable(mech):
+        raise ValueError(f'{path}: define TABLE or a callable mechanism(bids)')
     return mech
 
 
@@ -175,10 +184,10 @@ def main() -> int:
             print(f"  {r['table']} eff={r['efficiency']:.4f} surplus={r['surplus']:.3f}")
     else:
         r = d.evaluate(load_module(args.path), args.extra_cost, coalition=args.coalition)
-        log(record_row('module', args.path.name, r))
+        log(record_row('module-coalition' if args.coalition else 'module', args.path.name, r))
         print(json.dumps({k: (str(v) if k == 'reason' else v) for k, v in r.items()}, indent=2))
         if r['status'] == 'pass' and r['table']:
-            save_best(args.extra_cost, r)
+            save_best(args.extra_cost, r, coalition=args.coalition)
     return 0
 
 

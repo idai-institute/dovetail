@@ -28,7 +28,7 @@ theorem independent_map {n : Nat} {M N : Fin n → Type}
 namespace Protocol
 variable {n : Nat} (A : Arena n) {M N : Fin n → Type}
 
-def mapPrivateMemory (erase : (i : Fin n) → M i → N i)
+abbrev mapPrivateMemory (erase : (i : Fin n) → M i → N i)
     (w : A.ControllerWorld M) : A.ControllerWorld N := (w.1, fun i => erase i (w.2 i))
 
 theorem controller_initial_map (target : A.ControllerProfile M) (source : A.ControllerProfile N)

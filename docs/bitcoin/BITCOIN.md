@@ -156,8 +156,8 @@ UTXO with Bob's. The long concrete trace is runtime-tested, while the generic
 supply/validation proofs apply to every such execution. This trace uses synthetic
 hashes and permissive scripts; the genesis calculation uses actual SHA256d.
 
-The [71-requirement bundle](../Dovetail/Examples/Bitcoin.lean) and
-[typed audit](../Dovetail/Examples/BitcoinAssumptions.lean) expose two independently
+The [71-requirement bundle](../../Dovetail/Examples/Bitcoin.lean) and
+[typed audit](../../Dovetail/Examples/BitcoinAssumptions.lean) expose two independently
 bannable packages:
 
 - `node-evaluator-realization`: external execution agrees with the formal

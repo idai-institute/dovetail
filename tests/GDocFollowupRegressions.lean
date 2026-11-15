@@ -55,7 +55,7 @@ abbrev eventArena : Arena 1 where
 
 def emit : eventArena.Profile := fun _ _ _ => PMF.pure ()
 def service : eventArena.Environment := fun _ => PMF.pure ()
-def context : OperationalContext eventArena where
+abbrev context : OperationalContext eventArena where
   prior := PMF.pure (fun _ => ())
   environments := {service}
   environments_nonempty := ⟨service, rfl⟩
@@ -66,7 +66,7 @@ def context : OperationalContext eventArena where
     intros
     simpa only [mul_zero] using (summable_zero : Summable (fun _ : eventArena.Hist => (0 : ℝ)))
 
-def model : Verification.Model 1 := ⟨eventArena, context, emit, "One event per round; constant state."⟩
+abbrev model : Verification.Model 1 := ⟨eventArena, context, emit, "One event per round; constant state."⟩
 def once : eventArena.Hist := History.advance (History.start ()) () (fun _ => ()) ((), [()])
 def twice : eventArena.Hist := History.advance once () (fun _ => ()) ((), [()])
 
@@ -90,7 +90,7 @@ theorem state_invariant_misses_history_violation :
 example (I : eventArena.State → Prop) : model.StateInvariant I ↔
     model.HistorySafety (fun _ h => I (History.current h)) := Iff.rfl
 
-def raisedOutside : Verification.Model 4 :=
+abbrev raisedOutside : Verification.Model 4 :=
   { Examples.Auction.verificationModel with
     context := { Examples.Auction.context with outside := fun _ _ => 1 } }
 

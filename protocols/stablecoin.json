@@ -10,7 +10,7 @@
     "The collateral frontier assumes all specified net liquidation value and additional buyer cash are executable in the redemption horizon and not double counted. Retention includes fees, slippage, collateral-price loss and settlement costs. Below 100 percent cash backing requires guaranteed outside buying support; zero retention and zero support cannot sustain positive claims.",
     "The uncollateralized demand-capped equity-auction algorithm holds no collateral. Its dollar guarantee requires unescrowed buyer demand to remain sufficient for outstanding claims. Demand actions are unrestricted; a checked zero-demand trace causes actual redemption refusal. Locking or guaranteeing this budget would introduce external backing or credit risk.",
     "A secondary-market price band additionally requires executable mint and redeem arbitrage and no positive arbitrage profit beyond specified friction. Solvency alone does not set exchange prices. No unconditional never-crashes claim, investment recommendation or novelty claim is made.",
-    "This v1 manifest audits the stated propositions and their logical dependencies. It does not claim a v3 typed deployment assumption-package audit. See docs/STABLECOINS.md for sources, equations, examples and proof boundaries."
+    "This v1 manifest audits the stated propositions and their logical dependencies. It does not claim a v3 typed deployment assumption-package audit. See docs/guides/STABLECOINS.md for sources, equations, examples and proof boundaries."
   ],
   "requirement_notes": {
     "price/band-rearrangement": {

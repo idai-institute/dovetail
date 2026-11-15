@@ -132,24 +132,18 @@ toolchain is the only pip dependency and does not invoke Lean. See
 
 ## Source checksums
 
-`source-manifest.sha256` records the source snapshot, excluding itself and generated
-validation logs. Check it with `sha256sum -c source-manifest.sha256`. After intentional
-source/documentation changes, stage the intended files and regenerate it from tracked
-files with this command, then stage the manifest too:
+`source-manifest.sha256` records the tracked source snapshot, excluding itself
+and generated validation reports. Stage intended new files, then regenerate and
+check it with:
 
 ```sh
-python3 - <<'PY'
-import hashlib
-from pathlib import Path
-import subprocess
-excluded = {'source-manifest.sha256', 'review/audit-output.txt', 'review/build-output.txt', 'review/catalog-output.txt', 'review/protocol-output.json'}
-paths = subprocess.check_output(['git', 'ls-files', '-z']).decode().split('\0')
-lines = [f'{hashlib.sha256(Path(p).read_bytes()).hexdigest()}  {p}\n'
-         for p in sorted(filter(None, paths)) if p not in excluded]
-Path('source-manifest.sha256').write_text(''.join(lines))
-PY
-sha256sum -c source-manifest.sha256
+python3 scripts/source_manifest.py --write
+python3 scripts/source_manifest.py --check
 ```
+
+The checker compares the complete tracked inventory as well as file contents,
+so a newly added module cannot silently be omitted from the manifest. CI checks
+it before building. Regeneration records a snapshot; it does not validate proofs.
 
 These hashes detect snapshot changes; they are not signatures or independent proof
 of correctness. Git preserves the original imported manifest and validation evidence.
@@ -405,3 +399,33 @@ Remove superseded names, migrate production callers, and update named certificat
 requirements, tests, catalogs
 and user-facing evidence labels together. Do not turn missing implementation or
 deployment evidence into an unconditional model claim.
+
+
+## Library metadata
+
+`library/entries/` contains separate records for properties, proofs, primitives
+and protocol templates. Edit the JSON sources, then run:
+
+```sh
+python3 scripts/library.py
+python3 scripts/library.py --check
+```
+
+The generator checks paths, umbrella coverage, names, related-entry IDs and
+review metadata, and writes `docs/LIBRARY.md` and `tests/LibraryReferences.lean`.
+Certified templates must contain the exact current protocol manifest, including
+its assumptions and scope notes; changing a copy without its source fails validation.
+Literal Dovetail imports in template source files must resolve to audited modules.
+Incomplete templates live under `library/proposals/` until their dependencies and
+concrete instances are checked; a legacy `validated` flag cannot substitute for that.
+Core validation elaborates the reference file after the production axiom audit.
+It checks declaration identity and defining modules, not correspondence between
+prose and a theorem's meaning. Old machine-check receipts retain their original
+commit/toolchain under `historical_checks` and are displayed with unverified provenance.
+The legacy `check` field stays `unchecked`; current results belong to CI evidence
+for an exact source snapshot, rather than a self-reported catalog flag.
+Reference checks also do not validate a parameterized template instance. Full
+validation instantiates every active request template's concrete fixture and
+checks its candidate against the sealed specification in
+`tests/test_library_templates.py`. Those fixtures do not establish correctness
+for arbitrary future parameters. Human review is separate.

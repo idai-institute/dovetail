@@ -150,6 +150,7 @@ nav:
       - Learn:
           - Getting started: developers/guides/GETTING_STARTED.md
           - Transfer walkthrough: developers/guides/RETRY_PAYMENT_WALKTHROUGH.md
+          - Illustrated guide: developers/ILLUSTRATED_GUIDE.md
       - Model and proof interfaces:
           - Formalization: developers/reference/FORMALIZATION.md
           - DSL reference: developers/reference/DSL_REFERENCE.md
@@ -165,6 +166,7 @@ nav:
           - Shared infrastructure: developers/guides/SHARED_INFRASTRUCTURE.md
           - Stablecoins: developers/guides/STABLECOINS.md
           - Use cases: developers/guides/USE_CASES.md
+          - Rust channel machines: developers/RUST_CHANNEL_MACHINE.md
           - Stress tests: developers/guides/STRESS_TESTS.md
       - Bitcoin:
           - Mathematical guide: developers/bitcoin/BITCOIN_GUIDE.md
@@ -183,6 +185,7 @@ nav:
           - Threats, privacy, refinement: developers/theory/THREAT_PRIVACY_REFINEMENT.md
           - Ranked properties and primitives: developers/theory/RANKED_PROPERTIES_PROOFS_PRIMITIVES.md
       - Generated catalogs:
+          - Library entries: developers/LIBRARY.md
           - Protocol catalog: developers/reference/PROTOCOL_CATALOG.md
           - Module index: developers/reference/MODULE_INDEX.md
       - Verification and audits:
@@ -191,5 +194,6 @@ nav:
           - Dovetail audit: developers/audits/DOVETAIL_AUDIT.md
           - Repository audit 2026-09-28: developers/audits/AUDIT_2026_09_28.md
           - Extension validation: developers/audits/AUDIT_EXTENSION_VALIDATION.md
+          - Economic risk models: developers/ECONOMIC_RISK_AUDITS.md
       - Contributing:
           - Development: developers/DEVELOPMENT.md

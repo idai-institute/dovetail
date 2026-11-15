@@ -37,6 +37,7 @@ theorem senior_loss_eq_residual_writeoff (s : LossState) (valid : s.Valid) :
     ne_of_gt denominatorPositive
   unfold LossState.seniorRecovery
   field_simp [denominatorNonzero]
+  ring
 
 theorem senior_recovery_between_zero_and_one (s : LossState) (valid : s.Valid) :
     0 < s.seniorRecovery ∧ s.seniorRecovery < 1 := by

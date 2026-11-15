@@ -56,6 +56,7 @@ theorem price_gap_eq (s : State) (sharesPositive : 0 < s.totalShares) :
   have sharesNonzero : s.totalShares ≠ 0 := ne_of_gt sharesPositive
   unfold State.oraclePrice State.exitPrice
   field_simp [sharesNonzero]
+  ring
 
 theorem collateral_gap_eq (s : State) (sharesPositive : 0 < s.totalShares) :
     s.oracleCollateralValue - s.exitCollateralValue =

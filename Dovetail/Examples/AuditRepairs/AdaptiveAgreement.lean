@@ -26,7 +26,7 @@ abbrev machine : Machine 2 where
   step s _ _ := PMF.pure (s.1, s.2 + 1)
 
 def environment : machine.Environment := fun _ => PMF.pure ()
-def context : machine.Context where
+abbrev context : machine.Context where
   initiallyCorrupt := ∅
   budget := 1
   initial_budget := by simp

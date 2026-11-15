@@ -1,6 +1,34 @@
 # Validation record
 
-## Current validation — 2026-10-12
+## Current validation — 2026-11-15
+
+The [remote integration record](review/remote-integration-2026-11-15.md) covers
+the merged main, Sybil, library and Rust work together with the preserved local
+audit repairs. Under Lean 4.34.1, all **324 production modules** built, the axiom
+audit passed for **15,948 safe declarations**, and independent whole-library
+kernel replay passed for **15,833 unique declaration names**. All **41 model
+certificates / 515 named requirements** passed against that same source snapshot.
+Fresh evidence is in [kernel.txt](review/kernel.txt) and
+[protocol-output.json](review/protocol-output.json); the generated documentation
+matches those reports.
+
+All stages of the full regression, tutorial, demo and CLI workflow passed. The
+[transcript](review/remote-integration-validation-2026-11-15.txt) records the first
+run's redundant-tactic failure and the successful continuation after the test-only
+fix. Production and checker sources were unchanged between those runs. The
+[Rust integration log](review/rust-integration-2026-11-15.txt) additionally records
+21 compiler/runtime tests with Lean enabled, channel and web tests, 625 real
+WebAssembly executions, and a concrete library-template specification check.
+Metadata validation covers **48 active entries and 94 Lean references**; two
+templates with unavailable dependencies remain preserved proposals.
+
+All local proof invocations used the unchanged 2 GiB process-tree limiter,
+sequentially. Strict documentation and updated PDF builds passed. Experiments
+remain outside production proof counts, and the separately pinned
+`rust/verification/` extraction project retains its historical validation.
+The source fingerprint and detailed scope are recorded in the integration record.
+
+## Historical validation — 2026-10-12
 
 The [five GDoc follow-ups](audits/GDOC_FOLLOWUPS_2026-10-12.md) passed the full
 316-module production build, the axiom audit of **13,533 safe declarations**,

@@ -35,7 +35,8 @@ theorem all_idle_cash_reaches_full_utilization {debt assets : ℝ}
   have _cashPositive : 0 < idleCash assets debt := by
     simpa [idleCash] using sub_pos.mpr solvent
   unfold utilization assetsAfterWithdrawal idleCash
-  field_simp
+  rw [sub_sub_cancel]
+  exact div_self (ne_of_gt debtPositive)
 
 /-- Abstract the relevant persistent controller variable. A high-utilization
 interval replaces the old stored full-utilization rate with a higher endpoint. -/

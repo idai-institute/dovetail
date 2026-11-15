@@ -3,10 +3,10 @@
   "kind": "template",
   "title": "Sealed-bid second-price auction with escrow (certified)",
   "rank": null,
-  "meaning": "Dovetail's certified sealed-bid second-price auction (protocols/sealed-auction.json, 33 requirements). The operational fixture has four authenticated bidders with bids and values 0..3 and three escrow units each, served by a trusted reference server with a durable append-only log and crash recovery. Certified: escrow conservation on every behavioural and arbitrary-memory Byzantine execution; bid privacy against adaptive coalitions until the close-time winner/price release; settlement within three enabled rounds, and finality; truthful bidding as an exact Nash equilibrium against arbitrary private-memory deviations, and truthful dominance for any number of bidders; ex-post individual rationality at zero participation cost; highest-bid allocation with second-price payment and no deficit; server refinement, crash atomicity and durability, and commit idempotence. It also certifies counterexamples: profitable collusion, and failed participation under positive fees. It has no requester-owned specification, so v1 accepts it only through the library-trust rule; the authoritative claim is the manifest's exact requirement list.",
+  "meaning": "The sealed second-price auction in `protocols/sealed-auction.json` connects a four-bidder operational model to its named Lean requirements. The fixture uses values and bids 0..3, three escrow units per bidder, and an abstract durable service. Requirements distinguish derived escrow accounting, exact payments, actual-abstention participation, retained-memory incentives, scoped privacy, progress, and external deployment assumptions. Profitable collusion and positive-cost participation failures are counterexamples, not positive guarantees. Consult the manifest and its exact propositions; this template does not supply a requester-owned specification.",
   "lean": [
     {
-      "name": "Dovetail.Verification.Model.Safety",
+      "name": "Dovetail.Verification.Model.StateInvariant",
       "module": "Dovetail/Protocol/Verification.lean",
       "kind": "declaration"
     },
@@ -76,9 +76,9 @@
     "kind": "certified",
     "title": "Sealed-bid second-price auction with escrow (certified)",
     "family": "auction",
-    "english": "Dovetail's certified sealed-bid second-price auction (protocols/sealed-auction.json, 33 requirements). The operational fixture has four authenticated bidders with bids and values 0..3 and three escrow units each, served by a trusted reference server with a durable append-only log and crash recovery. Certified: escrow conservation on every behavioural and arbitrary-memory Byzantine execution; bid privacy against adaptive coalitions until the close-time winner/price release; settlement within three enabled rounds, and finality; truthful bidding as an exact Nash equilibrium against arbitrary private-memory deviations, and truthful dominance for any number of bidders; ex-post individual rationality at zero participation cost; highest-bid allocation with second-price payment and no deficit; server refinement, crash atomicity and durability, and commit idempotence. It also certifies counterexamples: profitable collusion, and failed participation under positive fees. It has no requester-owned specification, so v1 accepts it only through the library-trust rule; the authoritative claim is the manifest's exact requirement list.",
+    "english": "The sealed second-price auction in `protocols/sealed-auction.json` connects a four-bidder operational model to its named Lean requirements. The fixture uses values and bids 0..3, three escrow units per bidder, and an abstract durable service. Requirements distinguish derived escrow accounting, exact payments, actual-abstention participation, retained-memory incentives, scoped privacy, progress, and external deployment assumptions. Profitable collusion and positive-cost participation failures are counterexamples, not positive guarantees. Consult the manifest and its exact propositions; this template does not supply a requester-owned specification.",
     "properties": [
-      "Dovetail.Verification.Model.Safety",
+      "Dovetail.Verification.Model.StateInvariant",
       "Dovetail.Verification.Model.Byzantine",
       "Dovetail.Verification.Model.ConfidentialUntil",
       "Dovetail.Verification.Model.ViewIncentive",
@@ -114,11 +114,37 @@
           "The trusted reference server uses an atomic durable append-only log, volatile prepared requests, materialized escrow balances and crash recovery. A particular storage/authentication/payment deployment must discharge the structured external contracts.",
           "Each bidder runs a resumable local process. Coalitions may pool views and retain arbitrary private memory. Full-lifetime simulation permits one winner/price disclosure query at close.",
           "Enabled service calls preserve the original three-round auction. The timed execution layer proves a deadline under bounded successful service windows; permanent outage remains a checked failure case.",
-          "Exact unilateral incentives and ex-post participation concern zero-cost quasi-linear utility. Actual trace fees and capital holding costs have separate bounds; positive costs can invalidate zero-cost participation guarantees.",
+          "Exact unilateral incentives and execution IR concern zero-cost quasi-linear utility at each type profile. Execution IR reads the declared context outside option, zero in this fixture. Actual trace fees and capital holding costs have separate bounds; positive costs or a higher reservation utility can invalidate participation.",
           "The certificate includes a profitable collusion counterexample. Physical delivery, service compromise, identity creation, side channels outside the declared views and a cryptographic server replacement require separate models and proofs."
         ],
         "assurance": "Dovetail.Examples.Auction.Complete.assurance",
-        "assumption_audit": "Dovetail.Examples.Auction.Complete.assumptionAudit"
+        "assumption_audit": "Dovetail.Examples.Auction.Complete.assumptionAudit",
+        "requirement_notes": {
+          "server/materialized-ledger-consistency": {
+            "kind": "Per-account execution invariant",
+            "scope": "Every replayed snapshot matches each bidder and seller account; atomic durable append is assumed."
+          },
+          "accounting/derived-ledger-identity-all-profiles": {
+            "kind": "Accounting identity",
+            "scope": "Balances are derived from the abstract outcome. This equation does not establish materialized account updates, payment-service realization, or operator cost coverage."
+          },
+          "accounting/derived-ledger-identity-coalition-paths": {
+            "kind": "Accounting identity",
+            "scope": "Balances are derived from the abstract outcome. This equation does not establish materialized account updates, payment-service realization, or operator cost coverage."
+          },
+          "mechanism/arbitrary-size-funded-accounting-identity": {
+            "kind": "Accounting identity",
+            "scope": "For arbitrary finite bidder counts, funded admitted bids make natural-number budget subtraction exact. Balances are derived; no payment-service realization is asserted."
+          },
+          "settlement/exact-payment-balance": {
+            "kind": "Exact payment balance",
+            "scope": "The sum of the modeled winner debit equals the sale price. Operator costs and deployed solvency are outside this equation."
+          },
+          "participation/execution-outside-option": {
+            "kind": "Execution individual rationality",
+            "scope": "Expected utility of honest execution at every type profile and allowed environment covers OperationalContext.outside. This fixture uses horizon three, no execution costs, and outside option zero."
+          }
+        }
       },
       "entrypoint": null,
       "io": null

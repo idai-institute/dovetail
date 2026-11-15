@@ -50,6 +50,7 @@ theorem trigger_reaches_warning {threshold debt supply : ℝ}
   have thresholdNonzero : threshold ≠ 0 := ne_of_gt thresholdPositive
   unfold warning supplyAfterWithdrawal triggerWithdrawal
   field_simp
+  linarith
 
 theorem remaining_cash_after_trigger {threshold debt supply : ℝ}
     (thresholdPositive : 0 < threshold) :

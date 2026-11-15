@@ -1,0 +1,93 @@
+Build limits: 2048 MiB total, no swap, 200% CPU; LEAN_NUM_THREADS=1
+test_request_template_instances_match_their_specifications (__main__.LibraryTemplateTests.test_request_template_instances_match_their_specifications) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 23.155s
+
+OK
+test_arbitrary_environment_may_stall (__main__.RustMachineTests.test_arbitrary_environment_may_stall) ... ok
+test_automatic_decidable_refutation_and_replay (__main__.RustMachineTests.test_automatic_decidable_refutation_and_replay) ... ok
+test_bounded_buffers_and_dynamic_bounds_checks (__main__.RustMachineTests.test_bounded_buffers_and_dynamic_bounds_checks) ... ok
+test_compiled_auction_incentives_and_wrong_price (__main__.RustMachineTests.test_compiled_auction_incentives_and_wrong_price) ... ok
+test_control_flow_short_circuit_and_u64_overflow (__main__.RustMachineTests.test_control_flow_short_circuit_and_u64_overflow) ... ok
+test_cooperative_spawn_join_and_cancel (__main__.RustMachineTests.test_cooperative_spawn_join_and_cancel) ... ok
+test_echo_in_separate_native_processes (__main__.RustMachineTests.test_echo_in_separate_native_processes) ... ok
+test_encoding_certificate_replay_false_claim_and_sorry_rejection (__main__.RustMachineTests.test_encoding_certificate_replay_false_claim_and_sorry_rejection) ... ok
+test_enum_option_result_and_match_guards (__main__.RustMachineTests.test_enum_option_result_and_match_guards) ... ok
+test_exit_without_completion_is_not_success (__main__.RustMachineTests.test_exit_without_completion_is_not_success) ... ok
+test_extended_source_certificates (__main__.RustMachineTests.test_extended_source_certificates) ... ok
+test_fifo_capacity_and_cancelled_receive (__main__.RustMachineTests.test_fifo_capacity_and_cancelled_receive) ... ok
+test_frontend_rejects_unmodeled_syntax (__main__.RustMachineTests.test_frontend_rejects_unmodeled_syntax) ... ok
+test_inferred_signed_arithmetic_is_rejected (__main__.RustMachineTests.test_inferred_signed_arithmetic_is_rejected) ... ok
+test_malformed_requests_fault_instead_of_crashing (__main__.RustMachineTests.test_malformed_requests_fault_instead_of_crashing) ... ok
+test_nested_loop_break_and_continue (__main__.RustMachineTests.test_nested_loop_break_and_continue) ... ok
+test_no_assumed_channel_permissions (__main__.RustMachineTests.test_no_assumed_channel_permissions) ... ok
+test_protocol_execution_smoke_tests_not_general_proofs (__main__.RustMachineTests.test_protocol_execution_smoke_tests_not_general_proofs) ... ok
+test_records_arrays_simultaneous_assignment_and_scoped_borrows (__main__.RustMachineTests.test_records_arrays_simultaneous_assignment_and_scoped_borrows) ... ok
+test_report_does_not_claim_source_or_runtime_verification (__main__.RustMachineTests.test_report_does_not_claim_source_or_runtime_verification) ... ok
+test_transport_rejects_oversized_and_truncated_frames (__main__.RustMachineTests.test_transport_rejects_oversized_and_truncated_frames) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 335.760s
+
+OK
+test_environment_can_deny_or_withhold_delivery (__main__.ChannelWalkthroughTests.test_environment_can_deny_or_withhold_delivery) ... ok
+test_lean_claims_and_audit (__main__.ChannelWalkthroughTests.test_lean_claims_and_audit) ... ok
+test_native_waiting_and_cancel_trace (__main__.ChannelWalkthroughTests.test_native_waiting_and_cancel_trace) ... ok
+test_two_real_nodes_over_pipes_and_tcp (__main__.ChannelWalkthroughTests.test_two_real_nodes_over_pipes_and_tcp) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 13.370s
+
+OK
+test_all_valid_profiles_in_native_processes (__main__.AuctionWebTests.test_all_valid_profiles_in_native_processes) ... ok
+test_assets_and_no_filesystem_exposure (__main__.AuctionWebTests.test_assets_and_no_filesystem_exposure) ... 127.0.0.1 - - [15/Nov/2026 12:58:23] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [15/Nov/2026 12:58:23] "GET /auction.js HTTP/1.1" 200 -
+127.0.0.1 - - [15/Nov/2026 12:58:23] "GET /execution.js HTTP/1.1" 200 -
+127.0.0.1 - - [15/Nov/2026 12:58:23] "GET /style.css HTTP/1.1" 200 -
+127.0.0.1 - - [15/Nov/2026 12:58:23] "GET /auction.rs HTTP/1.1" 200 -
+127.0.0.1 - - [15/Nov/2026 12:58:23] "GET /claims.json HTTP/1.1" 200 -
+127.0.0.1 - - [15/Nov/2026 12:58:23] "GET /../Cargo.toml HTTP/1.1" 404 -
+127.0.0.1 - - [15/Nov/2026 12:58:23] "GET /api/missing HTTP/1.1" 404 -
+127.0.0.1 - - [15/Nov/2026 12:58:23] "GET /scripts/auction_web.py HTTP/1.1" 404 -
+ok
+test_http_deviation_and_abort (__main__.AuctionWebTests.test_http_deviation_and_abort) ... 127.0.0.1 - - [15/Nov/2026 12:58:23] "POST /api/auction HTTP/1.1" 200 -
+127.0.0.1 - - [15/Nov/2026 12:58:23] "POST /api/auction HTTP/1.1" 200 -
+ok
+test_input_and_origin_boundaries (__main__.AuctionWebTests.test_input_and_origin_boundaries) ... 127.0.0.1 - - [15/Nov/2026 12:58:23] "POST /api/auction HTTP/1.1" 400 -
+127.0.0.1 - - [15/Nov/2026 12:58:23] "POST /api/auction HTTP/1.1" 400 -
+127.0.0.1 - - [15/Nov/2026 12:58:23] "POST /api/auction HTTP/1.1" 400 -
+127.0.0.1 - - [15/Nov/2026 12:58:23] "POST /api/auction HTTP/1.1" 400 -
+127.0.0.1 - - [15/Nov/2026 12:58:23] "POST /api/auction HTTP/1.1" 400 -
+127.0.0.1 - - [15/Nov/2026 12:58:23] "POST /api/auction HTTP/1.1" 400 -
+127.0.0.1 - - [15/Nov/2026 12:58:23] "POST /api/auction HTTP/1.1" 400 -
+127.0.0.1 - - [15/Nov/2026 12:58:23] "POST /api/auction HTTP/1.1" 400 -
+127.0.0.1 - - [15/Nov/2026 12:58:23] "POST /api/auction HTTP/1.1" 400 -
+127.0.0.1 - - [15/Nov/2026 12:58:23] "POST /api/auction HTTP/1.1" 400 -
+127.0.0.1 - - [15/Nov/2026 12:58:23] "POST /api/auction HTTP/1.1" 400 -
+127.0.0.1 - - [15/Nov/2026 12:58:23] "POST /api/auction HTTP/1.1" 400 -
+127.0.0.1 - - [15/Nov/2026 12:58:23] "POST /api/auction HTTP/1.1" 400 -
+127.0.0.1 - - [15/Nov/2026 12:58:23] "POST /api/auction HTTP/1.1" 403 -
+127.0.0.1 - - [15/Nov/2026 12:58:23] "GET / HTTP/1.1" 403 -
+ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 7.855s
+
+OK
+   Compiling quote v1.0.45
+   Compiling proc-macro2 v1.0.106
+   Compiling unicode-ident v1.0.24
+   Compiling serde_core v1.0.228
+   Compiling zmij v1.0.21
+   Compiling syn v2.0.117
+   Compiling serde_json v1.0.150
+   Compiling serde v1.0.228
+   Compiling serde_derive v1.0.228
+   Compiling itoa v1.0.18
+   Compiling memchr v2.8.1
+   Compiling dovetail-machine v0.1.0 (/home/sam/source/dovetail/rust)
+   Compiling dovetail-auction-wasm v0.1.0 (/home/sam/source/dovetail/rust/wasm)
+    Finished `release` profile [optimized] target(s) in 28.00s
+Static auction site: /tmp/dovetail-integration-auction-site
+Passed 625 real Wasm executions, browser adapter, validation, artifact hashes and relative URLs.

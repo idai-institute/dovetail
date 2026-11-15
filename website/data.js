@@ -22,7 +22,7 @@ export const decisions = [
     "scope": "An identity on derived balances does not verify transfers; operator costs are absent from the revenue bound.",
     "evidence": [
       "Dovetail/Examples/CombinatorialAuction.lean",
-      "docs/COMBINATORIAL_AUCTION.md"
+      "docs/guides/COMBINATORIAL_AUCTION.md"
     ],
     "lab": null,
     "status": "Implemented now"
@@ -109,7 +109,7 @@ export const decisions = [
       "Dovetail/Protocol/Verification.lean",
       "Dovetail/Principals.lean",
       "Dovetail/Examples/Congestion.lean",
-      "docs/PROPERTY_REFERENCE.md"
+      "docs/reference/PROPERTY_REFERENCE.md"
     ],
     "lab": null,
     "status": "Implemented now"
@@ -180,7 +180,7 @@ export const decisions = [
     "scope": "An already-closed model theorem can ignore deployment premises. Arguments about a particular deployment must depend on that subject.",
     "evidence": [
       "Dovetail/Protocol/Assurance.lean",
-      "docs/ASSUMPTIONS.md"
+      "docs/reference/ASSUMPTIONS.md"
     ],
     "lab": null,
     "status": "Implemented now"
@@ -193,7 +193,7 @@ export const decisions = [
     "summary": "Property guides, certificate names and counts, the import comparison record and generated navigation follow the implementation.",
     "scope": "The five unexplained Google export blocks remain unexplained. The fourteen economic-risk models do not establish current deployed exposure.",
     "evidence": [
-      "docs/PROPERTY_REFERENCE.md",
+      "docs/reference/PROPERTY_REFERENCE.md",
       "docs/ECONOMIC_RISK_AUDITS.md",
       "audits/google-doc-audits-2026-10-12/README.md",
       "audits/IMPLEMENTATION_2026-10-12.md",
@@ -238,7 +238,7 @@ export const decisions = [
     "summary": "Selected certificate entries carry manifest-backed evidence-kind and scope notes; the implementation record maps definitions to callers.",
     "scope": "These are explanatory labels. The open Lean Prop requirement language remains unchanged, and browser calculations remain illustrations.",
     "evidence": [
-      "docs/PROTOCOL_CATALOG.md",
+      "docs/reference/PROTOCOL_CATALOG.md",
       "scripts/documentation.py",
       "audits/IMPLEMENTATION_2026-10-12.md"
     ],

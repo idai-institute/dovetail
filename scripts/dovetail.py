@@ -16,7 +16,7 @@ NAME = re.compile(r'^[A-Za-z_][A-Za-z_0-9]*(?:\.[A-Za-z_][A-Za-z_0-9]*)*$')
 # them must not make every protocol report stale. `check_manifest` and
 # `input_digest` fail closed if a checked module or fingerprinted source could
 # depend on them.
-EXCLUDED_SOURCE_DIRECTORIES = frozenset({'audits'})
+EXCLUDED_SOURCE_DIRECTORIES = frozenset({'audits', 'experiments'})
 
 
 def excluded_module(module):
@@ -124,7 +124,7 @@ def lean_sources():
 
 
 def excluded_imports(path):
-    """Read Lean 4.19's import header, including comments and quoted names.
+    """Read the Lean import header, including module modifiers and quoted names.
 
     Imports are header commands, not lines: whitespace can include newlines
     and nested block comments. Stop at the first body command so examples in
@@ -173,12 +173,24 @@ def excluded_imports(path):
 
     found = []
     current = token()
+    if current == 'module':
+        current = token()
     if current == 'prelude':
         current = token()
-    while current == 'import':
+    while True:
+        # Lean 4.34 module headers allow `public meta import` and `import all`.
+        # A public/meta body command still ends the import header.
+        if current == 'public':
+            current = token()
+        if current == 'meta':
+            current = token()
+        if current != 'import':
+            break
         module = token()
-        if module == 'runtime':
+        if module in ('runtime', 'all'):
             module = token()
+        if not module:
+            raise ValueError(f'{path}: missing module in import header')
         root = module[1:module.index('»')] if module.startswith('«') else module.split('.', 1)[0]
         if root in EXCLUDED_SOURCE_DIRECTORIES:
             found.append(module)

@@ -12,7 +12,7 @@ combines an example-led introduction, execution and proof diagrams, worked studi
 and a compact reference to properties, assumptions, primitives, and APIs.
 Its [source, build instructions, and scope](ILLUSTRATED_GUIDE.md) are included.
 
-1. [Getting started](GETTING_STARTED.md): build the library and check a small,
+1. [Getting started](guides/GETTING_STARTED.md): build the library and check a small,
    fully worked service and client.
 2. [Formalization](reference/FORMALIZATION.md): states, observations, randomness, private
    memory, executions, utilities and the verification boundary.
@@ -95,3 +95,5 @@ The [final-audit implementation record](../audits/IMPLEMENTATION_2026-10-12.md) 
 repaired property definitions to actual callers, certificates and semantic regressions.
 
 - [Five GDoc implementation follow-ups](../audits/GDOC_FOLLOWUPS_2026-10-12.md): safety, accounting, operational IR, persistence and implementation.
+
+The [library catalog](LIBRARY.md) separates properties, proofs, primitives and templates, with explicit historical check and human review status.

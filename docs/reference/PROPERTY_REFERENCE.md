@@ -43,7 +43,7 @@ classification of all liveness properties.
 A contract is satisfied only if some execution in $R$ satisfies its assumptions, and
 $\forall\rho\in R,\ \operatorname{assumptions}(\rho)\Rightarrow
 \operatorname{guarantees}(\rho)$. For supported finite arena executions,
-[`Model.HistorySafety good`](../Dovetail/Protocol/Verification.lean) quantifies over
+[`Model.HistorySafety good`](../../Dovetail/Protocol/Verification.lean) quantifies over
 all types, all participant profiles, allowed environments, all horizons and every
 history in the resulting run's support. `good θ h` can refer to the private inputs,
 past states, actions and emitted events. It cannot recover an unmodeled channel.
@@ -102,12 +102,12 @@ Agreement alone need not prove that anyone decides. `EventuallyAlwaysAgrees`
 asks that all honest views agree at every time after some point. Update delivery
 and quiescent convergence are not specified by this predicate.
 
-For adaptive corruption, [decision histories](../Dovetail/Protocol/AdaptiveHistory.lean)
+For adaptive corruption, [decision histories](../../Dovetail/Protocol/AdaptiveHistory.lean)
 record actual declared decision events and the corruption set admitted before
 their transition. `runRecorded_project` proves that instrumentation preserves
 `Machine.run`. `HonestAtDecisionAgreement` retains decisions made before later
 corruption; `CorrectProcessAgreement` supports the distinct forever-correct
-interpretation. [Reachable examples](../Dovetail/Examples/AuditRepairs/AdaptiveAgreement.lean)
+interpretation. [Reachable examples](../../Dovetail/Examples/AuditRepairs/AdaptiveAgreement.lean)
 accept corrupt garbage, reject prior honest disagreement under the stronger
 interpretation, and demonstrate the difference between the two variants.
 
@@ -147,7 +147,7 @@ These are distinct predicates in [`Properties.Trace`](../../Dovetail/Properties/
   an empty answer. This does not itself provide evidence availability or efficient
   blame computation.
 
-[DistributedAtomicCommitment](../Dovetail/Properties/Transactions.lean) adds
+[DistributedAtomicCommitment](../../Dovetail/Properties/Transactions.lean) adds
 participant-indexed stable decisions, agreement, preparation before commit,
 termination under each participant’s progress condition, and commit when all
 prepare in a failure-free execution. Failure-free execution implies those
@@ -256,7 +256,7 @@ summable payoff. `Model.SupportedIncentive` restricts types to the prior's suppo
 The sealed auction and shared sealed-mechanism proofs now instantiate the generic
 memory property rather than restating its quantifiers locally.
 
-[Participation](../Dovetail/Participation.lean) compares an actual unilateral
+[Participation](../../Dovetail/Participation.lean) compares an actual unilateral
 alternative at the same opponents’ profile. `OpportunityIR` permits a
 profile-indexed reservation utility. `Sealed.AbstentionIR` compares the truthful
 outcome with the actual missing-report outcome, and follows from the sealed
@@ -266,13 +266,13 @@ abstention guarantee; the subsidized-abstention regression distinguishes them.
 
 ## Equilibrium implementation
 
-[`Implementation.Specification`](../Dovetail/Principals.lean) binds one solution
+[`Implementation.Specification`](../../Dovetail/Principals.lean) binds one solution
 concept, outcome map and goal predicate. `Weak` requires an equilibrium achieving
 the goal; `Full` requires equilibrium existence and the goal at **every**
 equilibrium. `full_implies_weak` and `transport_full` use this same interface.
 This implements a goal predicate; it does not assert that every accepted outcome
 is realized or enlarge the underlying strategy space.
-[Congestion](../Dovetail/Examples/Congestion.lean) is the concrete caller: its
+[Congestion](../../Dovetail/Examples/Congestion.lean) is the concrete caller: its
 cost-10 equilibrium establishes `Weak`, while its cost-12 equilibrium refutes
 `Full` for the cost-at-most-10 goal. The duplicate game-level predicates have
 been removed. An empty equilibrium set fails `Full`.
@@ -360,17 +360,17 @@ an implemented operational guarantee against joint rational/Byzantine behavior.
 
 ## Evidence, execution and scope
 
-[CoalitionCoverage](../Dovetail/CoalitionCoverage.lean) transfers no-member-gain
+[CoalitionCoverage](../../Dovetail/CoalitionCoverage.lean) transfers no-member-gain
 and transferable-utility bounds when every precise deviation has one abstract
 representative bounding all members together. `FaithfullyRepresents` requires
-payoff equality. [AssuranceCoverage](../Dovetail/Examples/AssuranceCoverage.lean)
+payoff equality. [AssuranceCoverage](../../Dovetail/Examples/AssuranceCoverage.lean)
 instantiates both pure coverage and a bound for actual randomized arena attacks,
 with arbitrary attacker memory and summable terminal utilities. Its baseline
 utility 6 is the all-join, no-timeout, four-round game; arbitrary environment or
 early-horizon attack bounds do not by themselves establish equilibrium in a
 different operational context.
 
-[ControllerLift](../Dovetail/ControllerLift.lean) embeds scheduled controllers
+[ControllerLift](../../Dovetail/ControllerLift.lean) embeds scheduled controllers
 with requester-fixed memory types and initialization law into ordinary profiles.
 The proof preserves the complete original history and retained-memory law.
 Observers see only their own memory plus their original view and activation bit;
@@ -378,16 +378,16 @@ the environment retains its original observation. Every controller move policy
 with that initialization has an exact embedding. Arbitrary lifted profiles may
 also act while inactive, so their deviation class is an over-approximation.
 Changing initialization or leaking other players’ memory is not covered by the
-bridge. [RetainedCoin](../Dovetail/Examples/AuditRepairs/RetainedCoin.lean) uses the
+bridge. [RetainedCoin](../../Dovetail/Examples/AuditRepairs/RetainedCoin.lean) uses the
 ordinary fixed-interface certificate to check a genuinely random reused bit.
 
-[LeaderElectionCertificate](../Dovetail/Examples/LeaderElectionCertificate.lean)
+[LeaderElectionCertificate](../../Dovetail/Examples/LeaderElectionCertificate.lean)
 proves that its own arena’s state law equals the four-coin recursion, then uses
 that bridge for the finite failure probability and measure-zero perpetual
 failure. Finite-time failure remains positive. Fresh independent randomness is
 part of the substrate, and no asynchronous Byzantine agreement claim follows.
 
-[PrivacyScope](../Dovetail/Protocol/PrivacyScope.lean) distinguishes bounded from
+[PrivacyScope](../../Dovetail/Protocol/PrivacyScope.lean) distinguishes bounded from
 all-time confidentiality over the complete declared transcripts, fixed own
 inputs and retained attacker memory. The all-time statement implies the bounded
 one. Both threat interfaces define `BoundedConfidentiality` directly;
@@ -397,4 +397,4 @@ secret alternatives.
 Selected [catalog](PROTOCOL_CATALOG.md) entries carry evidence-kind and scope
 notes. These labels do not restrict the open Lean `Prop` requirement language.
 For the implementation and caller map, see the
-[final-audit follow-up](../audits/IMPLEMENTATION_2026-10-12.md).
+[final-audit follow-up](../../audits/IMPLEMENTATION_2026-10-12.md).

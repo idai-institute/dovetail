@@ -21,10 +21,7 @@
     "game-theory",
     "privacy"
   ],
-  "related": [
-    "data-access-projection",
-    "data-access-row-filter"
-  ],
+  "related": [],
   "source": "dovetail",
   "check": {
     "status": "unchecked",

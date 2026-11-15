@@ -3,7 +3,7 @@
   "kind": "property",
   "title": "Dominant-strategy incentive compatibility",
   "rank": 10,
-  "meaning": "Truthful or recommended behavior maximizes a participant's utility\nfor every behavior of the other participants. In a direct mechanism this is\n\n\\[\nu_i(\\theta_i,M(\\theta_i,b_{-i}))\\ge\nu_i(\\theta_i,M(b_i',b_{-i})).\n\\]\n\nThe generic `Dominant`, `DominantProfile`, and Bayesian `ExPostIC` definitions\nare in [`GameTheory`](../Dovetail/GameTheory.lean). Mechanism-specific adapters\nconnect report-level DSIC to actual protocol executions and arbitrary-memory\nunilateral attacks.",
+  "meaning": "Truthful or recommended behavior maximizes a participant's utility\nfor every behavior of the other participants. In a direct mechanism this is\n\n\\[\nu_i(\\theta_i,M(\\theta_i,b_{-i}))\\ge\nu_i(\\theta_i,M(b_i',b_{-i})).\n\\]\n\nThe generic `Dominant` and `DominantProfile` definitions are in\n[`GameTheory`](../Dovetail/GameTheory.lean). Bayesian `ExPostIC` in this general game interface compares deviations while\nother players use their recommended strategies. It does not generally establish\ndominance over all their strategies. For direct private-value mechanisms with\nreports ranging over the type domain, ex-post IC and DSIC coincide; that familiar\nspecial case must not be confused with the unrestricted interface. See\n[Bergemann\u2013Morris, Appendix A.1](https://www.cs.cmu.edu/~sandholm/cs15-892F13/ex%20post%20implementation.GEB08.pdf).\nMechanism-specific adapters\nconnect report-level DSIC to actual protocol executions and arbitrary-memory\nunilateral attacks.",
   "lean": [
     {
       "name": "Dovetail.GameTheory",

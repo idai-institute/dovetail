@@ -1,3 +1,4 @@
+import Dovetail.Protocol.AuditBackend
 import Dovetail.Protocol.RustMachineProcess
 import Dovetail.Protocol.RustSource
 import Dovetail.Examples.RustAuction
@@ -30,8 +31,8 @@ example : ¬ Certificate source [encode (.call .send [.constant 0, .constant 8] 
 open Lean in
 run_cmd do
   let env ← getEnv
-  let mut state : CollectAxioms.State := {}
-  let mut count := 0
+  let mut state : NameSet × NameSet := ({}, {})
+  let mut count : Nat := 0
   for (name, info) in env.constants.toList do
     let fromModule := match env.getModuleIdxFor? name with
       | none => false
@@ -39,9 +40,10 @@ run_cmd do
           `Dovetail.Protocol.RustMachineProcess, `Dovetail.Protocol.RustSource,
           `Dovetail.Examples.RustAuction, `Dovetail.Protocol.ControllerRefinement].contains env.header.moduleNames[index.toNat]!
     if fromModule && !info.isUnsafe then
-      let (_, next) := ((CollectAxioms.collect name).run env).run state
-      state := next
-      for ax in state.axioms do
+      match (Dovetail.Verification.AuditBackend.collectAxioms env.toKernelEnv name).run state with
+      | .error message => throwError message
+      | .ok (_, next) => state := next
+      for ax in state.2.toArray do
         unless #[`propext, `Classical.choice, `Quot.sound].contains ax do
           throwError "Unexpected axiom {ax} in {name}"
       count := count + 1

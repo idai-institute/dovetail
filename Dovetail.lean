@@ -10,6 +10,7 @@ import Dovetail.Properties.Histories
 import Dovetail.Properties.Privacy
 import Dovetail.Properties.Protocol
 import Dovetail.Properties.Sybil
+import Dovetail.Library.MonotoneCounter
 import Dovetail.Examples.Assurance
 import Dovetail.Certificates
 import Dovetail.Computational

@@ -319,3 +319,14 @@ mechanisms that also prove `Sealed.Dominant` (which quantifies over the `none`
 report, e.g. PublicProject) are still protected against in-mechanism abstention.
 Even `none` is not a true outside: the player set is fixed and an abstainer is
 still settled (a PublicProject abstainer enjoys a project the others fund).
+
+
+## Remote integration — 2026-11-15
+
+All 13 Lean witness files at `origin/angelo-audit` (`bd8afd470`) were compared
+byte for byte with the archives here and in `../angelo-audit-8d84bc9/`; every
+file is identical. The complete upstream explanation is retained verbatim in
+[UPSTREAM_README.md](UPSTREAM_README.md), whose paths and API names describe
+that historical tree. The maintained production repairs and regressions are
+preserved separately; archived witnesses are excluded from production imports,
+certificate inputs and proof counts.

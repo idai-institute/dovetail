@@ -154,8 +154,8 @@ instance (body : Command) (entry : Nat) (code : List Instruction) (controls : Li
 
 theorem erase_store (labels : Nat → Control) (s : State) (dst value next : Nat) :
     eraseState labels (store s dst value next) = sourceStore (eraseState labels s) dst value (labels next) := by
-  simp only [store, sourceStore, eraseState]
-  split <;> rfl
+  by_cases h : dst < s.registers.length ∧ value < wordLimit
+  <;> simp [store, sourceStore, eraseState, eraseStatus, h]
 
 theorem erase_execute (labels : Nat → Control) (instruction : Instruction) (s : State) :
     eraseState labels (execute instruction s) = sourceExecute (relocate labels instruction) (eraseState labels s) := by

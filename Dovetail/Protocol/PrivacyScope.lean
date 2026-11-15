@@ -17,8 +17,8 @@ def AllTimeConfidentiality (publicEquivalent : ℕ → M.arena.Types → M.arena
     (T.run C attack θ η time).map (T.observation C θ) =
       (T.run C attack θ' η time).map (T.observation C θ')
 
-theorem allTime_bounded {public : ℕ → M.arena.Types → M.arena.Types → Prop}
-    (h : T.AllTimeConfidentiality public) : T.BoundedConfidentiality public :=
+theorem allTime_bounded {«public» : ℕ → M.arena.Types → M.arena.Types → Prop}
+    (h : T.AllTimeConfidentiality «public») : T.BoundedConfidentiality «public» :=
   fun C hC Memory attack η hη time _ => h C hC Memory attack η hη time
 end Dovetail.Verification.ThreatContext
 
@@ -30,7 +30,7 @@ def AllTimeConfidentiality (publicEquivalent : ℕ → M.Input → M.Input → P
       (M.run R.toContext attack environment x time).map M.observation =
         (M.run R.toContext attack environment y time).map M.observation
 
-theorem allTime_bounded {public : ℕ → M.Input → M.Input → Prop}
-    (h : R.AllTimeConfidentiality public) : R.BoundedConfidentiality public :=
+theorem allTime_bounded {«public» : ℕ → M.Input → M.Input → Prop}
+    (h : R.AllTimeConfidentiality «public») : R.BoundedConfidentiality «public» :=
   fun Memory attack η hη time _ => h Memory attack η hη time
 end Dovetail.Protocol.Adaptive.Machine.Request

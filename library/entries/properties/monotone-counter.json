@@ -3,7 +3,7 @@
   "kind": "property",
   "title": "Monotone counter",
   "rank": null,
-  "meaning": "A natural-number counter read from the state never decreases along an execution:\n\n\\[\n\\forall t\\le u,\\quad c(\\rho(t))\\le c(\\rho(u)).\n\\]\n\nIt is a trace property in the style of `Properties.Safety`; `safety_of_monotone` shows it implies the safety invariant that the counter never drops below its initial value.",
+  "meaning": "A natural-number counter read from the state never decreases along an execution:\n\n\\[\n\\forall t\\le u,\\quad c(\\rho(t))\\le c(\\rho(u)).\n\\]\n\nIt is a trace property over complete state histories; `stateInvariant_of_monotone` shows it implies the safety invariant that the counter never drops below its initial value.",
   "lean": [
     {
       "name": "Dovetail.Library.MonotoneCounter.MonotoneCounter",
@@ -11,7 +11,7 @@
       "kind": "declaration"
     },
     {
-      "name": "Dovetail.Library.MonotoneCounter.safety_of_monotone",
+      "name": "Dovetail.Library.MonotoneCounter.stateInvariant_of_monotone",
       "module": "Dovetail/Library/MonotoneCounter.lean",
       "kind": "declaration"
     }
@@ -25,30 +25,41 @@
   ],
   "source": "agent:alice",
   "check": {
-    "status": "machine-checked",
-    "declarations": [
-      {
-        "name": "Dovetail.Library.MonotoneCounter.MonotoneCounter",
-        "kind": "declaration",
-        "found": true,
-        "axioms": []
-      },
-      {
-        "name": "Dovetail.Library.MonotoneCounter.safety_of_monotone",
-        "kind": "declaration",
-        "found": true,
-        "axioms": []
-      }
-    ],
-    "lean_toolchain": "leanprover/lean4:v4.19.0",
-    "dovetail_commit": "f1d131d9ba6f2dbfc84a998e47f8ec70d9428952",
-    "checked_at": "2026-10-26T12:31:18.192972Z",
-    "duration_s": 16.158,
+    "status": "unchecked",
+    "declarations": [],
+    "lean_toolchain": null,
+    "dovetail_commit": null,
+    "checked_at": null,
+    "duration_s": null,
     "diagnostics": null
   },
   "review": {
     "human_reviewed": false,
     "reviewers": []
   },
-  "template": null
+  "template": null,
+  "historical_checks": [
+    {
+      "status": "machine-checked",
+      "declarations": [
+        {
+          "name": "Dovetail.Library.MonotoneCounter.MonotoneCounter",
+          "kind": "declaration",
+          "found": true,
+          "axioms": []
+        },
+        {
+          "name": "Dovetail.Library.MonotoneCounter.safety_of_monotone",
+          "kind": "declaration",
+          "found": true,
+          "axioms": []
+        }
+      ],
+      "lean_toolchain": "leanprover/lean4:v4.19.0",
+      "dovetail_commit": "f1d131d9ba6f2dbfc84a998e47f8ec70d9428952",
+      "checked_at": "2026-10-26T12:31:18.192972Z",
+      "duration_s": 16.158,
+      "diagnostics": null
+    }
+  ]
 }

@@ -68,7 +68,7 @@ theorem arena_almost_sure_termination (θ : arena.Types) :
   · intro t
     rw [Probability.finiteLaw_arena, arena_failure_after]
 
-def context : OperationalContext arena where
+abbrev context : OperationalContext arena where
   prior := PMF.pure (fun _ => ())
   environments := {service}
   environments_nonempty := ⟨service, rfl⟩
@@ -80,7 +80,7 @@ def context : OperationalContext arena where
 abbrev model : Model 4 := ⟨arena, context, honest,
   "A synchronous sampling service supplies fresh independent fair coins each round. Winner states absorb; no crashes, Byzantine coin choice, or incentive claim."⟩
 
-def bundle : Bundle 4 where
+abbrev bundle : Bundle 4 where
   model := model
   requirements := [
     ⟨"semantics/arena-to-sampling-law", ∀ θ t, (model.arena.run θ model.honest service t).map

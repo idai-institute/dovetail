@@ -8,7 +8,7 @@ supplies the design and proofs; the checker verifies the named claims and audits
 their logical dependencies.
 
 Start with the [documentation hub](docs/README.md), the
-[checked tutorial](docs/GETTING_STARTED.md), or the
+[checked tutorial](docs/guides/GETTING_STARTED.md), or the
 [illustrated guide PDF](presentations/dovetail-illustrated-guide.pdf), which combines
 an example-led introduction with diagrams and a property, assumption, and primitive
 reference. The

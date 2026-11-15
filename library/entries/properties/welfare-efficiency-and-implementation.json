@@ -3,7 +3,7 @@
   "kind": "property",
   "title": "Welfare efficiency and implementation",
   "rank": 14,
-  "meaning": "The selected feasible result maximizes declared social welfare, or\nevery equilibrium implements an accepted outcome. The generic definitions are\n`Welfare`, `Efficient`, `WeakImplementation`, and `FullImplementation` in\n[`GameTheory`](../Dovetail/GameTheory.lean). Allocation modules additionally\nstate optimality over explicit finite menus, resource constraints, or social\ncost objectives.",
+  "meaning": "The selected feasible result maximizes declared social welfare, or\nevery equilibrium implements an accepted outcome. The generic definitions are\n`Welfare` and `Efficient` in [`GameTheory`](../Dovetail/GameTheory.lean), and\n`Implementation.Specification.Weak` / `.Full` in\n[`Principals`](../Dovetail/Principals.lean). Both implementation predicates use\nthe same declared solution concept; `Full` requires nonempty equilibria and the\ngoal at every equilibrium, not realization of every accepted outcome.\n[Congestion](../Dovetail/Examples/Congestion.lean) proves weak implementation and\nrefutes full implementation with a second, inefficient equilibrium.\nAllocation modules additionally\nstate optimality over explicit finite menus, resource constraints, or social\ncost objectives.",
   "lean": [
     {
       "name": "Dovetail.GameTheory",
@@ -21,13 +21,13 @@
       "kind": "declaration"
     },
     {
-      "name": "Dovetail.StrategicGame.WeakImplementation",
-      "module": "Dovetail/GameTheory.lean",
+      "name": "Dovetail.Implementation.Specification.Weak",
+      "module": "Dovetail/Principals.lean",
       "kind": "declaration"
     },
     {
-      "name": "Dovetail.StrategicGame.FullImplementation",
-      "module": "Dovetail/GameTheory.lean",
+      "name": "Dovetail.Implementation.Specification.Full",
+      "module": "Dovetail/Principals.lean",
       "kind": "declaration"
     }
   ],

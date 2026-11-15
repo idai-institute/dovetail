@@ -94,3 +94,12 @@ python3 certify.py --from-best 0     # runs Lean via scripts/resource_limited_ru
 ```
 
 Python needs no packages beyond the standard library.
+
+`search.py module` accepts either `TABLE = [...]` or a callable `mechanism`.
+Unilateral winners are saved in `best.json`; runs with `--coalition` save to
+`best-coalition.json`, so the two feasible sets cannot overwrite each other.
+Equal efficiency is resolved by lower surplus. `certify.py --from-best` reads
+the unilateral file and certifies only its stated unilateral bounds.
+
+Run `python3 tests/test_sybil_search.py` from the repository root for loader,
+winner-isolation and objective regressions. These tests make no proof claim.

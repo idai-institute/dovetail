@@ -24,7 +24,7 @@ jobs:
           df -h /
       - uses: actions/checkout@v7
       - name: Check source snapshot
-        run: sha256sum -c --quiet source-manifest.sha256
+        run: python3 scripts/source_manifest.py --check
       - uses: ./.github/actions/lean-setup
         id: setup
       - name: Validate proofs, regressions, catalog and certificates

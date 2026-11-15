@@ -72,7 +72,7 @@
       "Dovetail.Exchange.DataAccess.Delivers"
     ],
     "cost": "minutes",
-    "validated": true,
+    "validated": false,
     "params_schema": {
       "type": "object",
       "properties": {

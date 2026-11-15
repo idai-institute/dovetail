@@ -99,7 +99,7 @@ This does not establish optimal universal approximate-DP composition.
 
 The default manifest selects `AuctionComplete.certificate` and the typed assurance
 record in `AuctionAssurance.lean`. It checks 34 requirements. The original twelve-claim
-bundle remains available in `SealedAuction.lean`. See the [complete auction guide](AUCTION_PIPELINE.md)
+bundle remains available in `SealedAuction.lean`. See the [complete auction guide](../guides/AUCTION_PIPELINE.md)
 for program code, theorem names, the executable demonstration and precise assumptions.
 
 The operational instance has four bidders, bids/values 0..3 and three funded units per

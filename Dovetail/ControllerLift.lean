@@ -9,7 +9,7 @@ noncomputable section
 namespace Dovetail.Arena
 variable {n : ℕ} (A : Arena n) (Memory : Fin n → Type)
 
-def controllerArena (seed : (i : Fin n) → A.PrivateType i → PMF (Memory i))
+abbrev controllerArena (seed : (i : Fin n) → A.PrivateType i → PMF (Memory i))
     (schedule : A.Activation) : Arena n where
   State := A.ControllerWorld Memory
   Event := A.Event
@@ -62,7 +62,8 @@ theorem controllerArena_run (seed : (i : Fin n) → A.PrivateType i → PMF (Mem
     simp [run, runControllers, controllerInitial, controllerArena, initial,
       PMF.map_bind, PMF.map_comp, Function.comp_def, History.current, History.start]
   | succ time ih =>
-    simp only [run, runControllers, PMF.map_bind, controllerArena_next]
+    simp only [run, runControllers, PMF.map_bind]
+    simp_rw [controllerArena_next A Memory seed schedule σ θ η]
     simpa only [PMF.bind_map, Function.comp_def] using
       congrArg (fun law => law.bind (A.controllerNext θ σ η schedule)) ih
 

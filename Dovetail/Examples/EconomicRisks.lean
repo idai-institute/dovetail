@@ -23,7 +23,7 @@ noncomputable section
 namespace Dovetail.Examples.EconomicRisks
 open Verification
 
-def arena : Arena 1 where
+abbrev arena : Arena 1 where
   State := Unit
   Event := Unit
   Action _ := Unit
@@ -36,7 +36,7 @@ def arena : Arena 1 where
   observe _ _ := ()
   envObserve _ := ()
 
-def context : OperationalContext arena where
+abbrev context : OperationalContext arena where
   prior := PMF.pure (fun _ => ())
   environments := Set.univ
   environments_nonempty := ⟨fun _ => PMF.pure (), Set.mem_univ _⟩
@@ -47,7 +47,7 @@ def context : OperationalContext arena where
     intros
     simpa only [mul_zero] using (summable_zero : Summable (fun _ : arena.Hist => (0 : ℝ)))
 
-def model : Model 1 := ⟨arena, context, fun _ _ _ => PMF.pure (),
+abbrev model : Model 1 := ⟨arena, context, fun _ _ _ => PMF.pure (),
   "Exact real-valued mechanism abstractions reconstructed from public contract source and documentation. Certificates prove algebraic possibility or conditional persistence, not deployed bytecode equivalence, oracle behavior, transaction inclusion, token rounding, legal recovery, empirical likelihood, severity, or disclosure novelty."⟩
 
 def epayRequirements : List (Requirement model) := [
@@ -57,7 +57,7 @@ def epayRequirements : List (Requirement model) := [
     0 < s.debt → 0 ≤ s.executionCost → s.Liquidatable → 0 ≤ s.profit → s.stablePrice < 1⟩,
   ⟨"epay/concrete-95-percent-collateral-witness", Finance.EconomicRisk.EPay.ConcreteWitness⟩]
 
-def epayBundle : Bundle 1 := ⟨model, epayRequirements, by simp [epayRequirements], by decide⟩
+abbrev epayBundle : Bundle 1 := ⟨model, epayRequirements, by simp [epayRequirements], by decide⟩
 
 theorem epayCertificate : Certificate epayBundle := by
   apply certify_cons (fun s => Finance.EconomicRisk.EPay.liquidation_loses_at_peg s)
@@ -80,7 +80,7 @@ def stableBaseRequirements : List (Requirement model) := [
         (Finance.EconomicRisk.StableBase.debtAfterRepay debt repaid)⟩,
   ⟨"stablebase/concrete-bootstrap-witness", Finance.EconomicRisk.StableBase.ConcreteBootstrapWitness⟩]
 
-def stableBaseBundle : Bundle 1 :=
+abbrev stableBaseBundle : Bundle 1 :=
   ⟨model, stableBaseRequirements, by simp [stableBaseRequirements], by decide⟩
 
 theorem stableBaseCertificate : Certificate stableBaseBundle := by
@@ -106,7 +106,7 @@ def juiceDollarRequirements : List (Requirement model) := [
       (s.crossRedeem s.healthy).healthy = 0⟩,
   ⟨"juicedollar/concrete-cross-bridge-witness", Finance.EconomicRisk.JuiceDollar.ConcreteCrossBridgeWitness⟩]
 
-def juiceDollarBundle : Bundle 1 :=
+abbrev juiceDollarBundle : Bundle 1 :=
   ⟨model, juiceDollarRequirements, by simp [juiceDollarRequirements], by decide⟩
 
 theorem juiceDollarCertificate : Certificate juiceDollarBundle := by
@@ -127,7 +127,7 @@ def goldfinchRequirements : List (Requirement model) := [
     0 < s.queuedShares → 0 < s.sharePrice → s.availableCash = 0 → s.checkpointedPayout = 0⟩,
   ⟨"goldfinch/concrete-20-percent-exit-witness", Finance.EconomicRisk.Goldfinch.ConcreteEpochWitness⟩]
 
-def goldfinchBundle : Bundle 1 :=
+abbrev goldfinchBundle : Bundle 1 :=
   ⟨model, goldfinchRequirements, by simp [goldfinchRequirements], by decide⟩
 
 theorem goldfinchCertificate : Certificate goldfinchBundle := by
@@ -161,7 +161,7 @@ def clearpoolRequirements : List (Requirement model) := [
         (Finance.EconomicRisk.Clearpool.supplyAfterWithdrawal supply (14 / 99 * supply)) ∧
       85 / 100 * supply ≤ netWorth⟩]
 
-def clearpoolBundle : Bundle 1 :=
+abbrev clearpoolBundle : Bundle 1 :=
   ⟨model, clearpoolRequirements, by simp [clearpoolRequirements], by decide⟩
 
 theorem clearpoolCertificate : Certificate clearpoolBundle := by
@@ -186,7 +186,7 @@ def wildcatRequirements : List (Requirement model) := [
       0 < Finance.EconomicRisk.Wildcat.penaltyGain rate duration retained⟩,
   ⟨"wildcat/concrete-one-percent-trigger-witness", Finance.EconomicRisk.Wildcat.ConcreteWithdrawalWitness⟩]
 
-def wildcatBundle : Bundle 1 :=
+abbrev wildcatBundle : Bundle 1 :=
   ⟨model, wildcatRequirements, by simp [wildcatRequirements], by decide⟩
 
 theorem wildcatCertificate : Certificate wildcatBundle := by
@@ -223,7 +223,7 @@ def fraxlendRequirements : List (Requirement model) := [
   ⟨"fraxlend/concrete-full-utilization-witness",
     Finance.EconomicRisk.Fraxlend.ConcreteWithdrawalWitness⟩]
 
-def fraxlendBundle : Bundle 1 :=
+abbrev fraxlendBundle : Bundle 1 :=
   ⟨model, fraxlendRequirements, by simp [fraxlendRequirements], by decide⟩
 
 theorem fraxlendCertificate : Certificate fraxlendBundle := by
@@ -257,7 +257,7 @@ def mapleMorphoRequirements : List (Requirement model) := [
   ⟨"maple-morpho/concrete-20-percent-impairment-witness",
     Finance.EconomicRisk.MapleMorpho.TwentyPercentWitness⟩]
 
-def mapleMorphoBundle : Bundle 1 :=
+abbrev mapleMorphoBundle : Bundle 1 :=
   ⟨model, mapleMorphoRequirements, by simp [mapleMorphoRequirements], by decide⟩
 
 theorem mapleMorphoCertificate : Certificate mapleMorphoBundle := by
@@ -320,7 +320,7 @@ def usd3PendleMorphoRequirements : List (Requirement model) := [
   ⟨"usd3-pendle-morpho/concrete-40-percent-writeoff-witness",
     Finance.EconomicRisk.Usd3PendleMorpho.FortyPercentWriteoffWitness⟩]
 
-def usd3PendleMorphoBundle : Bundle 1 :=
+abbrev usd3PendleMorphoBundle : Bundle 1 :=
   ⟨model, usd3PendleMorphoRequirements,
     by simp [usd3PendleMorphoRequirements], by decide⟩
 
@@ -377,7 +377,7 @@ def fxsavePendleMorphoRequirements : List (Requirement model) := [
   ⟨"fxsave-pendle-morpho/concrete-20-percent-fxusd-depeg-witness",
     Finance.EconomicRisk.FxsavePendleMorpho.TwentyPercentFxUsdDepegWitness⟩]
 
-def fxsavePendleMorphoBundle : Bundle 1 :=
+abbrev fxsavePendleMorphoBundle : Bundle 1 :=
   ⟨model, fxsavePendleMorphoRequirements,
     by simp [fxsavePendleMorphoRequirements], by decide⟩
 
@@ -417,7 +417,7 @@ def aguaMorphoRequirements : List (Requirement model) := [
   ⟨"agua-morpho/concrete-20-percent-loss-witness",
     Finance.EconomicRisk.AguaMorpho.TwentyPercentLossWitness⟩]
 
-def aguaMorphoBundle : Bundle 1 :=
+abbrev aguaMorphoBundle : Bundle 1 :=
   ⟨model, aguaMorphoRequirements, by simp [aguaMorphoRequirements], by decide⟩
 
 theorem aguaMorphoCertificate : Certificate aguaMorphoBundle := by
@@ -450,7 +450,7 @@ def moriniMorphoRequirements : List (Requirement model) := [
   ⟨"morini-morpho/concrete-50-percent-loss-witness",
     Finance.EconomicRisk.MoriniMorpho.FiftyPercentLossWitness⟩]
 
-def moriniMorphoBundle : Bundle 1 :=
+abbrev moriniMorphoBundle : Bundle 1 :=
   ⟨model, moriniMorphoRequirements, by simp [moriniMorphoRequirements], by decide⟩
 
 theorem moriniMorphoCertificate : Certificate moriniMorphoBundle := by
@@ -501,7 +501,7 @@ def eutblMorphoRequirements : List (Requirement model) := [
   ⟨"eursafo-morpho/concrete-50-percent-impairment-witness",
     Finance.EconomicRisk.EutblMorpho.EurSafoFiftyPercentImpairmentWitness⟩]
 
-def eutblMorphoBundle : Bundle 1 :=
+abbrev eutblMorphoBundle : Bundle 1 :=
   ⟨model, eutblMorphoRequirements, by simp [eutblMorphoRequirements], by decide⟩
 
 theorem eutblMorphoCertificate : Certificate eutblMorphoBundle := by
@@ -539,7 +539,7 @@ def ynrwaxEulerRequirements : List (Requirement model) := [
   ⟨"ynrwax-euler/current-price-witness",
     Finance.EconomicRisk.YnrwaxEuler.CurrentPriceWitness⟩]
 
-def ynrwaxEulerBundle : Bundle 1 :=
+abbrev ynrwaxEulerBundle : Bundle 1 :=
   ⟨model, ynrwaxEulerRequirements, by simp [ynrwaxEulerRequirements], by decide⟩
 
 theorem ynrwaxEulerCertificate : Certificate ynrwaxEulerBundle := by
@@ -565,7 +565,7 @@ def susdvMorphoRequirements : List (Requirement model) := [
   ⟨"susdv-morpho/allocation-loss-witness",
     Finance.EconomicRisk.SusdvMorpho.AllocationLossWitness⟩]
 
-def susdvMorphoBundle : Bundle 1 :=
+abbrev susdvMorphoBundle : Bundle 1 :=
   ⟨model, susdvMorphoRequirements, by simp [susdvMorphoRequirements], by decide⟩
 
 theorem susdvMorphoCertificate : Certificate susdvMorphoBundle := by

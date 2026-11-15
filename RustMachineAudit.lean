@@ -1,3 +1,4 @@
+import Dovetail.Protocol.AuditBackend
 import Lean
 
 /- Isolated, compiled certificate audit. Generated/user extensions are disabled. -/
@@ -48,14 +49,15 @@ def main (args : List String) : IO UInt32 := do
   let env ← importModules (loadExts := false) #[{module := moduleText.toName}] {} 0
   let (roots, _, _) ← (validate functions directions).toIO
     {fileName := "<rust-machine-audit>", fileMap := default} {env := env}
-  let mut state : CollectAxioms.State := {}
+  let mut state : NameSet × NameSet := ({}, {})
   for root in roots do
-    let (_, next) := ((CollectAxioms.collect root).run env).run state
-    state := next
-    for ax in state.axioms do
+    match (Dovetail.Verification.AuditBackend.collectAxioms env.toKernelEnv root).run state with
+    | .error message => throw <| IO.userError message
+    | .ok (_, next) => state := next
+    for ax in state.2.toArray do
       unless #[`propext, `Classical.choice, `Quot.sound].contains ax do
         throw <| IO.userError s!"Unexpected axiom {ax} in {root}"
   IO.println (Json.mkObj [("status", .str "accepted"),
-    ("axioms", .arr (state.axioms.map (Json.str ∘ Name.toString))),
+    ("axioms", .arr (state.2.toArray.map (Json.str ∘ Name.toString))),
     ("functions", toJson functions), ("claims", toJson directions.length)]).compress
   return 0

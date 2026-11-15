@@ -225,8 +225,8 @@ $$
 $$
 
 The displayed formula is **state invariance**, implemented by
-[`Properties.StateInvariant`](../Dovetail/Properties/Trace.lean) and
-[`Verification.Model.StateInvariant`](../Dovetail/Protocol/Verification.lean).
+[`Properties.StateInvariant`](../../Dovetail/Properties/Trace.lean) and
+[`Verification.Model.StateInvariant`](../../Dovetail/Protocol/Verification.lean).
 General `Properties.Safety P` instead means that every violation of a trace
 property has a finite bad prefix: no infinite extension of that prefix satisfies
 `P`. `Model.HistorySafety` checks type-indexed predicates on complete supported
@@ -350,7 +350,7 @@ u_i(\theta_i,M(b_i',b_{-i})).
 $$
 
 The generic `Dominant` and `DominantProfile` definitions are in
-[`GameTheory`](../Dovetail/GameTheory.lean). Bayesian `ExPostIC` in this general game interface compares deviations while
+[`GameTheory`](../../Dovetail/GameTheory.lean). Bayesian `ExPostIC` in this general game interface compares deviations while
 other players use their recommended strategies. It does not generally establish
 dominance over all their strategies. For direct private-value mechanisms with
 reports ranging over the type domain, ex-post IC and DSIC coincide; that familiar
@@ -369,8 +369,8 @@ $$
 U_i(\sigma[i\leftarrow\tau_i])\le U_i(\sigma)+\varepsilon.
 $$
 
-[`StrategicGame.EpsilonNash`](../Dovetail/GameTheory.lean), `Nash`, and
-[`OperationalContext.RobustNash`](../Dovetail/OperationalContext.lean) cover
+[`StrategicGame.EpsilonNash`](../../Dovetail/GameTheory.lean), `Nash`, and
+[`OperationalContext.RobustNash`](../../Dovetail/OperationalContext.lean) cover
 strategic protocols for which dominance is unavailable. `Implementation.Specification.Full`
 separately requires equilibrium existence and that every equilibrium has the
 desired outcome.
@@ -409,12 +409,12 @@ available deviation with the claimed payoff.
 
 **Meaning.** The selected feasible result maximizes declared social welfare, or
 every equilibrium implements an accepted outcome. The generic definitions are
-`Welfare` and `Efficient` in [`GameTheory`](../Dovetail/GameTheory.lean), and
+`Welfare` and `Efficient` in [`GameTheory`](../../Dovetail/GameTheory.lean), and
 `Implementation.Specification.Weak` / `.Full` in
-[`Principals`](../Dovetail/Principals.lean). Both implementation predicates use
+[`Principals`](../../Dovetail/Principals.lean). Both implementation predicates use
 the same declared solution concept; `Full` requires nonempty equilibria and the
 goal at every equilibrium, not realization of every accepted outcome.
-[Congestion](../Dovetail/Examples/Congestion.lean) proves weak implementation and
+[Congestion](../../Dovetail/Examples/Congestion.lean) proves weak implementation and
 refutes full implementation with a second, inefficient equilibrium.
 Allocation modules additionally
 state optimality over explicit finite menus, resource constraints, or social

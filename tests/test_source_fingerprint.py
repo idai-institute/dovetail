@@ -116,6 +116,33 @@ class SourceFingerprintTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'outside the report fingerprint'):
                     cli.input_digest()
 
+    def test_lean_434_module_headers_fail_closed(self):
+        self.write('audits/Helper.lean', 'def statement : Prop := True\n')
+        for header in (
+                'module\npublic import audits.Helper\n',
+                'module\nmeta import audits.Helper\n',
+                'module\npublic meta import «audits».Helper\n',
+                'module\nprelude\nimport all audits.Helper\n',
+                'module\nimport Auxiliary.Helpers\npublic /- scope -/ import audits.Helper\n'):
+            with self.subTest(header=header):
+                self.write('Auxiliary/Protocol.lean', header)
+                with self.assertRaisesRegex(ValueError, 'outside the report fingerprint'):
+                    cli.input_digest()
+
+    def test_experiments_cannot_enter_production_certificates(self):
+        before = cli.input_digest()
+        self.write('experiments/Helper.lean', 'theorem trial : True := .intro\n')
+        self.assertEqual(before, cli.input_digest())
+        manifest = self.write('protocols/experiment.json', json.dumps({
+            'schema': 'dovetail-verification-v1', 'module': 'experiments.Helper',
+            'bundle': 'bundle', 'certificate': 'certificate', 'assumptions': []}))
+        with self.assertRaisesRegex(ValueError, 'outside the report fingerprint'):
+            cli.check_manifest(manifest)
+        manifest.unlink()
+        self.write('Auxiliary/Protocol.lean', 'module\npublic import experiments.Helper\n')
+        with self.assertRaisesRegex(ValueError, 'outside the report fingerprint'):
+            cli.input_digest()
+
     def test_import_examples_in_comments_and_body_are_not_dependencies(self):
         source = self.write('Auxiliary/Protocol.lean',
             '/- import audits.Comment /- import audits.Nested -/ -/\n'

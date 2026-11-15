@@ -78,7 +78,6 @@ theorem zero_ir_does_not_imply_participation : subsidizedAbstention.Individually
     have bad := h (fun _ => ()) 0
     norm_num [Mechanisms.Sealed.reportUtility, Mechanisms.Sealed.honestReports,
       subsidizedAbstention, Mechanisms.decode] at bad
-    split_ifs at bad <;> norm_num at *
 
 theorem singleton_cannot_make_assurance_succeed (τ : Examples.Assurance.Choices) :
     ¬ Examples.Assurance.Success

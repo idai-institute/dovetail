@@ -44,8 +44,8 @@ The guide introduces no production Lean modules, theorem counts, or certificates
 Unverified experiments are not presented as established results.
 
 The [current validation record](../VALIDATION.md),
-[protocol catalog](PROTOCOL_CATALOG.md), and
-[readiness assessment](READINESS.md) remain the sources for production status.
+[protocol catalog](reference/PROTOCOL_CATALOG.md), and
+[readiness assessment](audits/READINESS.md) remain the sources for production status.
 
 ## Edit and reproduce
 

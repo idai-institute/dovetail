@@ -119,12 +119,12 @@ solver approximations. Utilities exclude externalities and use fixed economic id
 
 ## Source map
 
-- [FiniteMax.lean](../Dovetail/Optimization/FiniteMax.lean): executable finite menu solver.
-- [VCG.lean](../Dovetail/Mechanisms/Combinatorial/VCG.lean): symbolic payment and incentive proofs.
-- [Allocation.lean](../Dovetail/Mechanisms/Combinatorial/Allocation.lean): resource representation, enumeration, feasibility and bundle reporting.
-- [Protocol.lean](../Dovetail/Mechanisms/Combinatorial/Protocol.lean): sealed admission, bounded escrow and private-memory deviations.
-- [Scenarios.lean](../Dovetail/Mechanisms/Combinatorial/Scenarios.lean): actual outcomes, coalition and solver failures.
-- [Assumptions](../Dovetail/Examples/CombinatorialAuctionAssumptions.lean): deployed utility/conformance policies.
+- [FiniteMax.lean](../../Dovetail/Optimization/FiniteMax.lean): executable finite menu solver.
+- [VCG.lean](../../Dovetail/Mechanisms/Combinatorial/VCG.lean): symbolic payment and incentive proofs.
+- [Allocation.lean](../../Dovetail/Mechanisms/Combinatorial/Allocation.lean): resource representation, enumeration, feasibility and bundle reporting.
+- [Protocol.lean](../../Dovetail/Mechanisms/Combinatorial/Protocol.lean): sealed admission, bounded escrow and private-memory deviations.
+- [Scenarios.lean](../../Dovetail/Mechanisms/Combinatorial/Scenarios.lean): actual outcomes, coalition and solver failures.
+- [Assumptions](../../Dovetail/Examples/CombinatorialAuctionAssumptions.lean): deployed utility/conformance policies.
 
 
 The certificate distinguishes `participation/ex-post-IR` (zero benchmark) from
