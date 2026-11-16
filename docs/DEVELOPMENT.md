@@ -177,12 +177,14 @@ as the primary design reference and document bounded-model assumptions explicitl
 
 Two GitHub Actions workflows run on Ubuntu x86_64 with Python 3.13 and Node 22. The
 **Core** workflow (`.github/workflows/core.yml`) runs on every push to `main` and every
-pull request: it checks the source manifest, builds the library and runs the axiom audit
+pull request: it checks the source manifest, builds the library, runs the axiom audit,
+checks library references and instantiates request-template fixtures
 (`scripts/validate.py --core`). The **Validate** workflow (`.github/workflows/validate.yml`)
 runs the complete `scripts/validate.py`, including every regression, demo, CLI test and the
-whole-library kernel replay; it takes hours and is started by hand
-(`gh workflow run validate.yml --ref <branch>`), uploading the regenerated evidence as the
-`validation-evidence` artifact. A workflow must run on the hosting service before its
+whole-library kernel replay; it takes hours. It runs weekly and on `v*` tags, and can
+also be started by hand (`gh workflow run validate.yml --ref <branch>`). Both workflows
+upload [source-bound evidence](reference/VALIDATION_EVIDENCE.md), including failed
+attempts, under names containing the commit, run ID and attempt. A workflow must run on the hosting service before its
 remote-platform result can be claimed. Other
 platforms and older Python/Node versions have no support claim. Before release, inspect
 the coverage/readiness documents, refresh the source manifest, and retain validation
@@ -403,6 +405,12 @@ deployment evidence into an unconditional model claim.
 
 ## Library metadata
 
+Follow the [contribution workflow and semantic review criteria](LIBRARY_CONTRIBUTIONS.md)
+when adding entries or changing their claims. CI records command logs, input
+fingerprints and separate verification statuses using
+[`--evidence-dir`](reference/VALIDATION_EVIDENCE.md); local edited-source runs are
+explicitly distinguished from clean commit-bound evidence.
+
 `library/entries/` contains separate records for properties, proofs, primitives
 and protocol templates. Edit the JSON sources, then run:
 
@@ -424,8 +432,8 @@ prose and a theorem's meaning. Old machine-check receipts retain their original
 commit/toolchain under `historical_checks` and are displayed with unverified provenance.
 The legacy `check` field stays `unchecked`; current results belong to CI evidence
 for an exact source snapshot, rather than a self-reported catalog flag.
-Reference checks also do not validate a parameterized template instance. Full
-validation instantiates every active request template's concrete fixture and
+Reference checks also do not validate a parameterized template instance. Core
+and full validation instantiate every active request template's concrete fixture and
 checks its candidate against the sealed specification in
 `tests/test_library_templates.py`. Those fixtures do not establish correctness
 for arbitrary future parameters. Human review is separate.

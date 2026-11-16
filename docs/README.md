@@ -97,3 +97,6 @@ repaired property definitions to actual callers, certificates and semantic regre
 - [Five GDoc implementation follow-ups](../audits/GDOC_FOLLOWUPS_2026-10-12.md): safety, accounting, operational IR, persistence and implementation.
 
 The [library catalog](LIBRARY.md) separates properties, proofs, primitives and templates, with explicit historical check and human review status.
+Use the [library contribution workflow](LIBRARY_CONTRIBUTIONS.md) and its semantic
+review criteria when extending it; [validation evidence](reference/VALIDATION_EVIDENCE.md)
+records the exact sources and checks behind a result.

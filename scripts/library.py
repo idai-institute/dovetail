@@ -130,6 +130,8 @@ def catalog(entries):
              'The imported machine-check records below have unverified provenance; their recorded',
              'commit may omit changes that were present in the original checker workspace.',
              'Human review is separate and must name its reviewers.', '',
+             'See the [contribution and review workflow](LIBRARY_CONTRIBUTIONS.md) and',
+             '[source-bound validation evidence](reference/VALIDATION_EVIDENCE.md).', '',
              'Incomplete templates with missing formalization dependencies are preserved under',
              '[library/proposals](../library/proposals/README.md) and excluded from this catalog.', '',
              f'{len(entries)} entries; {sum(bool(e["review"]["human_reviewed"]) for e in entries)} human reviewed.', '']

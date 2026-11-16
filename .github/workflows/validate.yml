@@ -1,12 +1,19 @@
 name: Validate
-# Complete validation, started by hand (Actions tab, or
+# Complete validation, weekly, on release tags, or by hand (Actions tab, or
 # `gh workflow run validate.yml --ref <branch>`): every regression, demo, CLI and
 # hostile-input test, whole-library kernel replay and every protocol manifest.
 # This takes hours; the Core workflow runs the fast subset on every push.
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * 0'
+  push:
+    tags: ['v*']
 permissions:
   contents: read
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   lean:
     runs-on: ubuntu-24.04
@@ -28,7 +35,16 @@ jobs:
       - uses: ./.github/actions/lean-setup
         id: setup
       - name: Validate proofs, regressions, catalog and certificates
-        run: python3 -u scripts/validate.py
+        run: python3 -u scripts/validate.py --require-clean --evidence-dir "$RUNNER_TEMP/full-evidence"
+      - name: Verify evidence integrity and commit identity
+        run: python3 scripts/validation_evidence.py "$RUNNER_TEMP/full-evidence" --against-worktree --expect-commit "$GITHUB_SHA"
+      - name: Upload formal validation evidence, including failures
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: full-evidence-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/full-evidence/
+          if-no-files-found: warn
       - name: Install pinned Rust compiler and development libraries
         run: rustup toolchain install nightly-2026-08-18 --profile minimal --component rustc-dev --component llvm-tools --component rust-src --target wasm32-unknown-unknown
       - name: Fetch locked compiler dependencies
@@ -56,7 +72,7 @@ jobs:
       - name: Upload regenerated evidence
         uses: actions/upload-artifact@v7
         with:
-          name: validation-evidence
+          name: validation-reports-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             review/protocol-output.json
             review/build-output.txt

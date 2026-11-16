@@ -15,6 +15,8 @@ reference. The
 [technical introduction PDF](presentations/dovetail-introduction.pdf) walks through
 complete Lean proofs.
 The [original formalization](docs/ORIGINAL_FORMALIZATION.md) is the design reference.
+See [contributing](CONTRIBUTING.md) for the library workflow, semantic review
+criteria and source-bound validation evidence.
 
 The [Rust channel-machine prototype](rust/README.md) compiles an expressive async
 Rust subset into executable nodes. Lean checks structured-source lowering, object

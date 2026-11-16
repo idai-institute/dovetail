@@ -1,7 +1,7 @@
 name: Core
 # Fast check on pushes to main and on every pull request: source snapshot, inventory and
-# generated-catalog checks, the library build and the axiom audit
-# (scripts/validate.py --core). The complete check is the manual Validate workflow.
+# generated-catalog checks, the library build, axiom audit and concrete request templates
+# (scripts/validate.py --core). Validate supplies the scheduled/manual full check.
 on:
   push:
     branches: [main]
@@ -24,8 +24,17 @@ jobs:
         run: python3 scripts/source_manifest.py --check
       - uses: ./.github/actions/lean-setup
         id: setup
-      - name: Core validation (library build and axiom audit)
-        run: python3 -u scripts/validate.py --core
+      - name: Core validation with source-bound evidence
+        run: python3 -u scripts/validate.py --core --require-clean --evidence-dir "$RUNNER_TEMP/core-evidence"
+      - name: Verify evidence integrity and commit identity
+        run: python3 scripts/validation_evidence.py "$RUNNER_TEMP/core-evidence" --against-worktree --expect-commit "$GITHUB_SHA"
+      - name: Upload core evidence, including failures
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: core-evidence-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/core-evidence/
+          if-no-files-found: warn
       - uses: actions/cache/save@v6
         if: always() && steps.setup.outputs.cache-hit != 'true'
         with:

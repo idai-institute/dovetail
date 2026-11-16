@@ -1,0 +1,140 @@
+# Contributing to the protocol library
+
+The library lives with the checker so that changes to definitions, proofs,
+templates and their assumptions can be reviewed together. Git records authorship
+and revisions; CI produces evidence for an exact source snapshot. The
+[catalog](LIBRARY.md) is generated from the entry JSON files.
+
+## Choose the right artifact
+
+| Kind | What it contributes | What its references establish |
+|---|---|---|
+| Property | A precise specification of a guarantee | The definition exists; a protocol still needs a proof |
+| Primitive | An interface or ideal contract used by protocols | The declared model and its premises exist |
+| Proof | A reusable theorem or a theorem about a particular model | The named proposition under its quantified assumptions |
+| Template | A certified model or a requester/candidate source skeleton | A concrete certificate or tested instance within its stated scope |
+
+Use `library/entries/{properties,primitives,proofs,templates}/<id>.json` for an
+entry whose dependencies are available and audited. IDs are stable lowercase
+words separated by hyphens. Keep the filename, `id` and `kind` consistent, and
+use `related` IDs to connect properties, primitives, proofs and templates.
+
+Use `library/proposals/` for incomplete templates or missing formalization
+dependencies. Use `experiments/` for exploratory sources and search results.
+Neither location supplies production proof evidence. Promotion requires the
+same checks and review as a new active entry; an old `validated` flag is not
+evidence of a working instance.
+
+## Prepare a contribution
+
+1. State the claim and its boundary before writing the entry. Identify the
+   players, observations, adversary, scheduler, probability law, horizon, bounds
+   and external assumptions that matter. Link the exact Lean propositions.
+2. Add the model or reusable theorem under `Dovetail/` and import every new
+   production module in `Dovetail.lean`. For a protocol certificate, add its
+   manifest under `protocols/`, including requirement names and scope notes.
+   A certified template must copy that manifest exactly, including assumptions.
+3. Add a regression that distinguishes the intended claim from a plausible
+   weaker or incorrect interpretation. When appropriate, include a failure
+   witness outside the stated bounds. Reuse existing infrastructure and fixtures.
+4. For a request template, provide a concrete fixture in
+   `tests/test_library_templates.py`. It compiles the instantiated specification
+   and candidate and checks that the candidate satisfies the sealed request.
+   A fixture does not prove correctness for arbitrary future parameters.
+5. Update the JSON entry and regenerate the catalog and reference checks:
+
+   ```sh
+   python3 scripts/library.py
+   python3 scripts/library.py --check
+   ```
+
+6. Run the checks below, then stage the intended source and generated files.
+   Update the complete tracked checksum inventory before committing:
+
+   ```sh
+   git add <intended-files>
+   python3 scripts/source_manifest.py --write
+   python3 scripts/source_manifest.py --check
+   git add source-manifest.sha256
+   ```
+
+Keep `check.status` set to `unchecked`: current machine results belong to the
+CI evidence for a particular source. Preserve imported receipts under
+`historical_checks` with their original provenance. Do not turn a successful
+build into `human_reviewed: true`. That field records an actual human review;
+name its reviewers and link the approval and reviewed commit in the PR.
+Reset the review field when changing the claim, its assumptions or proof scope.
+
+## Checks before review
+
+Run Core validation for every library change, using a fresh directory outside
+the checkout for the evidence. On the shared Linux host:
+
+```sh
+python3 scripts/resource_limited_run.py -- python3 -u scripts/validate.py --core --evidence-dir /tmp/dovetail-core-run-1
+python3 scripts/validation_evidence.py /tmp/dovetail-core-run-1 --against-worktree
+```
+
+Core checks the inventory, metadata, generated files, exploration, production
+build, axiom policy, library reference identities and all concrete request-template
+fixtures. It does not independently replay the entire production library or
+validate every protocol manifest. The evidence marks those checks `not_run`.
+
+For changes to proofs, protocol behavior, assumptions, certificates or template
+claims, also run the full validator before acceptance:
+
+```sh
+python3 scripts/resource_limited_run.py -- python3 -u scripts/validate.py --evidence-dir /tmp/dovetail-full-run-1
+python3 scripts/validation_evidence.py /tmp/dovetail-full-run-1 --against-worktree
+python3 scripts/documentation.py
+python3 scripts/documentation.py --check
+```
+
+Run proof commands sequentially and do not edit their inputs while they run.
+Choose a new evidence directory for every attempt; existing records are never
+overwritten. Local runs can describe edited sources, but their records explicitly
+say when those inputs do not match the recorded Git commit. CI uses
+`--require-clean`. See the [evidence format](reference/VALIDATION_EVIDENCE.md)
+for verification, failure records and trust boundaries.
+
+## Semantic review
+
+The reviewer should record the reviewed commit and affected entry IDs in a PR
+review comment. Use concrete declaration names and explain any accepted boundary.
+Machine checks cannot complete this review on a person's behalf.
+
+| Review question | Evidence to inspect |
+|---|---|
+| Does the prose say exactly what the theorem proves? | Expand the definitions behind each referenced declaration; check quantifier order, initial states and reachable executions |
+| Is the result substantive? | Check premise consistency, nonempty domains, reachability and witnesses; look for a desired conclusion hidden in an assumption |
+| Does the adversary match the claim? | Corruption bounds, adaptive choices, coalition and identity scope, private memory, information available before each action |
+| Is the execution model sufficient? | Scheduling and fairness, retries and identifiers, concurrency, termination, time horizon, crash and persistence behavior |
+| Are privacy and incentives scoped correctly? | Observer/transcript, adjacency and randomness; utilities, transfers, abstention and allowed deviations; unilateral versus coalition guarantees |
+| Are external premises visible? | Primitive contracts, cryptography, authentication, storage, RNG, prices/liquidity and links from model behavior to executable code |
+| Do the manifest and template preserve the claim? | Exact requirement propositions, assumption packages, sealed requester identity, parameter ranges, fixture coverage and executor boundaries |
+| Can a weaker interpretation slip through? | A meaningful negative regression or boundary witness, alongside the positive proof |
+| Is the evidence for this source? | Commit, input fingerprint, toolchain/lockfile, completed check axes and log hashes; distinguish current runs from historical receipts |
+
+Approval should identify the claim and its limitations in plain language. Request
+changes when the prose overstates the proposition, assumptions are hidden,
+dependencies are missing, or the evidence is stale. A model-level certificate
+does not establish the truth of external deployment assumptions.
+
+## Merge and release policy
+
+Require the `Core / core` status and a human semantic review for changes to library
+claims. Maintainers should configure branch protection to dismiss stale approvals
+after new commits. For changes requiring full validation, check a successful full
+record for the candidate source before merging; Core alone is insufficient.
+GitHub branch protection and reviewer assignments are repository settings and are
+not installed by editing these files.
+
+The Validate workflow runs weekly, on `v*` tags and by manual dispatch. Before a
+release, run it on the release candidate and retain the successful artifact and
+review links. A tag-triggered check is additional evidence, not a publication gate;
+publication remains a maintainer decision after the checks pass.
+
+Use the workflow run and attempt to identify an artifact, and verify the expected
+commit from the PR or release candidate. Publish evidence as workflow/release
+artifacts, separate from the source checkout. A future search database can index
+these versions; source and review changes continue to arrive as PRs.
