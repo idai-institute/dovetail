@@ -34,6 +34,9 @@ An edited local run can pass its checks and be verified against its exact source
 bytes, while `inputs_match_commit` remains false; it cannot pass the commit check.
 Source symlinks are also conservatively treated as requiring byte-bound evidence:
 Git records a link target, without necessarily pinning its contents.
+Commit matching compares the actual file bytes and executable modes with Git's
+stored blob objects. Index flags such as `assume-unchanged` and `skip-worktree`,
+or an ignored executable-mode change, cannot hide an edited input.
 
 ## Contents and scope
 

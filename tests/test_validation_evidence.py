@@ -128,6 +128,30 @@ class EvidenceTests(unittest.TestCase):
                 recorder.require_clean()
         self.assertEqual(self.read()['status'], 'failed')
 
+    def test_assume_unchanged_cannot_hide_modified_inputs(self):
+        subprocess.run(['git', 'update-index', '--assume-unchanged', 'Example.lean'],
+                       cwd=self.root, check=True, capture_output=True)
+        (self.root / 'Example.lean').write_text('def example := 2\n')
+        self.assertEqual(evidence.git('diff', '--name-only', 'HEAD'), '')
+        self.assertFalse(evidence.snapshot()['inputs_match_commit'])
+        with self.assertRaisesRegex(ValueError, 'match the recorded commit'):
+            with evidence.Evidence(self.output, 'core') as recorder:
+                recorder.require_clean()
+
+    def test_skip_worktree_cannot_hide_modified_inputs(self):
+        subprocess.run(['git', 'update-index', '--skip-worktree', 'Example.lean'],
+                       cwd=self.root, check=True, capture_output=True)
+        (self.root / 'Example.lean').write_text('def example := 2\n')
+        self.assertEqual(evidence.git('diff', '--name-only', 'HEAD'), '')
+        self.assertFalse(evidence.snapshot()['inputs_match_commit'])
+
+    def test_ignored_mode_changes_do_not_match_commit(self):
+        subprocess.run(['git', 'config', 'core.fileMode', 'false'],
+                       cwd=self.root, check=True, capture_output=True)
+        (self.root / 'Example.lean').chmod(0o755)
+        self.assertEqual(evidence.git('diff', '--name-only', 'HEAD'), '')
+        self.assertFalse(evidence.snapshot()['inputs_match_commit'])
+
     def test_ci_rejects_mismatched_checkout_identity(self):
         with patch.dict('os.environ', {'GITHUB_SHA': '0' * 40}):
             with self.assertRaisesRegex(ValueError, 'GITHUB_SHA'):

@@ -50,23 +50,41 @@ def git(*args):
 def snapshot():
     tracked = set(filter(None, git('ls-files', '-z').split('\0')))
     untracked = set(filter(None, git('ls-files', '--others', '--exclude-standard', '-z').split('\0')))
+    head = {}
+    for entry in filter(None, git('ls-tree', '-r', '-z', 'HEAD').split('\0')):
+        metadata, name = entry.split('\t', 1)
+        mode, kind, object_id = metadata.split()
+        if name not in GENERATED:
+            head[name] = (mode, kind, object_id)
+    object_format = git('rev-parse', '--show-object-format').strip()
+    if object_format not in ('sha1', 'sha256'):
+        raise ValueError(f'Unsupported Git object format: {object_format}')
     # The existing provenance guard also discovers ignored and aliased Lean
     # sources. An ignored source must not disappear from the evidence inventory.
     lean = {str(path.relative_to(ROOT)) for path in dovetail.lean_sources()}
     paths = (tracked | untracked | lean) - GENERATED
+    matches_commit = paths == set(head)
     files = []
     for name in sorted(paths):
         path = ROOT / name
-        files.append({'path': name, 'sha256': sha256(path.read_bytes()),
-                      'executable': bool(path.stat().st_mode & 0o111),
-                      'symlink': os.readlink(path) if path.is_symlink() else None})
+        data = path.read_bytes()
+        executable = bool(path.stat().st_mode & 0o111)
+        link = os.readlink(path) if path.is_symlink() else None
+        files.append({'path': name, 'sha256': sha256(data),
+                      'executable': executable, 'symlink': link})
+        # Compare actual bytes and modes with HEAD, independently of index
+        # stat caches, assume-unchanged, skip-worktree and core.fileMode.
+        blob = hashlib.new(object_format)
+        blob.update(b'blob ' + str(len(data)).encode() + b'\0')
+        blob.update(data)
+        mode = '100755' if executable else '100644'
+        if link is not None or head.get(name) != (mode, 'blob', blob.hexdigest()):
+            matches_commit = False
     inputs = {'files': files, 'proof_source_sha256': dovetail.input_digest()}
-    changed = set(filter(None, git('diff', '--name-only', '-z', 'HEAD').split('\0'))) - GENERATED
     return {'commit': git('rev-parse', 'HEAD').strip(),
             'tree': git('rev-parse', 'HEAD^{tree}').strip(),
             # Git pins symlink targets, not the bytes at an external target.
-            'inputs_match_commit': (not changed and not (paths - tracked) and
-                                    not any(file['symlink'] is not None for file in files)),
+            'inputs_match_commit': matches_commit,
             'input_sha256': sha256(encoded(inputs)), 'inputs': inputs}
 
 
