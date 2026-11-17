@@ -1,81 +1,70 @@
 # Dovetail: protocol modeling and verification
 
-Dovetail aims to turn required properties into a protocol through a loop in which
-an agent proposes DSL code and proofs and Lean checks them. The implemented core
-is a Lean library for defining protocols, observations and adversaries and proving
-properties of their mathematical executions. An author or coding agent currently
-supplies the design and proofs; the checker verifies the named claims and audits
-their logical dependencies.
+Dovetail is a Lean library for modeling protocols and proving properties of their
+executions: safety, liveness, privacy, incentives and resistance to adversaries.
+An author or coding agent supplies the design and proofs; Lean checks the stated
+claims and the checker audits their logical dependencies.
 
-Start with the [documentation hub](docs/README.md), the
-[checked tutorial](docs/guides/GETTING_STARTED.md), or the
-[illustrated guide PDF](presentations/dovetail-illustrated-guide.pdf), which combines
-an example-led introduction with diagrams and a property, assumption, and primitive
-reference. The
-[technical introduction PDF](presentations/dovetail-introduction.pdf) walks through
-complete Lean proofs.
-The [original formalization](docs/ORIGINAL_FORMALIZATION.md) is the design reference.
-See [contributing](CONTRIBUTING.md) for the library workflow, semantic review
-criteria and source-bound validation evidence.
+The long-term goal is to turn required properties into protocols through a loop
+of agent-proposed designs and machine-checked proofs.
 
-The [Rust channel-machine prototype](rust/README.md) compiles an expressive async
-Rust subset into executable nodes. Lean checks structured-source lowering, object
-execution, global semantic-context preservation and explicit protocol claims.
-A separate pinned Rust extraction proves native instruction interpretation;
-source export, task scheduling, transport and code generation remain proof boundaries.
-The [team guide](docs/RUST_CHANNEL_MACHINE.md) explains the machine state, adapter,
-proof boundaries and source-to-runtime-to-Lean walkthrough with end-to-end tests.
-The Rust reference records the supported subset and unfinished compiler obligations.
-For an interactive auction with native Rust nodes and a replayable TCP trace, run
-`python3 scripts/auction_web.py`; see the [web demo guide](rust/README.md#interactive-auction-demo).
-For GitHub Pages, use the [frontend-only WebAssembly build](rust/README.md#frontend-only--github-pages).
+## Start here
+
+- [Getting started](docs/guides/GETTING_STARTED.md): a checked tutorial with a complete service and client.
+- [Illustrated guide](presentations/dovetail-illustrated-guide.pdf): examples, diagrams and a compact reference.
+- [Protocol library](docs/LIBRARY.md): reusable properties, proofs, primitives and templates, with check and review status.
+- [Documentation hub](docs/README.md): all guides, references and research developments.
 
 ## Build and check
 
-The repository pins Lean **4.34.1**, mathlib and Duper through
-`lean-toolchain`, `lakefile.lean` and `lake-manifest.json`.
-Install [elan](https://github.com/leanprover/elan), Python 3 and Node.js, then
-follow the [development setup](docs/DEVELOPMENT.md) to fetch dependencies.
+The repository pins Lean **4.34.1**, mathlib and Duper. Install
+[elan](https://github.com/leanprover/elan), Python 3 and Node.js, then follow the
+[development setup](docs/DEVELOPMENT.md#required-tools) to fetch the pinned dependencies.
 
-On this shared Linux host, run proof commands through the checked-in limiter:
+On the shared Linux development host, run one proof build or check at a time
+through the resource limiter:
 
 ```sh
 python3 scripts/resource_limited_run.py -- lake build
 python3 scripts/resource_limited_run.py -- python3 scripts/dovetail.py check protocols/sealed-auction.json --model-only
-python3 scripts/resource_limited_run.py -- python3 -u scripts/validate.py
+python3 scripts/resource_limited_run.py -- python3 -u scripts/validate.py --core
 ```
 
-`--model-only` checks the mathematical certificate. Conditional deployment claims
-require explicitly allowed assumptions or packages. To check a generated protocol
-against a requester-owned specification, use
-[`check-request`](docs/audits/VERIFICATION.md#requester-owned-specifications).
+The limiter caps the process tree at 2 GiB RAM with no swap. Other environments
+can run the underlying commands directly; see
+[resource limits](docs/DEVELOPMENT.md#build-resource-limits).
 
-The limiter gives the process tree 2 GiB RAM, no swap, two cores' CPU quota and
-one Lean worker. Run one build or check at a time. Other environments can run
-the underlying commands directly; see [resource limits](docs/DEVELOPMENT.md#build-resource-limits).
-The full validator also builds Duper, runs regressions and executable fixtures,
-checks generated certificates and tutorials, and discovers every protocol manifest.
+`--model-only` checks the mathematical certificate. Deployment claims require
+explicit assumptions and further implementation evidence. Use
+[`check-request`](docs/audits/VERIFICATION.md#requester-owned-specifications) to
+check a candidate against a requester-owned specification.
+
+Core validation builds the library, audits axioms, checks catalog references and
+instantiates request templates. Omit `--core` for the full suite, including
+regressions, tutorials, whole-library kernel replay and every protocol manifest.
+The full run takes hours.
 
 ## Model and proof interfaces
 
-- [Formalization](docs/reference/FORMALIZATION.md): states, private types, observations,
-  probabilistic transitions, controller memory, finite and infinite executions.
-- [DSL reference](docs/reference/DSL_REFERENCE.md): typed service programs, local processes,
-  concurrency and asynchronous scheduling. Lean is the authoring language.
-- [Property reference](docs/reference/PROPERTY_REFERENCE.md): precise safety, liveness,
-  privacy, incentive and coalition definitions, with their quantifier scopes.
-- [Protocol pipeline](docs/reference/PROTOCOL_PIPELINE.md): bundle a model, requirements,
-  proofs and a manifest for checking.
-- [Assumption packages](docs/reference/ASSUMPTIONS.md): group typed premises and check
-  allow/ban policies for conditional claims.
+Import `Dovetail` for the complete Lean library. Define a model and its observers,
+state the required properties, then bundle the proofs and assumptions in a
+protocol manifest.
 
-Import `Dovetail` for the complete library. The generated
-[module index](docs/reference/MODULE_INDEX.md) and [protocol catalog](docs/reference/PROTOCOL_CATALOG.md)
-link production modules and every certified requirement.
+| Reference | Contents |
+| --- | --- |
+| [Formalization](docs/reference/FORMALIZATION.md) | States, observations, adversaries, randomness and executions |
+| [DSL](docs/reference/DSL_REFERENCE.md) | Typed service programs, local processes and asynchronous scheduling |
+| [Properties](docs/reference/PROPERTY_REFERENCE.md) | Safety, liveness, privacy, incentive and coalition definitions |
+| [Protocol pipeline](docs/reference/PROTOCOL_PIPELINE.md) | Models, requirements, proofs and manifests |
+| [Assumption packages](docs/reference/ASSUMPTIONS.md) | Typed premises and allow/ban policies for conditional claims |
+
+Browse the generated [module index](docs/reference/MODULE_INDEX.md) for source
+modules and the [protocol catalog](docs/reference/PROTOCOL_CATALOG.md) for each
+manifest's certified requirements.
 
 ## Examples and scope
 
-| Development | What the guide covers |
+| Example | What it covers |
 | --- | --- |
 | [Retrying transfer](docs/guides/RETRY_PAYMENT_WALKTHROUGH.md) | End-to-end mathematics, DSL and Lean proofs of conservation and duplicate suppression |
 | [Sealed auction](docs/guides/AUCTION_PIPELINE.md) | Settlement, disclosure privacy, unilateral incentives and explicit collusion failures |
@@ -83,37 +72,38 @@ link production modules and every certified requirement.
 | [Combinatorial allocation](docs/guides/COMBINATORIAL_AUCTION.md) | Executable optimization, bundle truthfulness, welfare and coalition failure |
 | [Private selection](docs/guides/PRIVATE_SELECTION.md) | Accuracy and full-transcript differential privacy for adaptive clients with enforced budgets |
 | [Shared infrastructure](docs/guides/SHARED_INFRASTRUCTURE.md) | Exact cost recovery and coalition resistance, with explicit transfer and insurance boundaries |
-| [Fragment funding](docs/research/FRAGMENT_FUNDING.md) | Coalition resistance under alias fragmentation of fixed workloads; novelty unestablished |
-| [Multi-unit auctions](docs/research/MULTI_UNIT_AUCTIONS.md) | Fixed-range lower bound and a tight baseline; unrestricted research target unresolved |
-| [Public budgeting](docs/research/PARTICIPATORY_BUDGETING.md) | Exact FJR, bounded approval search, exhaustive allocation and replay-safe settlement; strategic manipulation is possible |
 | [Bitcoin](docs/bitcoin/BITCOIN.md) | UTXO/supply safety, wire and Script execution, fork choice and a separate IID mining-race bound; network consensus incomplete |
 | [Stablecoins](docs/guides/STABLECOINS.md) | Rational Terra run, reserve-backed redemption, conditional endogenous design and a sharp collateral minimum |
-| [Thirteen use cases](docs/guides/USE_CASES.md) and [twenty stress tests](docs/guides/STRESS_TESTS.md) | Smaller mechanisms, primitives, semantic boundaries and checked counterexamples |
 
-The [Bitcoin mathematical guide](docs/bitcoin/BITCOIN_GUIDE.md) develops its notation,
-properties, assumptions, primitives, and worked examples in a
-[37-page PDF](presentations/bitcoin-mathematical-guide.pdf).
+See the [full example guide](docs/README.md#choose-an-example) for public budgeting,
+fragment funding, multi-unit auction research, smaller use cases and stress tests.
 
-A property definition, a reusable proof rule and a theorem about a particular
-protocol are different artifacts. The exact proposition determines what is proved;
-a theorem name or an executable fixture does not establish a stronger claim.
+## Rust prototype
+
+The [Rust channel-machine prototype](rust/README.md) compiles an async Rust subset
+into executable nodes. Lean checks structured-source lowering, object execution
+and explicit protocol claims. Source export, scheduling, transport and code
+generation still have unproved obligations; see the
+[team guide](docs/RUST_CHANNEL_MACHINE.md) for the end-to-end walkthrough and proof boundaries.
+
+Run `python3 scripts/auction_web.py` for an
+[interactive auction](rust/README.md#interactive-auction-demo) with native Rust
+nodes and a replayable TCP trace. A
+[WebAssembly build](rust/README.md#frontend-only--github-pages) runs in the browser.
 
 ## Verification and maintenance
 
-The production audit follows dependencies of every safe library declaration,
-including private helpers. The compiled checker also replays their complete
-dependencies into a fresh kernel environment to check the proof bodies.
-It permits only Lean's standard `propext`,
-`Classical.choice` and `Quot.sound` axioms. Domain assumptions are explicit
-premises, while choices built into the model still require semantic review.
+The production audit follows the dependencies of every safe library declaration,
+including private helpers, and permits only Lean's standard `propext`,
+`Classical.choice` and `Quot.sound` axioms. Full validation also replays proof
+bodies in a fresh kernel environment.
 
-See [verification and semantic boundaries](docs/audits/VERIFICATION.md), the
-[current validation record](VALIDATION.md) and the
-[readiness assessment](docs/audits/READINESS.md). The library supports theoretical
-protocol work; its reference services are not deployed implementations.
-Bitcoin algorithm correspondence and network settlement remain incomplete.
+Each certificate establishes its exact propositions under their stated premises.
+Models and assumptions still need semantic review, and reference services are
+not deployed implementations. Read the
+[verification boundaries](docs/audits/VERIFICATION.md),
+[validation record](VALIDATION.md) and [readiness assessment](docs/audits/READINESS.md).
 
-For contributions, use [development and reproducibility](docs/DEVELOPMENT.md).
-Keep the original formalization intact, run the relevant checks, and refresh
-tracked documentation and checksums. Superseded experiments and review reports
-remain recoverable from Git; [review records](review/README.md) identifies the archive.
+To extend the library, follow [Contributing](CONTRIBUTING.md) for the PR workflow,
+semantic review criteria and validation evidence. Preserve the
+[original formalization](docs/ORIGINAL_FORMALIZATION.md) as the design reference.
