@@ -46,6 +46,11 @@ EXCHANGE_MODULES = (
     "Dovetail.Exchange.Fixtures.Spec",
     "Dovetail.Exchange.Fixtures.Leaky",
     "Dovetail.Exchange.Fixtures.ModelSwap",
+    "Dovetail.Exchange.Auction.Basic",
+    "Dovetail.Exchange.Auction.Spec",
+    "Dovetail.Exchange.Auction.Exec",
+    "Dovetail.Exchange.Auction.Format",
+    "Dovetail.Exchange.Auction.Reference",
 )
 BASE_TARGETS = ("dovetail-audit", "Dovetail.Protocol.Verification")
 

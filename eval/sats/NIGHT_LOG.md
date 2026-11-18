@@ -13,9 +13,29 @@ Work on `docs/design/negotiation-loop.md`, following `eval/sats/NIGHT_PROMPT.md`
   - A brute-force VCG in Dovetail's tie order is in `eval/pxbench/sats/vcg.py`. It reproduces Dovetail's own kernel-proved scenario (`Scenarios.optimal_split`: assignment (1,2), payments 0,4,4); see `eval/tests/test_sats_vcg.py`.
   - `eval/sats/instances.md` is generated and spells out the Clarke payments for 6 instances.
 
+- Step 0, Lean timing: `lake env lean --run` of the reference package (Dovetail's VCG through the
+  auction glue) takes **7.4 s** end to end on gsvm-004, under the limiter, including startup. That is
+  under the 10 s limit, so the experiments keep 5 goods. Lean and Python give the same client outcome
+  on all 20 fixtures.
+- Step 1, Lean family `lean/Dovetail/Exchange/Auction/` (it builds with real Lean, has no `sorry`, and
+  `Reference.certificate` uses only `propext`, `Classical.choice` and `Quot.sound`):
+  - `Basic`: 4 bidders, 5 goods, `Bid := Finset (Fin 5) → ℕ`, a plain `Result`, and `vcg`, which is
+    Dovetail's `allocate`/`charge` on `fullMenu`.
+  - `Spec`: the requirements `Truthful`, `IndividuallyRational`, `Efficient` and `ExactVCG`. Each
+    spec has a fixed-model first requirement. The named specs are `truthfulOnly`, `truthfulIR`,
+    `standard` and `exact`. It also holds `Adequate` (J2) and `adequate_request`.
+  - `Exec`: the JSON glue. It outputs only the client's bundle and payment.
+  - `Format`: `OnExecutorFormat`.
+  - `Reference`: VCG, proved by reusing `bundle_truthfulness`, `individual_rationality` and
+    `allocation_efficient`.
+  - J2 in Lean: `Adequate standard [T, IR, E]` elaborates. `Adequate truthfulOnly [T, IR, E]` fails
+    with "decide proved that the proposition ... is false".
+
 ### Not done yet
-- Step 0: timing of Lean's VCG at 4×5. It is waiting for `pxc setup-dovetail`, which has to compile Mathlib natively because there is no built `.lake` to copy (see below).
-- Steps 1–4 and the report.
+- Step 1, remaining: the pxc integration. That means a catalog entry, a family-aware executor-format
+  check (`core/exec_format.py` only knows data access), and `check-request` of the reference package
+  through the toolkit.
+- Steps 2–4 and the report.
 
 ### Facts about the instances
 - 9 of the 20 instances give everything to the client. On those, a greedy allocation equals VCG, so they cannot tell the two apart.
@@ -31,4 +51,5 @@ Work on `docs/design/negotiation-loop.md`, following `eval/sats/NIGHT_PROMPT.md`
 5. **Dovetail setup.** The `dovetail` submodule was not checked out, so I ran `git submodule update --init` at the pinned `f1d131d` (Lean 4.19.0). The sibling `../dovetail` has no `.lake`, so `pxc setup-dovetail` fetched the Mathlib cache and compiles the audit executable's native objects. This is slow (about an hour) but needs no decision.
 
 ## Log
+- 2026-11-19 00:30: Lean family built; step 0 complete.
 - 2026-11-18 23:30: step 0, Python half, committed.
