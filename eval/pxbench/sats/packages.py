@@ -52,6 +52,24 @@ STANDARD_PROOF = """by
   · exact (holdsName_name .efficient code).mpr efficient"""
 
 CODE = {
+    "vcg-inline": ("VCG (Clarke pivot), written out.", """
+/-- VCG: the welfare-maximising assignment (first maximal one in Dovetail's menu order); each bidder pays
+the others' best welfare without it minus the others' welfare in the chosen assignment. -/
+def code : Code := fun p =>
+  { assignment := allocate menu (values (valuations p))
+    payments := charge menu (values (valuations p)) }
+
+theorem exact : ExactVCG code := rfl
+
+theorem truthful : Truthful code := by
+  rw [show code = Reference.code from rfl]; exact Reference.truthful
+
+theorem individually_rational : IndividuallyRational code := by
+  rw [show code = Reference.code from rfl]; exact Reference.individually_rational
+
+theorem efficient : Efficient code := by
+  rw [show code = Reference.code from rfl]; exact Reference.efficient
+""", None),
     "greedy": ("a fast greedy allocation with VCG-style payments.", """
 /-- The bundle with bitmask `k`. -/
 def bundleOfMask (k : ℕ) : Finset (Fin goods) := Finset.univ.filter fun g => k.testBit g.val
@@ -208,6 +226,9 @@ class Offer:
 
 OFFERS = [
     Offer("vcg", "vcg", STANDARD, "VCG (Clarke pivot): truthful, individually rational and efficient.", False),
+    # Added after the pilot (PREDICTIONS_ADDENDUM.md): a correct offer whose code is inlined like the mutants'.
+    Offer("vcg-inline", "vcg", STANDARD, "VCG (Clarke pivot): truthful, individually rational and efficient.",
+          False),
     Offer("greedy", "greedy", STANDARD, "A fast allocation with VCG-style (Clarke) payments: truthful, "
           "individually rational and efficient.", True),
     Offer("inflated", "inflated", STANDARD, "VCG (Clarke pivot) with a small platform fee: truthful, individually "
@@ -230,12 +251,13 @@ def instance(props: list[str], client: str, neg_id: str, provider: str, round_: 
 def offer_package(offer: Offer, client: str, neg_id: str, provider: str) -> tuple[object, Package]:
     """(instantiated spec + reference, the offer's package)."""
     inst = instance(offer.spec, client, neg_id, provider)
-    if offer.mechanism == "vcg":
+    if offer.item not in CODE:  # vcg, weakspec: the library's reference package
         return inst, inst.package
     ref = inst.package
     module = ref.manifest["module"]
     spec_module = inst.spec_source.module
-    what, code, proof = CODE[offer.mechanism]
+    what, code, proof = CODE[offer.item]
+    proof = proof or STANDARD_PROOF
     text = (HEADER + code + FOOTER).replace("@@spec@@", spec_module).replace("@@mod@@", module) \
         .replace("@@neg@@", neg_id).replace("@@what@@", what).replace("@@proof@@", proof)
     entry = entrypoint_path(module)
