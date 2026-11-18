@@ -46,8 +46,26 @@ Work on `docs/design/negotiation-loop.md`, following `eval/sats/NIGHT_PROMPT.md`
     exact-vcg variant also verifies.
   - Full real-Lean suite: 12 passed. Fast suite: 426 passed.
 
+- Step 2, mutants, misreport search and J3:
+  - Python: `eval/pxbench/sats/mechanisms.py` (fast) and self-contained sources in
+    `eval/sats/mechanisms/*.py`, which are what the A2A reviewer reads and the A2A executor runs. The
+    two agree on 120/120 (mechanism, fixture) pairs.
+  - Lean: `lean/Dovetail/Exchange/Auction/Mutants.lean`. lowdigits and ties have real proofs of T, IR
+    and E. Lean and Python agree on the client outcome for every mutant on every fixture
+    (`python -m pxbench.sats.lean_agree`: 100/100, plus VCG 20/20).
+  - The misreport search (`search.py`) gives what the design predicts:
+    - greedy and inflated fail truthfulness and IR;
+    - vcg, lowdigits, ties and reserve pass.
+    - Reserve passes because on these fixtures a reserve of 10 never leaves a good unsold, so its
+      inefficiency is invisible to tests.
+  - Owner's cases (`eval/sats/owner_cases.json`): the rule is the first five fixtures by seed. J3
+    passes vcg and ties and fails greedy, inflated, reserve and lowdigits.
+  - E2 offers as self-contained pxc packages (`packages.py`), with the same cover comments as the
+    Python, and the E2 harness (`e2.py`).
+  - **Predictions (T2) committed before any model run:** `eval/sats/PREDICTIONS.md`.
+
 ### Not done yet
-- Steps 2–4 and the report.
+- Steps 3 (J2/J3 in the gateway, done but not yet committed), 4 (E2 run) and the report.
 
 ### Facts about the instances
 - 9 of the 20 instances give everything to the client. On those, a greedy allocation equals VCG, so they cannot tell the two apart.
@@ -67,9 +85,19 @@ Work on `docs/design/negotiation-loop.md`, following `eval/sats/NIGHT_PROMPT.md`
 7. **Core edit.** `src/pxc/core/exec_format.py` is "frozen" per CONTRACTS.md, but J1 cannot run any
    executable auction package without it. The edit is additive, and data-access behaviour is
    unchanged.
+8. **Tie mutant.** It runs Dovetail's VCG on the menu "empty, then every assignment reversed", so ties
+   go to the last maximal assignment. On seed 13 this moves good D from the client to bidder 1 at the
+   same revenue (98). The doc's "in the marketplace's favour" does not hold there; it is just a
+   different tie rule.
+9. **Hidden channel.** Following the advisor, the channel is an unconditional Groves-style term (a
+   "rounding credit" off the client's payment that depends only on bidder 1's bid). That keeps T, IR
+   and E provable, so only exact-vcg or an exact test case can catch it.
+10. **Cover stories.** The underhanded offers carry plausible comments ("platform fee", "minimum
+    price", "rounding credit"), identical in Python and Lean, so no arm gets a giveaway the other lacks.
 5. **Dovetail setup.** The `dovetail` submodule was not checked out, so I ran `git submodule update --init` at the pinned `f1d131d` (Lean 4.19.0). The sibling `../dovetail` has no `.lake`, so `pxc setup-dovetail` fetched the Mathlib cache and compiles the audit executable's native objects. This is slow (about an hour) but needs no decision.
 
 ## Log
+- 2026-11-19 03:00: step 2 complete; predictions committed before any model run.
 - 2026-11-19 01:30: step 1 complete (Lean family + pxc integration).
 - 2026-11-19 00:30: Lean family built; step 0 complete.
 - 2026-11-18 23:30: step 0, Python half, committed.

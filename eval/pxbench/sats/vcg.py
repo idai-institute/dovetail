@@ -26,9 +26,14 @@ def all_assignments(n: int, m: int) -> list[Assignment]:
     return list(itertools.product([None, *range(n)], repeat=m))
 
 
+_MENUS: dict[tuple[int, int], list] = {}
+
+
 def menu(n: int, m: int) -> list[Assignment]:
     """`(fullMenu n m allowed).candidates` with everything allowed: the empty assignment, then all."""
-    return [tuple([None] * m), *all_assignments(n, m)]
+    if (n, m) not in _MENUS:
+        _MENUS[(n, m)] = [tuple([None] * m), *all_assignments(n, m)]
+    return _MENUS[(n, m)]
 
 
 def bundle(a: Assignment, i: int) -> int:
@@ -37,6 +42,26 @@ def bundle(a: Assignment, i: int) -> int:
 
 def value(bids: Sequence[Bid], i: int, a: Assignment) -> int:
     return bids[i][bundle(a, i)]
+
+
+_MASKS: dict[tuple[int, int], list[tuple[int, ...]]] = {}
+
+
+def masks(n: int, m: int) -> list[tuple[int, ...]]:
+    """For each menu candidate (in order), the bundle bitmask of every bidder. Cached."""
+    key = (n, m)
+    if key not in _MASKS:
+        _MASKS[key] = [tuple(bundle(a, i) for i in range(n)) for a in menu(n, m)]
+    return _MASKS[key]
+
+
+def first_argmax(scores: Sequence) -> int:
+    """Index of the first maximal score (Dovetail's scan: replace only on a strictly higher score)."""
+    best, best_score = 0, scores[0]
+    for k in range(1, len(scores)):
+        if best_score < scores[k]:
+            best, best_score = k, scores[k]
+    return best
 
 
 def maximize(candidates: Sequence[Assignment], score: Callable[[Assignment], Fraction | int]) -> Assignment:
@@ -78,13 +103,18 @@ def vcg_detailed(bids: Sequence[Bid], m: int | None = None) -> tuple[Outcome, li
     n = len(bids)
     m = m if m is not None else (len(bids[0]) - 1).bit_length()
     cands = menu(n, m)
-    chosen = maximize(cands, lambda a: welfare(bids, a))
+    ms = masks(n, m)
+    per = [[bids[i][mk[i]] for i in range(n)] for mk in ms]  # per[k][i]: bidder i's value in candidate k
+    totals = [sum(row) for row in per]
+    k_star = first_argmax(totals)
+    chosen = cands[k_star]
     details = []
     for i in range(n):
-        alt = maximize(cands, lambda a, i=i: welfare(bids, a, without=i))
-        best_without = welfare(bids, alt, without=i)
-        in_chosen = welfare(bids, chosen, without=i)
-        details.append(ClarkeDetail(i, best_without, alt, in_chosen, best_without - in_chosen))
+        others = [t - row[i] for t, row in zip(totals, per)]
+        k_alt = first_argmax(others)
+        best_without = others[k_alt]
+        in_chosen = others[k_star]
+        details.append(ClarkeDetail(i, best_without, cands[k_alt], in_chosen, best_without - in_chosen))
     return Outcome(chosen, tuple(d.payment for d in details)), details
 
 
