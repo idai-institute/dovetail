@@ -32,7 +32,8 @@ from typing import Any
 from pxc.core.clock import Clock, SystemClock
 from pxc.core.config import dovetail_workspace
 from pxc.core.digest import digest
-from pxc.core.exec_format import (CHECKS_PACKAGE, DATA_ACCESS, FAMILIES, SPEC_FORMAT_HELP, family_of_io,
+from pxc.core.exec_format import (CHECKS_PACKAGE, DATA_ACCESS, FAMILIES, SPEC_FORMAT_HELP, adequacy_check_module,
+                                  family_of_io,
                                   format_check_module, is_executable, spec_check_module, structural_problems)
 from pxc.core.lean_api import Area, LeanError, module_path, relative_dir
 from pxc.core.models import AGENT_ID, CheckReceipt, CompileResult, Package, ReleaseCeiling, RunResult, SealResult
@@ -384,6 +385,13 @@ class LeanToolkit:
                 return done
             first = first or done
         return first
+
+    def check_adequacy(self, spec_module: str, spec_declaration: str, properties: list[str]) -> CompileResult:
+        """J2 (docs/design/negotiation-loop.md): compile the generated adequacy example."""
+        check_module_name(spec_module)
+        if not NAME.fullmatch(spec_declaration):
+            raise LeanError(f"invalid declaration name {spec_declaration!r}")
+        return self._compile_generated(adequacy_check_module(spec_module, spec_declaration, properties), spec_module)
 
     def _executor_format(self, package: Package, seal: SealResult) -> tuple[bool, str | None]:
         problems = structural_problems(package, seal.declaration)

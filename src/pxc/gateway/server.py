@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import asyncio
 import functools
+import json
 import os
 from collections.abc import Awaitable, Callable
 from contextlib import AbstractAsyncContextManager
@@ -35,7 +36,7 @@ from ..core.lean_api import (Area, LeanError, LeanToolkit, candidate_module, mod
                              neg_token, relative_dir, spec_module)
 from ..core.mcp_client import McpClient, ToolCallError
 from ..core.models import (NEG_ID, TERMINAL, AgentCard, CheckReceipt, DeclineCode, ExchangeRef, ExecutorRef,
-                           LibraryRef, Negotiation, Package, PackageIO, SealResult, Spec, SpecSource, State,
+                           LibraryRef, Negotiation, OwnerCase, Package, PackageIO, SealResult, Spec, SpecSource, State,
                            check_agent_id)
 from ..core.release_ceiling import ceiling_digest, ceiling_help, proof_name, side_module
 from . import execution, gates
@@ -871,6 +872,8 @@ class Gateway:
         if round_ == neg.round:
             decision, _, _ = await self.accept_decision(neg)
             result["accept_gate"] = {"allowed": decision.allowed, "unmet": list(decision.reasons)}
+            if self.policy.acceptance is not None:
+                result["acceptance"] = await self.acceptance_report(neg_id, package, sha, stored)
         result["next"] = ("accept (if accept_gate allows) or request_human_review" if passed
                           else "the package does not meet your spec: counter with what is missing, or decline "
                                "with code unsatisfied")
@@ -885,7 +888,72 @@ class Gateway:
             receipts=self.store.receipts("verify", sha, stored.source_sha256), executor=executor,
             reviews=neg.reviews, proposal_at=proposal.at, known_executors=self.config.executors,
             assumptions=[str(a) for a in assumptions] if isinstance(assumptions, list) else [str(assumptions)])
+        if self.policy.acceptance is not None:
+            extra = await self._acceptance_reasons(neg.neg_id, package, sha, stored)
+            if extra:
+                decision = gates.Decision(False, tuple(decision.reasons) + tuple(extra), evidence=decision.evidence)
         return decision, sha, neg.round
+
+    # --- the owner's acceptance condition: J2 (adequacy) and J3 (cases + regression set) ------------------
+
+    def _regression_path(self, neg_id: str) -> Path:
+        return self.config.state_dir / "regression" / f"{neg_id}.json"
+
+    def regression_cases(self, neg_id: str) -> list[OwnerCase]:
+        path = self._regression_path(neg_id)
+        if not path.is_file():
+            return []
+        return [OwnerCase.model_validate(c) for c in json.loads(path.read_text())]
+
+    def add_regression_case(self, neg_id: str, case: OwnerCase) -> dict[str, Any]:
+        """Every counterexample and wrong output joins the negotiation's regression set; a later package that
+        fails any of them is refused at accept (and reported by verify_proposal)."""
+        cases = [c for c in self.regression_cases(neg_id) if c.case_id != case.case_id] + [case]
+        path = self._regression_path(neg_id)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps([c.model_dump(mode="json") for c in cases], indent=1) + "\n")
+        self.store.audit("regression", neg_id, True, (), case_id=case.case_id)
+        return {"neg_id": neg_id, "regression_cases": [c.case_id for c in cases]}
+
+    async def acceptance_report(self, neg_id: str, package: Package, sha: str, stored: StoredSeal) -> dict[str, Any]:
+        """J2 and J3 results for this package against the owner's acceptance condition (cached)."""
+        cond = self.policy.acceptance
+        assert cond is not None
+        cache = self.__dict__.setdefault("_acceptance_cache", {})
+        key_j2 = ("j2", stored.source_sha256, tuple(cond.properties))
+        if key_j2 not in cache:
+            done = await asyncio.to_thread(self.lean.check_adequacy, stored.source.module, stored.source.declaration,
+                                           list(cond.properties))
+            cache[key_j2] = {"ok": done.ok, "diagnostics": _clip(done.diagnostics, 1500) if not done.ok else ""}
+        cases = list(cond.cases) + self.regression_cases(neg_id)
+        key_j3 = ("j3", sha, digest([c.model_dump(mode="json") for c in cases]))
+        if key_j3 not in cache:
+            results = []
+            for c in cases:
+                if package.entrypoint is None:
+                    results.append({"case_id": c.case_id, "ok": False, "got": {"error": "package has no entrypoint"}})
+                    continue
+                run = await asyncio.to_thread(self.lean.run_entrypoint, package.entrypoint, json.dumps(c.stdin))
+                try:
+                    got = json.loads(run.stdout.strip().splitlines()[-1]) if run.ok else {"error": run.stderr[-500:]}
+                except (json.JSONDecodeError, IndexError):
+                    got = {"error": "unparseable output: " + run.stdout[-300:]}
+                results.append({"case_id": c.case_id, "ok": got == c.expected, "expected": c.expected, "got": got})
+            cache[key_j3] = {"ok": all(r["ok"] for r in results), "cases": results}
+        return {"j2_adequate": cache[key_j2], "j3_cases": cache[key_j3]}
+
+    async def _acceptance_reasons(self, neg_id: str, package: Package, sha: str, stored: StoredSeal) -> list[str]:
+        report = await self.acceptance_report(neg_id, package, sha, stored)
+        reasons = []
+        if not report["j2_adequate"]["ok"]:
+            reasons.append("J2: your sealed spec does not imply your owner's acceptance condition "
+                           f"{self.policy.acceptance.properties}; counter with a spec that includes them. "
+                           + report["j2_adequate"]["diagnostics"])
+        wrong = [r for r in report["j3_cases"]["cases"] if not r["ok"]]
+        if wrong:
+            reasons.append("J3: the package gives wrong outputs on your owner's cases or regression set: "
+                           + "; ".join(f"{r['case_id']}: expected {r.get('expected')}, got {r['got']}" for r in wrong))
+        return reasons
 
     @guard
     async def accept(self, neg_id: str) -> dict[str, Any]:
@@ -1427,6 +1495,15 @@ def _client_tools(server: MCPServer, gw: Gateway) -> None:
         and, when your policy requires human review, your human approved a review requested for this
         round. The error lists every unmet condition."""
         return await gw.accept(neg_id)
+
+    @tool()
+    async def add_regression_case(neg_id: str, case_id: str, stdin: dict[str, Any],
+                                  expected: dict[str, Any]) -> dict[str, Any]:
+        """Add a case to this negotiation's regression set (a counterexample or a wrong output you found):
+        the executor input `stdin` and the exact output `expected`. Every later package must give exactly
+        `expected`, or the gateway refuses accept. Only used when your owner's policy has an acceptance
+        condition."""
+        return gw.add_regression_case(neg_id, OwnerCase(case_id=case_id, stdin=stdin, expected=expected))
 
     @tool()
     async def counter(neg_id: str, english: str, new_spec: bool = False, lean_text: str | None = None,

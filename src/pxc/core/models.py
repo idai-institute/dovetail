@@ -153,12 +153,14 @@ class AgentCard(Model):
     # The owner's release ceiling (public, so a client can state its spec within it). Left out of the
     # serialization when absent.
     release_ceiling: ReleaseCeiling | None = None
+    # Client side: the owner's acceptance condition (J2 adequacy and J3 cases), enforced at `accept`.
+    acceptance: AcceptanceCondition | None = None
 
     _check = field_validator("agent_id")(check_agent_id)
 
     @model_serializer(mode="wrap")
     def _drop_absent_ceiling(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
-        return _drop_absent(handler(self), "release_ceiling")
+        return _drop_absent(handler(self), "release_ceiling", "acceptance")
 
 
 # --- specs and packages ----------------------------------------------------------------------
@@ -323,6 +325,25 @@ class DeadlinePolicy(Model):
     review_max_days: float = 7
 
 
+class OwnerCase(Model):
+    """One case of the client owner's acceptance condition: the executor input and the exact output."""
+    case_id: str
+    stdin: dict[str, Any]
+    expected: dict[str, Any]
+
+
+class AcceptanceCondition(Model):
+    """Client side: what the owner requires of any agreement, beyond the spec the agent sealed
+    (docs/design/negotiation-loop.md). The gateway refuses `accept` unless
+    J2: the sealed spec provably implies `properties` (Lean, `<family namespace>.Adequate`), and
+    J3: the package's canonical entrypoint gives exactly `expected` on every case and on every case of
+    the negotiation's regression set."""
+    english: str = ""
+    family: Literal["auction"] = "auction"
+    properties: list[str] = Field(default_factory=list)
+    cases: list[OwnerCase] = Field(default_factory=list)
+
+
 class Policy(Model):
     """Human-authored rules the party gateway enforces deterministically; the LLM cannot relax them."""
     agent_id: str
@@ -350,12 +371,14 @@ class Policy(Model):
     # Provider side: the most its data may ever reveal (see `ReleaseCeiling`). Published on its card;
     # its gateway refuses `propose` without a passing release-ceiling check of the exact package.
     release_ceiling: ReleaseCeiling | None = None
+    # Client side: the owner's acceptance condition (J2 adequacy and J3 cases), enforced at `accept`.
+    acceptance: AcceptanceCondition | None = None
 
     _check = field_validator("agent_id")(check_agent_id)
 
     @model_serializer(mode="wrap")
     def _drop_absent_ceiling(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
-        return _drop_absent(handler(self), "release_ceiling")
+        return _drop_absent(handler(self), "release_ceiling", "acceptance")
 
 
 class SealResult(Model):

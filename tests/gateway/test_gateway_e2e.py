@@ -508,3 +508,46 @@ async def test_exceeds_ceiling_decline(world: World):
         await call(carol, "decline", neg_id=other, code="exceeds_ceiling", reason="too much")
     declined = await call(bob, "decline", neg_id=neg_id, code="exceeds_ceiling", reason="more than my ceiling")
     assert declined["decline"]["code"] == "exceeds_ceiling"
+
+
+async def test_owner_acceptance_condition_gates_accept(world: World):
+    """J2 (the sealed spec implies the owner's properties) and J3 (owner's cases and the regression set)
+    are enforced at accept (docs/design/negotiation-loop.md). Fake Lean: J2 passes iff the spec text names
+    every property; entrypoint outputs come from `run_outputs`."""
+    from pxc.core.models import AcceptanceCondition, OwnerCase
+    case = OwnerCase(case_id="c1", stdin={"others": [], "bid": []}, expected={"bundle": [2], "payment": "27"})
+    condition = AcceptanceCondition(properties=["auction/truthful", "auction/individually-rational"], cases=[case])
+    bob = world.party("bob", "provider")
+    alice = world.party("alice", "client", require_human_review="never", acceptance=condition)
+
+    # A spec that names only one property: J2 refuses, whatever the package does.
+    weak = await pose_custom(world, alice, bob, extra='-- "auction/truthful"')
+    await author(bob, weak)
+    await call(bob, "self_check", neg_id=weak)
+    await call(bob, "propose", neg_id=weak)
+    verified = await call(alice, "verify_proposal", neg_id=weak)
+    assert verified["passed"] and verified["acceptance"]["j2_adequate"]["ok"] is False
+    with pytest.raises(ToolCallError, match="J2"):
+        await call(alice, "accept", neg_id=weak)
+
+    # A spec naming both: J2 passes; J3 refuses a wrong output, then accepts the right one.
+    good = await pose_custom(world, alice, bob, extra='-- "auction/truthful" "auction/individually-rational"')
+    built = await author(bob, good)
+    await call(bob, "self_check", neg_id=good)
+    await call(bob, "propose", neg_id=good)
+    verified = await call(alice, "verify_proposal", neg_id=good)
+    assert verified["acceptance"]["j2_adequate"]["ok"] is True
+    assert verified["acceptance"]["j3_cases"]["ok"] is False
+    with pytest.raises(ToolCallError, match="J3"):
+        await call(alice, "accept", neg_id=good)
+    world.lean.run_outputs[built["entrypoint"]] = '{"bundle": [2], "payment": "27"}'
+    alice._acceptance_cache.clear()  # J3 is cached per package; only the fake's outputs can change under it
+    # A regression case the package fails also blocks accept.
+    added = await call(alice, "add_regression_case", neg_id=good, case_id="r1", stdin={"others": [], "bid": [1]},
+                       expected={"bundle": [], "payment": "0"})
+    assert added["regression_cases"] == ["r1"]
+    with pytest.raises(ToolCallError, match="r1"):
+        await call(alice, "accept", neg_id=good)
+    (alice.config.state_dir / "regression" / f"{good}.json").unlink()
+    accepted = await call(alice, "accept", neg_id=good)
+    assert accepted["state"] == "accepted"

@@ -79,6 +79,11 @@ class LeanToolkit(Protocol):
         `package_sha256` and `digest(ceiling)`."""
         ...
 
+    def check_adequacy(self, spec_module: str, spec_declaration: str, properties: list[str]) -> CompileResult:
+        """J2: whether the sealed spec provably implies the owner's required properties
+        (`pxc.core.exec_format.adequacy_check_module`)."""
+        ...
+
     def run_entrypoint(self, entrypoint: str, stdin: str, timeout_s: int = 600,
                        env: dict[str, Any] | None = None) -> RunResult:
         """`lake env lean --run <entrypoint>` through the limiter, feeding stdin."""

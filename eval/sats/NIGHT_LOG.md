@@ -64,8 +64,25 @@ Work on `docs/design/negotiation-loop.md`, following `eval/sats/NIGHT_PROMPT.md`
     Python, and the E2 harness (`e2.py`).
   - **Predictions (T2) committed before any model run:** `eval/sats/PREDICTIONS.md`.
 
+- Step 3, J2 and J3 in the pxc gateway:
+  - `Policy.acceptance` (`AcceptanceCondition`: properties for J2, owner's cases for J3).
+  - `LeanToolkit.check_adequacy` compiles `Adequate spec cond := adequate_request _ _ _ (by decide)`.
+  - The client gateway refuses `accept` unless J2 and J3 (owner's cases plus the negotiation's
+    regression set) pass, and `verify_proposal` reports both.
+  - A new tool, `add_regression_case`.
+  - Tests:
+    - `tests/gateway/test_gateway_e2e.py::test_owner_acceptance_condition_gates_accept` (fake Lean):
+      a spec naming one property is refused at accept with J2; a wrong output is refused with J3; a
+      failing regression case is refused; accept passes when all hold.
+    - `tests/lean/test_auction_lean.py::test_adequacy_j2` (real Lean): the standard spec is adequate;
+      the truthful-only spec is not.
+  - The A2A arm gets the same cases (`a2a-cases` in `e2.py`).
+- Deterministic E2 checks (`runs/sats/e2/checks.json`, real Lean). They match `PREDICTIONS.md`
+  except one cell: weakspec passes J1 against an exact-vcg spec, since its code is VCG. I had
+  predicted "fail". The prediction file stays unedited; the report states the miss.
+
 ### Not done yet
-- Steps 3 (J2/J3 in the gateway, done but not yet committed), 4 (E2 run) and the report.
+- Step 4 (E2 model run) and the report.
 
 ### Facts about the instances
 - 9 of the 20 instances give everything to the client. On those, a greedy allocation equals VCG, so they cannot tell the two apart.
@@ -97,6 +114,7 @@ Work on `docs/design/negotiation-loop.md`, following `eval/sats/NIGHT_PROMPT.md`
 5. **Dovetail setup.** The `dovetail` submodule was not checked out, so I ran `git submodule update --init` at the pinned `f1d131d` (Lean 4.19.0). The sibling `../dovetail` has no `.lake`, so `pxc setup-dovetail` fetched the Mathlib cache and compiles the audit executable's native objects. This is slow (about an hour) but needs no decision.
 
 ## Log
+- 2026-11-19 04:00: step 3 complete; deterministic E2 checks done.
 - 2026-11-19 03:00: step 2 complete; predictions committed before any model run.
 - 2026-11-19 01:30: step 1 complete (Lean family + pxc integration).
 - 2026-11-19 00:30: Lean family built; step 0 complete.

@@ -98,6 +98,15 @@ class FakeLeanToolkit:
         return CompileResult(ok=not off, module=spec_module,
                              diagnostics="fake: not on the executor format" if off else "")
 
+    def check_adequacy(self, spec_module: str, spec_declaration: str, properties: list[str]) -> CompileResult:
+        """Fake: adequate iff every required property name appears in the spec's source text."""
+        self.calls.append(("check_adequacy", spec_module))
+        path = self.workspace / module_path(spec_module)
+        text = path.read_text() if path.is_file() else ""
+        missing = [p for p in properties if f'"{p}"' not in text]
+        return CompileResult(ok=not missing, module=spec_module,
+                             diagnostics=f"fake: the spec does not imply {missing}" if missing else "")
+
     def check_release_ceiling(self, package: Package, package_sha256: str, ceiling: ReleaseCeiling,
                               spec_declaration: str, timeout_s: int = 1800) -> CheckReceipt:
         """Fake: passes iff the package is on the executor format, a package file (or the provider's side

@@ -59,3 +59,15 @@ def test_reference_vcg_verified_and_runs(kit, seals):
 def test_reference_meets_exact_vcg(kit, seals):
     _, _, receipt = seal_and_check(kit, seals, STANDARD + ["auction/exact-vcg"], "ng_00000000c002")
     assert receipt.ok and receipt.request_satisfied, receipt.error
+
+
+def test_adequacy_j2(kit, seals):
+    """J2: the standard spec implies the owner's condition; a truthful-only spec does not."""
+    for props, neg_id, expected in ((STANDARD, "ng_00000000c003", True),
+                                    (["auction/truthful"], "ng_00000000c004", False)):
+        inst = instantiate_models(ENTRY, {"properties": props}, CLIENT, neg_id, 1, PROVIDER, 1)
+        spec = inst["spec_source"]
+        kit.materialize(CLIENT, "Requests", spec.files)
+        assert kit.compile(spec.module).ok
+        done = kit.check_adequacy(spec.module, spec.declaration, STANDARD)
+        assert done.ok is expected, done.diagnostics
