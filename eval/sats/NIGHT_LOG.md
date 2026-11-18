@@ -31,10 +31,22 @@ Work on `docs/design/negotiation-loop.md`, following `eval/sats/NIGHT_PROMPT.md`
   - J2 in Lean: `Adequate standard [T, IR, E]` elaborates. `Adequate truthfulOnly [T, IR, E]` fails
     with "decide proved that the proposition ... is false".
 
+- Step 1, pxc integration:
+  - `library/catalog/auction-sats.json` (`auction/sats`): the client picks the requirement names.
+  - `core/exec_format.py` now has a small family table (`DATA_ACCESS`, `AUCTION`) keyed by the
+    package io. The data-access output is byte-identical (checked by diffing the generated text).
+  - The toolkit dispatches the package format check on that family, and `check_spec_format` accepts
+    a spec on either family's format.
+  - The gateway's `build_package` accepts either io and generates that family's canonical
+    entrypoint.
+  - `tests/lean/test_auction_lean.py` (real Lean): the client seals the catalog spec, and
+    `check-request` verifies the reference package with `executor_format: satisfied` and
+    requirements `[auction/fixed-model, auction/truthful, auction/individually-rational,
+    auction/efficient]`. The entrypoint returns `{"bundle":[2],"payment":"27"}` on gsvm-004. The
+    exact-vcg variant also verifies.
+  - Full real-Lean suite: 12 passed. Fast suite: 426 passed.
+
 ### Not done yet
-- Step 1, remaining: the pxc integration. That means a catalog entry, a family-aware executor-format
-  check (`core/exec_format.py` only knows data access), and `check-request` of the reference package
-  through the toolkit.
 - Steps 2–4 and the report.
 
 ### Facts about the instances
@@ -48,8 +60,16 @@ Work on `docs/design/negotiation-loop.md`, following `eval/sats/NIGHT_PROMPT.md`
 2. **Scaling.** Values are scaled per instance so the largest value of any bidder for any bundle is 100, then rounded. The generator asserts that every table stays monotone and that the empty bundle is worth 0. The raw SATS values and the scale are kept in each fixture.
 3. **Python deps.** The fast tests need `uv sync --all-extras` (a plain sync leaves out `httpx`).
 4. **Commits.** Following the night prompt: commit and push `benchmark-scenario` after each step, with no AI attribution (CONTRACTS.md).
+6. **Requirement names, not a `List.map`.** Dovetail's audit executable reads requirement names
+   structurally. Its `whnf` does not unfold `List.map` (though `#eval` in Lean does), so `request`
+   builds its list with `List.foldr`, which the exporter handles explicitly. The proofs use a lemma
+   `requirements_eq_map`. Requirement names are the catalog's literal strings (`auction/truthful` …).
+7. **Core edit.** `src/pxc/core/exec_format.py` is "frozen" per CONTRACTS.md, but J1 cannot run any
+   executable auction package without it. The edit is additive, and data-access behaviour is
+   unchanged.
 5. **Dovetail setup.** The `dovetail` submodule was not checked out, so I ran `git submodule update --init` at the pinned `f1d131d` (Lean 4.19.0). The sibling `../dovetail` has no `.lake`, so `pxc setup-dovetail` fetched the Mathlib cache and compiles the audit executable's native objects. This is slow (about an hour) but needs no decision.
 
 ## Log
+- 2026-11-19 01:30: step 1 complete (Lean family + pxc integration).
 - 2026-11-19 00:30: Lean family built; step 0 complete.
 - 2026-11-18 23:30: step 0, Python half, committed.

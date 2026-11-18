@@ -58,3 +58,17 @@ def test_generated_check_modules_import_what_they_name():
     assert f"import {spec_module}\nimport {CAND}\nimport Dovetail.Exchange.DataAccess.Format" in text
     assert "OnExecutorFormat" in text and f"(Dovetail.Exchange.DataAccess.model {CAND}.code) := rfl" in text
     assert "⟨_, _, rfl⟩" in spec_check_module("", spec_module, SPEC)
+
+
+def test_auction_family_by_io():
+    from pxc.core.exec_format import AUCTION, AUCTION_IO, family_of_io
+    assert family_of_io(AUCTION_IO) is AUCTION
+    good = package(canonical_entrypoint(CAND, SPEC, AUCTION), io=AUCTION_IO)
+    assert structural_problems(good, SPEC) == []
+    assert "Dovetail.Exchange.Auction.Exec.serve" in canonical_entrypoint(CAND, SPEC, AUCTION)
+    # The data-access entrypoint does not serve an auction package, and vice versa.
+    assert any("canonical" in p for p in structural_problems(package(io=AUCTION_IO), SPEC))
+    wrong = package(canonical_entrypoint(CAND, SPEC, AUCTION))
+    assert any("canonical" in p for p in structural_problems(wrong, SPEC))
+    text = format_check_module("", "S", SPEC, CAND, AUCTION)
+    assert "Dovetail.Exchange.Auction.OnExecutorFormat" in text and "Dovetail.Exchange.Auction.model" in text

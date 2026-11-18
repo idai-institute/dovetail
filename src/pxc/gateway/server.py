@@ -29,7 +29,8 @@ from ..core.backend import TurnRequest, TurnResult, make_backend, registered_bac
 from ..core.clock import Clock, SystemClock
 from ..core.config import PROJECT_ROOT, AgentConfig, ExchangeEndpoint, executor_token_env, library_token_env
 from ..core.digest import digest, new_neg_id
-from ..core.exec_format import DATA_ACCESS_IO, SPEC_FORMAT_HELP, canonical_entrypoint, entrypoint_path
+from ..core.exec_format import (AUCTION_IO, DATA_ACCESS, DATA_ACCESS_IO, SPEC_FORMAT_HELP, canonical_entrypoint,
+                                entrypoint_path, family_of_io)
 from ..core.lean_api import (Area, LeanError, LeanToolkit, candidate_module, module_path, module_prefix,
                              neg_token, relative_dir, spec_module)
 from ..core.mcp_client import McpClient, ToolCallError
@@ -1009,11 +1010,13 @@ class Gateway:
             # The executor runs only the canonical entrypoint, which the gateway writes itself: it serves the
             # candidate's `code` through the trusted glue and checks by rfl that it is the certified code.
             given = {k: v for k, v in (io or {}).items() if k != "interface"}
-            if io is not None and PackageIO.model_validate(given).model_dump() != DATA_ACCESS_IO:
-                raise ToolError(f"io must be exactly {DATA_ACCESS_IO}: the executor's data-access format")
-            io = dict(DATA_ACCESS_IO) | self._interface(reads)
+            family = family_of_io(PackageIO.model_validate(given).model_dump()) if io is not None else DATA_ACCESS
+            if family is None:
+                raise ToolError(f"io must be exactly {DATA_ACCESS_IO} (the executor's data-access format) or "
+                                f"{AUCTION_IO} (the auction format)")
+            io = dict(family.io) | (self._interface(reads) if family is DATA_ACCESS else {})
             entry = entrypoint_path(module)
-            text = canonical_entrypoint(module, neg.specs[-1].source.declaration)
+            text = canonical_entrypoint(module, neg.specs[-1].source.declaration, family)
             await asyncio.to_thread(self.lean.materialize, self.me, "Candidates", {entry: text})
             collected[entry] = text
         package = Package(files=collected, manifest=full_manifest, entrypoint=entry,

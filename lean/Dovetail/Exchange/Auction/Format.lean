@@ -27,8 +27,8 @@ theorem onExecutorFormat_of_head (S : Specification 1)
     exact List.mem_cons_self
   exact cert _ mem
 
-theorem request_onExecutorFormat (props : List Property) (nodup : props.Nodup) :
-    OnExecutorFormat (request props nodup) :=
+theorem request_onExecutorFormat (names : List String) (nodup : (fixedName :: names).Nodup) :
+    OnExecutorFormat (request names nodup) :=
   onExecutorFormat_of_head _ fun _ => ⟨_, _, rfl⟩
 
 end Dovetail.Exchange.Auction

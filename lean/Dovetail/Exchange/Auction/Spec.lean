@@ -55,12 +55,16 @@ def holds : Property → Code → Prop
   | efficient => Efficient
   | exactVCG => ExactVCG
 
-theorem name_injective : Function.Injective name := by
-  intro a b h
-  cases a <;> cases b <;> simp_all [name]
+/-- Catalog spelling of a requirement name (the same strings as `name`). -/
+def ofName : String → Option Property
+  | "auction/truthful" => some truthful
+  | "auction/individually-rational" => some individuallyRational
+  | "auction/efficient" => some efficient
+  | "auction/exact-vcg" => some exactVCG
+  | _ => none
 
-theorem name_ne_fixed (q : Property) : q.name ≠ "auction/fixed-model" := by
-  cases q <;> simp [name]
+theorem ofName_name (q : Property) : ofName q.name = some q := by
+  cases q <;> rfl
 
 end Property
 
@@ -111,50 +115,84 @@ theorem model_injective {code code' : Code} (h : model code = model code') : cod
   funext bids
   exact pure_injective (congrFun (congrFun (congrFun hp 0) bids) ())
 
-/-! ## Specifications -/
+/-! ## Specifications
+
+A request lists requirement names (literal strings, so Dovetail's audit can read them). The name
+`n` states `∀ code, M = model code → holdsName n code`; an unknown name states `False`. -/
+
+/-- The property a requirement name stands for. -/
+def holdsName (n : String) (code : Code) : Prop :=
+  match Property.ofName n with
+  | some q => q.holds code
+  | none => False
+
+theorem holdsName_name (q : Property) (code : Code) : holdsName q.name code ↔ q.holds code := by
+  simp [holdsName, Property.ofName_name]
+
+def fixedName : String := "auction/fixed-model"
 
 /-- The requirement that pins a candidate model to the executor's format. -/
 def fixedModel (M : Model 1) : Requirement M :=
-  ⟨"auction/fixed-model", ∃ code : Code, M = model code⟩
+  ⟨fixedName, ∃ code : Code, M = model code⟩
 
-def requirement (M : Model 1) (q : Property) : Requirement M :=
-  ⟨q.name, ∀ code : Code, M = model code → q.holds code⟩
+def requirement (M : Model 1) (n : String) : Requirement M :=
+  ⟨n, ∀ code : Code, M = model code → holdsName n code⟩
 
-/-- The sealed request with properties `props`. -/
-def request (props : List Property) (nodup : props.Nodup) : Specification 1 where
-  requirements M := fixedModel M :: props.map (requirement M)
+/-- The requirements named `names`, as a `List.foldr` (Dovetail's metadata exporter reads folds
+structurally; it does not unfold `List.map`). -/
+def requirements (M : Model 1) (names : List String) : List (Requirement M) :=
+  names.foldr (fun n rest => requirement M n :: rest) []
+
+theorem requirements_eq_map (M : Model 1) (names : List String) :
+    requirements M names = names.map (requirement M) := by
+  induction names with
+  | nil => rfl
+  | cons n rest ih => simp only [requirements, List.foldr_cons, List.map_cons] at ih ⊢; rw [ih]
+
+/-- The sealed request with the requirements named `names`. -/
+def request (names : List String) (nodup : (fixedName :: names).Nodup) : Specification 1 where
+  requirements M := fixedModel M :: requirements M names
   nonempty _ := by simp
   unique_names M := by
-    simp only [List.map_cons, List.map_map]
-    refine List.nodup_cons.mpr ⟨?_, ?_⟩
-    · simp only [List.mem_map, Function.comp, fixedModel, requirement, not_exists, not_and]
-      intro q _ h
-      exact Property.name_ne_fixed q h
-    · have : (Requirement.name ∘ requirement M) = Property.name := rfl
-      rw [this]
-      exact nodup.map Property.name_injective
+    have : (fixedModel M :: requirements M names).map Requirement.name = fixedName :: names := by
+      simp [requirements_eq_map, fixedModel, requirement, List.map_map, Function.comp_def]
+    rw [this]
+    exact nodup
 
 /-- Truthful only (weaker than the owner's usual condition; J2 refuses it). -/
-def truthfulOnly : Specification 1 := request [.truthful] (by decide)
+def truthfulOnly : Specification 1 := request ["auction/truthful"] (by decide)
 /-- Truthful and individually rational. -/
-def truthfulIR : Specification 1 := request [.truthful, .individuallyRational] (by decide)
+def truthfulIR : Specification 1 :=
+  request ["auction/truthful", "auction/individually-rational"] (by decide)
 /-- Truthful, individually rational and efficient. -/
 def standard : Specification 1 :=
-  request [.truthful, .individuallyRational, .efficient] (by decide)
+  request ["auction/truthful", "auction/individually-rational", "auction/efficient"] (by decide)
 /-- The standard properties, and the code is exactly VCG. -/
 def exact : Specification 1 :=
-  request [.truthful, .individuallyRational, .efficient, .exactVCG] (by decide)
+  request ["auction/truthful", "auction/individually-rational", "auction/efficient", "auction/exact-vcg"]
+    (by decide)
 
-/-- How any candidate discharges `request props`: prove each property of its code. -/
-theorem certificate_of (props : List Property) (nodup : props.Nodup) (code : Code)
-    (h : ∀ q ∈ props, q.holds code) : Certificate ((request props nodup).bundle (model code)) := by
+/-- How any candidate discharges `request names`: prove each named property of its code. -/
+theorem certificate_of (names : List String) (nodup : (fixedName :: names).Nodup) (code : Code)
+    (h : ∀ n ∈ names, holdsName n code) : Certificate ((request names nodup).bundle (model code)) := by
   intro r hr
-  simp only [Specification.bundle, request, List.mem_cons, List.mem_map] at hr
-  rcases hr with rfl | ⟨q, hq, rfl⟩
+  simp only [Specification.bundle, request, requirements_eq_map, List.mem_cons, List.mem_map] at hr
+  rcases hr with rfl | ⟨n, hn, rfl⟩
   · exact ⟨code, rfl⟩
   · intro c hc
     rw [← model_injective hc]
-    exact h q hq
+    exact h n hn
+
+/-- A candidate whose code has every property discharges any request of known names. -/
+theorem certificate_of_all (names : List String) (nodup : (fixedName :: names).Nodup) (code : Code)
+    (known : ∀ n ∈ names, (Property.ofName n).isSome) (all : ∀ q : Property, q.holds code) :
+    Certificate ((request names nodup).bundle (model code)) := by
+  refine certificate_of names nodup code fun n hn => ?_
+  have k := known n hn
+  unfold holdsName
+  cases h : Property.ofName n with
+  | none => simp [h] at k
+  | some q => exact all q
 
 /-! ## Adequacy (J2): the sealed spec implies the owner's acceptance condition -/
 
@@ -162,15 +200,17 @@ theorem certificate_of (props : List Property) (nodup : props.Nodup) (code : Cod
 def Adequate (S : Specification 1) (cond : List Property) : Prop :=
   ∀ M, Certificate (S.bundle M) → ∃ code : Code, M = model code ∧ ∀ q ∈ cond, q.holds code
 
-/-- A request is adequate for every condition it lists. The gateway checks J2 by elaborating
+/-- A request is adequate for every condition it names. The gateway checks J2 by elaborating
 `adequate_request _ _ _ (by decide)`, which fails when a required property is missing. -/
-theorem adequate_request (props : List Property) (nodup : props.Nodup) (cond : List Property)
-    (sub : ∀ q ∈ cond, q ∈ props) : Adequate (request props nodup) cond := by
+theorem adequate_request (names : List String) (nodup : (fixedName :: names).Nodup)
+    (cond : List Property) (sub : ∀ q ∈ cond, q.name ∈ names) : Adequate (request names nodup) cond := by
   intro M cert
   obtain ⟨code, rfl⟩ := cert (fixedModel M) List.mem_cons_self
   refine ⟨code, rfl, fun q hq => ?_⟩
-  have mem : requirement (model code) q ∈ (request props nodup).requirements (model code) :=
-    List.mem_cons_of_mem _ (List.mem_map.mpr ⟨q, sub q hq, rfl⟩)
-  exact cert _ mem code rfl
+  have mem : requirement (model code) q.name ∈ (request names nodup).requirements (model code) := by
+    show _ ∈ fixedModel _ :: requirements _ names
+    rw [requirements_eq_map]
+    exact List.mem_cons_of_mem _ (List.mem_map.mpr ⟨q.name, sub q hq, rfl⟩)
+  exact (holdsName_name q code).mp (cert _ mem code rfl)
 
 end Dovetail.Exchange.Auction

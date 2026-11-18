@@ -39,9 +39,10 @@ async def test_mcp_tools_on_real_catalog():
         assert info["entry_ids"] == sorted(catalog)
 
         found = (await client.call("library_search", family="auction"))["entries"]
-        assert [e["entry_id"] for e in found] == ["auction/sealed"]
-        assert found[0]["has_reference"] is True and found[0]["kind"] == "template"
-        assert found[0]["template_kind"] == "certified" and "Not machine-checked" in found[0]["status_label"]
+        assert sorted(e["entry_id"] for e in found) == ["auction/sats", "auction/sealed"]
+        sealed = next(e for e in found if e["entry_id"] == "auction/sealed")
+        assert sealed["has_reference"] is True and sealed["kind"] == "template"
+        assert sealed["template_kind"] == "certified" and "Not machine-checked" in sealed["status_label"]
         hits = (await client.call("library_search", query="Byzantine AGREEMENT"))["entries"]
         assert {"broadcast/reliable", "consensus/quorum-commit"} <= {e["entry_id"] for e in hits}
         assert len((await client.call("library_search"))["entries"]) == len(catalog)

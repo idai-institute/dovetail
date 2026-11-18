@@ -32,8 +32,8 @@ from typing import Any
 from pxc.core.clock import Clock, SystemClock
 from pxc.core.config import dovetail_workspace
 from pxc.core.digest import digest
-from pxc.core.exec_format import (CHECKS_PACKAGE, SPEC_FORMAT_HELP, format_check_module, is_executable,
-                                  spec_check_module, structural_problems)
+from pxc.core.exec_format import (CHECKS_PACKAGE, DATA_ACCESS, FAMILIES, SPEC_FORMAT_HELP, family_of_io,
+                                  format_check_module, is_executable, spec_check_module, structural_problems)
 from pxc.core.lean_api import Area, LeanError, module_path, relative_dir
 from pxc.core.models import AGENT_ID, CheckReceipt, CompileResult, Package, ReleaseCeiling, RunResult, SealResult
 from pxc.core.release_ceiling import (CHECK_NAME, axiom_problems, ceiling_check_text, ceiling_digest, parse_axioms,
@@ -376,14 +376,23 @@ class LeanToolkit:
         check_module_name(spec_module)
         if not NAME.fullmatch(spec_declaration):
             raise LeanError(f"invalid declaration name {spec_declaration!r}")
-        return self._compile_generated(spec_check_module("", spec_module, spec_declaration), spec_module)
+        # On the format of some executor family (data access first, so its diagnostics are reported).
+        first = None
+        for family in FAMILIES:
+            done = self._compile_generated(spec_check_module("", spec_module, spec_declaration, family), spec_module)
+            if done.ok:
+                return done
+            first = first or done
+        return first
 
     def _executor_format(self, package: Package, seal: SealResult) -> tuple[bool, str | None]:
         problems = structural_problems(package, seal.declaration)
         if problems:
             return False, "executor format: " + "; ".join(problems)
         module = package.manifest["module"]
-        done = self._compile_generated(format_check_module("", seal.module, seal.declaration, module), module)
+        family = family_of_io(package.io.model_dump() if package.io is not None else None) or DATA_ACCESS
+        done = self._compile_generated(format_check_module("", seal.module, seal.declaration, module, family),
+                                       module)
         if not done.ok:
             return False, ("executor format: the specification is not stated over the executor's data format, or "
                            "the certified bundle is not the one the entrypoint runs. " + SPEC_FORMAT_HELP

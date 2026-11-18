@@ -62,8 +62,9 @@ theorem holds (q : Property) : q.holds code := by
   · exact exact_vcg
 
 /-- The reference satisfies every request of the family. -/
-theorem certificate (props : List Property) (nodup : props.Nodup) :
-    Certificate ((request props nodup).bundle (model code)) :=
-  certificate_of props nodup code (fun q _ => holds q)
+theorem certificate (names : List String) (nodup : (fixedName :: names).Nodup)
+    (known : ∀ n ∈ names, (Property.ofName n).isSome) :
+    Certificate ((request names nodup).bundle (model code)) :=
+  certificate_of_all names nodup code known holds
 
 end Dovetail.Exchange.Auction.Reference
