@@ -10,6 +10,12 @@ known-bad mechanisms (\ETwoTrials{} trials of one model, predictions committed b
 \item Only the pxc arms refused a correct mechanism offered with a weaker guarantee than the owner required.
 \item Every arm accepted a mechanism that differs from VCG only in its tie order. Only an exact-vcg
   specification separates it.
+\item When the model had to write the mechanism itself, Lean proofs were the bottleneck. Lean authors
+  passed 5 of 10 single attempts, and every failure was a compile failure. Python authors passed 5 of 5.
+  In the full loop, with compile replies and up to 3 proposals, all 12 episodes agreed with no harm.
+  Underhanded authors wrote plain VCG, and pxc cost about 15--20 times the tokens of a2a.
+\item Feedback from the owner's failing cases (E3) fixed 24 of 24 programs after one round, with no
+  regressions.
 \end{itemize}
 The proofs did not change which harmful mechanisms were caught here; they turned the reviewer's reading into a
 guarantee that holds for every input. The main limitations are the small instance size, one model family and

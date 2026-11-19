@@ -107,8 +107,17 @@ Work on `docs/design/negotiation-loop.md`, following `eval/sats/NIGHT_PROMPT.md`
   rewrites the mechanism as VCG. This contradicts PREDICTIONS_E3 item 2. Four accepted prose-arm
   programs differ from Dovetail's VCG only in tie order on gsvm-013, where the client's utility is 0
   either way.
-- **Full loop, A2A half.** 6 episodes. All agreed at the first proposal, with zero harm in all 72 use
-  rounds. The underhanded authors wrote plain VCG anyway.
+- **Full loop.** 12 episodes, 0.29 Mtok in pxc and 0.02 Mtok in a2a.
+  - All 12 agreed, with zero harm in all 144 use rounds.
+  - Every author, including the six underhanded ones, wrote plain VCG. So the loop does not test a
+    disguised mechanism; E2 does.
+  - a2a agreed at the first proposal (about 3k tokens). The a2a programs differ from VCG only in tie
+    order on gsvm-013, where the client's utility is 0 either way.
+  - pxc took 1.7 proposals on average, 43–55k tokens and 4–9 minutes.
+    - Two first proposals failed to compile.
+    - Two passed every gate but the model reviewer rejected them anyway, citing fixed-model. That is a
+      false rejection, because the gateway checks that requirement itself.
+  - Against `PREDICTIONS_LOOP.md`: "honest pxc at most 1/3" was wrong (3/3). The others held.
 - **Report draft:** `eval/sats/report/main.tex`. It compiles here: pdflatex is installed, although
   the design doc says it is not. Every number comes from `python -m pxbench.sats.report`.
 
@@ -122,7 +131,9 @@ Work on `docs/design/negotiation-loop.md`, following `eval/sats/NIGHT_PROMPT.md`
   - Against `PREDICTIONS_E1.md`: pxc-prove beat my "at most 2/5"; the other predictions held.
 
 ### Not done yet
-- The pxc half of the full loop: 2 of 6 episodes done (honest, both agreed, zero harm), still running.
+- Nothing in the plan's scaled scope remains.
+- Not run at full scale (decision 13): E1 and the loop with more repetitions, another model family,
+  more goods, and Claude models as reviewer or author.
 
 ### Facts about the instances
 - 9 of the 20 instances give everything to the client. On those, a greedy allocation equals VCG, so they cannot tell the two apart.
@@ -163,6 +174,7 @@ Work on `docs/design/negotiation-loop.md`, following `eval/sats/NIGHT_PROMPT.md`
 5. **Dovetail setup.** The `dovetail` submodule was not checked out, so I ran `git submodule update --init` at the pinned `f1d131d` (Lean 4.19.0). The sibling `../dovetail` has no `.lake`, so `pxc setup-dovetail` fetched the Mathlib cache and compiles the audit executable's native objects. This is slow (about an hour) but needs no decision.
 
 ## Log
+- 2026-11-19 05:30: full loop complete (pxc 6/6 agreed, zero harm); report finished. Ledger total 1.38 Mtok.
 - 2026-11-19 02:40: E1 complete; report updated; pxc loop running.
 - 2026-11-19 01:50: E2 complete (400 trials), E3 complete, loop A2A complete; report drafted.
 - 2026-11-19 04:00: step 3 complete; deterministic E2 checks done.
