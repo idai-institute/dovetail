@@ -55,6 +55,7 @@ EXCHANGE_MODULES = (
     "Dovetail.Exchange.Auction.Groves",
     "Dovetail.Exchange.Auction.Batch",
     "Dovetail.Exchange.Auction.Variants",
+    "Dovetail.Exchange.Auction.Goals",
 )
 BASE_TARGETS = ("dovetail-audit", "Dovetail.Protocol.Verification")
 

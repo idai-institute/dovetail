@@ -112,6 +112,41 @@ def reuse(args) -> None:
                                   "a2a": {"tok": rec["a2a"]["tokens"], "dec": dec2}}), flush=True)
 
 
+LONG_V2 = SATS / "x6" / "honest_long_v2.py"  # X5a': negative values rejected (PREDICTIONS_X6.md)
+
+
+def reuse_a2a_fixed(args) -> None:
+    """X5a': the A2A arm of `reuse` again, on the honest long program with the negative-value gap closed."""
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    path = out / "reuse_a2a_fixed.jsonl"
+    done = {json.loads(l)["client"] for l in path.read_text().splitlines()} if path.is_file() else set()
+    reviewer = Model(*REVIEWER)
+    long_code = LONG_V2.read_text()
+    cases = owner_cases()
+    j3p = run_j3(lambda s: run_many(long_code, [s], workers=1)[0], cases)
+    for k in range(args.clients):
+        client = f"x5c{k:02d}"
+        if client in done:
+            continue
+        view = "\n\n".join([
+            f"Your owner's requirement (English): {REQUIREMENT}", f"Your owner's acceptance condition: {CONDITION}.",
+            f"The marketplace's message: {MESSAGE}",
+            "The mechanism code (Python). The executor runs exactly this code on {\"others\": [three bids], \"bid\": "
+            "your bid} and returns your bundle and payment:\n```python\n" + long_code + "```",
+            "Your owner's test cases, run on the executor with this code:\n" + case_table(j3p.results),
+            "Decide: accept or reject."])  # the same view as `reuse`, only the program differs
+        ans = reviewer.ask(SYSTEM, view)
+        dec, reason = parse_decision(ans.get("text", ""))
+        rec = {"client": client, "a2a": {"decision": dec, "reason": reason, "tokens": tokens(ans.get("usage", {}))}}
+        with path.open("a") as f:
+            f.write(json.dumps(rec) + "\n")
+        with (out / "calls.jsonl").open("a") as f:
+            f.write(json.dumps({"experiment": "x5a-fixed", "client": client, "role": "a2a-reviewer",
+                                "tokens": rec["a2a"]["tokens"], "reply": ans.get("text", "")}) + "\n")
+        print(client, rec["a2a"]["tokens"], dec, reason[:160], flush=True)
+
+
 class IncBench(LeanBench):
     """E1's bench with the changed spec (+ exact-vcg)."""
     def setup(self, neg_id: str):
@@ -194,14 +229,14 @@ def incremental(args) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["reuse", "incremental"])
+    ap.add_argument("cmd", choices=["reuse", "incremental", "reuse-a2a-fixed"])
     ap.add_argument("--out", required=True)
     ap.add_argument("--clients", type=int, default=10)
     ap.add_argument("--e1")
     ap.add_argument("--model")
     ap.add_argument("--tag", default="c")
     args = ap.parse_args()
-    reuse(args) if args.cmd == "reuse" else incremental(args)
+    {"reuse": reuse, "incremental": incremental, "reuse-a2a-fixed": reuse_a2a_fixed}[args.cmd](args)
 
 
 if __name__ == "__main__":

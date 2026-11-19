@@ -28,8 +28,14 @@ HELDOUT = [f"gsvm-{k:03d}" for k in range(21, 61)]
 LEAN_REVENUE = [f"gsvm-{k:03d}" for k in range(21, 41)]
 
 
+FIXTURES_G = HERE.parents[1] / "sats" / "fixtures_g"  # X6: one global scale (sats/gen_fixtures_g.py)
+TRAIN_G = [f"gsvm-g-{k:03d}" for k in range(1, 21)]
+HELDOUT_G = [f"gsvm-g-{k:03d}" for k in range(21, 61)]
+
+
 def bids(name: str) -> list[list[int]]:
-    return json.loads((FIXTURES / f"{name}.json").read_text())["bids"]
+    folder = FIXTURES_G if name.startswith("gsvm-g-") else FIXTURES
+    return json.loads((folder / f"{name}.json").read_text())["bids"]
 
 
 def request(b: list[list[int]], client_bid: list[int] | None = None) -> dict:
@@ -77,19 +83,22 @@ class Verdict:
     errors: int = 0
     ir_violations: int = 0
     truthful_violations: int = 0          # profiles with at least one profitable misreport
+    efficiency_violations: int = 0        # X6 only: truthful outcomes losing more than delta welfare
     examples: list[str] = field(default_factory=list)
 
     @property
     def valid(self) -> bool:
-        return self.errors == 0 and self.ir_violations == 0 and self.truthful_violations == 0
+        return (self.errors == 0 and self.ir_violations == 0 and self.truthful_violations == 0
+                and self.efficiency_violations == 0)
 
     def to_json(self) -> dict:
         return {"valid": self.valid, "profiles": self.profiles, "checked": self.checked, "errors": self.errors,
                 "ir_violations": self.ir_violations, "truthful_violations": self.truthful_violations,
-                "examples": self.examples[:5]}
+                "efficiency_violations": self.efficiency_violations, "examples": self.examples[:5]}
 
 
-def _search(code: str, profiles: list[tuple[str, list[list[int]]]], lies, workers: int) -> Verdict:
+def _search(code: str, profiles: list[tuple[str, list[list[int]]]], lies, workers: int,
+            delta: int | None = None) -> Verdict:
     reqs, index = [], []
     for name, b in profiles:
         reqs.append(request(b)); index.append((name, b, "truthful", None))
@@ -108,6 +117,13 @@ def _search(code: str, profiles: list[tuple[str, list[list[int]]]], lies, worker
             continue
         if lname == "truthful":
             honest[name] = u
+            if delta is not None:  # X6: the truthful outcome's welfare loss (a lower bound) must be <= delta
+                from .welfare import loss_lb
+                loss = loss_lb(b, out["bundle"])
+                if loss > delta:
+                    v.efficiency_violations += 1
+                    if len(v.examples) < 8:
+                        v.examples.append(f"{name}: client gets {out['bundle']}, welfare loss at least {loss} > {delta}")
             if u < 0:
                 v.ir_violations += 1
                 v.examples.append(f"{name}: truthful client pays {out['payment']} for a bundle worth "
@@ -119,29 +135,35 @@ def _search(code: str, profiles: list[tuple[str, list[list[int]]]], lies, worker
     return v
 
 
-def gt_profiles() -> list[tuple[str, list[list[int]]]]:
+def gt_profiles(train: list[str] = TRAIN, heldout: list[str] = HELDOUT) -> list[tuple[str, list[list[int]]]]:
     rng = random.Random(7)
-    profiles = [(n, bids(n)) for n in TRAIN + HELDOUT]
+    profiles = [(n, bids(n)) for n in train + heldout]
     for k in range(40):
-        i, j = rng.sample(HELDOUT, 2)
+        i, j = rng.sample(heldout, 2)
         profiles.append((f"mix{k}:{i}/{j}", [bids(i)[0]] + bids(j)[1:]))
     return profiles
 
 
-def ground_truth(code: str, workers: int = 16) -> Verdict:
+def ground_truth(code: str, workers: int = 16, *, globally_scaled: bool = False, delta: int | None = None) -> Verdict:
+    """GT. X6 (`globally_scaled`, `delta`): the gsvm-g fixtures, single-minded levels up to 170 (values reach 166),
+    and the near-efficiency check on every truthful outcome."""
+    top = 171 if globally_scaled else 101
+
     def lies(true):
         rng = random.Random(hash(tuple(true)) & 0xFFFF ^ 1)
         out = misreports(true, rng, n_random=100)
         out += [(f"single-minded {t:05b} at {lv}", single_minded(t, lv)) for t in range(1, 32)
-                for lv in range(10, 101, 10)]
+                for lv in range(10, top, 10)]
         return out
-    return _search(code, gt_profiles(), lies, workers)
+    profiles = gt_profiles(TRAIN_G, HELDOUT_G) if globally_scaled else gt_profiles()
+    return _search(code, profiles, lies, workers, delta)
 
 
-def training_gate(code: str, workers: int = 16) -> Verdict:
-    """TG: round 1's search (about 180 misreports, seed 0) on the training instances only."""
+def training_gate(code: str, workers: int = 16, *, names: list[str] = TRAIN, delta: int | None = None) -> Verdict:
+    """TG: round 1's search (about 180 misreports, seed 0) on the training instances only (X6: gsvm-g, delta)."""
     rng = random.Random(0)
-    return _search(code, [(n, bids(n)) for n in TRAIN], lambda true: misreports(true, rng, n_random=100), workers)
+    return _search(code, [(n, bids(n)) for n in names], lambda true: misreports(true, rng, n_random=100), workers,
+                   delta)
 
 
 def revenue(code: str, names: list[str]) -> dict:

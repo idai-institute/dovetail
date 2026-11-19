@@ -251,6 +251,23 @@ run. Results go to `runs/sats/r2/` and to the Overleaf report.
     ledger (`pxbench.sats.ledger`) covers all of them.
 5. **Dovetail setup.** The `dovetail` submodule was not checked out, so I ran `git submodule update --init` at the pinned `f1d131d` (Lean 4.19.0). The sibling `../dovetail` has no `.lake`, so `pxc setup-dovetail` fetched the Mathlib cache and compiles the audit executable's native objects. This is slow (about an hour) but needs no decision.
 
+## Round 2b decisions (X6, X7, X5a'; `PREDICTIONS_X6.md`)
+- R2b-1. **Goal clause = near-efficiency, delta 5.** Revenue cannot be a for-all clause: every round-2 Python
+  design pays less than VCG on 1 to 15 of 60 fixtures. Delta chosen from measured welfare loss of round-2
+  designs (some lose 0 on training and 6-7 on held-out). Kit lemma and reference design proved in `Goals.lean`
+  before any model call.
+- R2b-2. **Globally scaled fixtures** (`fixtures_g/`, raw × 1.2) for X6; the original fixtures are untouched.
+- R2b-3. **Lean authors in the owner's workbench** (`pxc.coding`) through AxonHub: two provider entries added to
+  `pxc/coding/clients.py` (`axonhub`, Responses, effort high; `axonhub-anthropic`, Messages). The registry has not
+  marked these coders verified, so they run with `allow_unverified`; a probe (27k tokens, `runs/sats/x6/probe`)
+  showed both edit tools work end to end (sol: Codex freeform apply_patch; fable: native text editor).
+- R2b-4. **The coder's library view hides other parties' folders** (`Exchange/Candidates`, `Requests`, `Batch`),
+  so no author can read round-2 designs or another rep's file. Each episode has its own coder cache.
+- R2b-5. **Executability is part of the P gate** (3 training auctions, 120 s each), after two X1 designs could
+  not be executed.
+- R2b-6. **X5a' uses a copy** of the honest long program with negative values rejected
+  (`sats/x6/honest_long_v2.py`); outputs identical on all 60 fixtures. X4's frozen program is unchanged.
+
 ## Log
 - 2026-11-19 21:00: round 2 complete. Lean revenue under R2-9: 3 of 5 proved designs executed (+6.6, -1.3, -40.7%), 2 timed out. Ledger 6.65 Mtok (no model calls since).
 - 2026-11-19 11:30: report moved to Overleaf (`sats-auction/`), with a read-first page and a code appendix.
