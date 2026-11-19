@@ -109,10 +109,12 @@ def episode(*, model: str, tag: str, out: Path, kit: LeanToolkit, agent: str, ta
             return reply
 
     run_workbench(Guard(coder), ws, system, user, record, max_turns=max_turns)
-    if ws.dirty or ws.last_check is None:
-        ws.last_check, ws.dirty = ws.check(list(ws.changed) or [target]), False
     path = ws.path_of(target)
     text = ws.text(path) if path and ws._is_file(path) else ""
+    if not text:
+        ws.last_check = f"FAILED: the coder never wrote {path}"
+    elif ws.dirty or ws.last_check is None:
+        ws.last_check, ws.dirty = ws.check(list(ws.changed) or [target]), False
     tok = sum(usage_tokens(t.get("usage") or {}) for t in record["transcript"])
     rec = {"tag": tag, "model": model, "turns": record.get("turns"), "stopped": record.get("stopped"),
            "response": (record.get("response") or "")[:1500], "last_check": (ws.last_check or "")[:3000],

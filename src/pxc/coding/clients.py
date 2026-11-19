@@ -136,7 +136,7 @@ PROVIDERS = {
                         "AXONHUB_API_KEY", {"reasoning": {"effort": "high"}}),
     "axonhub-anthropic": Provider("anthropic",
                                   os.environ.get("AXONHUB_BASE_URL", "http://localhost:8090/v1") + "/messages",
-                                  "AXONHUB_API_KEY"),
+                                  "AXONHUB_API_KEY", {"max_tokens": 32000}),  # thinking can fill 16k (X6 pilot)
 }
 
 Post = Callable[..., dict]

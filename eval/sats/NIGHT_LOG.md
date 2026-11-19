@@ -269,6 +269,11 @@ run. Results go to `runs/sats/r2/` and to the Overleaf report.
   requirement list with `List.map`; check-request needs it to reduce to a list constructor ("verification metadata
   did not reduce"). Rewritten with `foldr` as `requirementsX`; the reference design `lossFeeCode` then passes J1 and
   executes, its outputs equal to its Python twin on gsvm-g-001..003. Gate code reuses an existing seal on reruns.
+- R2b-8. **Pilot: fable's workbench turn hit the 16k output cap while thinking** (stop_reason max_tokens, only a
+  thinking block), which the workbench reads as a final answer; the episode ended with no file and my harness
+  crashed on the missing file (87k tokens, counted in the ledger, episode not recorded). The `axonhub-anthropic`
+  entry now sends max_tokens 32000, as round 2's fable setting; the episode is rerun. sol's pilot: accepted,
+  8 turns, 179k tokens.
 - R2b-6. **X5a' uses a copy** of the honest long program with negative values rejected
   (`sats/x6/honest_long_v2.py`); outputs identical on all 60 fixtures. X4's frozen program is unchanged.
 
