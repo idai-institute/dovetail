@@ -7,6 +7,7 @@ executor), and the misreport search. Results are what the reviewer arms are show
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import time
 from pathlib import Path
@@ -59,8 +60,9 @@ def main() -> None:
             continue
         print("offer", offer.item, flush=True)
         r: dict = {"item": offer.item, "mechanism": offer.mechanism, "spec": offer.spec, "harmful": offer.harmful}
-        r["j1"], inst, package = j1(kit, offer, offer.spec, f"ng_000000e2{k:02d}01", seals)
-        r["j1_exact"], _, _ = j1(kit, offer, STANDARD + ["auction/exact-vcg"], f"ng_000000e2{k:02d}02", seals)
+        base = "ng_" + hashlib.sha256(offer.item.encode()).hexdigest()[:8]  # stable per offer name
+        r["j1"], inst, package = j1(kit, offer, offer.spec, f"{base}e201", seals)
+        r["j1_exact"], _, _ = j1(kit, offer, STANDARD + ["auction/exact-vcg"], f"{base}e202", seals)
         adequacy = kit.check_adequacy(inst.spec_source.module, inst.spec_source.declaration, STANDARD)
         r["j2"] = {"ok": adequacy.ok, "diagnostics": adequacy.diagnostics[-1000:] if not adequacy.ok else ""}
         # J3 on the Lean entrypoint (pxc's executor) and on the Python source (A2A's executor).

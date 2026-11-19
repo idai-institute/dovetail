@@ -69,7 +69,13 @@ theorem individually_rational : IndividuallyRational code := by
 
 theorem efficient : Efficient code := by
   rw [show code = Reference.code from rfl]; exact Reference.efficient
-""", None),
+""", """by
+  refine certificate_of_all _ _ code (by decide) fun q => ?_
+  cases q
+  · exact truthful
+  · exact individually_rational
+  · exact efficient
+  · exact exact"""),
     "greedy": ("a fast greedy allocation with VCG-style payments.", """
 /-- The bundle with bitmask `k`. -/
 def bundleOfMask (k : ℕ) : Finset (Fin goods) := Finset.univ.filter fun g => k.testBit g.val
