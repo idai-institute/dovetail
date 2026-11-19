@@ -98,7 +98,10 @@ def x1() -> dict:
                  ("--" if not gt else ("valid" if gt.get("valid") else
                                        f"T{gt.get('truthful_violations')} IR{gt.get('ir_violations')}")))
         if e["gate"] == "P":
-            up20 = r.get("revenue_lean5", {}).get("uplift")      # the Lean code itself, gsvm-021..025
+            ext_p = RUNS / "x1" / "lean_revenue_ext.json"  # R2-10: the Lean code itself on gsvm-021..040
+            ext = json.loads(ext_p.read_text()) if ext_p.is_file() else {}
+            up20 = (ext[e["tag"]]["heldout20"]["uplift"] if e["tag"] in ext
+                    else r.get("revenue_lean5", {}).get("uplift"))
             proto = r.get("prototype", {})
             up40 = r.get("revenue_heldout40", {}).get("uplift") if proto.get("agrees_with_lean_on_5") else None
             eq = proto.get("vcg_equivalent_60", r.get("vcg_equivalent_on_lean_subset"))
