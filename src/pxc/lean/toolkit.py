@@ -386,12 +386,14 @@ class LeanToolkit:
             first = first or done
         return first
 
-    def check_adequacy(self, spec_module: str, spec_declaration: str, properties: list[str]) -> CompileResult:
+    def check_adequacy(self, spec_module: str, spec_declaration: str, properties: list[str],
+                       variants: bool = False) -> CompileResult:
         """J2 (docs/design/negotiation-loop.md): compile the generated adequacy example."""
         check_module_name(spec_module)
         if not NAME.fullmatch(spec_declaration):
             raise LeanError(f"invalid declaration name {spec_declaration!r}")
-        return self._compile_generated(adequacy_check_module(spec_module, spec_declaration, properties), spec_module)
+        return self._compile_generated(adequacy_check_module(spec_module, spec_declaration, properties, variants),
+                                       spec_module)
 
     def _executor_format(self, package: Package, seal: SealResult) -> tuple[bool, str | None]:
         problems = structural_problems(package, seal.declaration)
