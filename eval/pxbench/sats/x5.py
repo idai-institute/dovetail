@@ -134,7 +134,8 @@ def incremental(args) -> None:
         if path.is_file() else set()
     e1dir = Path(args.e1)
     eps = [json.loads(l) for l in (e1dir / "episodes.jsonl").read_text().splitlines()]
-    model = Model(args.model, "high")
+    from .x1 import AUTHOR_EFFORT
+    model = Model(args.model, *AUTHOR_EFFORT[args.model])
     bench = IncBench(out)
     for e in eps:
         if not e.get("accepted") or (args.model, e["rep"]) in done:

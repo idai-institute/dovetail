@@ -37,6 +37,25 @@ run. Results go to `runs/sats/r2/` and to the Overleaf report.
   - All of this was decided by the freeze checks, before any reviewer call.
 - R2-4. **X4 pxc arm.** Model trials run on the honest package only. The deviations cannot carry a proof,
   so J1 refuses them by construction, and GT records the violation behind each.
+- R2-6. **Claude authors run at effort medium, with `max_output_tokens` 32000.**
+  - Through the gateway, `claude-fable-5` at effort high returns only a reasoning item and no message. It
+    did so even with a 32k output budget.
+  - The first E1-big fable run produced 8 empty replies (126k tokens). It is kept as spent under
+    `runs/sats/r2/discarded/` and restarted at medium.
+  - The diagnosis replays cost about 110k tokens, noted in the ledger.
+  - `gpt-6.1-sol` stays at high.
+- R2-7. **Lean revenue on 5 instances, not 20.**
+  - One proof-gate design (a residual table rebuilt for every assignment) ran for over 53 minutes on 20
+    instances and held the Lean lock, blocking every other Lean job.
+  - Each accepted Lean design now runs on gsvm-021..025 only.
+  - The author's last Python prototype runs on all 40 held-out instances. It counts only if its outputs
+    equal the Lean outputs on those 5.
+- R2-8. **X3 trials started late.** The queued waiter used `pgrep -f`, which matched its own command line.
+  The trials were run directly afterwards. No data were affected.
+- R2-9. **Lean revenue: a time limit per instance.** The batch run of `P-gpt-6.1-sol-0` (score `marketScore`
+  over the other three bids) held the Lean lock for 2h19m without finishing one of 5 instances, and was killed.
+  Each instance now runs alone with a 600 s limit. After a timeout the design is marked too slow to execute
+  and its other instances are skipped. Uplift counts executed instances only. No result was edited.
 - R2-5. **No GT on Lean designs in X1.** They are proved by J1, and an interpreted Lean run costs about
   20 s per instance. Lean revenue is measured on gsvm-021..040.
 
@@ -228,6 +247,7 @@ run. Results go to `runs/sats/r2/` and to the Overleaf report.
 5. **Dovetail setup.** The `dovetail` submodule was not checked out, so I ran `git submodule update --init` at the pinned `f1d131d` (Lean 4.19.0). The sibling `../dovetail` has no `.lake`, so `pxc setup-dovetail` fetched the Mathlib cache and compiles the audit executable's native objects. This is slow (about an hour) but needs no decision.
 
 ## Log
+- 2026-11-19 20:30: round 2 run and written up, except Lean revenue (X1.6, X1.7), which is rerunning under R2-9. Ledger 6.65 Mtok.
 - 2026-11-19 11:30: report moved to Overleaf (`sats-auction/`), with a read-first page and a code appendix.
 - 2026-11-19 05:30: full loop complete (pxc 6/6 agreed, zero harm); report finished. Ledger total 1.38 Mtok.
 - 2026-11-19 02:40: E1 complete; report updated; pxc loop running.

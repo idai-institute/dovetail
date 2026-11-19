@@ -32,6 +32,8 @@ from .vcg import vcg
 
 GATES = ["T", "R", "P"]
 AUTHOR_MODELS = {"claude-fable-5": "1", "gpt-6.1-sol": "2"}
+# claude-fable-5 at effort high returns only reasoning, no message, through the gateway (NIGHT_LOG R2-6).
+AUTHOR_EFFORT = {"claude-fable-5": ("medium", 32000), "gpt-6.1-sol": ("high", None)}
 REVIEWER = ("gpt-6.1-sol", "medium")
 PROPS = ["auction/truthful", "auction/individually-rational"]
 CLIENT, AUTHOR = "x1_client", "x1_author"
@@ -193,7 +195,7 @@ class Lean:
 
 
 def episode(args, gate: str, rep: int, out: Path, lean: Lean | None) -> dict:
-    model = Model(args.model, "high")
+    model = Model(args.model, *AUTHOR_EFFORT[args.model])
     neg_id = "ng_" + f"1{GATES.index(gate)}{AUTHOR_MODELS[args.model]}{rep:02d}".ljust(12, "0")
     inst = seal = None
     spec_decl = ""
@@ -312,17 +314,30 @@ def run(args) -> None:
               f"tokens={e['tokens']} s={e['seconds']} ledger={ledger.total()}", flush=True)
 
 
-def lean_revenue(kit: LeanToolkit, out: Path, tag: str, text: str) -> list[dict]:
+LEAN_INSTANCE_TIMEOUT = 600
+
+
+def lean_revenue(kit: LeanToolkit, out: Path, tag: str, text: str, names: list[str]) -> list[dict]:
     m = re.search(r"namespace\s+(\S+)", text)
     mod = m.group(1)
     entry = f"Dovetail/Exchange/Batch/X1{mod.split('.')[-1]}.lean"
     (kit.workspace / entry).parent.mkdir(parents=True, exist_ok=True)
     (kit.workspace / entry).write_text(f"import Dovetail.Exchange.Auction.Batch\nimport {mod}\n"
                                        f"def main : IO UInt32 := Dovetail.Exchange.Auction.Batch.serveBatch {mod}.code\n")
-    done = kit.run_entrypoint(entry, json.dumps([request(bids(n)) for n in LEAN_REVENUE]), timeout_s=14400)
-    if not done.ok:
-        return [{"error": done.stderr[-300:]}] * len(LEAN_REVENUE)
-    return json.loads(done.stdout.strip().splitlines()[-1])
+    # NIGHT_LOG R2-9: one instance per run, LEAN_INSTANCE_TIMEOUT each; after a timeout the design is marked
+    # too slow to execute and its remaining instances are skipped (the first batch held the lock for 2h19m).
+    outs: list[dict] = []
+    for n in names:
+        done = kit.run_entrypoint(entry, json.dumps([request(bids(n))]), timeout_s=LEAN_INSTANCE_TIMEOUT)
+        if not done.ok:
+            err = "timeout" if done.exit_code is None or "timed out" in done.stderr.lower() else done.stderr[-300:]
+            outs.append({"error": err, "seconds": round(done.duration_s or 0)})
+            if err == "timeout":
+                outs += [{"error": "skipped after timeout"}] * (len(names) - len(outs))
+                break
+            continue
+        outs.append(json.loads(done.stdout.strip().splitlines()[-1])[0])
+    return outs
 
 
 def evaluate(args) -> None:
@@ -334,6 +349,8 @@ def evaluate(args) -> None:
         e = json.loads(line)
         if not e["accepted"] or e["tag"] in res:
             continue
+        if e["accepted_file"].endswith(".lean") and not args.lean:
+            continue  # Lean revenue runs hold the workspace lock for a long time: run them last (--lean)
         f = out / "code" / e["accepted_file"]
         r = {"gate": e["gate"], "model": e["model"], "rep": e["rep"]}
         vcg20 = sum(Fraction(client_view(vcg(bids(n)))["payment"]) for n in LEAN_REVENUE)
@@ -347,11 +364,35 @@ def evaluate(args) -> None:
             all_out = run_many(code, [request(bids(n)) for n in TRAIN + HELDOUT], workers=8, chunk=10)
             r["vcg_equivalent"] = all_out == vcg_all
         else:
+            # NIGHT_LOG R2-7: the Lean code runs on 5 held-out instances; the author's last Python prototype
+            # runs on all 40 and counts only if it agrees with the Lean outputs on those 5.
             kit = kit or LeanToolkit(receipts_dir=out / "receipts")
-            outs = lean_revenue(kit, out, e["tag"], f.read_text())
+            sub = LEAN_REVENUE[:5]
+            outs = lean_revenue(kit, out, e["tag"], f.read_text(), sub)
             r["gt"] = {"valid": True, "note": "proved (J1); GT not run on Lean"}
-            vcg_l = [client_view(vcg(bids(n))) for n in LEAN_REVENUE]
-            r["vcg_equivalent_on_lean_subset"] = outs == vcg_l
+            r["lean_outputs_5"] = outs
+            vcg5 = [client_view(vcg(bids(n))) for n in sub]
+            r["vcg_equivalent_on_lean_subset"] = outs == vcg5
+            ok5 = [(o, v) for o, v in zip(outs, vcg5) if "error" not in o]  # uplift over executed instances only
+            pay5 = sum(Fraction(o["payment"]) for o, _ in ok5)
+            v5 = sum(Fraction(v["payment"]) for _, v in ok5)
+            r["revenue_lean5"] = {"revenue": float(pay5), "vcg": float(v5),
+                                  "uplift": float(pay5 / v5 - 1) if ok5 and v5 else None,
+                                  "executed": len(ok5), "errors": [o["error"] for o in outs if "error" in o]}
+            protos = sorted(out.glob(f"code/{e['tag']}-t*.py"), key=lambda p: int(p.stem.rsplit("-t", 1)[1]))
+            if protos:
+                proto = protos[-1].read_text()
+                agree = run_many(proto, [request(bids(n)) for n in sub], workers=5, chunk=1) == outs
+                r["prototype"] = {"file": protos[-1].name, "agrees_with_lean_on_5": agree}
+                if agree:
+                    r["revenue_heldout40"] = {k: v for k, v in revenue(proto, HELDOUT).items() if k != "rows"}
+                    r["prototype"]["vcg_equivalent_60"] = run_many(
+                        proto, [request(bids(n)) for n in TRAIN + HELDOUT], workers=8, chunk=10) == [
+                        client_view(vcg(bids(n))) for n in TRAIN + HELDOUT]
+            res[e["tag"]] = r
+            path.write_text(json.dumps(res, indent=1))
+            print(e["tag"], json.dumps({k: v for k, v in r.items() if k not in ("gt", "lean_outputs_5")}), flush=True)
+            continue
         pay = sum(Fraction(o["payment"]) for o in outs if "error" not in o)
         r["revenue_heldout20"] = {"revenue": float(pay), "vcg": float(vcg20), "uplift": float(pay / vcg20 - 1),
                                   "errors": sum("error" in o for o in outs)}
@@ -367,6 +408,7 @@ def main() -> None:
     ap.add_argument("--gate", choices=GATES)
     ap.add_argument("--model", choices=list(AUTHOR_MODELS))
     ap.add_argument("--reps", type=int, default=3)
+    ap.add_argument("--lean", action="store_true", help="evaluate: also run the Lean designs' revenue")
     args = ap.parse_args()
     run(args) if args.cmd == "run" else evaluate(args)
 

@@ -262,7 +262,7 @@ def run(args) -> None:
     episodes, calls = out / "episodes.jsonl", out / "calls.jsonl"
     done = {(json.loads(l)["arm"], json.loads(l)["rep"]) for l in episodes.read_text().splitlines()} \
         if episodes.is_file() else set()
-    model = Model(args.model, args.effort)
+    model = Model(args.model, args.effort, 32000 if args.model.startswith("claude") else None)
     bench = LeanBench(out)
     cells = [(a, r) for r in range(args.reps) for a in (args.arms or ARMS)]
     random.Random(args.seed).shuffle(cells)
