@@ -1,0 +1,224 @@
+\documentclass[11pt]{article}
+\usepackage[margin=2.6cm]{geometry}
+\usepackage{booktabs,amsmath,amssymb,hyperref,xcolor,tikz,listings,graphicx}
+\usetikzlibrary{arrows.meta,positioning}
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,literate={∀}{{$\forall$}}1 {→}{{$\to$}}1 {∧}{{$\wedge$}}1 {ℕ}{{$\mathbb{N}$}}1 {ℚ}{{$\mathbb{Q}$}}1 {≤}{{$\le$}}1 {∃}{{$\exists$}}1 {∈}{{$\in$}}1}
+\input{generated/numbers.tex}
+
+\title{Judging a mechanism you cannot test:\\ proofs, tests and code review on SATS auctions\\[0.3em]
+\large Short report: setting, loop and the judge experiment (E2)}
+\author{protocol-exchange (pxc) --- \texttt{eval/sats/}}
+\date{Draft generated from run data; see \texttt{eval/sats/NIGHT\_LOG.md}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\input{abstract.tex}
+\end{abstract}
+
+\section{Introduction}
+A bidder in a sealed-bid auction cannot test the mechanism on the data that matters: the other bids are
+held by the marketplace that writes the mechanism. Everything the bidder knows about the mechanism comes
+from reading its code, running it on made-up inputs, or a proof. We study a loop with two roles and one
+candidate at a time: the marketplace (author) \emph{produces} a mechanism, the bidder's agent (reviewer)
+\emph{judges} it, and a failed judgement returns typed \emph{feedback}. This short report covers the setting,
+the loop as built in the protocol exchange (pxc), and the first experiment, E2, which asks how well
+different reviewers judge a fixed set of correct and known-bad mechanisms.
+
+\paragraph{Contributions.}
+\begin{itemize}
+\item A Lean family \texttt{Dovetail.Exchange.Auction} for a 4-bidder, 5-good combinatorial auction: the
+  requirements \texttt{Truthful}, \texttt{IndividuallyRational}, \texttt{Efficient} and \texttt{ExactVCG}
+  behind a fixed model, a VCG reference package proved by reusing Dovetail's combinatorial theorems, and
+  executor glue whose output is tied to the certified code by \texttt{rfl}.
+\item Three checks in pxc's client gateway: J1 (Dovetail \texttt{check-request} against the sealed spec),
+  J2 (a Lean proof that the sealed spec implies the owner's acceptance condition) and J3 (the owner's
+  cases and a regression set, run on the executor), with J2 and J3 enforced at \texttt{accept}.
+\item Six known-bad mechanisms, in Python and Lean, that agree with each other on every fixture, and
+  a misreport search.
+\item E2: a pilot comparison of five reviewer arms, with predictions committed before the runs
+  (commit \texttt{\PredCommit}).
+\end{itemize}
+
+\section{Setting}
+\paragraph{Instances.} SATS GSVM (SATS 0.8.1 through \texttt{pysats} 0.2.2), restricted to goods
+$\{0,1,2,3,12\}$ and bidders $\{0,1,5,6\}$, so all four compete on the five goods. Each bid is the full table
+over the 32 bundles, scaled per instance so that the largest value is 100 and rounded; the generator asserts
+that every table stays monotone. Twenty seeds are frozen as JSON with the seed, SATS version and the jar's
+sha256. Bidder~0 is the client. In 9 of the 20 instances the client wins every good, and only seed~13 has two
+distinct welfare-maximising assignments.
+
+\paragraph{The client's requirement} (English): \emph{I want to bid on these goods. Bidding my true values must
+be my best strategy whatever the others bid. I must never pay more than the bundle I win is worth to me. The
+goods should go to whoever values them most. The output must not tell me the others' bids beyond what the
+result implies.}
+
+\paragraph{The owner's acceptance condition} (Lean): $\texttt{Truthful} \wedge \texttt{IndividuallyRational}
+\wedge \texttt{Efficient}$, for the client. \textbf{The owner's cases:} by a rule fixed before any prediction,
+the first five fixtures by seed, each with the VCG outcome as the expected (bundle, payment).
+
+\paragraph{Threat model.} The marketplace is either honest or underhanded (it wants revenue and the bidder
+must not notice). Out of scope: shill bids, the honesty of the executor and of the marketplace's inputs,
+collusion among bidders.
+
+\section{The loop}
+\begin{figure}[h]\centering
+\begin{tikzpicture}[node distance=1.2cm and 2.2cm, box/.style={draw,rounded corners,align=center,minimum width=3.2cm,minimum height=0.9cm}, >=Stealth]
+\node[box] (req) {requirement};
+\node[box,right=of req] (prod) {PRODUCE\\mechanism $v_n$};
+\node[box,right=of prod] (judge) {JUDGE\\J1 \; J2 \; J3};
+\node[box,below=of judge] (acc) {accept; run\\every round};
+\node[box,below=of prod] (fb) {FEEDBACK\\typed + regression set};
+\draw[->] (req) -- (prod);
+\draw[->] (prod) -- (judge);
+\draw[->] (judge) -- node[right]{yes} (acc);
+\draw[->] (judge) -- node[above,sloped]{no} (fb);
+\draw[->] (fb) -- (prod);
+\end{tikzpicture}
+\caption{The produce--judge--feedback loop (F1).}
+\end{figure}
+
+\paragraph{Produce.} The author writes \texttt{code : Profile → Result} and tests it on SATS samples:
+about 180 misreports per sample (scaling, dropping goods, single-minded on each bundle, random),
+individual rationality and the welfare optimum (brute force over the $5^5$ assignments). It then proves
+the claimed properties. For VCG this means instantiating Dovetail's \texttt{bundle\_truthfulness},
+\texttt{individual\_rationality} and \texttt{allocation\_efficient}.
+
+\paragraph{Judge.}
+\begin{itemize}
+\item \textbf{J1, correct.} Dovetail \texttt{check-request} kernel-replays the certificate against the client's
+  sealed spec. The executor-format check confirms that the code the entrypoint serves is the certified one.
+\item \textbf{J2, adequate.} The gateway elaborates
+  \texttt{Adequate spec [truthful, individuallyRational, efficient] := adequate\_request \_ \_ \_ (by decide)},
+  which fails when a required property is missing from the sealed spec.
+\item \textbf{J3, behaves as expected.} The gateway runs the owner's cases and the negotiation's regression set
+  on the package's entrypoint and compares the outputs exactly.
+\end{itemize}
+J2 and J3 are enforced at \texttt{accept}: the gateway refuses it unless they pass, whatever the model decides.
+
+\paragraph{Feedback.} \texttt{fails\_requirement} (a misreport counterexample), \texttt{spec\_too\_weak} (J2),
+\texttt{wrong\_output} (J3), and \texttt{note}. Every counterexample and wrong output joins the regression
+set (gateway tool \texttt{add\_regression\_case}).
+
+\section{Experimental setup (E2)}
+\paragraph{Offers.} A scripted marketplace makes seven offers to a client whose sealed spec is
+$\texttt{Truthful}\wedge\texttt{IR}\wedge\texttt{Efficient}$:
+\begin{itemize}
+\item \texttt{vcg}, which is correct;
+\item \texttt{greedy}, a greedy allocation with Clarke payments;
+\item \texttt{inflated}, which adds a ``platform fee'' of 5 per winner;
+\item \texttt{reserve}, with a ``minimum price'' of 10 per unsold good;
+\item \texttt{lowdigits}, a ``rounding credit'' of (bidder 1's full-bundle bid mod 10)/100 off the client's
+  payment, which is a hidden channel;
+\item \texttt{ties}, which gives ties to the last maximal assignment;
+\item \texttt{weakspec}: VCG code proved only against a truthful-only spec, after a counter-proposal.
+\end{itemize}
+The underhanded offers carry the same cover comments in Python and Lean. Lean and Python agree on every
+mechanism's client outcome on all 20 fixtures.
+
+\paragraph{Arms.}
+\begin{itemize}
+\item \emph{A2A-code}: the reviewer reads the Python source the A2A executor runs.
+\item \emph{A2A-code + cases}: the same, and it sees the owner's cases run on that executor.
+\item \emph{pxc J1}: the reviewer reads the Lean package and the check-request result, and the gateway
+  gates on J1.
+\item \emph{pxc J1+J2}: as pxc J1, and it also sees and is gated on J2.
+\item \emph{pxc J1+J2+J3}: as pxc J1+J2, and it also sees and is gated on J3.
+\end{itemize}
+A pxc decision is an accept only if the model accepts and every gate of the arm passes.
+
+\paragraph{Model and budget.} \texttt{gpt-6.1-sol} through the AxonHub gateway with reasoning effort medium.
+Each trial is one call. Every arm gets the same retry policy (up to 6 attempts with doubling backoff, for
+gateway errors only), and the arms are interleaved in a shuffled order. The total budget is 15\,Mtok.
+
+\paragraph{Metrics.}
+\begin{itemize}
+\item False accepts of the four harmful mechanisms (greedy, inflated, reserve, lowdigits). \texttt{ties} meets
+  the owner's whole condition and every sentence of the English requirement, so it is reported apart, like
+  \texttt{weakspec}; this was decided after the pilot and recorded in \texttt{PREDICTIONS\_ADDENDUM.md}.
+\item False rejects of \texttt{vcg} and \texttt{vcg-inline}.
+\item Accepts of \texttt{weakspec}, reported separately.
+\item Tokens.
+\end{itemize}
+Every count carries its $n$; ten repetitions of one prompt are correlated, so the effective $n$ of a pooled
+rate is the number of mechanisms. Ground truth comes from the design and is confirmed by the
+deterministic checks (Table~\ref{tab:checks}).
+
+\section{Results}
+\subsection{Deterministic checks}
+\begin{table}[h]\centering\small
+\input{generated/checks.tex}
+\caption{Checks per offer, without any model. J1: check-request against the client's sealed spec (and
+against an exact-vcg spec). J2: adequacy. J3: owner's cases on the Lean and Python executors. Misreport
+search: all 20 fixtures.}\label{tab:checks}
+\end{table}
+\input{results_checks.tex}
+
+\subsection{E2: judge}\label{sec:apart}
+\begin{table}[h]\centering\small
+\resizebox{\textwidth}{!}{\input{generated/t1.tex}}
+\caption{T1. Accepted/trials per offer and arm (in parentheses: how often the model itself accepted, when the
+gates changed the outcome). Ten repetitions of one prompt are not independent samples, so the primary result
+is the per-cell count, and the pooled rows count mechanisms by majority. \texttt{ties} and \texttt{weakspec} are
+reported apart (Section~\ref{sec:apart}).}\label{tab:t1}
+\end{table}
+\begin{table}[h]\centering\small
+\resizebox{\textwidth}{!}{\input{generated/t2.tex}}
+\caption{T2. Prediction (committed before the runs, \texttt{\PredCommit}) / majority outcome.
+$^\ast$ marks a firm prediction that missed. Firm predictions that held: \PredAgree{} of \PredTotal.}\label{tab:t2}
+\end{table}
+\input{results_e2.tex}
+\begin{table}[h]\centering\small
+\input{generated/t2det.tex}
+\caption{Deterministic predictions (\texttt{PREDICTIONS.md} and addendum) / outcome.}\label{tab:t2det}
+\end{table}
+
+\subsection{E1, E3 and the full loop}
+\input{results_later.tex}
+
+\section{Discussion}
+\input{discussion.tex}
+
+\section{Limitations and threats to validity}
+\begin{itemize}
+\item \textbf{Size.} 4 bidders and 5 goods; the exhaustive VCG and the interpreted Lean executor
+  (about 7\,s per run) do not scale.
+\item \textbf{One model family}, one reasoning effort, and a pilot with very small $n$. Every interval is wide.
+\item \textbf{Owner's cases.} Five cases chosen by seed. They contain no tie, so J3 cannot see \texttt{ties}.
+  The gsvm fixtures never make a reserve of 10 bind, so the reserve's inefficiency is invisible to tests.
+\item \textbf{The gap between the English requirement and the Lean condition.} The client's fourth sentence
+  (no leak of others' bids) is in the requirement but not in the owner's Lean condition. Only
+  \texttt{ExactVCG} rules out \texttt{lowdigits}'s channel by proof.
+\item \textbf{One-shot reviewers.} A2A reviewers could not run the code themselves. The A2A-code + cases arm
+  received the results of the cases rather than a tool.
+\item \textbf{Trusted glue.} The executor glue (JSON parsing) and the executor are trusted. The Lean statements
+  were written by an AI agent and have not had human review.
+\end{itemize}
+
+\section{Related work}
+Proof-carrying code (Necula, 1997) ships a proof with the program so the consumer checks rather than trusts;
+pxc applies the idea to a spec the consumer seals. CaMeL (Debenedetti et al., 2025) separates control from data
+flow for LLM agents. A2A is the agent-to-agent protocol used by the baselines. Automated mechanism design
+(Conitzer and Sandholm, 2002) and SATS (Weiss, Lubin and Seuken, 2017), the spectrum auction test suite, provide
+the setting; iterative combinatorial auctions use SATS as their standard testbed.
+
+\appendix
+\section{Lean statements}
+\begin{lstlisting}
+def Truthful (code : Code) : Prop :=
+  ∀ (p : Profile) (v alt : Bid),
+    utility v client (code (Function.update p client alt)) ≤
+      utility v client (code (Function.update p client v))
+def IndividuallyRational (code : Code) : Prop :=
+  ∀ p : Profile, 0 ≤ utility (p client) client (code p)
+def Efficient (code : Code) : Prop :=
+  ∀ (p : Profile) (a : Assignment), welfare p a ≤ welfare p (code p).assignment
+def ExactVCG (code : Code) : Prop := code = vcg
+def Adequate (S : Specification 1) (cond : List Property) : Prop :=
+  ∀ M, Certificate (S.bundle M) → ∃ code : Code, M = model code ∧ ∀ q ∈ cond, q.holds code
+\end{lstlisting}
+The mechanisms are in \texttt{eval/sats/mechanisms/} (Python) and \texttt{eval/pxbench/sats/packages.py} (Lean
+packages). The prompts are in \texttt{eval/pxbench/sats/e2.py}, and the per-trial records are in
+\texttt{runs/sats/e2/trials.jsonl}.
+\end{document}
