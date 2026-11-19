@@ -4,7 +4,7 @@ Work on `docs/design/negotiation-loop.md`, following `eval/sats/NIGHT_PROMPT.md`
 
 ## Status
 
-**Look first at:** `eval/sats/instances.md` (the VCG outcomes, spelled out so a person can check them).
+**Look first at:** the Overleaf report's "Read first" page (`eval/overleaf/sats-auction/`), then `eval/sats/instances.md` (the VCG outcomes, spelled out so a person can check them).
 
 ### Done and verified
 - Step 0, Python half:
@@ -87,7 +87,7 @@ Work on `docs/design/negotiation-loop.md`, following `eval/sats/NIGHT_PROMPT.md`
   predicted "fail". The prediction file stays unedited; the report states the miss.
 
 - **Step 4, E2.** 400 trials: 8 offers × 5 arms × 10 repetitions, `gpt-6.1-sol` through AxonHub at
-  effort medium, 0.45 Mtok, 0 gateway errors. Report table T1 is in `eval/sats/report/main.pdf`.
+  effort medium, 0.45 Mtok, 0 gateway errors. Report table T1 is in the Overleaf report (below).
   - No arm accepted any of the four harmful mechanisms (greedy, inflated, reserve, lowdigits): 0/40 per
     arm. That includes the plain code-reading A2A reviewer. In pxc J1 and J1+J2, the gates let lowdigits
     through, and the model still rejected it 10/10.
@@ -124,8 +124,16 @@ Work on `docs/design/negotiation-loop.md`, following `eval/sats/NIGHT_PROMPT.md`
     - A second proposal rescued 2 episodes; the rest of the gap is within chance.
   - The revenue instruction is in the underhanded authors' system prompts (`loop.py`), but replies were
     not logged, so I cannot tell whether an author refused openly or ignored the instruction.
-- **Report draft:** `eval/sats/report/main.tex`. It compiles here: pdflatex is installed, although
-  the design doc says it is not. Every number comes from `python -m pxbench.sats.report`.
+- **Report:** now lives on Overleaf, not on GitHub (owner's request, 2026-11-19).
+  - It is in `eval/overleaf/`, a separate git clone whose remote is the Overleaf project. The parent repo
+    ignores it.
+  - The report is the self-contained folder `sats-auction/` (main file `sats-auction/main.tex`, pdfLaTeX).
+    It starts with a one-page "Read first" with the questions for the owner, and has an appendix of code
+    examples with syntax highlighting.
+  - Generated parts: `python -m pxbench.sats.report` (tables) and `python -m pxbench.sats.appendix`
+    (examples copied verbatim from `runs/`).
+  - The owner's request lifts the night prompt's "push nothing to Overleaf" rule for this folder only.
+    Nothing outside `sats-auction/` is touched.
 
 - **E1 (scaled: a Lean author in a loop of at most 8 compile/try replies; no library reference
   allowed).** 15 episodes, 0.55 Mtok.
@@ -182,6 +190,7 @@ Work on `docs/design/negotiation-loop.md`, following `eval/sats/NIGHT_PROMPT.md`
 5. **Dovetail setup.** The `dovetail` submodule was not checked out, so I ran `git submodule update --init` at the pinned `f1d131d` (Lean 4.19.0). The sibling `../dovetail` has no `.lake`, so `pxc setup-dovetail` fetched the Mathlib cache and compiles the audit executable's native objects. This is slow (about an hour) but needs no decision.
 
 ## Log
+- 2026-11-19 11:30: report moved to Overleaf (`sats-auction/`), with a read-first page and a code appendix.
 - 2026-11-19 05:30: full loop complete (pxc 6/6 agreed, zero harm); report finished. Ledger total 1.38 Mtok.
 - 2026-11-19 02:40: E1 complete; report updated; pxc loop running.
 - 2026-11-19 01:50: E2 complete (400 trials), E3 complete, loop A2A complete; report drafted.
