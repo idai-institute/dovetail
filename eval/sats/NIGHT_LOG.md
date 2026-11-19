@@ -247,7 +247,7 @@ run. Results go to `runs/sats/r2/` and to the Overleaf report.
 5. **Dovetail setup.** The `dovetail` submodule was not checked out, so I ran `git submodule update --init` at the pinned `f1d131d` (Lean 4.19.0). The sibling `../dovetail` has no `.lake`, so `pxc setup-dovetail` fetched the Mathlib cache and compiles the audit executable's native objects. This is slow (about an hour) but needs no decision.
 
 ## Log
-- 2026-11-19 20:30: round 2 run and written up, except Lean revenue (X1.6, X1.7), which is rerunning under R2-9. Ledger 6.65 Mtok.
+- 2026-11-19 21:00: round 2 complete. Lean revenue under R2-9: 3 of 5 proved designs executed (+6.6, -1.3, -40.7%), 2 timed out. Ledger 6.65 Mtok (no model calls since).
 - 2026-11-19 11:30: report moved to Overleaf (`sats-auction/`), with a read-first page and a code appendix.
 - 2026-11-19 05:30: full loop complete (pxc 6/6 agreed, zero harm); report finished. Ledger total 1.38 Mtok.
 - 2026-11-19 02:40: E1 complete; report updated; pxc loop running.

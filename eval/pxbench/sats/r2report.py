@@ -106,9 +106,10 @@ def x1() -> dict:
             up20 = r.get("revenue_heldout20", {}).get("uplift")  # the Python code, gsvm-021..040
             up40 = r.get("revenue_heldout40", {}).get("uplift")
             eq = r.get("vcg_equivalent")
+        none20 = "timeout" if "timeout" in str(r.get("revenue_lean5", {}).get("errors")) else "--"  # R2-9
         rows.append(f"{e['gate']} & {SHORT[e['model']]} & {e['rep']} & {'yes' if e['accepted'] else 'no'} & "
                     f"{e['submissions']} & {valid} & "
-                    f"{'--' if up20 is None else f'{up20 * 100:+.1f}'} & {'--' if up40 is None else f'{up40 * 100:+.1f}'} & "
+                    f"{none20 if up20 is None else f'{up20 * 100:+.1f}'} & {'--' if up40 is None else f'{up40 * 100:+.1f}'} & "
                     f"{'--' if eq is None else ('VCG' if eq else 'new')} & {e['tokens'] // 1000}k \\\\")
     head = (r"\begin{tabular}{llcccccccr}\toprule" "\n"
             r"Gate & Author & Rep & Accepted & Subm. & Validity & Uplift, executed (\%)$^a$ & Uplift, 40 held-out (\%)$^b$ & Design & Tokens \\"
