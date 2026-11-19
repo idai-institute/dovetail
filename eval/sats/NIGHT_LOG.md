@@ -56,6 +56,11 @@ run. Results go to `runs/sats/r2/` and to the Overleaf report.
   over the other three bids) held the Lean lock for 2h19m without finishing one of 5 instances, and was killed.
   Each instance now runs alone with a 600 s limit. After a timeout the design is marked too slow to execute
   and its other instances are skipped. Uplift counts executed instances only. No result was edited.
+- R2-10. **Like-for-like revenue, after review.** 5 auctions were too few for the P revenue claims, and X1.6
+  is stated on *training* uplift. So `x1 lean-extend` runs the 3 executable P designs in Lean on gsvm-001..040
+  (`lean_revenue_ext.json`), and `x1 train-revenue` runs the Python designs on gsvm-001..020
+  (`python_train_revenue.json`). New files only; `evaluation.json` keeps the R2-9 record. Prototype
+  agreement is now `None` (untested) when no Lean instance executed. No model calls.
 - R2-5. **No GT on Lean designs in X1.** They are proved by J1, and an interpreted Lean run costs about
   20 s per instance. Lean revenue is measured on gsvm-021..040.
 

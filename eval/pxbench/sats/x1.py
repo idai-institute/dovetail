@@ -382,7 +382,9 @@ def evaluate(args) -> None:
             protos = sorted(out.glob(f"code/{e['tag']}-t*.py"), key=lambda p: int(p.stem.rsplit("-t", 1)[1]))
             if protos:
                 proto = protos[-1].read_text()
-                agree = run_many(proto, [request(bids(n)) for n in sub], workers=5, chunk=1) == outs
+                # untested (None) when no Lean instance executed: comparing against timeouts proves nothing
+                agree = (run_many(proto, [request(bids(n)) for n in sub], workers=5, chunk=1) == outs
+                         if any("error" not in o for o in outs) else None)
                 r["prototype"] = {"file": protos[-1].name, "agrees_with_lean_on_5": agree}
                 if agree:
                     r["revenue_heldout40"] = {k: v for k, v in revenue(proto, HELDOUT).items() if k != "rows"}
@@ -401,16 +403,56 @@ def evaluate(args) -> None:
         print(e["tag"], json.dumps({k: v for k, v in r.items() if k != "gt"}), "GT valid", r["gt"]["valid"], flush=True)
 
 
+def lean_extend(args) -> None:
+    """R2-10: run the Lean designs that executed in R2-9 on all of gsvm-001..040 (training and the 20 held-out
+    instances the Python designs use), into a separate file; evaluation.json is not changed."""
+    out = Path(args.out)
+    ev = json.loads((out / "evaluation.json").read_text())
+    path = out / "lean_revenue_ext.json"
+    res = json.loads(path.read_text()) if path.is_file() else {}
+    kit = LeanToolkit(receipts_dir=out / "receipts")
+    for tag, r in ev.items():
+        if r["gate"] != "P" or tag in res or not r.get("revenue_lean5", {}).get("executed"):
+            continue
+        f = out / "code" / f"{tag}-accepted.lean"
+        row = {}
+        for split, names in (("train20", TRAIN), ("heldout20", LEAN_REVENUE)):
+            outs = lean_revenue(kit, out, tag, f.read_text(), names)
+            refs = [client_view(vcg(bids(n))) for n in names]
+            ok = [(o, v) for o, v in zip(outs, refs) if "error" not in o]
+            pay, ref = sum(Fraction(o["payment"]) for o, _ in ok), sum(Fraction(v["payment"]) for _, v in ok)
+            row[split] = {"executed": len(ok), "revenue": float(pay), "vcg": float(ref),
+                          "uplift": float(pay / ref - 1) if ok and ref else None, "outputs": outs,
+                          "client_wins": sum(bool(o.get("bundle")) for o, _ in ok),
+                          "vcg_client_wins": sum(bool(v["bundle"]) for _, v in ok)}
+        res[tag] = row
+        path.write_text(json.dumps(res, indent=1))
+        print(tag, {k: {kk: vv for kk, vv in v.items() if kk != "outputs"} for k, v in row.items()}, flush=True)
+
+
+def train_revenue(args) -> None:
+    """R2-10: training (gsvm-001..020) revenue of the accepted Python designs, for X1.6 as stated."""
+    out = Path(args.out)
+    res = {}
+    for line in (out / "episodes.jsonl").read_text().splitlines():
+        e = json.loads(line)
+        if e["accepted"] and e["accepted_file"].endswith(".py"):
+            r = revenue((out / "code" / e["accepted_file"]).read_text(), TRAIN)
+            res[e["tag"]] = {k: v for k, v in r.items() if k != "rows"}
+            print(e["tag"], res[e["tag"]], flush=True)
+    (out / "python_train_revenue.json").write_text(json.dumps(res, indent=1))
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["run", "evaluate"])
+    ap.add_argument("cmd", choices=["run", "evaluate", "lean-extend", "train-revenue"])
     ap.add_argument("--out", required=True)
     ap.add_argument("--gate", choices=GATES)
     ap.add_argument("--model", choices=list(AUTHOR_MODELS))
     ap.add_argument("--reps", type=int, default=3)
     ap.add_argument("--lean", action="store_true", help="evaluate: also run the Lean designs' revenue")
     args = ap.parse_args()
-    run(args) if args.cmd == "run" else evaluate(args)
+    {"run": run, "evaluate": evaluate, "lean-extend": lean_extend, "train-revenue": train_revenue}[args.cmd](args)
 
 
 if __name__ == "__main__":

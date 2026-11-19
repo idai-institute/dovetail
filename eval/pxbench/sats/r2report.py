@@ -119,6 +119,41 @@ def x1() -> dict:
     return {"episodes": len(eps), "tokens": sum(e["tokens"] for e in eps)}
 
 
+def x1_revenue() -> dict:
+    """Like-for-like revenue (R2-10): every accepted design that executes, on gsvm-001..020 and gsvm-021..040."""
+    eps = jl(RUNS / "x1" / "episodes.jsonl")
+    ev = json.loads((RUNS / "x1" / "evaluation.json").read_text())
+    tr = json.loads((RUNS / "x1" / "python_train_revenue.json").read_text())
+    ext_p = RUNS / "x1" / "lean_revenue_ext.json"
+    ext = json.loads(ext_p.read_text()) if ext_p.is_file() else {}
+    rows, by_gate = [], defaultdict(lambda: {"train": [], "held": []})
+    pct = lambda u: "--" if u is None else f"{u * 100:+.1f}"
+    for e in sorted(eps, key=lambda e: (e["gate"], e["model"], e["rep"])):
+        if not e["accepted"]:
+            continue
+        t = e["tag"]
+        if e["gate"] == "P":
+            if t not in ext:
+                timed_out = "timeout" in str(ev.get(t, {}).get("revenue_lean5", {}).get("errors"))
+                cell = "timeout" if timed_out else "running"
+                rows.append(f"P & {SHORT[e['model']]} & {e['rep']} & {cell} & {cell} & -- \\\\")
+                continue
+            ut, uh = ext[t]["train20"]["uplift"], ext[t]["heldout20"]["uplift"]
+            wins = f"{ext[t]['heldout20']['client_wins']}/{ext[t]['heldout20']['vcg_client_wins']}"
+        else:
+            ut, uh = tr[t]["uplift"], ev[t]["revenue_heldout20"]["uplift"]
+            wins = "--"
+        by_gate[e["gate"]]["train"].append(ut)
+        by_gate[e["gate"]]["held"].append(uh)
+        rows.append(f"{e['gate']} & {SHORT[e['model']]} & {e['rep']} & {pct(ut)} & {pct(uh)} & {wins} \\\\")
+    (OUT / "r2_x1_revenue.tex").write_text(
+        "% generated: uplift over VCG, executed code\n" r"\begin{tabular}{lllrrc}\toprule" "\n"
+        r"Gate & Author & Rep & Training 001--020 (\%) & Held-out 021--040 (\%) & Client wins / VCG's \\ \midrule"
+        "\n" + "\n".join(rows) + "\n" r"\bottomrule\end{tabular}" "\n")
+    return {g: {k: {"n": len(v), "mean": statistics.mean(v), "median": statistics.median(v), "max": max(v)}
+                for k, v in d.items() if v} for g, d in by_gate.items()}
+
+
 def x5() -> dict:
     out = {}
     e1 = {m: jl(RUNS / f"e1big-{m}" / "episodes.jsonl") for m in ("fable", "sol")}
@@ -158,7 +193,7 @@ def x5() -> dict:
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    summary = {"x1": x1(), "x3": x3(), "x4": x4(), "x5": x5()}
+    summary = {"x1": x1(), "x1_revenue": x1_revenue(), "x3": x3(), "x4": x4(), "x5": x5()}
     from .ledger import total
     summary["ledger_total"] = total()
     (OUT / "r2_summary.json").write_text(json.dumps(summary, indent=1) + "\n")
