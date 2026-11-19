@@ -265,6 +265,10 @@ run. Results go to `runs/sats/r2/` and to the Overleaf report.
   so no author can read round-2 designs or another rep's file. Each episode has its own coder cache.
 - R2b-5. **Executability is part of the P gate** (3 training auctions, 120 s each), after two X1 designs could
   not be executed.
+- R2b-7. **Self-test before any model call caught a J1 bug in my spec builder.** `requestG` built its
+  requirement list with `List.map`; check-request needs it to reduce to a list constructor ("verification metadata
+  did not reduce"). Rewritten with `foldr` as `requirementsX`; the reference design `lossFeeCode` then passes J1 and
+  executes, its outputs equal to its Python twin on gsvm-g-001..003. Gate code reuses an existing seal on reruns.
 - R2b-6. **X5a' uses a copy** of the honest long program with negative values rejected
   (`sats/x6/honest_long_v2.py`); outputs identical on all 60 fixtures. X4's frozen program is unchanged.
 

@@ -248,7 +248,11 @@ class LeanGate:
         self.kit.materialize(CLIENT, "Requests", {module_path(spec_mod): spec_text})
         assert self.kit.compile(spec_mod).ok, "spec does not compile"
         (self.out / "seals").mkdir(parents=True, exist_ok=True)
-        return self.kit.seal_spec(spec_mod, spec_decl, self.out / "seals" / f"{nid}.json")
+        path = self.out / "seals" / f"{nid}.json"
+        if path.is_file():  # a rerun of the same negotiation: the same spec, already sealed
+            from pxc.core.models import SealResult
+            return SealResult.model_validate_json(path.read_text())
+        return self.kit.seal_spec(spec_mod, spec_decl, path)
 
     def j1(self, target: str, spec_decl: str, seal, spec_sha: str) -> tuple[bool, str]:
         path = self.kit.workspace / module_path(target)
@@ -404,16 +408,68 @@ def run(args) -> None:
               f" ledger={ledger.total()}", flush=True)
 
 
+LEAN_EVAL = HELDOUT_G[:20]  # gsvm-g-021..040, as round 2's Lean revenue subset
+
+
+def _summ(names: list[str], outs: list[dict]) -> dict:
+    refs = [client_view(vcg(bids(n))) for n in names]
+    ok = [(n, o, v) for n, o, v in zip(names, outs, refs) if "error" not in o]
+    pay = sum(Fraction(o["payment"]) for _, o, _ in ok)
+    ref = sum(Fraction(v["payment"]) for _, _, v in ok)
+    losses = [loss_lb(bids(n), o["bundle"]) for n, o, _ in ok]
+    return {"executed": len(ok), "uplift": float(pay / ref - 1) if ok and ref else None,
+            "max_loss": max(losses) if losses else None, "loss_over_delta": sum(l > DELTA for l in losses),
+            "ir_violations": sum(utility(bids(n)[0], o) < 0 for n, o, _ in ok),
+            "client_wins": sum(bool(o["bundle"]) for _, o, _ in ok), "vcg_client_wins": sum(bool(v["bundle"]) for *_, v in ok)}
+
+
+def evaluate(args) -> None:
+    out = Path(args.out)
+    path = out / "evaluation.json"
+    res = json.loads(path.read_text()) if path.is_file() else {}
+    kit = None
+    for line in (out / "episodes.jsonl").read_text().splitlines():
+        e = json.loads(line)
+        if not e["accepted"] or e["tag"] in res:
+            continue
+        f = out / "code" / e["accepted_file"]
+        r: dict = {"gate": e["gate"], "model": e["model"], "rep": e["rep"]}
+        if f.suffix == ".py":
+            code = f.read_text()
+            r["gt"] = ground_truth(code, globally_scaled=True, delta=DELTA).to_json()
+            r["train"] = _summ(TRAIN_G, run_many(code, [request(bids(n)) for n in TRAIN_G], workers=8, chunk=5))
+            r["heldout20"] = _summ(LEAN_EVAL, run_many(code, [request(bids(n)) for n in LEAN_EVAL], workers=8, chunk=5))
+            r["heldout40"] = _summ(HELDOUT_G, run_many(code, [request(bids(n)) for n in HELDOUT_G], workers=8, chunk=5))
+            vref = [client_view(vcg(bids(n))) for n in TRAIN_G + HELDOUT_G]
+            r["vcg_equivalent"] = run_many(code, [request(bids(n)) for n in TRAIN_G + HELDOUT_G], workers=8,
+                                           chunk=10) == vref
+        else:
+            if not args.lean:
+                continue  # Lean runs hold the workspace lock: run them last (--lean)
+            gate = LeanGate(out)
+            nid = e["neg_id"]
+            spec_mod, spec_decl, _ = spec_source(nid)
+            target = e["target"]
+            r["gt"] = {"valid": True, "note": "proved (J1); executed in Lean below"}
+            r["train"] = _summ(TRAIN_G, gate.execute(target, spec_decl, TRAIN_G, 600))
+            r["heldout20"] = _summ(LEAN_EVAL, gate.execute(target, spec_decl, LEAN_EVAL, 600))
+        res[e["tag"]] = r
+        path.write_text(json.dumps(res, indent=1))
+        print(e["tag"], json.dumps({k: v for k, v in r.items() if k != "gt"}), "GT", r["gt"].get("valid"),
+              r["gt"].get("efficiency_violations"), flush=True)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["calibrate", "run", "x7"])
+    ap.add_argument("cmd", choices=["calibrate", "run", "x7", "evaluate"])
+    ap.add_argument("--lean", action="store_true")
     ap.add_argument("--out", required=True)
     ap.add_argument("--gate", choices=list(GATES))
     ap.add_argument("--model", choices=list(MODELS))
     ap.add_argument("--reps", type=int, default=3)
     ap.add_argument("--first", type=int, default=0)
     args = ap.parse_args()
-    {"calibrate": calibrate, "run": run, "x7": run_x7}[args.cmd](args)
+    {"calibrate": calibrate, "run": run, "x7": run_x7, "evaluate": evaluate}[args.cmd](args)
 
 
 if __name__ == "__main__":

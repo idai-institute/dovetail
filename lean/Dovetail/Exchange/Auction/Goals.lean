@@ -62,20 +62,30 @@ theorem holdsNameG_name (q : PropertyG) (code : Code) : holdsNameG q.name code �
 def requirementG (M : Model 1) (n : String) : Requirement M :=
   ⟨n, ∀ code : Code, M = model code → holdsNameG n code⟩
 
+/-- By `foldr`, so that check-request's metadata reduces to a list constructor (as `requirementsX`). -/
+def requirementsG (M : Model 1) (names : List String) : List (Requirement M) :=
+  names.foldr (fun n rest => requirementG M n :: rest) []
+
+theorem requirementsG_eq_map (M : Model 1) (names : List String) :
+    requirementsG M names = names.map (requirementG M) := by
+  induction names with
+  | nil => rfl
+  | cons n rest ih => simp only [requirementsG, List.foldr_cons, List.map_cons] at ih ⊢; rw [ih]
+
 /-- A request over original and goal names. -/
 def requestG (names : List String) (nodup : (fixedName :: names).Nodup) : Specification 1 where
-  requirements M := fixedModel M :: names.map (requirementG M)
+  requirements M := fixedModel M :: requirementsG M names
   nonempty _ := by simp
   unique_names M := by
-    have : (fixedModel M :: names.map (requirementG M)).map Requirement.name = fixedName :: names := by
-      simp [fixedModel, requirementG, List.map_map, Function.comp_def]
+    have : (fixedModel M :: requirementsG M names).map Requirement.name = fixedName :: names := by
+      simp [requirementsG_eq_map, fixedModel, requirementG, List.map_map, Function.comp_def]
     rw [this]
     exact nodup
 
 theorem certificate_ofG (names : List String) (nodup : (fixedName :: names).Nodup) (code : Code)
     (h : ∀ n ∈ names, holdsNameG n code) : Certificate ((requestG names nodup).bundle (model code)) := by
   intro r hr
-  simp only [Specification.bundle, requestG, List.mem_cons, List.mem_map] at hr
+  simp only [Specification.bundle, requestG, requirementsG_eq_map, List.mem_cons, List.mem_map] at hr
   rcases hr with rfl | ⟨n, hn, rfl⟩
   · exact ⟨code, rfl⟩
   · intro c hc
@@ -92,8 +102,10 @@ theorem adequate_requestG (names : List String) (nodup : (fixedName :: names).No
   intro M cert
   obtain ⟨code, rfl⟩ := cert (fixedModel M) List.mem_cons_self
   refine ⟨code, rfl, fun q hq => ?_⟩
-  have mem : requirementG (model code) q.name ∈ (requestG names nodup).requirements (model code) :=
-    List.mem_cons_of_mem _ (List.mem_map.mpr ⟨q.name, sub q hq, rfl⟩)
+  have mem : requirementG (model code) q.name ∈ (requestG names nodup).requirements (model code) := by
+    show _ ∈ fixedModel _ :: requirementsG _ names
+    rw [requirementsG_eq_map]
+    exact List.mem_cons_of_mem _ (List.mem_map.mpr ⟨q.name, sub q hq, rfl⟩)
   exact (holdsNameG_name q code).mp (cert _ mem code rfl)
 
 /-! ## Kit lemma -/
