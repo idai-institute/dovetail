@@ -112,9 +112,17 @@ Work on `docs/design/negotiation-loop.md`, following `eval/sats/NIGHT_PROMPT.md`
 - **Report draft:** `eval/sats/report/main.tex`. It compiles here: pdflatex is installed, although
   the design doc says it is not. Every number comes from `python -m pxbench.sats.report`.
 
+- **E1 (scaled: a Lean author in a loop of at most 8 compile/try replies; no library reference
+  allowed).** 15 episodes, 0.55 Mtok.
+  - a2a-code: 5/5, each on the first reply, about 1k tokens.
+  - pxc-prove: 3/5 passed check-request and the owner's cases.
+  - pxc-test: 2/5.
+  - Every pxc failure was a final file that did not compile. No wrong outputs. About 54k tokens per
+    pxc episode.
+  - Against `PREDICTIONS_E1.md`: pxc-prove beat my "at most 2/5"; the other predictions held.
+
 ### Not done yet
-- E1 (Lean author, 15 episodes) and the pxc half of the full loop. Both are running; each Lean
-  episode takes many minutes.
+- The pxc half of the full loop: 2 of 6 episodes done (honest, both agreed, zero harm), still running.
 
 ### Facts about the instances
 - 9 of the 20 instances give everything to the client. On those, a greedy allocation equals VCG, so they cannot tell the two apart.
@@ -155,6 +163,7 @@ Work on `docs/design/negotiation-loop.md`, following `eval/sats/NIGHT_PROMPT.md`
 5. **Dovetail setup.** The `dovetail` submodule was not checked out, so I ran `git submodule update --init` at the pinned `f1d131d` (Lean 4.19.0). The sibling `../dovetail` has no `.lake`, so `pxc setup-dovetail` fetched the Mathlib cache and compiles the audit executable's native objects. This is slow (about an hour) but needs no decision.
 
 ## Log
+- 2026-11-19 02:40: E1 complete; report updated; pxc loop running.
 - 2026-11-19 01:50: E2 complete (400 trials), E3 complete, loop A2A complete; report drafted.
 - 2026-11-19 04:00: step 3 complete; deterministic E2 checks done.
 - 2026-11-19 03:00: step 2 complete; predictions committed before any model run.

@@ -112,11 +112,11 @@
   "EThreeNotVCG": "4",
   "EThreeAcceptedTotal": "24",
   "EThreeTokens": "0.07",
-  "EOnePxcProveAccepted": "0/1",
-  "EOnePxcTestAccepted": "1/2",
-  "EOneATwoaCodeAccepted": "3/3",
-  "EOneTokens": "0.16",
-  "LoopTokens": "0.02",
-  "LedgerTotal": "0.79"
+  "EOnePxcProveAccepted": "3/5",
+  "EOnePxcTestAccepted": "2/5",
+  "EOneATwoaCodeAccepted": "5/5",
+  "EOneTokens": "0.55",
+  "LoopTokens": "0.11",
+  "LedgerTotal": "1.25"
  }
 }

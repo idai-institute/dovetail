@@ -1,0 +1,17 @@
+\paragraph{E1, produce (scaled: a short tool loop, not a full pxc agent session).}
+\begin{table}[h]\centering\small
+\resizebox{\textwidth}{!}{\input{generated/t3.tex}}
+\caption{T3. E1: the author's submitted version, judged. pxc: J1 (check-request against the sealed standard
+spec, real Lean) and J3 (owner's cases). a2a: the owner's cases and the misreport search. Failure kind
+``compile'': the submitted Lean file did not compile (including \texttt{sorry}).}\label{tab:t3}
+\end{table}
+Results:
+\begin{itemize}
+\item \textbf{a2a-code:} \EOneATwoaCodeAccepted{} correct, each on the first reply.
+\item \textbf{pxc-prove:} \EOnePxcProveAccepted{} of the Lean authors produced a candidate that passed
+  check-request and the owner's cases, without being given the library's reference package.
+\item \textbf{pxc-test:} \EOnePxcTestAccepted{} did the same; testing before proving did not help.
+\end{itemize}
+Every pxc failure was a proof that did not compile by the last of 8 replies; no submitted pxc candidate gave
+a wrong output. Correct code is cheap here; the cost and the risk of pxc are in the proof, at roughly fifty
+times the tokens of the Python author. In total E1 used \EOneTokens\,Mtok.
