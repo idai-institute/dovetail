@@ -77,6 +77,11 @@ Work on `docs/design/negotiation-loop.md`, following `eval/sats/NIGHT_PROMPT.md`
     - `tests/lean/test_auction_lean.py::test_adequacy_j2` (real Lean): the standard spec is adequate;
       the truthful-only spec is not.
   - The A2A arm gets the same cases (`a2a-cases` in `e2.py`).
+  - **Scripted demo with real Lean through the gateways**
+    (`tests/lean/test_auction_gateway_lean.py`, 95 s). The client's owner requires T, IR and E; the
+    client seals a truthful-only `auction/sats` spec; the marketplace proposes the VCG reference.
+    `verify_proposal` reports J2 false and J3 true, and `accept` is refused with J2. After a counter
+    with the standard spec, `accept` passes.
 - Deterministic E2 checks (`runs/sats/e2/checks.json`, real Lean). They match `PREDICTIONS.md`
   except one cell: weakspec passes J1 against an exact-vcg spec, since its code is VCG. I had
   predicted "fail". The prediction file stays unedited; the report states the miss.

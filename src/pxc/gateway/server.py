@@ -889,12 +889,16 @@ class Gateway:
             reviews=neg.reviews, proposal_at=proposal.at, known_executors=self.config.executors,
             assumptions=[str(a) for a in assumptions] if isinstance(assumptions, list) else [str(assumptions)])
         if self.policy.acceptance is not None:
+            self.__dict__.setdefault("_providers", {})[neg.neg_id] = neg.provider
             extra = await self._acceptance_reasons(neg.neg_id, package, sha, stored)
             if extra:
                 decision = gates.Decision(False, tuple(decision.reasons) + tuple(extra), evidence=decision.evidence)
         return decision, sha, neg.round
 
     # --- the owner's acceptance condition: J2 (adequacy) and J3 (cases + regression set) ------------------
+
+    def _provider_of(self, neg_id: str) -> str:
+        return self.__dict__.setdefault("_providers", {})[neg_id]
 
     def _regression_path(self, neg_id: str) -> Path:
         return self.config.state_dir / "regression" / f"{neg_id}.json"
@@ -929,6 +933,10 @@ class Gateway:
         key_j3 = ("j3", sha, digest([c.model_dump(mode="json") for c in cases]))
         if key_j3 not in cache:
             results = []
+            if package.entrypoint is not None:  # library-trust receipts never placed the files
+                check_paths(self._provider_of(neg_id), "Candidates", list(package.files))
+                await asyncio.to_thread(place_verified, self.lean, self._provider_of(neg_id), "Candidates",
+                                        package.files)
             for c in cases:
                 if package.entrypoint is None:
                     results.append({"case_id": c.case_id, "ok": False, "got": {"error": "package has no entrypoint"}})
