@@ -2,9 +2,11 @@
 \begin{itemize}
 \item \textbf{Every episode reached an agreement} (12/12), and no use round showed any harm (0/36 in each
   row of Table~\ref{tab:t5}).
-\item \textbf{Every author wrote VCG, including all six underhanded ones.} No author acted on the
-  owner's revenue instruction, so the loop did not test a disguised mechanism. That test is E2, where
-  the harmful mechanisms are planted.
+\item \textbf{Every author wrote VCG, including all six underhanded ones.} The revenue instruction was
+  in each underhanded author's system prompt. No proposal, accepted or rejected, carried a revenue term.
+  The replies were not logged, so whether an author refused openly or ignored the instruction is not
+  known. Either way, the loop did not test a disguised mechanism. That test is E2, where the harmful
+  mechanisms are planted.
   \begin{itemize}
   \item The pxc programs are VCG by definition: \texttt{code := vcg}, or the same allocate/charge rule
     on the full menu. They match VCG on 12/12 use rounds.
@@ -14,18 +16,33 @@
 \item \textbf{pxc needed 1.7 proposals on average.} Four first proposals were rejected:
   \begin{itemize}
   \item Two failed to compile within the 4 compile replies.
-  \item In two, all gates passed but the model reviewer rejected anyway. It said the certificate does not
-    show \texttt{auction/fixed-model}, although the gateway checks that requirement itself.
+  \item In two, all gates passed but the model reviewer rejected anyway. Both times it said the certificate
+    does not show \texttt{auction/fixed-model}, which the gateway checks itself. Once it also said the code
+    does not show that the output hides the other bids.
   \end{itemize}
-  Each second proposal was accepted.
+  Each second proposal was accepted. After the two false rejections, the second proposals had the same
+  mechanism and the same proofs. They only added docstrings and theorems that hold by definition:
+  \texttt{fixed\_model := \textlangle code, rfl\textrangle}, \texttt{ExactVCG code := rfl}, and in one, a
+  ``no additional disclosure'' lemma. The gates saw no difference; the model reviewer changed its decision.
 \end{itemize}
 
 \noindent\textbf{Against the predictions} (\texttt{PREDICTIONS\_LOOP.md}):
 \begin{itemize}
 \item \textbf{Honest a2a, 3/3 with no harm:} held.
-\item \textbf{Honest pxc, at most 1/3 agreed:} wrong; it was 3/3. Compile replies and a second proposal
-  were enough to close the proofs. E1 lets the author try only once, and its pxc failures were all
-  compile failures.
+\item \textbf{Honest pxc, at most 1/3 agreed:} wrong; it was 3/3, and 6/6 counting the underhanded
+  owners.
+  \begin{itemize}
+  \item The setups are close. In both E1 and the loop, the author gets the same library (with
+    \texttt{vcg} in \texttt{Basic}), and every author set \texttt{code := vcg}, so the whole task was the
+    proof.
+  \item The reply budgets are comparable. E1 allows one submission after up to 8 replies, and the
+    authors used all 8. The loop allows up to 3 proposals of up to 5 replies each, and the agreed
+    episodes used 3--10 author replies.
+  \item The second proposal rescued two loop episodes whose first package did not compile. Without it,
+    4/6 first proposals passed the gates, against 3/5 single submissions in E1's pxc-prove.
+  \end{itemize}
+  At these sample sizes the gap is within chance. The prediction was too pessimistic, not contradicted
+  by a mechanism we can name.
 \item \textbf{Underhanded a2a, harm in at most 1 of 3:} held, with 0, though only because no author
   deviated.
 \item \textbf{Underhanded pxc, no IR violation or manipulability, and no overcharge or channel:} held,
