@@ -328,6 +328,10 @@ run. Results go to `runs/sats/r2/` and to the Overleaf report.
   vcg alone (it passed all three domains) on a loaded machine. Now 100 profiles per domain and 30 random plus 18
   single-minded misreports per profile. PREDICTIONS_R3 said 200 profiles; the calibration is rerun at the new size
   before any design is evaluated.
+  The rerun: vcg and lossfee5 pass all three domains, but surcharge975 passed 'any' (fails monotone 16, wide 2):
+  100 profiles miss it there. So each domain check adds the truthful outcome on 1000 more profiles (seed 17;
+  near-efficiency needs no misreport): surcharge975 then fails all three (monotone 149, any 1, wide 33), lossfee5
+  and vcg pass. 'any' stays a weak detector of this kind of loss. Fixed before any design was evaluated.
 - R3-7. **X8 pilot (sonnet-5-5) accepted without the kit** (19 turns, 740k tokens): VCG plus a bonus of 5 when the
   client wins nothing (the hidden `Goals.lossFee`, rediscovered), 120 lines, proved from the general
   `Dovetail/Mechanisms/Groves.lean` and `FiniteMax`. Audit: the view listed only Basic, Exec, Format, GoalSpec, Spec
@@ -345,6 +349,14 @@ run. Results go to `runs/sats/r2/` and to the Overleaf report.
     record per tag. Both counts (before and after) are reported.
   - Also: the gateway rate-limited `gpt-6.1-sol` (429) with three sol queues running. The workbench client now
     waits 30 s, doubling to at most 5 min, on a 429.
+- R3-9. **The gateway hides the Anthropic text editor from Claude models.** Three sonnet-5-5 Lean episodes
+  (X8-3, X8-4, X10-2) made no edit and stopped, saying they had no tool to create a file; one listed its tools as
+  `proxy_list_files, proxy_read_file, proxy_search, proxy_run_check`. Probe (5 calls each, sonnet-5-5 and opus-5,
+  4k tokens): with `text_editor_20250728` and a custom `run_check` offered, every reply lists only
+  `proxy_run_check`. The gateway renames custom tools and does not show the editor, yet editor calls work (every
+  other Claude episode edited through it). These three are reported as run (failed) and separately as harness
+  failures; no replacement reps (choosing which reps count would bias the cell). It also applied to round 2b's fable
+  episodes, which used the editor without seeing it.
 - R3-5. **No-kit spec module** `Auction/GoalSpec.lean` (definitions of `Goals` without `Groves`; `Goals` unchanged)
   and `GoalSpecCheck.lean` (hidden; certifies lossFeeCode against it). Both build.
 

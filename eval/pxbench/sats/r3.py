@@ -214,6 +214,20 @@ def domain_profiles(kind: str, n: int = 100, seed: int = 13) -> list[tuple[str, 
     return out
 
 
+def domain_check(code: str) -> dict:
+    """R3-6: per domain, (1) truthful/IR/near-efficiency with misreports on 100 profiles (seed 13), and (2)
+    near-efficiency and IR of the truthful outcome on 1000 more profiles (seed 17; efficiency needs no misreport, and
+    100 profiles missed surcharge975 on 'any'). Valid iff both are."""
+    res = {}
+    for k in ("monotone", "any", "wide"):
+        a = _search(code, domain_profiles(k), domain_lies, 16, delta=x6.DELTA).to_json()
+        b = _search(code, domain_profiles(k, n=1000, seed=17), lambda t: [], 16, delta=x6.DELTA).to_json()
+        res[k] = {**a, "valid": a["valid"] and b["valid"], "truthful_1000": b,
+                  "efficiency_violations": a["efficiency_violations"] + b["efficiency_violations"],
+                  "ir_violations": a["ir_violations"] + b["ir_violations"]}
+    return res
+
+
 def summarize(names: list[str], outs: list[dict]) -> dict:
     s = x6._summ(names, outs)
     refs = [client_view(vcg(bids(n))) for n in names]
@@ -237,8 +251,7 @@ def evaluate(args) -> None:
         if f.suffix == ".py":
             code = f.read_text()
             r["gt"] = ground_truth(code, globally_scaled=True, delta=x6.DELTA).to_json()
-            r["domains"] = {k: _search(code, domain_profiles(k), domain_lies, 16, delta=x6.DELTA).to_json()
-                            for k in ("monotone", "any", "wide")}
+            r["domains"] = domain_check(code)
             r["train"] = summarize(TRAIN_G, run_many(code, [request(bids(n)) for n in TRAIN_G], workers=8, chunk=5))
             outs = run_many(code, [request(bids(n)) for n in HELD], workers=8, chunk=10)
             r["held100"] = summarize(HELD, outs)
@@ -263,8 +276,7 @@ def calibrate_domains(args) -> None:
     for name, (p, _) in x6.CALIBRATION.items():
         if name not in ("vcg", "lossfee5", "surcharge975"):
             continue
-        res[name] = {k: _search(p.read_text(), domain_profiles(k), domain_lies, 16, delta=x6.DELTA).to_json()
-                     for k in ("monotone", "any", "wide")}
+        res[name] = domain_check(p.read_text())
         print(name, {k: (v["valid"], v["efficiency_violations"], v["truthful_violations"], v["ir_violations"])
                      for k, v in res[name].items()}, flush=True)
     Path(args.out).mkdir(parents=True, exist_ok=True)
