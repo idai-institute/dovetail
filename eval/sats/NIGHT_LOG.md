@@ -280,6 +280,16 @@ run. Results go to `runs/sats/r2/` and to the Overleaf report.
 - R2b-10. **X7 was confounded (advisor review).** The view hid other parties' folders but not
   `Auction/Reference.lean` or the Groves kit; X7-fable-2 copied 41/57 lines of Reference, five authors used the
   kit. X7 stays reported as run; X7b reruns it with those files hidden (predictions addendum committed first).
+- R2b-11. **Domain check corrected (advisor review).** v1 (`zero_token_checks.json`) also drew the empty bundle's
+  value and was uncalibrated. v2 (`zero_token_checks_v2.json`) fixes it at 0, adds a random monotone domain, and is
+  calibrated (vcg, lossfee5 pass; surcharge975 fails). Result: 4/9 X6 Python designs fail near-efficiency on
+  non-monotone bids, all by sol, none on monotone; X1's 12 designs hold on both. One witness verified by brute force.
+- R2b-12. **The workbench library view was never in use** (relative symlink; the workbench silently fell back to the
+  full Dovetail tree). Audit of every workbench transcript: X6-P clean (each read only its own sealed spec; the kit
+  was given by design). X7 contaminated: fable-0 read an earlier VCG package (`Candidates/sats_market`), fable-1
+  another rep's file, fable-2 `Reference`; most read the kit. The first X7b (3 fable episodes) read the kit and is
+  moved to `runs/sats/x7b-invalid-fullview/` (its tokens stay in the ledger). Fixed: absolute symlink plus an
+  assertion that the view is in use; X7b rerun from scratch.
 - R2b-6. **X5a' uses a copy** of the honest long program with negative values rejected
   (`sats/x6/honest_long_v2.py`); outputs identical on all 60 fixtures. X4's frozen program is unchanged.
 

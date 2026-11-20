@@ -69,7 +69,7 @@ def make_workspace(kit: LeanToolkit, root: Path, agent: str, view: Path) -> Path
         p = root / link
         if p.is_symlink() or p.exists():
             p.unlink()
-        p.symlink_to(target)
+        p.symlink_to(Path(target).resolve())  # absolute: a relative target silently fell back to the full tree
     return root
 
 
@@ -85,6 +85,7 @@ def episode(*, model: str, tag: str, out: Path, kit: LeanToolkit, agent: str, ta
     coder = make_coder(CODER[model], tracker, allow_unverified=True, cache=cache)
     coder.timeout_s = 900  # a long-context thinking turn can exceed the default 300 s (R2b-9)
     ws = Workspace(root, coder.spec.format, lambda modules: "", agent_id=agent, area="Candidates")
+    assert ws.dovetail_dir == view.resolve(), f"library view not in use: {ws.dovetail_dir}"
     ws.check = lean_check(ws, kit, self_check, [target])
     add_context(ws, task, targets=[target], spec_module=spec_module, extra=context)
     system, user = coder_prompt(ws, task)
