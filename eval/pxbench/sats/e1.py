@@ -173,7 +173,11 @@ class LeanBench:
             return {"j1": False, "j3": False, "failure": kind, "detail": diag[-1500:]}
         package = self.package(module, text, inst.spec_source.declaration)
         self.kit.materialize(AUTHOR, "Candidates", package.files)
-        receipt = self.kit.check_request(package, digest(package), self.seals[neg_id], inst.spec_source_sha256)
+        for attempt in range(4):  # R3-8: parallel runs share the workspace; a lock change means "check again"
+            receipt = self.kit.check_request(package, digest(package), self.seals[neg_id], inst.spec_source_sha256)
+            if receipt.ok or "changed during verification" not in (receipt.error or ""):
+                break
+            time.sleep(20 * (attempt + 1))
         j1 = bool(receipt.ok and receipt.request_satisfied)
 
         def lean_run(stdin: dict) -> dict:

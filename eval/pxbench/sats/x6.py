@@ -271,7 +271,11 @@ class LeanGate:
         pkg = package(target, text, spec_decl)
         agent = target.split(".")[3]
         self.kit.materialize(agent, "Candidates", {k: v for k, v in pkg.files.items() if k != module_path(target)})
-        receipt = self.kit.check_request(pkg, digest(pkg), seal, spec_sha)
+        for attempt in range(4):  # R3-8: parallel runs share the workspace; a lock change means "check again"
+            receipt = self.kit.check_request(pkg, digest(pkg), seal, spec_sha)
+            if receipt.ok or "changed during verification" not in (receipt.error or ""):
+                break
+            time.sleep(20 * (attempt + 1))
         ok = bool(receipt.ok and receipt.request_satisfied)
         return ok, "J1: check-request VERIFIED" if ok else "J1: check-request FAILED: " + (receipt.error or "")[-2500:]
 
