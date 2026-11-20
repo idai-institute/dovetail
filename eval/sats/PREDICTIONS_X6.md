@@ -105,3 +105,17 @@ X5a': 30k. Total about 4 M, so about 10.7 M. A pilot (one P episode per author) 
 - If P designs are no better on held-out validity than T designs (X6.2 fails and X6.3 fails), the clause does not
   separate gates at this size, and the case for proofs rests on knowing, not on catching.
 - If X7 passes 5/6 or more, round 1 and 2's Lean-cost numbers measured my harness, not Lean.
+
+## Addendum, after X7 and before X7b (committed before any X7b call)
+
+X7's library view still showed `Exchange/Auction/Reference.lean` (the full VCG certificate) and round 2's Groves kit;
+E1-big's authors never saw either. One X7 author read `Reference.lean` and copied 41 of its 57 lines; five used
+`GrovesKit.truthful` / `individually_rational`. So X7 changed harness, kit and answer-key access together.
+
+**X7b:** X7 again, with `Reference`, `Mutants`, `Variants`, `Groves`, `Goals` and `Batch` hidden from the view
+(the rest of the library, with full proofs, stays readable, as the workbench normally gives it).
+
+| id | prediction | p |
+|---|---|---|
+| X7b.1 | Pass rate at least 4/6. | 0.5 |
+| X7b.2 | Pass rate above E1-big's 3/6. | 0.55 |

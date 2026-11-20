@@ -338,13 +338,16 @@ def episode_p(model_name: str, rep: int, out: Path, gate: LeanGate) -> dict:
 
 # ---- X7: E1-big (round 1's Lean task) in the owner's workbench ----------------------------------------------------
 
-def episode_x7(model_name: str, rep: int, out: Path, gate: LeanGate) -> dict:
+X7B_HIDE = ("Reference", "Mutants", "Variants", "Groves", "Goals", "Batch")  # not in E1-big's context
+
+
+def episode_x7(model_name: str, rep: int, out: Path, gate: LeanGate, hide: bool = False) -> dict:
     from .cases import owner_cases, run_j3
     from .e1 import CLIENT as E1_CLIENT, REQUIREMENT as E1_REQ, system as e1_system
     from .packages import STANDARD, instance
-    tag = f"X7-{model_name}-{rep}"
-    nid = neg_id("X", model_name, rep, exp="7")
-    agent = f"x7_{SHORT[model_name]}{rep}"
+    tag = f"X7{'b' if hide else ''}-{model_name}-{rep}"
+    nid = neg_id("X", model_name, rep, exp="8" if hide else "7")
+    agent = f"x7{'b' if hide else ''}_{SHORT[model_name]}{rep}"
     inst = instance(STANDARD, E1_CLIENT, nid, agent, 1)
     spec = inst.spec_source
     gate.kit.materialize(E1_CLIENT, "Requests", spec.files)
@@ -358,7 +361,8 @@ def episode_x7(model_name: str, rep: int, out: Path, gate: LeanGate) -> dict:
               "when it says ok, stop.")
     context = {"spec.lean": "\n\n".join(spec.files.values())}
     rec = wb.episode(model=model_name, tag=tag, out=out, kit=gate.kit, agent=agent, target=target, task=task,
-                     context=context, spec_module=spec.module, experiment="x7",
+                     context=context, spec_module=spec.module, experiment="x7b" if hide else "x7",
+                     hide_auction=X7B_HIDE if hide else (),
                      self_check=lambda modules: gate.j1(target, spec.declaration, seal, inst.spec_source_sha256),
                      max_turns=WB_TURNS)
     text = rec.pop("text")
@@ -384,10 +388,10 @@ def run_x7(args) -> None:
     done = {json.loads(l)["tag"] for l in eps.read_text().splitlines()} if eps.is_file() else set()
     gate = LeanGate(out)
     for rep in range(args.first, args.first + args.reps):
-        tag = f"X7-{args.model}-{rep}"
+        tag = f"X7{'b' if args.hide else ''}-{args.model}-{rep}"
         if tag in done:
             continue
-        e = episode_x7(args.model, rep, out, gate)
+        e = episode_x7(args.model, rep, out, gate, hide=args.hide)
         with eps.open("a") as f:
             f.write(json.dumps(e) + "\n")
         print(f"{tag}: accepted={e['accepted']} failure={e['failure']} turns={e['turns']} tokens={e['tokens']} "
@@ -467,6 +471,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["calibrate", "run", "x7", "evaluate"])
     ap.add_argument("--lean", action="store_true")
+    ap.add_argument("--hide", action="store_true", help="x7: hide what E1-big never saw (X7b)")
     ap.add_argument("--out", required=True)
     ap.add_argument("--gate", choices=list(GATES))
     ap.add_argument("--model", choices=list(MODELS))

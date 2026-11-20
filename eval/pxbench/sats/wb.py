@@ -38,8 +38,9 @@ def usage_tokens(u: dict) -> int:
                + u.get("cache_creation_input_tokens", 0)) or int(u.get("total_tokens", 0))
 
 
-def library_view(kit: LeanToolkit, dest: Path) -> Path:
-    """A read-only copy of the Dovetail tree's sources and docs, without other parties' Exchange folders."""
+def library_view(kit: LeanToolkit, dest: Path, hide_auction: tuple[str, ...] = ()) -> Path:
+    """A read-only copy of the Dovetail tree's sources and docs, without other parties' Exchange folders, and
+    without the Exchange/Auction files named in `hide_auction` (X7b: what E1-big's authors never saw)."""
     if dest.is_dir():
         return dest
     src = kit.workspace
@@ -48,6 +49,7 @@ def library_view(kit: LeanToolkit, dest: Path) -> Path:
     shutil.copytree(src / "docs", tmp / "docs")
     shutil.copytree(src / "Dovetail", tmp / "Dovetail",
                     ignore=lambda d, names: [n for n in names if Path(d).name == "Exchange" and n in HIDDEN]
+                    + [n for n in names if Path(d).name == "Auction" and n.removesuffix(".lean") in hide_auction]
                     + [n for n in names if n.startswith(".")])
     for name in ("README.md", "Dovetail.lean"):
         if (src / name).is_file():
@@ -73,9 +75,10 @@ def make_workspace(kit: LeanToolkit, root: Path, agent: str, view: Path) -> Path
 
 def episode(*, model: str, tag: str, out: Path, kit: LeanToolkit, agent: str, target: str, task: str,
             context: dict[str, str], spec_module: str, self_check: Callable[[list[str]], object],
-            max_turns: int = 40, experiment: str = "x6") -> dict:
+            max_turns: int = 40, experiment: str = "x6", hide_auction: tuple[str, ...] = ()) -> dict:
     """Run one workbench session; return the record (tokens, turns, last check, the target file's text)."""
-    view = library_view(kit, out / "dovetail_view")
+    view = library_view(kit, out / ("dovetail_view" + ("_" + "_".join(hide_auction) if hide_auction else "")),
+                        hide_auction)
     root = make_workspace(kit, out / "ws" / tag, agent, view)
     tracker = CostTracker(1e9)  # the SATS ledger is the cap; checked before each turn below
     cache = Cache(f"coder-{tag}", out / "coder-cache")  # per episode: reps never replay each other
