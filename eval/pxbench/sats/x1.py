@@ -33,7 +33,8 @@ from .vcg import vcg
 GATES = ["T", "R", "P"]
 AUTHOR_MODELS = {"claude-fable-5": "1", "gpt-6.1-sol": "2"}
 # claude-fable-5 at effort high returns only reasoning, no message, through the gateway (NIGHT_LOG R2-6).
-AUTHOR_EFFORT = {"claude-fable-5": ("medium", 32000), "gpt-6.1-sol": ("high", None)}
+AUTHOR_EFFORT = {"claude-fable-5": ("medium", 32000), "gpt-6.1-sol": ("high", None),
+                 "claude-opus-5": ("medium", 32000), "claude-sonnet-5-5": ("medium", 32000)}  # last two: round 3
 REVIEWER = ("gpt-6.1-sol", "medium")
 PROPS = ["auction/truthful", "auction/individually-rational"]
 CLIENT, AUTHOR = "x1_client", "x1_author"

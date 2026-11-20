@@ -315,6 +315,17 @@ run. Results go to `runs/sats/r2/` and to the Overleaf report.
   X1.6's first half held.
 - R2b-6. **X5a' uses a copy** of the honest long program with negative values rejected
   (`sats/x6/honest_long_v2.py`); outputs identical on all 60 fixtures. X4's frozen program is unchanged.
+- R3-1. **Round 3 starts; the owner raised the cap to 400 Mtok** (2026-11-20, "in the meantime continue, cap of
+  400M"). `ledger.CAP` is 400 M. Round 2b is not marked accepted; its runs and sections stay as they are.
+- R3-2. **Fresh held-out auctions.** SATS seeds 61..160 (`sats/fixtures_r3/`, `gen_fixtures.py` gained a first-seed
+  argument), globally scaled as round 2b into `gsvm-g-061..160`; gsvm-g-001..060 unchanged (byte-identical).
+- R3-3. **The uplift clause is checked, not built** (`r3_uplift_check.py`): every non-VCG design pays 75-184 below
+  VCG on some profile, so "payment >= VCG - k everywhere" admits only VCG for any useful k.
+- R3-4. **Gateway refuses `claude-opus-5-5`, `claude-fable-5-1` and `claude-fable-5-2`** (its Claude Code version is
+  too old). Round 3's new arms are `claude-opus-5` and `claude-sonnet-5-5`; probes noted in the ledger (under 300
+  tokens).
+- R3-5. **No-kit spec module** `Auction/GoalSpec.lean` (definitions of `Goals` without `Groves`; `Goals` unchanged)
+  and `GoalSpecCheck.lean` (hidden; certifies lossFeeCode against it). Both build.
 
 ## Log
 - 2026-11-20 07:30: round 2b final after three advisor reviews; open questions settled.

@@ -257,6 +257,8 @@ def episode(model: Model, bench: LeanBench | None, arm: str, rep: int, out: Path
 
 
 def run(args) -> None:
+    global MAX_TURNS
+    MAX_TURNS = getattr(args, "max_turns", MAX_TURNS)  # read by system() and episode() at call time
     out = Path(args.out)
     (out / "code").mkdir(parents=True, exist_ok=True)
     episodes, calls = out / "episodes.jsonl", out / "calls.jsonl"
@@ -287,6 +289,7 @@ def main() -> None:
     ap.add_argument("--effort", default="medium")
     ap.add_argument("--tag", default="", help="hex digit(s) in the negotiation id, to keep runs apart")
     ap.add_argument("--log-text", action="store_true")
+    ap.add_argument("--max-turns", type=int, default=MAX_TURNS, help="round 3, X11: the loop with a longer budget")
     run(ap.parse_args())
 
 

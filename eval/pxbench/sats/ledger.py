@@ -1,4 +1,4 @@
-"""One token ledger for every SATS experiment: the night's 15 Mtok cap is a total, not per experiment.
+"""One token ledger for every SATS experiment: the cap (15 Mtok, raised to 400 Mtok for round 3) is a total, not per experiment.
 
 Tokens are counted from every `trials*.jsonl` / `calls*.jsonl` under runs/sats/ (each line has `tokens`)
 plus runs/sats/ledger_extra.jsonl (ad-hoc calls, e.g. checks of the gateway). A harness calls `charge`
@@ -11,7 +11,7 @@ from pathlib import Path
 from pxc.core.config import PROJECT_ROOT
 
 RUNS = PROJECT_ROOT / "runs" / "sats"
-CAP = 15_000_000
+CAP = 400_000_000  # owner raised the cap from 15M (2026-11-20, R3-1)
 EXTRA = RUNS / "ledger_extra.jsonl"
 
 

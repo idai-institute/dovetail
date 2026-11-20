@@ -4,7 +4,9 @@ Runs in the separate pysats venv (Python 3.12), not the project venv:
 
     JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 \\
     JVM_PATH=/usr/lib/jvm/java-21-openjdk-amd64/lib/server/libjvm.so \\
-    work/sats/venv/bin/python eval/sats/gen_fixtures.py <folder with sats-0.8.1.jar> eval/sats/fixtures [n_seeds]
+    work/sats/venv/bin/python eval/sats/gen_fixtures.py <folder with sats-0.8.1.jar> eval/sats/fixtures [n_seeds] [first_seed]
+
+Round 3 drew fresh seeds 61..160 into eval/sats/fixtures_r3 (first_seed 61, n_seeds 100).
 
 Each fixture restricts GSVM to goods {0,1,2,3,12} (renumbered 0..4) and bidders {0,1,5,6}
 (renumbered 0..3, the client is bidder 0). A bid is the full table over the 32 bundles, indexed by
@@ -22,12 +24,13 @@ PYSATS_VERSION = "0.2.2"
 
 def main() -> None:
     jar_dir, out, n = Path(sys.argv[1]), Path(sys.argv[2]), int(sys.argv[3]) if len(sys.argv) > 3 else 20
+    first = int(sys.argv[4]) if len(sys.argv) > 4 else 1
     os.environ["PYJNIUS_CLASSPATH"] = str(jar_dir)
     jar_sha = hashlib.sha256((jar_dir / f"sats-{SATS_VERSION}.jar").read_bytes()).hexdigest()
     from pysats import PySats
     sats = PySats.getInstance()
     out.mkdir(parents=True, exist_ok=True)
-    for seed in range(1, n + 1):
+    for seed in range(first, first + n):
         model = sats.create_gsvm(seed=seed)
         n_goods = len(model.get_good_ids())
         raw = []

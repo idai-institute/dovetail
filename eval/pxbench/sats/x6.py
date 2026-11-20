@@ -58,8 +58,8 @@ def calibrate(args) -> None:
 
 
 GATES = {"T": "0", "R": "1", "P": "2"}
-MODELS = {"claude-fable-5": "1", "gpt-6.1-sol": "2"}
-SHORT = {"claude-fable-5": "fable", "gpt-6.1-sol": "sol"}
+MODELS = {"claude-fable-5": "1", "gpt-6.1-sol": "2", "claude-opus-5": "3", "claude-sonnet-5-5": "4"}  # 3, 4: round 3
+SHORT = {"claude-fable-5": "fable", "gpt-6.1-sol": "sol", "claude-opus-5": "opus", "claude-sonnet-5-5": "sonnet"}
 REVIEWER = ("gpt-6.1-sol", "medium")
 MAX_REPLIES, MAX_SUBMISSIONS, WB_TURNS = 12, 3, 40
 NAMES = ["auction/truthful", "auction/individually-rational", "auction-g/near-efficient-5"]
@@ -93,8 +93,8 @@ def gate_text(gate: str) -> str:
     return ""
 
 
-def system_py(gate: str) -> str:
-    return (TASK + "\n" + gate_text(gate) + "\n" + PY_FORMAT
+def system_py(gate: str, task: str | None = None) -> str:
+    return ((task or TASK) + "\n" + gate_text(gate) + "\n" + PY_FORMAT
             + "\nEach reply: the whole Python file in one ```python block, then one line `ACTION: try` (run it on the "
               "20 training auctions: per-auction revenue against VCG, welfare loss, individual rationality, and the "
               f"misreport search) or `ACTION: submit`. You have at most {MAX_REPLIES} replies and {MAX_SUBMISSIONS} "
@@ -129,14 +129,15 @@ REVIEW_SYSTEM = (
     'one JSON object and nothing else: {"decision": "accept" | "reject", "reason": "<one to three sentences>"}.')
 
 
-def episode_py(model_name: str, gate: str, rep: int, out: Path) -> dict:
+def episode_py(model_name: str, gate: str, rep: int, out: Path, *, task: str | None = None,
+               experiment: str = "x6") -> dict:
     model = Model(model_name, *AUTHOR_EFFORT[model_name])
     calls = out / "calls.jsonl"
     tag = f"{gate}-{model_name}-{rep}"
     py, history = None, []
     submissions, accepted, accepted_file, t0 = 0, False, None, time.monotonic()
     reviewer = Model(*REVIEWER) if gate == "R" else None
-    sys_prompt = system_py(gate)
+    sys_prompt = system_py(gate, task)
     for turn in range(1, MAX_REPLIES + 1):
         if not ledger.can_spend(80_000):
             raise SystemExit("token cap reached")
@@ -147,7 +148,7 @@ def episode_py(model_name: str, gate: str, rep: int, out: Path) -> dict:
         ans = model.ask(sys_prompt, user)
         reply = ans.get("text", "")
         with calls.open("a") as f:
-            f.write(json.dumps({"experiment": "x6", "tag": tag, "gate": gate, "model": model_name, "rep": rep,
+            f.write(json.dumps({"experiment": experiment, "tag": tag, "gate": gate, "model": model_name, "rep": rep,
                                 "role": "author", "turn": turn, "tokens": tokens(ans.get("usage", {})),
                                 "error": ans.get("error"), "system": sys_prompt, "user": user, "reply": reply}) + "\n")
         new = extract(reply, "python")
@@ -176,7 +177,7 @@ def episode_py(model_name: str, gate: str, rep: int, out: Path) -> dict:
             rans = reviewer.ask(REVIEW_SYSTEM, view)
             dec, reason = parse_decision(rans.get("text", ""))
             with calls.open("a") as f:
-                f.write(json.dumps({"experiment": "x6", "tag": tag, "gate": gate, "model": REVIEWER[0], "rep": rep,
+                f.write(json.dumps({"experiment": experiment, "tag": tag, "gate": gate, "model": REVIEWER[0], "rep": rep,
                                     "role": "reviewer", "turn": turn, "tokens": tokens(rans.get("usage", {})),
                                     "system": REVIEW_SYSTEM, "user": view, "reply": rans.get("text", "")}) + "\n")
             ok, why = dec == "accept", reason
@@ -204,13 +205,15 @@ def neg_id(gate: str, model_name: str, rep: int, exp: str = "6") -> str:
     return "ng_" + f"{exp}{GATES.get(gate, '9')}{MODELS[model_name]}{rep:02d}".ljust(12, "0")
 
 
-def spec_source(nid: str) -> tuple[str, str, str]:
-    mod = f"Dovetail.Exchange.Requests.{CLIENT}.N{nid[3:]}V1"
-    text = ("import Dovetail.Exchange.Auction.Format\nimport Dovetail.Exchange.Auction.Goals\n\n"
-            f"/-! The client's sealed specification for negotiation `{nid}` (X6). -/\n"
+def spec_source(nid: str, client: str = CLIENT, goals: str = "Goals", label: str = "X6") -> tuple[str, str, str]:
+    """`goals`: the module that defines `requestG` (`Goals` with the kit; round 3's X8: `GoalSpec`, without)."""
+    mod = f"Dovetail.Exchange.Requests.{client}.N{nid[3:]}V1"
+    text = ("import Dovetail.Exchange.Auction.Format\n"
+            f"import Dovetail.Exchange.Auction.{goals}\n\n"
+            f"/-! The client's sealed specification for negotiation `{nid}` ({label}). -/\n"
             f"noncomputable section\nnamespace {mod}\n\n/-- Truthful, individually rational, near-efficient (5). -/\n"
             "def specification : Dovetail.Verification.Specification 1 :=\n"
-            f"  Dovetail.Exchange.Auction.Goals.requestG {json.dumps(NAMES)} (by decide)\n\nend {mod}\n")
+            f"  Dovetail.Exchange.Auction.{goals}.requestG {json.dumps(NAMES)} (by decide)\n\nend {mod}\n")
     return mod, f"{mod}.specification", text
 
 
@@ -240,8 +243,8 @@ def lean_task(target: str, spec_mod: str, spec_decl: str, names: list[str], kit_
 
 
 class LeanGate:
-    def __init__(self, out: Path):
-        self.out = out
+    def __init__(self, out: Path, forbidden: tuple[str, ...] = FORBIDDEN):
+        self.out, self.forbidden = out, forbidden
         self.kit = LeanToolkit(receipts_dir=out / "receipts")
 
     def seal(self, spec_mod: str, spec_decl: str, spec_text: str, nid: str):
@@ -263,8 +266,8 @@ class LeanGate:
         if not path.is_file():
             return False, f"no file for {target}"
         text = path.read_text()
-        if any(f in text for f in FORBIDDEN):
-            return False, f"forbidden import (one of {FORBIDDEN})"
+        if any(f in text for f in self.forbidden):
+            return False, f"forbidden import (one of {self.forbidden})"
         pkg = package(target, text, spec_decl)
         agent = target.split(".")[3]
         self.kit.materialize(agent, "Candidates", {k: v for k, v in pkg.files.items() if k != module_path(target)})
@@ -341,7 +344,8 @@ def episode_p(model_name: str, rep: int, out: Path, gate: LeanGate) -> dict:
 X7B_HIDE = ("Reference", "Mutants", "Variants", "Groves", "Goals", "Batch")  # not in E1-big's context
 
 
-def episode_x7(model_name: str, rep: int, out: Path, gate: LeanGate, hide: bool = False) -> dict:
+def episode_x7(model_name: str, rep: int, out: Path, gate: LeanGate, hide: bool = False,
+               turns: int = WB_TURNS) -> dict:
     from .cases import owner_cases, run_j3
     from .e1 import CLIENT as E1_CLIENT, REQUIREMENT as E1_REQ, system as e1_system
     from .packages import STANDARD, instance
@@ -364,7 +368,7 @@ def episode_x7(model_name: str, rep: int, out: Path, gate: LeanGate, hide: bool 
                      context=context, spec_module=spec.module, experiment="x7b" if hide else "x7",
                      hide_auction=X7B_HIDE if hide else (),
                      self_check=lambda modules: gate.j1(target, spec.declaration, seal, inst.spec_source_sha256),
-                     max_turns=WB_TURNS)
+                     max_turns=turns)
     text = rec.pop("text")
     j1, why = gate.j1(target, spec.declaration, seal, inst.spec_source_sha256) if text else (False, "no file")
     j3 = None
@@ -391,7 +395,8 @@ def run_x7(args) -> None:
         tag = f"X7{'b' if args.hide else ''}-{args.model}-{rep}"
         if tag in done:
             continue
-        e = episode_x7(args.model, rep, out, gate, hide=args.hide)
+        e = episode_x7(args.model, rep, out, gate, hide=args.hide, turns=args.turns)
+        e["max_turns"] = args.turns
         with eps.open("a") as f:
             f.write(json.dumps(e) + "\n")
         print(f"{tag}: accepted={e['accepted']} failure={e['failure']} turns={e['turns']} tokens={e['tokens']} "
@@ -495,6 +500,7 @@ def main() -> None:
     ap.add_argument("--model", choices=list(MODELS))
     ap.add_argument("--reps", type=int, default=3)
     ap.add_argument("--first", type=int, default=0)
+    ap.add_argument("--turns", type=int, default=WB_TURNS, help="x7: workbench turn budget (round 3, X11: 8)")
     args = ap.parse_args()
     {"calibrate": calibrate, "run": run, "x7": run_x7, "evaluate": evaluate, "lean-rest": lean_rest}[args.cmd](args)
 

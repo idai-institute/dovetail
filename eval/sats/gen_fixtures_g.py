@@ -13,13 +13,15 @@ from pathlib import Path
 GLOBAL_SCALE = 1.2
 HERE = Path(__file__).resolve().parent
 
-for k in range(1, 61):
-    f = json.loads((HERE / "fixtures" / f"gsvm-{k:03d}.json").read_text())
+# Round 3: seeds 61..160 (fresh, never shown to anyone; fixtures_r3/) give gsvm-g-061..160.
+for k in range(1, 161):
+    src = "fixtures" if k <= 60 else "fixtures_r3"
+    f = json.loads((HERE / src / f"gsvm-{k:03d}.json").read_text())
     bids = [[round(x * GLOBAL_SCALE) for x in r] for r in f["raw_values"]]
     for r in bids:
         assert r[0] == 0 and all(r[a] <= r[a | b] for a in range(32) for b in range(32))
-    g = {**f, "scale": GLOBAL_SCALE, "scaling": "global", "source": f"fixtures/gsvm-{k:03d}.json", "bids": bids}
+    g = {**f, "scale": GLOBAL_SCALE, "scaling": "global", "source": f"{src}/gsvm-{k:03d}.json", "bids": bids}
     out = HERE / "fixtures_g" / f"gsvm-g-{k:03d}.json"
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps(g, indent=1) + "\n")
-print("wrote 60 fixtures to", HERE / "fixtures_g")
+print("wrote 160 fixtures to", HERE / "fixtures_g")

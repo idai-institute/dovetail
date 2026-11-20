@@ -26,7 +26,9 @@ from pxc.lean import LeanToolkit
 
 from . import ledger
 
-CODER = {"gpt-6.1-sol": "axonhub:gpt-6.1-sol", "claude-fable-5": "axonhub-anthropic:claude-fable-5"}
+CODER = {"gpt-6.1-sol": "axonhub:gpt-6.1-sol", "claude-fable-5": "axonhub-anthropic:claude-fable-5",
+         "claude-opus-5": "axonhub-anthropic:claude-opus-5",  # round 3
+         "claude-sonnet-5-5": "axonhub-anthropic:claude-sonnet-5-5"}
 HIDDEN = ("Candidates", "Requests", "Batch")  # other parties' folders: not in the coder's library view
 
 
