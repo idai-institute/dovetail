@@ -308,6 +308,11 @@ run. Results go to `runs/sats/r2/` and to the Overleaf report.
   `MAX_NUDGES = 2` times instead of ending the session (`pxc/coding/workbench.py`, test in `tests/coding`); round-2b
   runs predate it. The bid-domain question is answered by the measurements (both readings, three domains); the
   report recommends stating the domain in the next requirement.
+- R2b-16. **X1.6 determined by validated transcription.** The two X1 P designs that cannot run in interpreted
+  Lean (sol-0, sol-2) were transcribed into the Python Groves twin (`sats/x6/twins/`; same menu order and tie-break
+  as Lean, natural-number subtraction truncated). Method check: the sol-1 transcription equals its Lean outputs on
+  40/40 auctions. Held-out uplift: sol-0 +13.1%, sol-2 -1.2% (`twin_revenue_timeouts.json`); P median +8.5%, so
+  X1.6's first half held.
 - R2b-6. **X5a' uses a copy** of the honest long program with negative values rejected
   (`sats/x6/honest_long_v2.py`); outputs identical on all 60 fixtures. X4's frozen program is unchanged.
 

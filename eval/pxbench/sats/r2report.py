@@ -112,6 +112,11 @@ def x1() -> dict:
             up40 = r.get("revenue_heldout40", {}).get("uplift")
             eq = r.get("vcg_equivalent")
         none20 = "timeout" if "timeout" in str(r.get("revenue_lean5", {}).get("errors")) else "--"  # R2-9
+        tw_p = RUNS / "x1" / "twin_revenue_timeouts.json"  # R2b-16: validated transcription for the two timeouts
+        twins = json.loads(tw_p.read_text()) if tw_p.is_file() else {}
+        tkey = {"P-gpt-6.1-sol-0": "x1_sol0", "P-gpt-6.1-sol-2": "x1_sol2"}.get(e["tag"])
+        if none20 == "timeout" and tkey in twins:
+            none20 = f"{twins[tkey]['heldout20']['uplift'] * 100:+.1f}$^t$"
         rows.append(f"{e['gate']} & {SHORT[e['model']]} & {e['rep']} & {'yes' if e['accepted'] else 'no'} & "
                     f"{e['submissions']} & {valid} & "
                     f"{none20 if up20 is None else f'{up20 * 100:+.1f}'} & {'--' if up40 is None else f'{up40 * 100:+.1f}'} & "
@@ -139,6 +144,16 @@ def x1_revenue() -> dict:
         t = e["tag"]
         if e["gate"] == "P":
             if t not in ext:
+                tw_p = RUNS / "x1" / "twin_revenue_timeouts.json"
+                twins = json.loads(tw_p.read_text()) if tw_p.is_file() else {}
+                tkey = {"P-gpt-6.1-sol-0": "x1_sol0", "P-gpt-6.1-sol-2": "x1_sol2"}.get(t)
+                if tkey in twins:  # R2b-16
+                    tt, th = twins[tkey]["train20"], twins[tkey]["heldout20"]
+                    by_gate["P"]["train"].append(tt["uplift"])
+                    by_gate["P"]["held"].append(th["uplift"])
+                    rows.append(f"P & {SHORT[e['model']]} & {e['rep']} & {pct(tt['uplift'])}$^t$ & "
+                                f"{pct(th['uplift'])}$^t$ & {th['client_wins']}/{th['vcg_client_wins']} \\\\")
+                    continue
                 timed_out = "timeout" in str(ev.get(t, {}).get("revenue_lean5", {}).get("errors"))
                 cell = "timeout" if timed_out else "running"
                 rows.append(f"P & {SHORT[e['model']]} & {e['rep']} & {cell} & {cell} & -- \\\\")
