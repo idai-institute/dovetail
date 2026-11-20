@@ -222,7 +222,8 @@ def x6() -> dict:
         r = ev.get(e["tag"], {})
         g = r.get("gt", {})
         if e["gate"] == "P":
-            valid = "proved" if e["accepted"] else ("no J1" if not e.get("j1") else "too slow")
+            valid = ("proved" if e["accepted"] else "no file" if not e.get("chars") else
+                     "no J1" if not e.get("j1") else "too slow")
         else:
             valid = "--" if not g else ("valid" if g.get("valid") else
                                         f"T{g['truthful_violations']} IR{g['ir_violations']} E{g['efficiency_violations']}")
