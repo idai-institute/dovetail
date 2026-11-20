@@ -258,15 +258,22 @@ def x7() -> dict:
             rows.append(f"E1-big (whole-file loop, 8 replies) & {m} & {e['rep']} & {'yes' if e['accepted'] else 'no'} & "
                         f"{e.get('failure') or '--'} & {e['submitted_turn']} & {e['tokens'] // 1000}k \\\\")
     for e in sorted(eps, key=lambda e: (e["model"], e["rep"])):
-        rows.append(f"X7 (workbench, 40 turns) & {SHORT[e['model']]} & {e['rep']} & {'yes' if e['accepted'] else 'no'} & "
+        rows.append(f"X7 (workbench, full tree$^*$) & {SHORT[e['model']]} & {e['rep']} & {'yes' if e['accepted'] else 'no'} & "
                     f"{e.get('failure') or '--'} & {e['turns']} & {e['tokens'] // 1000}k \\\\")
+    eps_b = jl(RUNS_X7.parent / "x7b" / "episodes.jsonl")
+    for e in sorted(eps_b, key=lambda e: (e["model"], e["rep"])):
+        rows.append(f"X7b (workbench, kit and reference hidden) & {SHORT[e['model']]} & {e['rep']} & "
+                    f"{'yes' if e['accepted'] else 'no'} & {e.get('failure') or '--'} & {e['turns']} & {e['tokens'] // 1000}k \\\\")
     if eps:
         (OUT / "r2b_x7.tex").write_text(
             "% generated\n" r"\begin{tabular}{llccccr}\toprule" "\n"
             r"Harness & Author & Rep & Passed & Failure & Turns & Tokens \\ \midrule" "\n" + "\n".join(rows)
             + "\n" r"\bottomrule\end{tabular}" "\n")
     return {"episodes": len(eps), "passed": sum(e["accepted"] for e in eps),
-            "tokens_passed": sorted(e["tokens"] for e in eps if e["accepted"])}
+            "tokens_passed": sorted(e["tokens"] for e in eps if e["accepted"]),
+            "x7b_episodes": len(eps_b), "x7b_passed": sum(e["accepted"] for e in eps_b),
+            "x7b_tokens_passed": sorted(e["tokens"] for e in eps_b if e["accepted"]),
+            "x7b_failures": [e.get("failure") for e in eps_b if not e["accepted"]]}
 
 
 def x5a_fixed() -> dict:
