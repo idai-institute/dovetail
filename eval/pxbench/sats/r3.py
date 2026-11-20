@@ -22,7 +22,15 @@ from . import ledger, wb, x6
 from .gt import HERE, TRAIN_G, _search, bids, ground_truth, request, run_many
 from .mechanisms import client_view
 from .vcg import vcg
-from .x6_domain import lies as domain_lies
+from .search import misreports, single_minded
+
+
+def domain_lies(true):
+    """R3-6: a lighter misreport set than R2b's (30 random, 18 single-minded) so 100+ designs fit in the time."""
+    import random
+    r = random.Random(hash(tuple(true)) & 0xFFFF ^ 3)
+    return misreports(true, r, n_random=30) + [(f"single-minded {t:05b} at {lv}", single_minded(t, lv))
+                                               for t in range(1, 32, 6) for lv in (20, 60, 120)]
 
 MODELS = ("gpt-6.1-sol", "claude-fable-5", "claude-opus-5", "claude-sonnet-5-5")
 HELD = [f"gsvm-g-{k:03d}" for k in range(61, 161)]   # fresh SATS seeds 61..160, drawn for round 3
@@ -109,7 +117,7 @@ def run_lean(args) -> None:
     out = Path(args.out)
     (out / "code").mkdir(parents=True, exist_ok=True)
     kit = args.kit == "yes"
-    gate = x6.LeanGate(out) if kit else NoKitGate(out)
+    gate = x6.LeanGate(out, client=CLIENT) if kit else NoKitGate(out, client=CLIENT)
     for rep in range(args.first, args.first + args.reps):
         tag = f"{'X10' if kit else 'X8'}-{args.model}-{rep}"
         if tag in _done(out):
@@ -139,7 +147,7 @@ def run_py(args) -> None:
 
 # ---- evaluation ---------------------------------------------------------------------------------------------------
 
-def domain_profiles(kind: str, n: int = 200, seed: int = 13) -> list[tuple[str, list[list[int]]]]:
+def domain_profiles(kind: str, n: int = 100, seed: int = 13) -> list[tuple[str, list[list[int]]]]:
     """'monotone', 'any' (no shape, empty bundle 0) and 'wide' (no shape, empty bundle drawn too): R2b-13's three
     domains, a fresh seed. 'wide' is the domain the Lean spec covers and the S arm states."""
     import random
@@ -188,7 +196,7 @@ def evaluate(args) -> None:
         else:
             if not args.lean:
                 continue  # Lean runs hold the workspace lock: run them separately (--lean)
-            gate = x6.LeanGate(out)
+            gate = x6.LeanGate(out, client=CLIENT)
             r["gt"] = {"valid": True, "note": "proved (J1); executed in Lean below"}
             outs = gate.execute(e["target"], e["spec_decl"], LEAN_HELD, 600)
             r["held40"] = summarize(LEAN_HELD, outs)

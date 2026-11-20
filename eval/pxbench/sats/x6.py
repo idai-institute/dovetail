@@ -243,12 +243,12 @@ def lean_task(target: str, spec_mod: str, spec_decl: str, names: list[str], kit_
 
 
 class LeanGate:
-    def __init__(self, out: Path, forbidden: tuple[str, ...] = FORBIDDEN):
-        self.out, self.forbidden = out, forbidden
+    def __init__(self, out: Path, forbidden: tuple[str, ...] = FORBIDDEN, client: str = CLIENT):
+        self.out, self.forbidden, self.client = out, forbidden, client
         self.kit = LeanToolkit(receipts_dir=out / "receipts")
 
     def seal(self, spec_mod: str, spec_decl: str, spec_text: str, nid: str):
-        self.kit.materialize(CLIENT, "Requests", {module_path(spec_mod): spec_text})
+        self.kit.materialize(self.client, "Requests", {module_path(spec_mod): spec_text})
         assert self.kit.compile(spec_mod).ok, "spec does not compile"
         (self.out / "seals").mkdir(parents=True, exist_ok=True)
         path = self.out / "seals" / f"{nid}.json"

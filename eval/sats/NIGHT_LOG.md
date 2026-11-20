@@ -324,6 +324,16 @@ run. Results go to `runs/sats/r2/` and to the Overleaf report.
 - R3-4. **Gateway refuses `claude-opus-5-5`, `claude-fable-5-1` and `claude-fable-5-2`** (its Claude Code version is
   too old). Round 3's new arms are `claude-opus-5` and `claude-sonnet-5-5`; probes noted in the ledger (under 300
   tokens).
+- R3-6. **Domain GT made lighter before any evaluation.** At 200 profiles, the calibration took about 40 min for
+  vcg alone (it passed all three domains) on a loaded machine. Now 100 profiles per domain and 30 random plus 18
+  single-minded misreports per profile. PREDICTIONS_R3 said 200 profiles; the calibration is rerun at the new size
+  before any design is evaluated.
+- R3-7. **X8 pilot (sonnet-5-5) accepted without the kit** (19 turns, 740k tokens): VCG plus a bonus of 5 when the
+  client wins nothing (the hidden `Goals.lossFee`, rediscovered), 120 lines, proved from the general
+  `Dovetail/Mechanisms/Groves.lean` and `FiniteMax`. Audit: the view listed only Basic, Exec, Format, GoalSpec, Spec
+  under Auction; no read of a hidden file. Projection: X8 about 1 M per episode, round 3 about 50 M in all, so the
+  full X8, X10 and X9 runs start (one queue per model and experiment). The `LeanGate` client folder is now a
+  parameter (round 3 uses `r3_client`).
 - R3-5. **No-kit spec module** `Auction/GoalSpec.lean` (definitions of `Goals` without `Groves`; `Goals` unchanged)
   and `GoalSpecCheck.lean` (hidden; certifies lossFeeCode against it). Both build.
 
