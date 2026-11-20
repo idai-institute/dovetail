@@ -290,6 +290,12 @@ run. Results go to `runs/sats/r2/` and to the Overleaf report.
   another rep's file, fable-2 `Reference`; most read the kit. The first X7b (3 fable episodes) read the kit and is
   moved to `runs/sats/x7b-invalid-fullview/` (its tokens stay in the ledger). Fixed: absolute symlink plus an
   assertion that the view is in use; X7b rerun from scratch.
+- R2b-13. **Domain check, final form (second advisor review).** v1 was not an error: Lean's `Bid` constrains no
+  bundle, so v1 is a third, *wide* domain. Calibrated (`zero_token_checks_wide_calibration.json`: vcg, lossfee5
+  pass; surcharge975 fails). Reported as three domains: monotone (0/9 fail), non-monotone with empty bundle 0 (4/9),
+  wide (6/9, 2 manipulable). The four non-monotone failures agree on 56-58 of 60 fixtures (near one design); the
+  cause in R-sol-2: its residual welfare never leaves a good unsold. Lean tests: one environmental failure
+  (`Dovetail/Properties/Trace.olean` not built in work/dovetail; library test, unrelated to these changes).
 - R2b-6. **X5a' uses a copy** of the honest long program with negative values rejected
   (`sats/x6/honest_long_v2.py`); outputs identical on all 60 fixtures. X4's frozen program is unchanged.
 
