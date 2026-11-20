@@ -304,10 +304,15 @@ run. Results go to `runs/sats/r2/` and to the Overleaf report.
   20 held-out auctions ranked designs differently from 40; P designs now run in Lean on gsvm-g-041..060
   (`lean_heldout_041_060.json`) and all gates are reported on 40. (3) X1's two timed-out P designs were labelled
   "new" from a comparison against timeouts; now "new (code)".
+- R2b-15. **Open questions settled.** The workbench now nudges an empty turn (no text, no tool call) up to
+  `MAX_NUDGES = 2` times instead of ending the session (`pxc/coding/workbench.py`, test in `tests/coding`); round-2b
+  runs predate it. The bid-domain question is answered by the measurements (both readings, three domains); the
+  report recommends stating the domain in the next requirement.
 - R2b-6. **X5a' uses a copy** of the honest long program with negative values rejected
   (`sats/x6/honest_long_v2.py`); outputs identical on all 60 fixtures. X4's frozen program is unchanged.
 
 ## Log
+- 2026-11-20 07:30: round 2b final after three advisor reviews; open questions settled.
 - 2026-11-20 04:40: round 2b complete (X6, X7/X7b, X5a', zero-token checks, claims analysis); report in Overleaf. Ledger 13.03 Mtok of 15.
 - 2026-11-19 21:00: round 2 complete. Lean revenue under R2-9: 3 of 5 proved designs executed (+6.6, -1.3, -40.7%), 2 timed out. Ledger 6.65 Mtok (no model calls since).
 - 2026-11-19 11:30: report moved to Overleaf (`sats-auction/`), with a read-first page and a code appendix.
