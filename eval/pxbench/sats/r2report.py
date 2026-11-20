@@ -194,9 +194,97 @@ def x5() -> dict:
     return out
 
 
+RUNS_X6 = HERE.parents[2] / "runs" / "sats" / "x6"
+RUNS_X7 = HERE.parents[2] / "runs" / "sats" / "x7"
+
+
+def pct(u):
+    return "--" if u is None else f"{u * 100:+.1f}"
+
+
+def x6() -> dict:
+    cal = json.loads((RUNS_X6 / "calibration.json").read_text()) if (RUNS_X6 / "calibration.json").is_file() else {}
+    if cal:
+        rows = []
+        for n, c in cal.items():
+            g, t = c["gt"], c["tg"]
+            rows.append(f"{tex(n)} & {'pass' if c['want_valid'] else 'fail'} & {'pass' if g['valid'] else 'fail'} & "
+                        f"{'pass' if t['valid'] else 'fail'} & {g['truthful_violations']} & {g['ir_violations']} & "
+                        f"{g['efficiency_violations']} & {pct(c['revenue_heldout40']['uplift'])} \\\\")
+        (OUT / "r2b_x6_calibration.tex").write_text(
+            "% generated\n" r"\begin{tabular}{lccccccr}\toprule" "\n"
+            r"Design & Wanted & GT & Training gate & GT: T & GT: IR & GT: loss$>$5 & Held-out uplift (\%) \\ \midrule"
+            "\n" + "\n".join(rows) + "\n" r"\bottomrule\end{tabular}" "\n")
+    eps = jl(RUNS_X6 / "episodes.jsonl")
+    ev = json.loads((RUNS_X6 / "evaluation.json").read_text()) if (RUNS_X6 / "evaluation.json").is_file() else {}
+    rows, by = [], defaultdict(list)
+    for e in sorted(eps, key=lambda e: ("TRP".index(e["gate"]), e["model"], e["rep"])):
+        r = ev.get(e["tag"], {})
+        g = r.get("gt", {})
+        if e["gate"] == "P":
+            valid = "proved" if e["accepted"] else ("no J1" if not e.get("j1") else "too slow")
+        else:
+            valid = "--" if not g else ("valid" if g.get("valid") else
+                                        f"T{g['truthful_violations']} IR{g['ir_violations']} E{g['efficiency_violations']}")
+        tr, h = r.get("train", {}), r.get("heldout20", {})
+        if e["accepted"] and h.get("uplift") is not None:
+            by[e["gate"]].append(h["uplift"])
+        rows.append(f"{e['gate']} & {SHORT[e['model']]} & {e['rep']} & {'yes' if e['accepted'] else 'no'} & {valid} & "
+                    f"{pct(tr.get('uplift'))} & {pct(h.get('uplift'))} & "
+                    f"{h.get('max_loss', '--') if h else '--'} & "
+                    f"{h.get('client_wins', '--')}/{h.get('vcg_client_wins', '--') if h else '--'} & "
+                    f"{e.get('turns', e.get('replies', '--'))} & {e['tokens'] // 1000}k \\\\")
+    if rows:
+        (OUT / "r2b_x6.tex").write_text(
+            "% generated: one row per episode\n" r"\begin{tabular}{lllcccccccr}\toprule" "\n"
+            r"Gate & Author & Rep & Accepted & Validity & Training (\%) & Held-out (\%) & Max loss & Client wins & Turns & Tokens \\"
+            r" \midrule" "\n" + "\n".join(rows) + "\n" r"\bottomrule\end{tabular}" "\n")
+    toks = defaultdict(list)
+    for e in eps:
+        toks[e["gate"]].append(e["tokens"])
+    return {"episodes": len(eps), "accepted": {g: sum(e["accepted"] for e in eps if e["gate"] == g) for g in "TRP"},
+            "heldout_uplift": {g: {"n": len(v), "median": statistics.median(v), "mean": statistics.mean(v),
+                                   "max": max(v), "min": min(v)} for g, v in by.items() if v},
+            "tokens_mean": {g: statistics.mean(v) for g, v in toks.items()},
+            "gt_invalid": [t for t, r in ev.items() if r.get("gt", {}).get("valid") is False]}
+
+
+def x7() -> dict:
+    eps = jl(RUNS_X7 / "episodes.jsonl")
+    rows = []
+    for m in ("fable", "sol"):
+        for e in sorted(jl(RUNS / f"e1big-{m}" / "episodes.jsonl"), key=lambda e: e["rep"]):
+            rows.append(f"E1-big (whole-file loop, 8 replies) & {m} & {e['rep']} & {'yes' if e['accepted'] else 'no'} & "
+                        f"{e.get('failure') or '--'} & {e['submitted_turn']} & {e['tokens'] // 1000}k \\\\")
+    for e in sorted(eps, key=lambda e: (e["model"], e["rep"])):
+        rows.append(f"X7 (workbench, 40 turns) & {SHORT[e['model']]} & {e['rep']} & {'yes' if e['accepted'] else 'no'} & "
+                    f"{e.get('failure') or '--'} & {e['turns']} & {e['tokens'] // 1000}k \\\\")
+    if eps:
+        (OUT / "r2b_x7.tex").write_text(
+            "% generated\n" r"\begin{tabular}{llccccr}\toprule" "\n"
+            r"Harness & Author & Rep & Passed & Failure & Turns & Tokens \\ \midrule" "\n" + "\n".join(rows)
+            + "\n" r"\bottomrule\end{tabular}" "\n")
+    return {"episodes": len(eps), "passed": sum(e["accepted"] for e in eps),
+            "tokens_passed": sorted(e["tokens"] for e in eps if e["accepted"])}
+
+
+def x5a_fixed() -> dict:
+    rows = jl(RUNS / "x5" / "reuse_a2a_fixed.jsonl")
+    reuse = jl(RUNS / "x5" / "reuse.jsonl")
+    if not rows or not reuse:
+        return {}
+    a2a = statistics.mean(r["a2a"]["tokens"] for r in rows)
+    pxc = statistics.mean(r["pxc"]["tokens"] for r in reuse)
+    author = statistics.median(e["tokens"] for m in ("fable", "sol") for e in jl(RUNS / f"e1big-{m}" / "episodes.jsonl")
+                               if e["accepted"])
+    return {"clients": len(rows), "a2a_accepts": sum(r["a2a"]["decision"] == "accept" for r in rows),
+            "a2a_tokens_mean": a2a, "pxc_tokens_mean": pxc, "author_median": author,
+            "break_even_n": round(author / (a2a - pxc), 1) if a2a > pxc else None}
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    summary = {"x1": x1(), "x1_revenue": x1_revenue(), "x3": x3(), "x4": x4(), "x5": x5()}
+    summary = {"x1": x1(), "x1_revenue": x1_revenue(), "x6": x6(), "x7": x7(), "x5a_fixed": x5a_fixed(), "x3": x3(), "x4": x4(), "x5": x5()}
     from .ledger import total
     summary["ledger_total"] = total()
     (OUT / "r2_summary.json").write_text(json.dumps(summary, indent=1) + "\n")

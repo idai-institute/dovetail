@@ -249,9 +249,13 @@ class LeanGate:
         assert self.kit.compile(spec_mod).ok, "spec does not compile"
         (self.out / "seals").mkdir(parents=True, exist_ok=True)
         path = self.out / "seals" / f"{nid}.json"
-        if path.is_file():  # a rerun of the same negotiation: the same spec, already sealed
+        if path.is_file():  # a rerun of the same negotiation: the same spec, already sealed (as seal_spec builds it)
+            import hashlib
             from pxc.core.models import SealResult
-            return SealResult.model_validate_json(path.read_text())
+            sealed = json.loads(path.read_text())
+            return SealResult(module=spec_mod, declaration=spec_decl, path=str(path.resolve()),
+                              sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+                              local_modules=sorted(sealed.get("modules", {})))
         return self.kit.seal_spec(spec_mod, spec_decl, path)
 
     def j1(self, target: str, spec_decl: str, seal, spec_sha: str) -> tuple[bool, str]:

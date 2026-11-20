@@ -158,7 +158,7 @@ class _LiveCoder(Coder):
             self.tracker.cached += 1
             return hit, True
         self.tracker.check()
-        data = self.post(self.provider.url, body, self.key, 300, self.name, headers=headers)
+        data = self.post(self.provider.url, body, self.key, getattr(self, "timeout_s", 300), self.name, headers=headers)
         value = self._keep(data)
         self.tracker.add_usage(self.spec.model, value["usage"])
         self.cache.put(key, value)

@@ -274,6 +274,9 @@ run. Results go to `runs/sats/r2/` and to the Overleaf report.
   crashed on the missing file (87k tokens, counted in the ledger, episode not recorded). The `axonhub-anthropic`
   entry now sends max_tokens 32000, as round 2's fable setting; the episode is rerun. sol's pilot: accepted,
   8 turns, 179k tokens.
+- R2b-9. **fable P-2 timed out twice at turn 7** (HTTP read timeout 300 s, four attempts each): a long-context turn
+  with a 32k thinking budget takes longer. The workbench client's timeout is now settable; X6/X7 use 900 s. The
+  rerun replays turns 1-6 from the episode's cache (0 new tokens). No episode record was written for the crashes.
 - R2b-6. **X5a' uses a copy** of the honest long program with negative values rejected
   (`sats/x6/honest_long_v2.py`); outputs identical on all 60 fixtures. X4's frozen program is unchanged.
 

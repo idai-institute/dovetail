@@ -80,6 +80,7 @@ def episode(*, model: str, tag: str, out: Path, kit: LeanToolkit, agent: str, ta
     tracker = CostTracker(1e9)  # the SATS ledger is the cap; checked before each turn below
     cache = Cache(f"coder-{tag}", out / "coder-cache")  # per episode: reps never replay each other
     coder = make_coder(CODER[model], tracker, allow_unverified=True, cache=cache)
+    coder.timeout_s = 900  # a long-context thinking turn can exceed the default 300 s (R2b-9)
     ws = Workspace(root, coder.spec.format, lambda modules: "", agent_id=agent, area="Candidates")
     ws.check = lean_check(ws, kit, self_check, [target])
     add_context(ws, task, targets=[target], spec_module=spec_module, extra=context)
