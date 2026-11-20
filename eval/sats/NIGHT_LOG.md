@@ -362,6 +362,10 @@ run. Results go to `runs/sats/r2/` and to the Overleaf report.
   domain. Median held-out-100 uplift +2.9 % in both (baseline +3.9 %). R accepted 14/20 in U and 18/20 in S. X12:
   haiku A2A accepts the reserve exploit 26/30, both pxc arms 0/30; opus-5 as X5a' reviewer accepts 10/10. X11:
   fable's loop reps run in parallel processes (`--rep-list`); the original process stops after its current rep.
+- R3-12. **Round 3 complete.** Lean held-out evaluation done for all 31 accepted designs (40 fresh auctions):
+  -3.2 % to +2.3 %, most at the baseline's -0.7 %. The six execution timeouts were re-checked on a quiet machine
+  (`rejudge --exec-timeouts`): all six time out again, so they are genuinely too slow (X8-opus-0/2/3, X10-opus-0/4,
+  X10-fable-1). Final: X8 15/20, X10 16/20. Report in Overleaf (`sections/r3.tex`).
 - R3-11. **The owner asked to stop using `claude-fable-5`** (weekly limit). The four X11 fable loop processes (reps
   1 in progress, 0, 3, 4) were killed; X11's fable loop arm has 1 finished rep (rep 2, failed: compile, 40 replies).
   No further fable calls this round. Partial-episode tokens stay in the ledger.
