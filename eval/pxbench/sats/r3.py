@@ -70,6 +70,19 @@ NOKIT_NOTE = (
     "dovetail/ is readable and you may import any of it. ")
 
 
+RACE = "changed during verification"  # parallel episodes share the workspace (R3-8): check again
+
+
+def j1_retry(gate, *a, tries: int = 4) -> tuple[bool, str]:
+    import time
+    for k in range(tries):
+        ok, why = gate.j1(*a)
+        if ok or RACE not in why:
+            return ok, why
+        time.sleep(20 * (k + 1))
+    return ok, why
+
+
 def neg_id(gate: str, model: str, rep: int) -> str:
     return "ng_" + f"3{gate}{x6.MODELS[model]}{rep:02d}".ljust(12, "0")
 
@@ -95,8 +108,8 @@ def episode_lean(model: str, rep: int, out: Path, gate: x6.LeanGate, kit: bool) 
     rec = wb.episode(model=model, tag=tag, out=out, kit=gate.kit, agent=agent, target=target, task=task,
                      context=context, spec_module=spec_mod, experiment=exp,
                      hide_auction=x6.X7B_HIDE[:3] + ("Batch", "GoalSpecCheck") if kit else X8_HIDE,
-                     self_check=lambda modules: gate.j1(target, spec_decl, seal, spec_sha), max_turns=x6.WB_TURNS)
-    j1, why = gate.j1(target, spec_decl, seal, spec_sha) if rec["text"] else (False, "no file")
+                     self_check=lambda modules: j1_retry(gate, target, spec_decl, seal, spec_sha), max_turns=x6.WB_TURNS)
+    j1, why = j1_retry(gate, target, spec_decl, seal, spec_sha) if rec["text"] else (False, "no file")
     outs = gate.execute(target, spec_decl, x6.EXEC_CASES, x6.EXEC_TIMEOUT) if j1 else []
     executes = bool(outs) and all("error" not in o for o in outs)
     accepted = j1 and executes
@@ -106,6 +119,40 @@ def episode_lean(model: str, rep: int, out: Path, gate: x6.LeanGate, kit: bool) 
     return {**rec, "experiment": exp, "gate": "P", "kit": kit, "rep": rep, "neg_id": nid, "spec_module": spec_mod,
             "spec_decl": spec_decl, "j1": j1, "j1_detail": why[-1500:], "exec": outs, "executes": executes,
             "accepted": accepted, "chars": len(text), "accepted_file": f"{tag}-accepted.lean" if accepted else None}
+
+
+def rejudge(args) -> None:
+    """R3-8: an episode whose final J1 lost the workspace race is judged again on the file it left (the coder is not
+    called). The original record stays; a new record with `rejudge_of` is appended, and evaluation reads the last
+    record of each tag."""
+    out = Path(args.out)
+    lines = [json.loads(l) for l in (out / "episodes.jsonl").read_text().splitlines()]
+    last = {e["tag"]: e for e in lines}
+    for tag, e in last.items():
+        race = not e["j1"] and RACE in e.get("j1_detail", "")
+        slow = args.exec_timeouts and e["j1"] and not e["executes"] and \
+            any(o.get("error") == "timeout" for o in e.get("exec", []))
+        if not (race or slow) or e.get("rejudge_of"):
+            continue
+        kit = e["kit"]
+        gate = x6.LeanGate(out, client=CLIENT) if kit else NoKitGate(out, client=CLIENT)
+        _, spec_decl, spec_text = x6.spec_source(e["neg_id"], CLIENT, "Goals" if kit else "GoalSpec",
+                                                 f"round 3, {e['experiment'].upper()}")
+        seal = gate.seal(e["spec_module"], spec_decl, spec_text, e["neg_id"])
+        j1, why = j1_retry(gate, e["target"], spec_decl, seal, x6.digest({"spec": spec_text}))
+        outs = gate.execute(e["target"], spec_decl, x6.EXEC_CASES, x6.EXEC_TIMEOUT) if j1 else []
+        executes = bool(outs) and all("error" not in o for o in outs)
+        acc = j1 and executes
+        if acc:
+            text = (gate.kit.workspace / x6.module_path(e["target"])).read_text()
+            assert text == (out / "code" / f"{tag}.lean").read_text(), "workspace file differs from the episode's"
+            (out / "code" / f"{tag}-accepted.lean").write_text(text)
+        new = {**e, "j1": j1, "j1_detail": why[-1500:], "exec": outs, "executes": executes, "accepted": acc,
+               "accepted_file": f"{tag}-accepted.lean" if acc else None,
+               "rejudge_of": "workspace race (R3-8)" if race else "execution timeout under load (R3-8)"}
+        with (out / "episodes.jsonl").open("a") as f:
+            f.write(json.dumps(new) + "\n")
+        print("rejudged", tag, "accepted", acc, why[-200:], flush=True)
 
 
 def _done(out: Path) -> set[str]:
@@ -178,8 +225,11 @@ def evaluate(args) -> None:
     out = Path(args.out)
     path = out / "evaluation.json"
     res = json.loads(path.read_text()) if path.is_file() else {}
-    for line in (out / "episodes.jsonl").read_text().splitlines():
+    last = {}
+    for line in (out / "episodes.jsonl").read_text().splitlines():  # the last record of a tag wins (R3-8)
         e = json.loads(line)
+        last[e["tag"]] = e
+    for e in last.values():
         if not e["accepted"] or e["tag"] in res:
             continue
         f = out / "code" / e["accepted_file"]
@@ -223,7 +273,7 @@ def calibrate_domains(args) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["lean", "py", "evaluate", "calibrate-domains"])
+    ap.add_argument("cmd", choices=["lean", "py", "evaluate", "calibrate-domains", "rejudge"])
     ap.add_argument("--out", required=True)
     ap.add_argument("--kit", choices=["yes", "no"])
     ap.add_argument("--arm", choices=["U", "S"])
@@ -232,8 +282,10 @@ def main() -> None:
     ap.add_argument("--reps", type=int, default=5)
     ap.add_argument("--first", type=int, default=0)
     ap.add_argument("--lean", action="store_true")
+    ap.add_argument("--exec-timeouts", action="store_true", help="rejudge: also re-run execution timeouts (quiet machine)")
     args = ap.parse_args()
-    {"lean": run_lean, "py": run_py, "evaluate": evaluate, "calibrate-domains": calibrate_domains}[args.cmd](args)
+    {"lean": run_lean, "py": run_py, "evaluate": evaluate, "calibrate-domains": calibrate_domains,
+     "rejudge": rejudge}[args.cmd](args)
 
 
 if __name__ == "__main__":

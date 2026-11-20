@@ -109,6 +109,9 @@ def _post(url: str, body: dict, key: str, timeout: float, who: str, attempts: in
             last = f"HTTP {r.status_code}: {r.text[:300]}"
             if r.status_code not in (408, 409, 429) and r.status_code < 500:
                 break  # a request error: retrying will not help
+            if r.status_code == 429 and attempt < attempts - 1:  # a gateway rate limit lasts minutes, not seconds
+                time.sleep(min(300, 30 * 2 ** attempt))
+                continue
         time.sleep(min(30, 2 ** attempt))
     raise BackendFailure(f"{who} failed: {last}")
 

@@ -334,6 +334,17 @@ run. Results go to `runs/sats/r2/` and to the Overleaf report.
   under Auction; no read of a hidden file. Projection: X8 about 1 M per episode, round 3 about 50 M in all, so the
   full X8, X10 and X9 runs start (one queue per model and experiment). The `LeanGate` client folder is now a
   parameter (round 3 uses `r3_client`).
+- R3-8. **Two harness failures, judged again without calling the coder.**
+  - (a) With 8 Lean episodes sharing the workspace, the final J1 can fail with "Source or dependency lock changed
+    during verification" (X10-sonnet-0 and X10-sol-0: their own run_check had VERIFIED). J1 now retries on that
+    message, the Lean queues were restarted on the new code (the cache replays finished turns), and
+    `r3 rejudge` judges the affected episodes again from the file they left.
+  - (b) X8-opus-0 passed J1, but its execution check timed out at 120 s while 16 Python search workers loaded the
+    machine. Execution timeouts are re-run once the machine is quiet (`rejudge --exec-timeouts`).
+  - Either way the original record stays, a record with `rejudge_of` is appended, and evaluation reads the last
+    record per tag. Both counts (before and after) are reported.
+  - Also: the gateway rate-limited `gpt-6.1-sol` (429) with three sol queues running. The workbench client now
+    waits 30 s, doubling to at most 5 min, on a 429.
 - R3-5. **No-kit spec module** `Auction/GoalSpec.lean` (definitions of `Goals` without `Groves`; `Goals` unchanged)
   and `GoalSpecCheck.lean` (hidden; certifies lossFeeCode against it). Both build.
 
