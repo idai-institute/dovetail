@@ -270,7 +270,8 @@ def run(args) -> None:
         if episodes.is_file() else set()
     model = Model(args.model, args.effort, 32000 if args.model.startswith("claude") else None)
     bench = LeanBench(out)
-    cells = [(a, r) for r in range(args.reps) for a in (args.arms or ARMS)]
+    reps = [int(x) for x in args.rep_list.split(",")] if getattr(args, "rep_list", None) else range(args.reps)
+    cells = [(a, r) for r in reps for a in (args.arms or ARMS)]
     random.Random(args.seed).shuffle(cells)
     for arm, rep in cells:
         if (arm, rep) in done:
@@ -293,6 +294,7 @@ def main() -> None:
     ap.add_argument("--effort", default="medium")
     ap.add_argument("--tag", default="", help="hex digit(s) in the negotiation id, to keep runs apart")
     ap.add_argument("--log-text", action="store_true")
+    ap.add_argument("--rep-list", help="comma-separated reps to run (parallel processes, X11)")
     ap.add_argument("--max-turns", type=int, default=MAX_TURNS, help="round 3, X11: the loop with a longer budget")
     run(ap.parse_args())
 
