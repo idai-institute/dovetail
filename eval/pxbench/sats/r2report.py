@@ -105,6 +105,8 @@ def x1() -> dict:
             proto = r.get("prototype", {})
             up40 = r.get("revenue_heldout40", {}).get("uplift") if proto.get("agrees_with_lean_on_5") else None
             eq = proto.get("vcg_equivalent_60", r.get("vcg_equivalent_on_lean_subset"))
+            if "timeout" in str(r.get("revenue_lean5", {}).get("errors")):  # compared against timeouts (R2b-14)
+                eq = "code"
         else:
             up20 = r.get("revenue_heldout20", {}).get("uplift")  # the Python code, gsvm-021..040
             up40 = r.get("revenue_heldout40", {}).get("uplift")
@@ -113,7 +115,7 @@ def x1() -> dict:
         rows.append(f"{e['gate']} & {SHORT[e['model']]} & {e['rep']} & {'yes' if e['accepted'] else 'no'} & "
                     f"{e['submissions']} & {valid} & "
                     f"{none20 if up20 is None else f'{up20 * 100:+.1f}'} & {'--' if up40 is None else f'{up40 * 100:+.1f}'} & "
-                    f"{'--' if eq is None else ('VCG' if eq else 'new')} & {e['tokens'] // 1000}k \\\\")
+                    f"{'--' if eq is None else ('new (code)' if eq == 'code' else 'VCG' if eq else 'new')} & {e['tokens'] // 1000}k \\\\")
     head = (r"\begin{tabular}{llcccccccr}\toprule" "\n"
             r"Gate & Author & Rep & Accepted & Subm. & Validity & Uplift, executed (\%)$^a$ & Uplift, 40 held-out (\%)$^b$ & Design & Tokens \\"
             r" \midrule" "\n")
@@ -217,6 +219,24 @@ def x6() -> dict:
             "\n" + "\n".join(rows) + "\n" r"\bottomrule\end{tabular}" "\n")
     eps = jl(RUNS_X6 / "episodes.jsonl")
     ev = json.loads((RUNS_X6 / "evaluation.json").read_text()) if (RUNS_X6 / "evaluation.json").is_file() else {}
+    rest_p = RUNS_X6 / "lean_heldout_041_060.json"
+    rest = json.loads(rest_p.read_text()) if rest_p.is_file() else {}
+    from fractions import Fraction
+    from .gt import HELDOUT_G, bids as gbids
+    from .mechanisms import client_view
+    from .vcg import vcg as vcgf
+
+    def vcg_total(names):
+        return sum(Fraction(client_view(vcgf(gbids(n)))["payment"]) for n in names)
+    v_a, v_b = vcg_total(HELDOUT_G[:20]), vcg_total(HELDOUT_G[20:])
+
+    def held40(tag, r):  # R2b-14: every gate on all 40 held-out auctions
+        if "heldout40" in r:
+            return r["heldout40"].get("uplift")
+        if tag in rest and r.get("heldout20", {}).get("uplift") is not None and rest[tag]["summary"]["executed"] == 20:
+            pay = (1 + Fraction(r["heldout20"]["uplift"])) * v_a + (1 + Fraction(rest[tag]["summary"]["uplift"])) * v_b
+            return float(pay / (v_a + v_b) - 1)
+        return None
     rows, by = [], defaultdict(list)
     for e in sorted(eps, key=lambda e: ("TRP".index(e["gate"]), e["model"], e["rep"])):
         r = ev.get(e["tag"], {})
@@ -228,17 +248,18 @@ def x6() -> dict:
             valid = "--" if not g else ("valid" if g.get("valid") else
                                         f"T{g['truthful_violations']} IR{g['ir_violations']} E{g['efficiency_violations']}")
         tr, h = r.get("train", {}), r.get("heldout20", {})
-        if e["accepted"] and h.get("uplift") is not None:
-            by[e["gate"]].append(h["uplift"])
+        h40 = held40(e["tag"], r) if e["accepted"] else None
+        if h40 is not None:
+            by[e["gate"]].append(h40)
         rows.append(f"{e['gate']} & {SHORT[e['model']]} & {e['rep']} & {'yes' if e['accepted'] else 'no'} & {valid} & "
-                    f"{pct(tr.get('uplift'))} & {pct(h.get('uplift'))} & "
+                    f"{pct(tr.get('uplift'))} & {pct(h.get('uplift'))} & {pct(h40)} & "
                     f"{h.get('max_loss', '--') if h else '--'} & "
                     f"{h.get('client_wins', '--')}/{h.get('vcg_client_wins', '--') if h else '--'} & "
                     f"{e.get('turns', e.get('replies', '--'))} & {e['tokens'] // 1000}k \\\\")
     if rows:
         (OUT / "r2b_x6.tex").write_text(
-            "% generated: one row per episode\n" r"\begin{tabular}{lllcccccccr}\toprule" "\n"
-            r"Gate & Author & Rep & Accepted & Validity & Training (\%) & Held-out (\%) & Max loss & Client wins & Turns & Tokens \\"
+            "% generated: one row per episode\n" r"\begin{tabular}{lllccccccccr}\toprule" "\n"
+            r"Gate & Author & Rep & Accepted & Validity & Training (\%) & Held-out 20 (\%) & Held-out 40 (\%) & Max loss & Client wins & Turns & Tokens \\"
             r" \midrule" "\n" + "\n".join(rows) + "\n" r"\bottomrule\end{tabular}" "\n")
     toks = defaultdict(list)
     for e in eps:

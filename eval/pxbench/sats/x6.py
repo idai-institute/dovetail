@@ -467,9 +467,27 @@ def evaluate(args) -> None:
               r["gt"].get("efficiency_violations"), flush=True)
 
 
+def lean_rest(args) -> None:
+    """R2b-14: the accepted Lean designs on gsvm-g-041..060, so every gate has 40 held-out auctions."""
+    out = Path(args.out)
+    path = out / "lean_heldout_041_060.json"
+    res = json.loads(path.read_text()) if path.is_file() else {}
+    gate = LeanGate(out)
+    for line in (out / "episodes.jsonl").read_text().splitlines():
+        e = json.loads(line)
+        if e["gate"] != "P" or not e["accepted"] or e["tag"] in res:
+            continue
+        _, spec_decl, _ = spec_source(e["neg_id"])
+        rest = HELDOUT_G[20:]
+        outs = gate.execute(e["target"], spec_decl, rest, 600)
+        res[e["tag"]] = {"summary": _summ(rest, outs), "outputs": outs}
+        path.write_text(json.dumps(res, indent=1))
+        print(e["tag"], res[e["tag"]]["summary"], flush=True)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["calibrate", "run", "x7", "evaluate"])
+    ap.add_argument("cmd", choices=["calibrate", "run", "x7", "evaluate", "lean-rest"])
     ap.add_argument("--lean", action="store_true")
     ap.add_argument("--hide", action="store_true", help="x7: hide what E1-big never saw (X7b)")
     ap.add_argument("--out", required=True)
@@ -478,7 +496,7 @@ def main() -> None:
     ap.add_argument("--reps", type=int, default=3)
     ap.add_argument("--first", type=int, default=0)
     args = ap.parse_args()
-    {"calibrate": calibrate, "run": run, "x7": run_x7, "evaluate": evaluate}[args.cmd](args)
+    {"calibrate": calibrate, "run": run, "x7": run_x7, "evaluate": evaluate, "lean-rest": lean_rest}[args.cmd](args)
 
 
 if __name__ == "__main__":

@@ -297,6 +297,13 @@ run. Results go to `runs/sats/r2/` and to the Overleaf report.
   cause in R-sol-2: its residual welfare never leaves a good unsold. Lean tests: two library tests failed because
   `Dovetail/Properties/Trace.olean` was not built in work/dovetail; after `lake build Dovetail.Properties.Trace`
   all Lean-marked tests pass (unrelated to these changes).
+- R2b-14. **Third advisor review.** (1) Under the other reading of "assignment" (every good sold), the four
+  non-monotone failures pass all 200 profiles and vcg, lossfee5 and the other five fail 13-15
+  (`zero_token_checks_allsold.json`): an ambiguity in my English requirement, not wrong designs; the wide-domain
+  manipulability (2 fable T designs, empty bundle valued) is reading-independent, witness verified. (2) Revenue on
+  20 held-out auctions ranked designs differently from 40; P designs now run in Lean on gsvm-g-041..060
+  (`lean_heldout_041_060.json`) and all gates are reported on 40. (3) X1's two timed-out P designs were labelled
+  "new" from a comparison against timeouts; now "new (code)".
 - R2b-6. **X5a' uses a copy** of the honest long program with negative values rejected
   (`sats/x6/honest_long_v2.py`); outputs identical on all 60 fixtures. X4's frozen program is unchanged.
 
