@@ -357,6 +357,11 @@ run. Results go to `runs/sats/r2/` and to the Overleaf report.
   other Claude episode edited through it). These three are reported as run (failed) and separately as harness
   failures; no replacement reps (choosing which reps count would bias the cell). It also applied to round 2b's fable
   episodes, which used the editor without seeing it.
+- R3-10. **X9 complete (80 episodes; `r3_x9.tex`).** Domain unstated (U): 34/40 accepted, all GT-valid on SATS
+  data, 12/34 fail the wide domain (sonnet 7, fable 2, opus 2, sol 1). Stated (S): 37/40 accepted, 0/37 fail any
+  domain. Median held-out-100 uplift +2.9 % in both (baseline +3.9 %). R accepted 14/20 in U and 18/20 in S. X12:
+  haiku A2A accepts the reserve exploit 26/30, both pxc arms 0/30; opus-5 as X5a' reviewer accepts 10/10. X11:
+  fable's loop reps run in parallel processes (`--rep-list`); the original process stops after its current rep.
 - R3-5. **No-kit spec module** `Auction/GoalSpec.lean` (definitions of `Goals` without `Groves`; `Goals` unchanged)
   and `GoalSpecCheck.lean` (hidden; certifies lossFeeCode against it). Both build.
 
