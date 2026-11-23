@@ -43,6 +43,15 @@
 
 #let head(t) = text(size: 20pt, weight: "bold", fill: accent, t)
 
+#let src = read("failing_design.py").split("\n")
+#let code(from, to, bad: (), size: 10pt) = block(fill: rgb("F6F6F6"), radius: 4pt, inset: 6pt, width: 100%, {
+  set text(size: size)
+  for n in range(from, to + 1) {
+    block(width: 100%, spacing: 0pt, inset: (y: 1.6pt, x: 3pt), fill: if n in bad { rgb("F8D7D7") } else { none },
+      [#box(width: 2em, text(fill: muted, str(n))) #raw(src.at(n - 1), lang: "python")])
+  }
+})
+
 #let tag(body) = box(fill: rgb("F0F4F8"), stroke: 0.8pt + accent, inset: (x: 7pt, y: 4pt), radius: 3pt,
   text(size: 13pt, fill: accent, weight: "bold", body))
 
@@ -291,26 +300,27 @@
 
 #slide([Real failure: an accepted design breaks when winning nothing is worth something], section: "Results",
   cite: [Round 3, arm U, claude-sonnet-5-5 with the test gate, random bid profile "wide1"; the same profile breaks 6 of the 12 failing designs])[
-  #grid(columns: (1.15fr, 1fr), column-gutter: 0.3in,
-    block(fill: rgb("F6F6F6"), radius: 4pt, inset: 10pt, text(size: 13pt, font: "DejaVu Sans Mono")[
-      ```
-      best_k, best_u = 0, 0  # "nothing" = utility 0
-      for k in range(1, 32): # empty bundle skipped
-          # price = harm to others + 5
-          p = f[full] - f[full & ~k] + DELTA
-          u = bid[k] - p
-          if u > best_u:     # buy if worth > 0
-              best_k, best_u = k, u
-      ```
-      #text(font: "Arial", size: 13pt, fill: muted)[The design treats "winning nothing" as worth 0. True on SATS data, not in general.]]),
+  #grid(columns: (1.25fr, 1fr), column-gutter: 0.3in,
     [
-      #head[Client's true values]
+      #text(size: 16pt)[The design offers the client a menu: each bundle at a price (harm to the others + 5), and gives the option with the best score.]
+      #v(0.08in)
       #set text(size: 16pt)
-      - Goods {1, 2}: *89*; nothing: *63*
-      - Price of {1, 2}: 38 → design sells: 89 − 38 = *51*
-      - Bid all zeros → gets nothing, keeps *63*
-      - Lying pays: *not truthful*
-      - Welfare 392 vs best 399: loss 7 > 5
+      #table(columns: (1.6in, 1.25in, 1.25in), inset: 6pt, align: (left, center, center),
+        table.hline(stroke: 0.8pt + primary),
+        [*Option*], [*Client really gets*], [*Code scores it*],
+        table.hline(stroke: 0.5pt + rule-c),
+        [goods {1, 2} at price 38], [89 − 38 = 51], [51 ✓],
+        [nothing], [*63*], table.cell(fill: rgb("FBEAEA"))[*0* ✗],
+        table.hline(stroke: 0.8pt + primary))
+    ],
+    [
+      #head[What happens]
+      #set text(size: 16pt)
+      - Truthful bid → code sells {1, 2}: client gets *51*
+      - Bid all zeros → every bundle scores below 0 → nothing: client keeps *63*
+      - Lying pays: *not truthful*; welfare loss 7 > 5
+      #v(0.05in)
+      #link(<app-code>)[#text(size: 14pt, fill: accent)[→ Appendix C: full code, faulty lines marked]]
     ])
 ]
 
@@ -480,4 +490,24 @@
   - Round 3: 71/71 accepted Python designs valid on SATS data
   - Predictions committed before any model call (round 3)
   - Limits: 4 × 5 auctions, Lean scored on 40, 3 sonnet runs lost to a gateway bug
+]
+
+#app([Appendix C — The failing design, part 1 of 2], [`_best_others`: the others' best welfare on each set of goods (correct)])[
+  #metadata(none) <app-code>
+  #grid(columns: (1fr, 1fr), column-gutter: 0.15in, code(1, 15, size: 11.5pt), code(16, 29, size: 11.5pt))
+  #v(0.05in)
+  #text(size: 13pt, fill: muted)[`f[S]` = best total value the three other bidders make by splitting the goods in `S` (leftovers unsold); dynamic programming over subsets, one bidder at a time. Lines 23–28 are redundant but harmless.]
+]
+
+#app([Appendix C — The failing design, part 2 of 2], [`run`: lines 36–37 assume winning nothing is worth 0])[
+  #grid(columns: (5.9in, 1fr), column-gutter: 0.2in,
+    code(31, 45, bad: (36, 37), size: 12pt),
+    [
+      #set text(size: 14pt)
+      - *Line 38:* price of bundle `k` = others' loss + 5; ignores the client's bid (fine)
+      - *Line 36:* the "get nothing" option starts at score 0, but its true value is `bid[0]`
+      - *Line 37:* the loop starts at 1, so the empty bundle never competes
+      - *Fix:* `best_u = bid[0]` on line 36
+      #text(size: 13pt, fill: muted)[Training (SATS) bids always have `bid[0] = 0`, so tests and review could not see it.]
+    ])
 ]
