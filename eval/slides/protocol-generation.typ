@@ -147,15 +147,15 @@
 
 // ---------------------------------------------------------------- 3. Method
 #slide([The pxc loop: requirement in, proved code out, then the code runs with no model], section: "Method")[
-  #let st(t, d) = block(fill: soft, stroke: 1pt + accent, radius: 5pt, inset: 8pt, width: 1.65in, height: 1.35in,
-    [#text(size: 16pt, weight: "bold", fill: primary, t) \ #text(size: 14pt, d)])
+  #let st(t, d) = block(fill: soft, stroke: 1pt + accent, radius: 5pt, inset: 9pt, width: 100%, height: 1.75in,
+    [#text(size: 18pt, weight: "bold", fill: primary, t) \ #text(size: 16pt, d)])
   #let arr = align(horizon, text(size: 24pt, fill: accent)[→])
   #v(0.1in)
-  #grid(columns: (auto, auto, auto, auto, auto, auto, auto), column-gutter: 0.06in,
+  #grid(columns: (1fr, auto, 1fr, auto, 1fr, auto, 1fr), column-gutter: 0.08in,
     st[Client][English want + sealed Lean spec], arr,
-    st[Author model][Mechanism code + Lean proof], arr,
-    st[Gates][J1 proof ⊢ spec, J2 spec ⇒ owner, J3 owner tests], arr,
-    st[Executor][Runs agreed code, no model, any number of times])
+    st[Author][Mechanism code + Lean proof], arr,
+    st[Gates][J1: proof ⊢ spec \ J2: spec ⇒ owner \ J3: owner tests], arr,
+    st[Executor][Runs the code, no model, many times])
   #v(0.15in)
   #text(size: 17pt)[*Failed gate → feedback* (compile errors, failing cases) to the author, up to a turn budget. Proof library: Dovetail (Lean 4).]
 ]
