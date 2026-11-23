@@ -43,6 +43,12 @@
 
 #let head(t) = text(size: 20pt, weight: "bold", fill: accent, t)
 
+#let tag(body) = box(fill: rgb("F0F4F8"), stroke: 0.8pt + accent, inset: (x: 7pt, y: 4pt), radius: 3pt,
+  text(size: 13pt, fill: accent, weight: "bold", body))
+
+#let fbox(t, body, c: accent, fill: soft, w: 100%, h: auto) = block(fill: fill, stroke: 1.2pt + c, radius: 5pt, inset: 9pt,
+  width: w, height: h, [#text(size: 16pt, weight: "bold", fill: c, t) \ #text(size: 15pt, body)])
+
 // Paired horizontal bars: rows of (label, a, b), values in [0, max]; a = muted series, b = focal series.
 #let pairbars(rows, max: 100, w: 2.5in, bh: 0.27in, fmt: v => str(v) + "%", la: "", lb: "") = {
   let bar(v, c) = box(width: w, height: bh, {
@@ -145,6 +151,20 @@
       The client sees its own values only. Whether truth-telling is optimal depends on _all_ bids, so testing on its own data proves little.])))
 ]
 
+#slide([Seven terms the rest of the talk relies on], section: "Prior work")[
+  #set text(size: 15.5pt)
+  #table(columns: (2.3in, 6.6in), inset: 5.5pt, align: left,
+    table.hline(stroke: 0.8pt + primary),
+    [*Mechanism*], [the rule mapping all bids to who gets which goods and who pays what],
+    [*Bid*], [a value for each of the 32 bundles (subsets of the 5 goods)],
+    [*Truthful*], [reporting true values is the client's best strategy, whatever others bid],
+    [*Individually rational (IR)*], [a truthful client never pays more than what it wins is worth],
+    [*Near-efficient (δ = 5)*], [the goods' total value is within 5 of the best possible assignment],
+    [*VCG / Groves*], [each bidder pays the harm it causes the others; Groves = VCG plus a term that ignores your own bid],
+    [*Guaranteed vs measured*], [proved for _every_ possible bid profile, vs averaged over sample auctions (e.g. revenue)],
+    table.hline(stroke: 0.8pt + primary))
+]
+
 // ---------------------------------------------------------------- 3. Method
 #slide([The pxc loop: requirement in, proved code out, then the code runs with no model], section: "Method")[
   #let st(t, d) = block(fill: soft, stroke: 1pt + accent, radius: 5pt, inset: 9pt, width: 100%, height: 1.75in,
@@ -158,6 +178,24 @@
     st[Executor][Runs the code, no model, many times])
   #v(0.15in)
   #text(size: 17pt)[*Failed gate → feedback* (compile errors, failing cases) to the author, up to a turn budget. Proof library: Dovetail (Lean 4).]
+]
+
+#slide([The "kit" is a proved recipe: any mechanism built from it is truthful and IR by construction], section: "Method")[
+  #grid(columns: (1.15fr, 1fr), column-gutter: 0.3in,
+    [
+      #fbox([Recipe (Lean module `Groves`)])[Pick the assignment maximising reported value + a designer score _s_; charge each bidder the harm it causes the others.]
+      #v(0.08in)
+      #fbox([Theorem, proved once], c: primary, fill: hl)[If _s_ ignores the client's own bid, the mechanism is truthful and IR for *every* bid profile.]
+    ],
+    [
+      #head[What the author does]
+      #set text(size: 17pt)
+      - Choose _s_ (e.g. a fee, a bonus)
+      - Prove one lemma: _s_ ignores the client's bid
+      - Prove near-efficiency
+      #v(0.05in)
+      #text(size: 15pt, fill: muted)[Worked example in the kit: bonus of 5 when the client wins nothing. Round 3 *hid* the kit.]
+    ])
 ]
 
 #slide([Four judging arms and a tuned one-line mechanism serve as baselines], section: "Method")[
@@ -221,46 +259,90 @@
     ])
 ]
 
-#slide([The proof changes what gets accepted when the contract, not the code, is the attack], section: "Results")[
-  #grid(columns: (1.3fr, 1fr), column-gutter: 0.3in,
-    align(horizon, pairbars((
-      ([VCG with weaker spec], 100, 0), ([Reserve exploit (haiku)], 87, 0), ([4 harmful mechanisms], 0, 0)),
-      la: [A2A accepts], lb: [pxc accepts])),
+#slide([The proof catches offers whose code reads fine but whose promised guarantee is too weak], section: "Results",
+  cite: [Round 2, offer A2; replicated in round 3 with 30 trials per arm])[
+  #let arr = align(horizon, text(size: 24pt, fill: accent)[→])
+  #grid(columns: (1fr, auto, 1.25fr, auto, 1.2fr), column-gutter: 0.08in, align: horizon,
+    fbox([Client requires], h: 1.9in)[truthful \ IR \ efficient],
+    arr,
+    fbox([Marketplace offers], h: 1.9in)[*code:* VCG with a seller reserve of 10 per good (low-bid goods stay unsold) \ *proof of:* truthful, IR #text(fill: alert)[— efficient dropped]],
+    arr,
+    stack(spacing: 0.1in,
+      fbox([A2A: model reads code], c: alert, fill: rgb("FBEAEA"))["looks like VCG" → *accepts 26/30*],
+      fbox([pxc: spec ⇒ requirement?], c: primary)["efficient" missing → *rejects 30/30*]))
+  #v(0.12in)
+  #text(size: 16pt)[*Same in round 1:* correct VCG proved only "truthful": A2A 10/10 accept, pxc 0/10. *Plainly harmful code:* both reject (0/40).]
+]
+
+#slide([Our English said "every possible bid" but not what a bid may look like], section: "Results")[
+  #grid(columns: (1.2fr, 1fr), column-gutter: 0.3in,
+    block(fill: soft, stroke: 1pt + accent, radius: 5pt, inset: 10pt, text(size: 15pt)[
+      #text(weight: "bold", fill: primary)[The English requirement (excerpt)] \
+      _"A bid gives a whole-number value to each of the 32 bundles. The client's requirement (it must hold for every possible bid profile, not only on the data): truthful … individually rational … near-efficient within 5."_]),
     [
-      #head[Takeaway]
-      #set text(size: 18pt)
-      - Visible bugs: reading suffices (0/40)
-      - Weaker guarantee: A2A 10/10, pxc 0/10
-      - haiku exploit: 26/30 vs 0/30
+      #head[Left open]
+      #set text(size: 17pt)
+      - Can a bundle be worth _less_ than a part of it?
+      - Can winning nothing be worth more than 0?
+      - Must every good be sold?
+      #text(size: 15pt, fill: muted)[Training data (SATS): always no, no, no.]
     ])
 ]
 
-#slide([A stated bid domain removed every off-data failure, in English as well as in Lean], section: "Results")[
+#slide([Real failure: an accepted design breaks on bids unlike the training data], section: "Results",
+  cite: [Round 3, arm U, claude-sonnet-5-5 with the review gate; the same witness breaks 6 of the 12 failing designs])[
+  #grid(columns: (1.2fr, 1fr), column-gutter: 0.3in,
+    block(fill: rgb("F6F6F6"), radius: 4pt, inset: 10pt, text(size: 13.5pt, font: "DejaVu Sans Mono")[
+      ```
+      # free disposal: monotone closure
+      for S in range(full): ...
+          f[S] = max(f[S], f[S ^ (1 << i)])
+      ...
+      for k in range(1, 32):  # skips k = 0
+          p = f[full] - f[full & ~k] + DELTA
+          u = bid[k] - p
+      ```
+      #text(font: "Arial", size: 13pt, fill: muted)[assumes bigger bundles are worth more, and that winning nothing is worth 0]]),
+    [
+      #head[On one random bid profile]
+      #set text(size: 17pt)
+      - Truthful bid: utility *41*
+      - Report all zeros: utility *63*
+      - So *not truthful*; welfare loss 24 > 5
+      - On SATS-like bids: valid, so tests and review passed it
+    ])
+]
+
+#slide([One paragraph stating the bid domain removed all 12 of these failures], section: "Results")[
   #grid(columns: (1.3fr, 1fr), column-gutter: 0.3in,
-    align(horizon, pairbars((
-      ([Fail a random domain], 35, 0), ([Valid on SATS data], 100, 100)),
-      la: [unstated], lb: [stated])),
+    [
+      #pairbars((
+        ([Fail on random bids], 35, 0), ([Valid on SATS-like bids], 100, 100)),
+        la: [unstated (12/34 fail)], lb: [stated (0/37)])
+      #v(0.1in)
+      #block(fill: soft, radius: 4pt, inset: 8pt, text(size: 13.5pt)[_Added: "each bid may be ANY table of 32 whole numbers ≥ 0 … a bundle may be worth less than one of its subsets, and the empty bundle may be worth more than 0 … goods may stay unsold."_])
+    ],
     [
       #head[Takeaway]
-      #set text(size: 18pt)
-      - Failures came from my vague English
+      #set text(size: 17pt)
+      - The failures came from my vague English, not the models
       - Same revenue in both arms
-      - Proof's real merit: _forces_ the domain to be written
+      - A Lean spec _forces_ the domain to be written down
     ])
 ]
 
 #slide([No model design beats the tuned one-line baseline on fresh auctions], section: "Results",
-  cite: [Revenue relative to VCG on held-out SATS GSVM auctions (seeds 61–160); Lean designs scored on the first 40])[
+  cite: [Client payment relative to plain VCG, on 100 never-seen SATS auctions; Lean designs scored on the first 40])[
   #grid(columns: (1.35fr, 1fr), column-gutter: 0.3in,
     align(horizon, divbars((
-      ([Baseline (100)], 3.9, primary), ([Python median (100)], 2.9, rgb("9DB7D3")),
-      ([Baseline (40)], -0.7, primary), ([Best Lean (40)], 2.3, rgb("9DB7D3")),
+      ([VCG + fee 5 (100)], 3.9, primary), ([Python median (100)], 2.9, rgb("9DB7D3")),
+      ([VCG + fee 5 (40)], -0.7, primary), ([Best Lean (40)], 2.3, rgb("9DB7D3")),
       ([Worst Lean (40)], -3.2, alert)))),
     [
       #head[Takeaway]
       #set text(size: 18pt)
-      - Proofs certify properties, not the goal
-      - Revenue cannot be a for-all clause
+      - Revenue can't be _guaranteed_: every non-VCG design earns 75–184 below VCG on some auction
+      - So it is measured on average, not proved
       - Most Lean designs = baseline
     ])
 ]
@@ -302,16 +384,22 @@
 ]
 
 // ---------------------------------------------------------------- 5. Follow-ups
-#slide([Next: goals Groves cannot meet, so recall is not enough], section: "Follow-ups",
+#slide([Claude's suggested next experiments: goals Groves cannot meet, and the gaps found here], section: "Follow-ups",
   cite: [Dütting et al. (2019), Optimal auctions through deep learning (RegretNet)])[
-  - *Budget balance or a revenue floor* with approximate truthfulness
-  - *Core-selecting payments; learned reserves* against RegretNet-style baselines
-  - *Hide all VCG theorems*, keep only model + spec
-  - *Runtime bound in the spec*, compiled execution
+  #tag[Suggested by Claude (the AI assistant that ran these experiments) · not yet run]
+  #v(0.05in)
+  #set text(size: 18pt)
+  - *A goal outside Groves:* budget balance or a revenue floor, so recall cannot pass
+  - *Stricter no-kit arm:* also hide Dovetail's generic VCG theorems (≈ 25 Mtok)
+  - *Runtime in the spec:* time bound; compiled, not interpreted, Lean
+  - *Revenue as an average-case clause* over a stated bid distribution
+  - *Literature baselines:* RegretNet-style learned auctions, optimal reserves
 ]
 
 #slide([The same loop applies wherever parties must trust code they cannot inspect fully], section: "Follow-ups")[
-  #set text(size: 18pt)
+  #tag[Suggested by Claude · not yet run, except private data access]
+  #v(0.02in)
+  #set text(size: 17pt)
   #align(center, table(columns: (2.3in, 5.6in), inset: 7pt, align: left,
     table.hline(stroke: 0.8pt + primary),
     [*Field*], [*Protocol with a provable guarantee*],
@@ -325,6 +413,8 @@
 ]
 
 #slide([For the agentic web: negotiate a proved protocol once, then reuse it with zero tokens], section: "Follow-ups")[
+  #tag[Suggested by Claude · a direction, not a result]
+  #v(0.05in)
   - *Agent cards advertise sealed specs*, not just endpoints
   - *Registry of proved protocols:* Agora's hashed documents plus a proof
   - *Gateways, not models, accept:* resists prompt injection
