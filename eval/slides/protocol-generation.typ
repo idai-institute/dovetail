@@ -289,27 +289,28 @@
     ])
 ]
 
-#slide([Real failure: an accepted design breaks on bids unlike the training data], section: "Results",
-  cite: [Round 3, arm U, claude-sonnet-5-5 with the review gate; the same witness breaks 6 of the 12 failing designs])[
-  #grid(columns: (1.2fr, 1fr), column-gutter: 0.3in,
-    block(fill: rgb("F6F6F6"), radius: 4pt, inset: 10pt, text(size: 13.5pt, font: "DejaVu Sans Mono")[
+#slide([Real failure: an accepted design breaks when winning nothing is worth something], section: "Results",
+  cite: [Round 3, arm U, claude-sonnet-5-5 with the test gate, random bid profile "wide1"; the same profile breaks 6 of the 12 failing designs])[
+  #grid(columns: (1.15fr, 1fr), column-gutter: 0.3in,
+    block(fill: rgb("F6F6F6"), radius: 4pt, inset: 10pt, text(size: 13pt, font: "DejaVu Sans Mono")[
       ```
-      # free disposal: monotone closure
-      for S in range(full): ...
-          f[S] = max(f[S], f[S ^ (1 << i)])
-      ...
-      for k in range(1, 32):  # skips k = 0
+      best_k, best_u = 0, 0  # "nothing" = utility 0
+      for k in range(1, 32): # empty bundle skipped
+          # price = harm to others + 5
           p = f[full] - f[full & ~k] + DELTA
           u = bid[k] - p
+          if u > best_u:     # buy if worth > 0
+              best_k, best_u = k, u
       ```
-      #text(font: "Arial", size: 13pt, fill: muted)[assumes bigger bundles are worth more, and that winning nothing is worth 0]]),
+      #text(font: "Arial", size: 13pt, fill: muted)[The design treats "winning nothing" as worth 0. True on SATS data, not in general.]]),
     [
-      #head[On one random bid profile]
-      #set text(size: 17pt)
-      - Truthful bid: utility *41*
-      - Report all zeros: utility *63*
-      - So *not truthful*; welfare loss 24 > 5
-      - On SATS-like bids: valid, so tests and review passed it
+      #head[Client's true values]
+      #set text(size: 16pt)
+      - Goods {1, 2}: *89*; nothing: *63*
+      - Price of {1, 2}: 38 → design sells: 89 − 38 = *51*
+      - Bid all zeros → gets nothing, keeps *63*
+      - Lying pays: *not truthful*
+      - Welfare 392 vs best 399: loss 7 > 5
     ])
 ]
 
