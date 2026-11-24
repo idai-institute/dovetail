@@ -14,7 +14,8 @@ Definitions: [`Temporal`](../../Dovetail/Temporal.lean),
 | Property | Mathematical statement on a trace |
 | --- | --- |
 | State invariance | $\forall t,\ I(\rho(t))$ |
-| Eventual reachability (`Liveness` / `Termination`) | $\exists t,\ Q(\rho(t))$ |
+| Eventual reachability (`Liveness`) | $\exists t,\ Q(\rho(t))$ |
+| Termination (`Termination`, same as `IrreversibleCompletion`) | $(\exists t,\ Q(\rho(t)))\wedge\forall t\le u,\ Q(\rho(t))\Rightarrow Q(\rho(u))$ |
 | Response, `LeadsTo P Q` | $\forall t,\ P(\rho(t))\Rightarrow\exists u\ge t,\ Q(\rho(u))$ |
 | Bounded response, `Within k P Q` | $\forall t,\ P(\rho(t))\Rightarrow\exists u\in[t,t+k],\ Q(\rho(u))$ |
 | Eventual stability | $\exists t,\ \forall u\ge t,\ Q(\rho(u))$ |
@@ -96,7 +97,8 @@ from every occurrence**, and implies eventual permanent completion. The converse
 fails if completion was already true and then revoked before the stable suffix.
 `DistributedAtomicCommitment.irreversible_completion` derives this property for
 each participant under its declared progress condition. It allows continued
-service after completion; quiescence is a separate choice.
+service after completion; quiescence is a separate choice. `Termination done`
+is the same contract (`termination_iff_irreversibleCompletion`).
 
 Agreement alone need not prove that anyone decides. `EventuallyAlwaysAgrees`
 asks that all honest views agree at every time after some point. Update delivery

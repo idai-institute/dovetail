@@ -38,7 +38,12 @@ theorem stateInvariant_safety (safe : S → Prop) : Safety (StateInvariant safe)
   exact good t
 
 def Liveness (good : S → Prop) : TraceProperty S := Eventually good
-def Termination (done : S → Prop) : TraceProperty S := Eventually done
+/-- `done` is eventually reached and, from every state where it holds, holds at
+every later time: completion is never revoked. Same contract as
+`IrreversibleCompletion` (`termination_iff_irreversibleCompletion`). Reaching
+`done` without persistence is `Liveness`. -/
+def Termination (done : S → Prop) : TraceProperty S :=
+  fun ρ => Eventually done ρ ∧ Persistent done ρ
 
 /-- Completion occurs and cannot be revoked, including before any later stable
 suffix. Further service may continue; this does not require quiescence. -/
@@ -49,6 +54,10 @@ theorem IrreversibleCompletion.eventuallyAlways {done : S → Prop} {ρ : Trace 
     (h : IrreversibleCompletion done ρ) : EventuallyAlways done ρ := by
   obtain ⟨t, ht⟩ := h.1
   exact ⟨t, fun u le => h.2 t u le ht⟩
+
+/-- `Termination` and `IrreversibleCompletion` state the same contract. -/
+theorem termination_iff_irreversibleCompletion {done : S → Prop} {ρ : Trace S} :
+    Termination done ρ ↔ IrreversibleCompletion done ρ := Iff.rfl
 
 /-- Agreement of decisions made in the same execution. This is a trace property
     when the global state includes every participant's decision. -/
