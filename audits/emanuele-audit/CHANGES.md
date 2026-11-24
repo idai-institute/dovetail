@@ -175,3 +175,28 @@ deprecate the snapshot adapters or make them quantify over `active`.
   disk space (see the pull request).
 
 **Commit.** `Document confidentiality snapshot scope` on `emanuele-audit`.
+
+## Local Lean verification of fixes 1–3
+
+Fixes 1 and 3 above say Lean compilation was left to CI. Core CI on the pull
+request could not run, because the GitHub runner ran out of disk space during
+Lean setup. The same thing happens on `main`. The commits were therefore
+compiled locally on 2026-11-24 at `4165196`, which contains all three fixes:
+
+- Toolchain: Lean 4.34.1 (from `lean-toolchain`), with the Mathlib and Duper
+  revisions pinned in `lakefile.lean`. Mathlib came from the prebuilt cache
+  (`lake exe cache get`).
+- Every command ran under `python3 scripts/resource_limited_run.py`, which
+  limits it to 2 GiB of memory, no swap, 200% CPU and one Lean thread, as
+  required by `AGENTS.md`. The commands ran one at a time.
+
+| Command | Result |
+| --- | --- |
+| `lake build` | Full library, 325 modules (3403 jobs): completed with no errors in about 24 minutes. No file changed by fixes 1–3 produced a warning or an error. |
+| `lake env lean -t0 -j1 Audit.lean` | Passed. Compared with the committed `review/audit-output.txt`, the only difference is the safe-declaration count, 15948 → 15949. The extra declaration is the new `termination_iff_irreversibleCompletion`, which depends on no axioms. No theorem depends on `sorryAx` or on any axiom outside `propext`, `Classical.choice` and `Quot.sound`. |
+| `lake env lean tests/GDocFollowupRegressions.lean` | Passed with no messages. This file contains fix 1's new regressions. |
+
+Not run locally: the full `scripts/validate.py`, which rewrites the `review/*`
+evidence files, and the other regression files. `review/audit-output.txt` is
+generated evidence, is excluded from `source-manifest.sha256`, and is left for
+the validation workflow to regenerate.
