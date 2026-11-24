@@ -32,3 +32,6 @@ viewer/dist/
 *.swo
 *~
 .claude/settings.local.json
+
+# Overleaf project: a separate git repo (remote: Overleaf). TeX lives there, code here.
+eval/overleaf/
