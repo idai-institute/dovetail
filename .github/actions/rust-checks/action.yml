@@ -1,0 +1,24 @@
+name: Rust and WebAssembly checks
+description: Check the pinned compiler, native protocols, Lean certificates and browser runtime.
+runs:
+  using: composite
+  steps:
+    - name: Install pinned Rust compiler and development libraries
+      shell: bash
+      run: rustup toolchain install nightly-2026-08-18 --profile minimal --component rustc-dev --component llvm-tools --component rust-src --target wasm32-unknown-unknown
+    - name: Fetch locked compiler dependencies
+      shell: bash
+      run: cargo +nightly-2026-08-18 fetch --locked --manifest-path rust/Cargo.toml
+    - name: Check compiler, native nodes, certificates and WebAssembly
+      shell: bash
+      env:
+        DOVETAIL_RUST_LEAN: '1'
+        LEAN_NUM_THREADS: '1'
+        UV_USE_IO_URING: '0'
+      run: |
+        cargo +nightly-2026-08-18 test --locked --offline --manifest-path rust/Cargo.toml --lib --bins
+        python3 tests/test_rust_machine.py -v
+        python3 tests/test_rust_channel_walkthrough.py -v
+        python3 tests/test_auction_web.py -v
+        python3 scripts/build_auction_site.py --out "$RUNNER_TEMP/auction-site"
+        node tests/test_auction_wasm.mjs "$RUNNER_TEMP/auction-site"
