@@ -175,8 +175,15 @@ transaction eventually commits or aborts.
 
 [`Properties.Atomicity`](../Dovetail/Properties/Trace.lean),
 `TransactionResolution`, and `ExclusiveResolution` keep safety, liveness, and
-mutual exclusion separate. This family is used when reasoning about escrow,
-settlement, two-phase commit, durable auctions, and payments.
+mutual exclusion separate. Each is checked one state at a time, so on its own
+none of them forbids a decision that is later reversed, an abort followed by a
+commit, or a run that aborts every transaction. They are building blocks: the
+complete contracts in [`Properties.Transactions`](../Dovetail/Properties/Transactions.lean),
+`GlobalAtomicTransaction` and `DistributedAtomicCommitment`, add stable
+decisions, commit validity, non-triviality and termination. These contracts
+target escrow, settlement, two-phase commit, durable auctions, and payments.
+No protocol in the repository instantiates them yet; for example,
+`Examples/TwoPC.lean` proves only the one-state predicate `commitSafe`.
 
 **Lean references.** [`Dovetail.Properties.Atomicity`](../Dovetail/Properties/Trace.lean) (declaration), [`Dovetail.Properties.TransactionResolution`](../Dovetail/Properties/Trace.lean) (declaration), [`Dovetail.Properties.ExclusiveResolution`](../Dovetail/Properties/Trace.lean) (declaration)
 
