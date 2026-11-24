@@ -1,0 +1,29 @@
+title = "Dovetail secret scanning"
+
+[extend]
+useDefault = true
+
+# Public BIP341 private test keys, verified byte-for-byte against bitcoin/bips
+# commit 200f9b26fe0a2f235a2af8b30c4be9f12f6bc9cb. This exception applies only
+# to these exact values, in this exact fixture, under the generic API-key rule.
+[[allowlists]]
+description = "Published BIP341 wallet test vectors"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['(?:^|/)tests/fixtures/bitcoin/bip341-wallet-test-vectors\.json$']
+regexes = [
+  '^1e4da49f6aaf4e5cd175fe08a32bb5cb4863d963921255f33d3bc31e1343907f$',
+  '^2405b971772ad26915c8dcdf10f238753a9b837e5f8e6a86fd7c0cce5b7296d9$',
+  '^241c14f2639d0d7139282aa6abde28dd8a067baa9d633e4e7230287ec2d02901$',
+  '^415cfe9c15d9cea27d8104d5517c06e9de48e2f986b695e4f5ffebf230e725d8$',
+  '^65b6000cd2bfa6b7cf736767a8955760e62b6649058cbc970b7c0871d786346b$',
+  '^6b973d88838f27366ed61c9ad6367663045cb456e28335c109e30717ae0c6baa$',
+  '^77863416be0d0665e517e1c375fd6f75839544eca553675ef7fdf4949518ebaa$',
+  '^97323385e57015b75b0339a549c56a948eb961555973f0951f555ae6039ef00d$',
+  '^a8e7aa924f0d58854185a490e6c41f6efb7b675c0f3331b7f14b549400b4d501$',
+  '^c7b0e81f0a9a0b0499e112279d718cca98e79a12e2f137c72ae5b213aad0d103$',
+  '^d3c7af07da2d54f7a7735d3d0fc4f0a73164db638b2f2f7c43f711f6d4aa7e64$',
+  '^ea260c3b10e60f6de018455cd0278f2f5b7e454be1999572789e6a9565d26080$',
+  '^ec18ce6af99f43815db543f47b8af5ff5df3b2cb7315c955aa4a86e8143d2bf5$',
+  '^f36bb07a11e469ce941d16b63b11b9b9120a84d9d87cff2c84a8d4affb438f4e$',
+]
