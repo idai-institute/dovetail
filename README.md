@@ -14,6 +14,7 @@ of agent-proposed designs and machine-checked proofs.
 - [Illustrated guide](presentations/dovetail-illustrated-guide.pdf): examples, diagrams and a compact reference.
 - [Protocol library](docs/LIBRARY.md): reusable properties, proofs, primitives and templates, with check and review status.
 - [Documentation hub](docs/README.md): all guides, references and research developments.
+- [Use Dovetail in your project](examples/consumer/README.md): a pinned Lake dependency and a checked consumer example.
 
 ## Build and check
 
