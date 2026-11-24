@@ -80,7 +80,10 @@ def coalitionView {C : Set (Fin n)} {Memory : Type} (θ : A.Types)
   ((fun i : C => θ i.val), (fun i : C => A.observe i.val w.1), w.2)
 
 /-- Active-attacker privacy compares the same code, initialization and environment.
-    Own inputs are fixed; admissibility is nonempty. Arbitrary memory types are allowed. -/
+    Own inputs are fixed; admissibility is nonempty. Arbitrary memory types are allowed.
+    The view is the current one; memory changes only on `active` rounds, so with
+    inactive rounds correlations between views at different times are not compared.
+    `ThreatContext.BoundedConfidentiality` compares the complete transcript. -/
 def ActiveConfidentiality (honest : A.Profile) (environments : Set A.Environment)
     (C : Set (Fin n)) (samePublic : A.Types → A.Types → Prop)
     (active : A.Hist → Bool) (idle : (i : C) → A.Action i.val) : Prop :=

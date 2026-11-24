@@ -117,3 +117,61 @@ durable auctions, and payments". Two problems:
 
 **Commit.** `Document atomicity predicates as building blocks` on
 `emanuele-audit`.
+
+## Fix 3: confidentiality scope documented (documentation and docstrings only)
+
+**Property.** #8 Confidentiality and perfect/statistical privacy.
+
+**Issue.** The definitions and existing proofs are correct, but the text
+overstated what is implemented.
+
+- `Model.Confidentiality`, `Model.ConfidentialUntil` and
+  `Arena.ActiveConfidentiality` compare, at each time, the coalition's current
+  view and its retained memory. Memory changes only on rounds where `active`
+  holds, so with inactive rounds two views that are each uniform can together
+  reveal the secret. This is finding A1 in
+  [`PROPERTY_SEMANTICS_RECHECK_2026-10-12.md`](../PROPERTY_SEMANTICS_RECHECK_2026-10-12.md)
+  and A5 in [`PROPERTY_REVIEW_2026-10-12.md`](../PROPERTY_REVIEW_2026-10-12.md).
+  The full-transcript API that it recommended
+  (`ThreatContext.BoundedConfidentiality`, `AllTimeConfidentiality`) was added,
+  but the old adapters were neither changed nor marked, and no protocol proves
+  the new API.
+- Every existing certificate uses `active := fun _ => true`, so none is affected:
+  the sealed auction proves `ConfidentialUntil 3` and the sealed mechanisms prove
+  `ConfidentialUntil 2`, for every coalition, with one fixed environment.
+- `StatisticalPrivacy` is not used anywhere: there is no operational statistical
+  adapter and no protocol result, although the property's meaning mentions laws
+  "within a stated statistical distance".
+- The environment set of every proof is a single service, and the environment's
+  own observations are not part of the compared view.
+
+**Change.** No proof or definition changed. Two Lean files gained docstring
+text only.
+
+| File | Change |
+| --- | --- |
+| `docs/audits/DOVETAIL_AUDIT.md` | Section 8: added a paragraph on the snapshot comparison and `active`, the full-transcript API, what is actually proved, and the missing statistical result. The existing text is unchanged. |
+| `docs/theory/RANKED_PROPERTIES_PROOFS_PRIMITIVES.md` | Same paragraph. |
+| `library/entries/properties/confidentiality-and-perfect-statistical-privacy.json` | Same paragraph in `meaning`. The `lean` references are unchanged. |
+| `docs/LIBRARY.md` | Regenerated with `python3 scripts/library.py`. `tests/LibraryReferences.lean` is byte-identical. |
+| `Dovetail/Protocol/Verification.lean` | New docstring on `Model.Confidentiality`; one sentence added to the `Model.ConfidentialUntil` docstring. |
+| `Dovetail/Controllers.lean` | Two sentences added to the `ActiveConfidentiality` docstring. |
+| `source-manifest.sha256` | Regenerated. |
+| `audits/emanuele-audit/CHANGES.md` | This entry. |
+
+**Not done (future work, separate pull request).** Re-prove the auction and
+sealed-mechanism privacy against `ThreatContext.BoundedConfidentiality`, then
+deprecate the snapshot adapters or make them quantify over `active`.
+
+**Validation.**
+
+- Review: the Lean diff adds only text inside `/-- ... -/` docstrings, so
+  elaboration and proofs are unaffected; no docstring contains `-/`. Every link
+  target and named declaration exists. No other file copies these docstrings.
+- Non-Lean checks, all passing: `scripts/source_manifest.py --check`,
+  `scripts/library.py --check`, `tests/test_library.py`,
+  `tests/test_source_manifest.py` and `tests/test_source_fingerprint.py`.
+- Lean compilation is left to CI, which is currently blocked by the runner's
+  disk space (see the pull request).
+
+**Commit.** `Document confidentiality snapshot scope` on `emanuele-audit`.

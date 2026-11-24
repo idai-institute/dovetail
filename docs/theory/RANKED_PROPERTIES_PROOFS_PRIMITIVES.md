@@ -141,6 +141,20 @@ same observable law, or laws within a stated statistical distance.
 coalition views, retained memory, environments, attacks, and time horizons.
 Privacy therefore protects only what the specified observer can see.
 
+These adapters compare, at each time, the coalition's current view and its
+retained memory, and memory is updated only on rounds where `active` holds. They
+therefore protect the whole view history only when `active` holds at every round;
+with inactive rounds, two views that are each uniform can together reveal the
+secret. The full-transcript versions are
+[`ThreatContext.BoundedConfidentiality`](../../Dovetail/ThreatContext.lean) and
+[`AllTimeConfidentiality`](../../Dovetail/Protocol/PrivacyScope.lean), which no
+protocol proves yet. The proved results are `ConfidentialUntil` before release
+in the sealed auction (`Examples/AuctionPrivacy.lean`) and the sealed mechanisms
+(`Mechanisms/Privacy.lean`): exact equality of laws for every coalition, with
+`active` true at every round and one fixed environment, whose own observations
+are not part of the compared view. `StatisticalPrivacy` has no operational
+adapter and no protocol result.
+
 ### 9. Differential privacy
 
 **Meaning.** For adjacent inputs and every output event \(B\),
