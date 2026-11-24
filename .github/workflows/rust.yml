@@ -1,0 +1,38 @@
+name: Rust and WebAssembly
+on:
+  pull_request:
+    paths:
+      - 'rust/**'
+      - 'Dovetail/**'
+      - 'scripts/rust_machine.py'
+      - 'scripts/run_rust_machine.py'
+      - 'scripts/auction_web.py'
+      - 'scripts/build_auction_site.py'
+      - 'scripts/dovetail.py'
+      - 'scripts/specification.py'
+      - 'tests/test_rust*'
+      - 'tests/test_auction_web.py'
+      - 'tests/test_auction_wasm.mjs'
+      - 'lean-toolchain'
+      - 'lakefile.lean'
+      - 'lake-manifest.json'
+      - '.github/actions/**'
+      - '.github/workflows/rust.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: rust-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  rust:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      LEAN_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check source snapshot
+        run: python3 scripts/source_manifest.py --check
+      - uses: ./.github/actions/lean-setup
+      - uses: ./.github/actions/rust-checks
