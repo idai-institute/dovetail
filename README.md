@@ -107,3 +107,9 @@ not deployed implementations. Read the
 To extend the library, follow [Contributing](CONTRIBUTING.md) for the PR workflow,
 semantic review criteria and validation evidence. Preserve the
 [original formalization](docs/ORIGINAL_FORMALIZATION.md) as the design reference.
+
+## License
+
+First-party code and documentation are dual-licensed under
+[MIT OR Apache-2.0](LICENSING.md), at your choice. Third-party material retains
+its original licenses and attribution.
