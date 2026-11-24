@@ -1,8 +1,17 @@
 # Repository readiness assessment
 
-Assessed on 2026-09-22 against [the original design](../ORIGINAL_FORMALIZATION.md).
+Current validation status updated on 2026-11-24 against
+[the original design](../ORIGINAL_FORMALIZATION.md). The domain assessments below
+retain their stated mathematical boundaries; the [validation record](../../VALIDATION.md)
+identifies exact checked commits, counts and evidence.
 
 ## Verdict
+
+The full Ubuntu x86_64 workflow passed on November 22 at `9a8f619a5`, including
+324 production modules, independent kernel replay, 41 protocol manifests and
+the native Rust/WebAssembly checks. Its source-bound formal receipt was verified
+against that commit. This establishes a reproducible experimental workflow;
+it does not establish human semantic approval or physical deployment correctness.
 
 Ready to use as an **agent-assisted protocol modeling and proof workflow**. A protocol,
 its substrate and adversaries, execution-derived utilities, a list of requirements, and
@@ -209,9 +218,10 @@ rejection of wrong certificate types, additional axioms, unfinished proofs and
 target-defined command/pretty-printer output forgery. See
 [VALIDATION.md](../../VALIDATION.md) for the resulting counts and local evidence.
 
-Lean 4.19.0, pinned mathlib, Duper and lean-auto are installed on the local ARM64 machine.
-The original mathlib and supporting-library revisions were preserved. GitHub Actions is
-configured for Ubuntu x86_64; no hosted workflow result has been observed.
+The production library pins Lean 4.34.1, mathlib, Duper and lean-auto. Both local
+Linux ARM64 evidence and a completed Ubuntu x86_64 workflow are recorded in
+[VALIDATION.md](../../VALIDATION.md). The separate native interpreter extraction
+retains its own Lean 4.31 toolchain and historical evidence.
 
 ## Remaining boundaries
 
@@ -228,8 +238,10 @@ configured for Ubuntu x86_64; no hosted workflow result has been observed.
    universal approximate-DP composition, unbounded economic identity creation, automatic
    abstraction, or universal synthesis/decidability claim is supplied. New concurrent code
    does not automatically inherit every original sequential refinement/cost theorem.
-4. **Project maturity:** API stability is not promised; the first hosted CI run and a
-   reuse-license choice remain release decisions. Kernel enumeration can take minutes;
+4. **Project maturity:** API stability is not promised. Repository-wide licensing,
+   publication clearance and maintainer/release policy remain release work. Full
+   hosted validation has passed; retain evidence for each release candidate.
+   Kernel enumeration can take minutes;
    portable minimum resource requirements have not been established.
 5. **Beyond the current theoretical target:** concrete network, authentication/storage,
    clock, escrow and delivery implementations would need their own realization proofs.

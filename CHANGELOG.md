@@ -1,5 +1,22 @@
 # Unreleased
 
+## 2026-11-22 — hosted validation
+
+- Full Ubuntu x86_64 validation passed at `9a8f619a5`: 324 production modules,
+  independent kernel replay and 41 certificates / 515 requirements, followed by
+  the native Rust and WebAssembly checks. See `VALIDATION.md` for exact evidence.
+
+## 2026-11-15–17 — integrated library and contribution workflow
+
+- Integrated the Lean 4.34.1, Sybil, library and Rust branches while preserving
+  the earlier audit repairs and their provenance.
+- Added metadata validation for 48 active catalog entries and 94 Lean references;
+  kept two incomplete data-access templates outside the active catalog.
+- Added PR contribution and semantic-review criteria, source-bound Core/full CI
+  receipts, and direct comparison of validation inputs with committed Git blobs.
+- Kept machine checks, historical evidence, human approval and deployment
+  assumptions separate. Simplified the README and library navigation.
+
 ## 2026-11-01 — Lean 4.34.1 toolchain
 
 - Moved to Lean 4.34.1 with mathlib, Duper and lean-auto at their v4.34.1 releases
