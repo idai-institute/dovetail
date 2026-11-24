@@ -130,6 +130,11 @@ PROVIDERS = {
     "zai": Provider("chat", "https://api.z.ai/api/paas/v4/chat/completions", "ZAI_API_KEY"),
     "moonshot": Provider("chat", "https://api.moonshot.ai/v1/chat/completions", "MOONSHOT_API_KEY"),
     "minimax": Provider("chat", "https://api.minimax.io/v1/chat/completions", "MINIMAX_API_KEY"),
+    "axonhub": Provider("responses", os.environ.get("AXONHUB_BASE_URL", "http://localhost:8090/v1") + "/responses",
+                        "AXONHUB_API_KEY", {"reasoning": {"effort": "high"}}),
+    "axonhub-anthropic": Provider("anthropic",
+                                  os.environ.get("AXONHUB_BASE_URL", "http://localhost:8090/v1") + "/messages",
+                                  "AXONHUB_API_KEY", {"max_tokens": 32000}),
 }
 
 Post = Callable[..., dict]
@@ -151,7 +156,7 @@ class _LiveCoder(Coder):
             self.tracker.cached += 1
             return hit, True
         self.tracker.check()
-        data = self.post(self.provider.url, body, self.key, 300, self.name, headers=headers)
+        data = self.post(self.provider.url, body, self.key, getattr(self, "timeout_s", 300), self.name, headers=headers)
         value = self._keep(data)
         self.tracker.add_usage(self.spec.model, value["usage"])
         self.cache.put(key, value)
@@ -253,8 +258,8 @@ class AnthropicCoder(_LiveCoder):
                 messages.append({"role": "user", "content": [
                     {"type": "tool_result", "tool_use_id": c["id"], "content": c["output"], "is_error": c["error"]}
                     for c in h["calls"]]})
-        body = {"model": self.model, "max_tokens": 16000, "system": system, "messages": messages,
-                "tools": [t.anthropic() for t in tools]}
+        body = {"model": self.model, "max_tokens": 16000, **self.provider.extra, "system": system,
+                "messages": messages, "tools": [t.anthropic() for t in tools]}
         value, cached = self._ask(body, {"x-api-key": self.key, "anthropic-version": "2023-06-01"})
         content = value["content"]
         text = "\n".join(b["text"] for b in content if b.get("type") == "text")

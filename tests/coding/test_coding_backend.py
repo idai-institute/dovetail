@@ -156,6 +156,17 @@ async def test_max_turns_and_bad_arguments(layout):
     assert call["error"] and "not valid JSON" in call["output"]
 
 
+async def test_an_empty_turn_is_nudged_not_taken_as_the_answer(layout):
+    from pxc.coding.workbench import MAX_NUDGES, NUDGE
+    coder = FakeCoder(["", *SCRIPT], model="deepseek-chat")
+    result = await backend(coder).run_turn(request(layout, lean=FakeLeanToolkit(layout.tree)))
+    assert result.ok and package(layout).is_file() and result.usage["turns"] == 1 + len(SCRIPT)
+    assert {"user": NUDGE} in coder.requests[1]["history"]
+    coder = FakeCoder([""] * (MAX_NUDGES + 1), model="deepseek-chat")
+    result = await backend(coder).run_turn(request(layout, lean=FakeLeanToolkit(layout.tree)))
+    assert result.usage["turns"] == MAX_NUDGES + 1 and not result.usage["changed"]
+
+
 async def test_no_lean_toolkit_is_reported_by_run_check(layout, monkeypatch):
     monkeypatch.setattr("pxc.coding.backend.default_toolkit", lambda tree, kind=None: None)
     coder = FakeCoder([[("Write", {"file_path": TARGET_PATH, "content": PACKAGE})], [("run_check", {})], "Done."],

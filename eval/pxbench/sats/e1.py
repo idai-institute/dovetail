@@ -173,7 +173,11 @@ class LeanBench:
             return {"j1": False, "j3": False, "failure": kind, "detail": diag[-1500:]}
         package = self.package(module, text, inst.spec_source.declaration)
         self.kit.materialize(AUTHOR, "Candidates", package.files)
-        receipt = self.kit.check_request(package, digest(package), self.seals[neg_id], inst.spec_source_sha256)
+        for attempt in range(4):
+            receipt = self.kit.check_request(package, digest(package), self.seals[neg_id], inst.spec_source_sha256)
+            if receipt.ok or "changed during verification" not in (receipt.error or ""):
+                break
+            time.sleep(20 * (attempt + 1))
         j1 = bool(receipt.ok and receipt.request_satisfied)
 
         def lean_run(stdin: dict) -> dict:
@@ -185,8 +189,9 @@ class LeanBench:
                 "j3_failed": [r["case_id"] for r in j3.results if not r["ok"]]}
 
 
-def episode(model: Model, bench: LeanBench | None, arm: str, rep: int, out: Path, calls_path: Path) -> dict:
-    neg_id = "ng_" + f"e1{ARMS.index(arm):02d}{rep:02d}".ljust(12, "0")
+def episode(model: Model, bench: LeanBench | None, arm: str, rep: int, out: Path, calls_path: Path,
+            tag: str = "", log_text: bool = False) -> dict:
+    neg_id = "ng_" + f"e1{tag}{ARMS.index(arm):02d}{rep:02d}".ljust(12, "0")
     inst = bench.setup(neg_id) if bench else None
     spec_module = inst.spec_source.module if inst else ""
     spec_decl = inst.spec_source.declaration if inst else ""
@@ -203,8 +208,11 @@ def episode(model: Model, bench: LeanBench | None, arm: str, rep: int, out: Path
         answer = model.ask(sys_prompt.replace("{module}", module or "-"), user)
         reply = answer.get("text", "")
         with calls_path.open("a") as f:
-            f.write(json.dumps({"experiment": "e1", "arm": arm, "rep": rep, "turn": turn,
-                                "tokens": tokens(answer.get("usage", {})), "error": answer.get("error")}) + "\n")
+            rec = {"experiment": "e1", "arm": arm, "rep": rep, "turn": turn, "model": model.model,
+                   "tokens": tokens(answer.get("usage", {})), "error": answer.get("error")}
+            if log_text:
+                rec |= {"system": sys_prompt.replace("{module}", module or "-"), "user": user, "reply": reply}
+            f.write(json.dumps(rec) + "\n")
         lang = "python" if arm == "a2a-code" else "lean"
         code = extract(reply, lang)
         act = action(reply) if turn < MAX_TURNS else "submit"
@@ -252,19 +260,22 @@ def episode(model: Model, bench: LeanBench | None, arm: str, rep: int, out: Path
 
 
 def run(args) -> None:
+    global MAX_TURNS
+    MAX_TURNS = getattr(args, "max_turns", MAX_TURNS)
     out = Path(args.out)
     (out / "code").mkdir(parents=True, exist_ok=True)
     episodes, calls = out / "episodes.jsonl", out / "calls.jsonl"
     done = {(json.loads(l)["arm"], json.loads(l)["rep"]) for l in episodes.read_text().splitlines()} \
         if episodes.is_file() else set()
-    model = Model(args.model)
+    model = Model(args.model, args.effort, 32000 if args.model.startswith("claude") else None)
     bench = LeanBench(out)
-    cells = [(a, r) for r in range(args.reps) for a in (args.arms or ARMS)]
+    reps = [int(x) for x in args.rep_list.split(",")] if getattr(args, "rep_list", None) else range(args.reps)
+    cells = [(a, r) for r in reps for a in (args.arms or ARMS)]
     random.Random(args.seed).shuffle(cells)
     for arm, rep in cells:
         if (arm, rep) in done:
             continue
-        e = episode(model, bench if arm != "a2a-code" else None, arm, rep, out / "code", calls)
+        e = episode(model, bench if arm != "a2a-code" else None, arm, rep, out / "code", calls, args.tag, args.log_text)
         with episodes.open("a") as f:
             f.write(json.dumps(e) + "\n")
         print(f"{arm:10s} rep {rep}: accepted={e['accepted']} failure={e.get('failure')} turn={e['submitted_turn']} "
@@ -279,6 +290,11 @@ def main() -> None:
     ap.add_argument("--arms", nargs="*")
     ap.add_argument("--model", default="gpt-6.1-sol")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--effort", default="medium")
+    ap.add_argument("--tag", default="", help="hex digit(s) in the negotiation id, to keep runs apart")
+    ap.add_argument("--log-text", action="store_true")
+    ap.add_argument("--rep-list", help="comma-separated reps to run (parallel processes, X11)")
+    ap.add_argument("--max-turns", type=int, default=MAX_TURNS, help="round 3, X11: the loop with a longer budget")
     run(ap.parse_args())
 
 

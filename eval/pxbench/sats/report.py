@@ -1,6 +1,6 @@
 """Generate the report's tables as LaTeX fragments from the run data (no number typed by hand).
 
-    cd eval && ../.venv/bin/python -m pxbench.sats.report --run ../runs/sats/e2 --out sats/report/generated
+    cd eval && ../.venv/bin/python -m pxbench.sats.report --run ../runs/sats/e2   # writes eval/overleaf/sats-auction/generated
 
 Inputs: <run>/checks.json (deterministic checks), <run>/trials.jsonl (E2 trials),
 eval/sats/PREDICTIONS.md (T2 predictions, parsed). Outputs one .tex file per table plus numbers.tex
@@ -222,8 +222,10 @@ def loop_tables(run: Path, out: Path, numbers: dict) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", type=Path, required=True)
-    ap.add_argument("--out", type=Path, default=SATS / "report" / "generated")
+    ap.add_argument("--out", type=Path, default=SATS.parent / "overleaf" / "sats-auction" / "generated")
     args = ap.parse_args()
+    if not args.out.parent.parent.is_dir():
+        raise SystemExit(f"{args.out.parent.parent} is missing: clone the Overleaf project there first")
     args.out.mkdir(parents=True, exist_ok=True)
     checks = json.loads((args.run / "checks.json").read_text())
     trials = load_trials(args.run)

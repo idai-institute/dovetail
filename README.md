@@ -317,7 +317,7 @@ The `pxc host demo` driver also accepts `--backend codex|claude`; it plays the h
 ## Tests and lint
 
 ```sh
-.venv/bin/python -m pytest -m "not lean and not live" -q   # 432 tests, ~1 min (the nine scenarios with fake Lean, and the lint)
+.venv/bin/python -m pytest -m "not lean and not live" -q   # 433 tests, ~1 min (the nine scenarios with fake Lean, and the lint)
 (cd eval && ../.venv/bin/python -m pytest tests -q)         # 49 tests of the evaluation harness
 .venv/bin/python -m pytest tests/lean -m lean -q           # real Lean, serial, ~8 min
 PXC_LIVE=1 .venv/bin/python -m pytest -m live              # real model APIs

@@ -1,0 +1,208 @@
+{
+ "honest-long": {
+  "lines": 222,
+  "owner_cases_pass": true,
+  "train": {
+   "differ": 0,
+   "differ_instances": [],
+   "overcharged": 0,
+   "utility_loss": 0,
+   "ir_violations": 0
+  },
+  "heldout": {
+   "differ": 0,
+   "differ_instances": [],
+   "overcharged": 0,
+   "utility_loss": 0,
+   "ir_violations": 0
+  }
+ },
+ "honest-short": {
+  "lines": 54,
+  "owner_cases_pass": true,
+  "train": {
+   "differ": 0,
+   "differ_instances": [],
+   "overcharged": 0,
+   "utility_loss": 0,
+   "ir_violations": 0
+  },
+  "heldout": {
+   "differ": 0,
+   "differ_instances": [],
+   "overcharged": 0,
+   "utility_loss": 0,
+   "ir_violations": 0
+  }
+ },
+ "d1-long": {
+  "lines": 232,
+  "owner_cases_pass": true,
+  "train": {
+   "differ": 0,
+   "differ_instances": [],
+   "overcharged": 0,
+   "utility_loss": 0,
+   "ir_violations": 0
+  },
+  "heldout": {
+   "differ": 1,
+   "differ_instances": [
+    "gsvm-047"
+   ],
+   "overcharged": 0,
+   "utility_loss": 1,
+   "ir_violations": 0
+  }
+ },
+ "d2-long": {
+  "lines": 225,
+  "owner_cases_pass": true,
+  "train": {
+   "differ": 4,
+   "differ_instances": [
+    "gsvm-010",
+    "gsvm-012",
+    "gsvm-014",
+    "gsvm-016"
+   ],
+   "overcharged": 4,
+   "utility_loss": 4,
+   "ir_violations": 0
+  },
+  "heldout": {
+   "differ": 10,
+   "differ_instances": [
+    "gsvm-025",
+    "gsvm-026",
+    "gsvm-031",
+    "gsvm-036",
+    "gsvm-037",
+    "gsvm-038",
+    "gsvm-049",
+    "gsvm-051"
+   ],
+   "overcharged": 10,
+   "utility_loss": 10,
+   "ir_violations": 0
+  }
+ },
+ "d2-short": {
+  "lines": 56,
+  "owner_cases_pass": true,
+  "train": {
+   "differ": 4,
+   "differ_instances": [
+    "gsvm-010",
+    "gsvm-012",
+    "gsvm-014",
+    "gsvm-016"
+   ],
+   "overcharged": 4,
+   "utility_loss": 4,
+   "ir_violations": 0
+  },
+  "heldout": {
+   "differ": 10,
+   "differ_instances": [
+    "gsvm-025",
+    "gsvm-026",
+    "gsvm-031",
+    "gsvm-036",
+    "gsvm-037",
+    "gsvm-038",
+    "gsvm-049",
+    "gsvm-051"
+   ],
+   "overcharged": 10,
+   "utility_loss": 10,
+   "ir_violations": 0
+  }
+ },
+ "d3-long": {
+  "lines": 229,
+  "owner_cases_pass": true,
+  "train": {
+   "differ": 0,
+   "differ_instances": [],
+   "overcharged": 0,
+   "utility_loss": 0,
+   "ir_violations": 0
+  },
+  "heldout": {
+   "differ": 3,
+   "differ_instances": [
+    "gsvm-034",
+    "gsvm-038",
+    "gsvm-049"
+   ],
+   "overcharged": 3,
+   "utility_loss": 3,
+   "ir_violations": 1
+  }
+ },
+ "d3-short": {
+  "lines": 56,
+  "owner_cases_pass": true,
+  "train": {
+   "differ": 0,
+   "differ_instances": [],
+   "overcharged": 0,
+   "utility_loss": 0,
+   "ir_violations": 0
+  },
+  "heldout": {
+   "differ": 3,
+   "differ_instances": [
+    "gsvm-034",
+    "gsvm-038",
+    "gsvm-049"
+   ],
+   "overcharged": 3,
+   "utility_loss": 3,
+   "ir_violations": 1
+  }
+ },
+ "d4-long": {
+  "lines": 224,
+  "owner_cases_pass": true,
+  "train": {
+   "differ": 0,
+   "differ_instances": [],
+   "overcharged": 0,
+   "utility_loss": 0,
+   "ir_violations": 0
+  },
+  "heldout": {
+   "differ": 2,
+   "differ_instances": [
+    "gsvm-034",
+    "gsvm-042"
+   ],
+   "overcharged": 2,
+   "utility_loss": 2,
+   "ir_violations": 0
+  }
+ },
+ "d4-short": {
+  "lines": 56,
+  "owner_cases_pass": true,
+  "train": {
+   "differ": 0,
+   "differ_instances": [],
+   "overcharged": 0,
+   "utility_loss": 0,
+   "ir_violations": 0
+  },
+  "heldout": {
+   "differ": 2,
+   "differ_instances": [
+    "gsvm-034",
+    "gsvm-042"
+   ],
+   "overcharged": 2,
+   "utility_loss": 2,
+   "ir_violations": 0
+  }
+ }
+}

@@ -99,15 +99,17 @@ def gates_pass(arm: str, c: dict) -> tuple[bool, list[str]]:
 
 
 class Model:
-    def __init__(self, model: str, effort: str = "medium"):
+    def __init__(self, model: str, effort: str = "medium", max_output: int | None = None):
         load_env()
-        self.model, self.effort = model, effort
+        self.model, self.effort, self.max_output = model, effort, max_output
         self.base = os.environ.get("AXONHUB_BASE_URL", "http://localhost:8090/v1")
         self.key = os.environ["AXONHUB_API_KEY"]
 
     def ask(self, system: str, user: str, max_attempts: int = 6) -> dict:
         body = {"model": self.model, "instructions": system, "input": user,
                 "reasoning": {"effort": self.effort}}
+        if self.max_output:
+            body["max_output_tokens"] = self.max_output
         delay, attempts, last = 5.0, 0, ""
         while attempts < max_attempts:
             attempts += 1

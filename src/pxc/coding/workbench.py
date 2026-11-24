@@ -30,6 +30,9 @@ from .clients import Coder
 from .tools import CONTEXT, DOVETAIL, MINE, Workspace, edit_help
 
 DEFAULT_TURNS = 16
+MAX_NUDGES = 2
+NUDGE = ("Your last turn produced no text and no tool call; it may have hit the output limit while thinking. "
+         "Continue the task: make your next edit or call run_check, and keep your reasoning short.")
 GUIDE = Path("skills/dovetail-lean-author/SKILL.md")
 GUIDE_IN_WORKSPACE = Path(".agents/skills/dovetail-lean-author/SKILL.md")
 GUIDE_FILE = CONTEXT + "dovetail_guide.md"
@@ -210,6 +213,7 @@ def run_workbench(coder: Coder, ws: Workspace, system: str, user: str, record: d
     record.update({**coder.spec.describe(), "backend": coder.name, "prompt": {"system": system, "user": user},
                    "tools": [t.name for t in tools], "transcript": transcript, "max_turns": max_turns})
     final = ""
+    nudges = 0
     for n in range(1, max_turns + 1):
         if deadline is not None and time.monotonic() > deadline:
             record["stopped"] = "time limit reached"
@@ -229,6 +233,11 @@ def run_workbench(coder: Coder, ws: Workspace, system: str, user: str, record: d
         transcript.append(turn)
         history.append({**turn, "native": reply.native})
         if not reply.calls:
+            if not (reply.text or "").strip() and nudges < MAX_NUDGES:
+                nudges += 1
+                turn["nudged"] = True
+                history.append({"user": NUDGE})
+                continue
             final = reply.text
             break
     else:
