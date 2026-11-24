@@ -36,9 +36,10 @@ jobs:
           path: ${{ runner.temp }}/core-evidence/
           if-no-files-found: warn
       - uses: actions/cache/save@v6
-        if: always() && steps.setup.outputs.cache-hit != 'true'
+        if: success() && steps.setup.outputs.cache-hit != 'true'
+        # A cache is an optimization; checked evidence has already been uploaded.
+        continue-on-error: true
         with:
           path: |
-            .lake/build
-            .lake/packages/*/.lake/build/ir
+            .lake/build/lib/lean
           key: ${{ steps.setup.outputs.cache-primary-key }}

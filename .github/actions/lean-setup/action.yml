@@ -12,6 +12,17 @@ outputs:
 runs:
   using: composite
   steps:
+    - name: Free hosted runner disk space
+      # Both Core and full validation need room for mathlib and cache extraction.
+      # Never run this cleanup on a developer machine or a self-hosted runner.
+      if: runner.environment == 'github-hosted' && runner.os == 'Linux'
+      shell: bash
+      run: |
+        df -h /
+        sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup \
+          /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/boost
+        sudo docker image prune --all --force >/dev/null || true
+        df -h /
     - uses: actions/setup-python@v7
       with:
         python-version: '3.13'
@@ -31,7 +42,7 @@ runs:
       id: compiled
       with:
         path: |
-          .lake/build
-          .lake/packages/*/.lake/build/ir
-        key: ${{ runner.os }}-dovetail-compiled-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.sha }}
-        restore-keys: ${{ runner.os }}-dovetail-compiled-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+          .lake/build/lib/lean
+        # A new namespace prevents restoring the old, much larger native cache.
+        key: ${{ runner.os }}-dovetail-lean-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.sha }}
+        restore-keys: ${{ runner.os }}-dovetail-lean-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
