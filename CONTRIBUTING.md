@@ -20,3 +20,6 @@ notices. See [licensing and attribution](LICENSING.md).
 Production modules belong in the audited `Dovetail.lean` umbrella. Experiments
 remain outside production imports, certificates and proof counts. Preserve
 `docs/ORIGINAL_FORMALIZATION.md` as the original design reference.
+
+See [maintainer responsibilities](MAINTAINERS.md), [security reporting](SECURITY.md)
+and [publication preparation](docs/PUBLICATION.md) for review and release operations.

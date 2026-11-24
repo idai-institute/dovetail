@@ -197,5 +197,6 @@ nav:
           - Economic risk models: developers/ECONOMIC_RISK_AUDITS.md
       - Contributing:
           - Development: developers/DEVELOPMENT.md
+          - Publication and releases: developers/PUBLICATION.md
           - Library contributions and review: developers/LIBRARY_CONTRIBUTIONS.md
           - Validation evidence: developers/reference/VALIDATION_EVIDENCE.md
