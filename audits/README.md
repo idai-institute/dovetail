@@ -1,6 +1,10 @@
 # Audit records
 
-Latest implementation: [five GDoc follow-ups](GDOC_FOLLOWUPS_2026-10-12.md).
+This directory preserves historical review discussions, decisions and witnesses.
+Use [VALIDATION.md](../VALIDATION.md) for current checked-source evidence and
+[review/README.md](../review/README.md) for the evidence index.
+
+October audit implementation: [five GDoc follow-ups](GDOC_FOLLOWUPS_2026-10-12.md).
 
 
 The authorized implementation follow-up is recorded in

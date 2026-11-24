@@ -1,5 +1,14 @@
 # Current verification evidence
 
+Start with [VALIDATION.md](../VALIDATION.md) for the latest completed hosted run,
+its exact commit, artifact names and verification command. It is the current
+status index. [Historical validation records](validation-history.md) retain earlier
+snapshots without presenting their toolchains or counts as current.
+
+- [remote-integration-2026-11-15.md](remote-integration-2026-11-15.md): integrated
+  Lean 4.34.1, library, Sybil and Rust sources, with completed local checks and
+  the scope of the interrupted-and-resumed validation transcript.
+
 - [audit-followup-2026-10-01.md](audit-followup-2026-10-01.md): requester-owned
   specifications, default-deny assumption policy, nonvacuity, private-memory
   incentives, and operational continuation/counterfactual properties.
@@ -14,7 +23,8 @@
 - [bitcoin-proof-validation.md](bitcoin-proof-validation.md): focused validation
   of Script-number roundtrips and transaction-level Taproot authorization.
 
-- [validation.txt](validation.txt): complete resource-limited validation workflow.
+- [validation.txt](validation.txt): historical resource-limited validation workflow;
+  use the dated integration transcript and hosted artifacts for newer checks.
 - [kernel.txt](kernel.txt): module-by-module reconstruction of every production
   declaration in fresh kernel environments.
 
@@ -41,7 +51,14 @@ git show c0ee316:review/legacy-counterexamples.lean.txt
 git show c0ee316:experiments/bitcoin-secp/README.md
 ```
 
-Refresh the current logs from the repository root, running one command at a time:
+For new runs, prefer a fresh evidence directory outside the source checkout and
+attach the resulting receipt and logs as CI or release artifacts. See the
+[contribution workflow](../docs/LIBRARY_CONTRIBUTIONS.md). Keep audit conclusions,
+attributions and maintained regression witnesses in source; do not add another
+copy of every generated log or screenshot to the working tree.
+
+To deliberately refresh tracked reports, run from the repository root, one
+command at a time:
 
 ```sh
 python3 scripts/resource_limited_run.py -- python3 -u scripts/validate.py > review/validation.txt 2>&1
