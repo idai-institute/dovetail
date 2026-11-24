@@ -31,7 +31,7 @@ from .render import (
 ENTRY_ID = re.compile(r"^([a-z][a-z0-9]*(?:-[a-z0-9]+)*)/([a-z0-9]+(?:-[a-z0-9]+)*)$")
 MANIFEST_KEYS = ("schema", "module", "bundle", "certificate")
 SPEC_IMPORT = re.compile(r"^import @@spec_module@@[ \t]*$", re.MULTILINE)
-SAMPLE = placement("client", "ng_000000000000", 1, "provider", 1)  # for load-time path checks
+SAMPLE = placement("client", "ng_000000000000", 1, "provider", 1)
 
 
 class CatalogError(ValueError):
@@ -41,7 +41,7 @@ class CatalogError(ValueError):
 class SpecTemplate(Model):
     files: dict[str, str]
     module: str
-    declaration: str | None = None  # required for kind "request"
+    declaration: str | None = None
 
 
 class ReferenceTemplate(Model):
@@ -52,13 +52,13 @@ class ReferenceTemplate(Model):
 
 
 class CatalogEntry(Model):
-    entry_id: str  # "<family>/<name>"
+    entry_id: str
     kind: Literal["request", "certified"]
     title: str
     family: str
     english: str
-    properties: list[str] = Field(default_factory=list)  # Lean names, see `properties.py`
-    cost: str  # expected verification cost: "seconds", "minutes" or "hours"
+    properties: list[str] = Field(default_factory=list)
+    cost: str
     validated: bool = False
     params_schema: dict[str, Any] = Field(default_factory=lambda: {"type": "object", "properties": {}})
     spec: SpecTemplate

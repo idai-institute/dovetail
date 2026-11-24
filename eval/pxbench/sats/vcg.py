@@ -19,7 +19,7 @@ from fractions import Fraction
 from typing import Callable, Sequence
 
 Bid = Sequence[int]
-Assignment = tuple  # tuple[int | None, ...]
+Assignment = tuple
 
 
 def all_assignments(n: int, m: int) -> list[Assignment]:
@@ -81,7 +81,7 @@ def welfare(bids: Sequence[Bid], a: Assignment, without: int | None = None) -> i
 @dataclass(frozen=True)
 class Outcome:
     assignment: Assignment
-    payments: tuple  # tuple[Fraction | int, ...]
+    payments: tuple
 
     def bundle(self, i: int) -> int:
         return bundle(self.assignment, i)
@@ -104,7 +104,7 @@ def vcg_detailed(bids: Sequence[Bid], m: int | None = None) -> tuple[Outcome, li
     m = m if m is not None else (len(bids[0]) - 1).bit_length()
     cands = menu(n, m)
     ms = masks(n, m)
-    per = [[bids[i][mk[i]] for i in range(n)] for mk in ms]  # per[k][i]: bidder i's value in candidate k
+    per = [[bids[i][mk[i]] for i in range(n)] for mk in ms]
     totals = [sum(row) for row in per]
     k_star = first_argmax(totals)
     chosen = cands[k_star]

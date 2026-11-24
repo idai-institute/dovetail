@@ -56,7 +56,6 @@ NEGOTIATOR = "negotiator"
 WAKE_ON: dict[str, frozenset[str]] = {
     "client": frozenset({"proposed", "declined", "review_decided", "message", "expired",
                          "run_completed", "run_failed", "withdrawn", "closed"}),
-    # `run_opened` is served by the gateway without a model turn when policy.serve_runs is "auto".
     "provider": frozenset({"posed", "countered", "message", "review_decided", "run_opened"}),
 }
 
@@ -164,7 +163,6 @@ class AgentRunner:
         self._backends: dict[str, AgentBackend] = {}
         self._turn_lock = asyncio.Lock()
 
-    # --- plumbing ---------------------------------------------------------------------------
     def _default_exchange_client(self, endpoint: ExchangeEndpoint) -> McpClient:
         token = os.environ.get(endpoint.token_env)
         if not token:
@@ -208,7 +206,6 @@ class AgentRunner:
     def wants(self, event: Event) -> bool:
         return event.actor != self.config.agent_id and event.kind.value in self.wake_on
 
-    # --- events -----------------------------------------------------------------------------
     async def poll(self, endpoint: ExchangeEndpoint, client: McpClient, timeout_s: float = 0) -> int:
         """One `wait_events` call; store wanted events as pending and advance the cursor atomically.
         Returns the number of newly pending events."""
@@ -353,7 +350,6 @@ class AgentRunner:
             self._mark_failed(exchange_id, ids, attempts, upstream, record.error)
         return record
 
-    # --- kickoffs ---------------------------------------------------------------------------
     def queue_task(self, provider: str, task: str, *, exchange_id: str | None = None,
                    title: str | None = None, respond_days: float | None = None) -> str:
         """Queue a client kickoff; returns its task id. The gateway's `draft_spec` allocates the
@@ -440,7 +436,6 @@ class AgentRunner:
                             (status, attempts, upstream, record.error, next_at, json.dumps(neg_ids), task_id))
         return records
 
-    # --- one backend turn -------------------------------------------------------------------
     async def run_turn(self, *, exchange_id: str | None, neg_id: str | None, trigger: str,
                        event_ids: list[int], prompt: str, session_key: str | None = None,
                        extra: dict[str, Any] | None = None) -> TurnRecord:
@@ -482,7 +477,7 @@ class AgentRunner:
                 self.db.execute("UPDATE turns SET finished_at = ?, ok = 0, error = 'cancelled' WHERE turn_id = ?",
                                 (self._now().isoformat(), turn_id))
                 raise
-            except Exception as error:  # a backend bug must not kill the runner
+            except Exception as error:
                 log.exception("backend %s failed", backend_config.kind)
                 result = TurnResult(ok=False, session_id=None, final_text="",
                                     error=f"{type(error).__name__}: {error}")
@@ -498,7 +493,6 @@ class AgentRunner:
                               resume_session_id=resume, error=result.error, final_text=result.final_text,
                               transcript_path=result.transcript_path, usage=result.usage)
 
-    # --- loops ------------------------------------------------------------------------------
     async def run_due(self) -> list[TurnRecord]:
         records = []
         for exchange_id, neg_id in self.due_negotiations():
@@ -538,7 +532,7 @@ class AgentRunner:
                         if await self.poll(endpoint, client, self.config.poll_timeout_s):
                             wake.set()
                         elif loop.time() - started < 1.0:
-                            await asyncio.sleep(1.0)  # the exchange did not long-poll: don't spin
+                            await asyncio.sleep(1.0)
             except asyncio.CancelledError:
                 raise
             except Exception as error:

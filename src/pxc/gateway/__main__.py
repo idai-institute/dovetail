@@ -25,7 +25,7 @@ def make_lean(fake: bool) -> LeanToolkit:
         from ..lean.toolkit import LeanToolkit as RealToolkit  # type: ignore[import-not-found]
     except ImportError as error:
         raise SystemExit(f"pxc.lean.toolkit is not available ({error}); pass --fake-lean to run without Lean") from None
-    return RealToolkit()  # the shared tree from PXC_DOVETAIL_WORKSPACE / work/dovetail
+    return RealToolkit()
 
 
 def build(config_path: str, fake_lean: bool = False) -> Gateway:
@@ -44,7 +44,7 @@ def in_process_server(spec: McpServerSpec) -> MCPServer | None:
             or list(spec.args[:2]) != ["-m", "pxc.gateway"]:
         return None
     for name, value in spec.env.items():
-        if name == "PXC_AGENT_CONFIG":  # differs per agent; in-process the config comes from --config
+        if name == "PXC_AGENT_CONFIG":
             continue
         if os.environ.get(name, value) != value:
             raise RuntimeError(f"in-process gateway: {name} differs from this process's environment")
@@ -54,7 +54,7 @@ def in_process_server(spec: McpServerSpec) -> MCPServer | None:
 
 
 def serve(config_path: str, fake_lean: bool = False) -> int:
-    logging.getLogger("httpx2").setLevel(logging.WARNING)  # one line per exchange call is noise on stderr
+    logging.getLogger("httpx2").setLevel(logging.WARNING)
     build(config_path, fake_lean).mcp.run("stdio")
     return 0
 

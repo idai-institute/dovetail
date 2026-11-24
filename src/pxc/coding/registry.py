@@ -43,10 +43,10 @@ STR_REPLACE_SOURCES = ("https://api-docs.deepseek.com/guides/anthropic_api",
                        "https://docs.anthropic.com/en/docs/claude-code/settings#tools-available-to-claude")
 
 
-type FormatKind = Literal["apply_patch", "text_editor", "str_replace"]  # which applier and tool schemas (tools.py)
-type Delivery = Literal["function", "freeform"]  # a JSON-schema function tool, or a custom tool with a grammar
+type FormatKind = Literal["apply_patch", "text_editor", "str_replace"]
+type Delivery = Literal["function", "freeform"]
 type FormatName = Literal["apply_patch_freeform", "apply_patch", "text_editor_20250728", "text_editor_20250429",
-                          "text_editor_20250124", "text_editor_20241022", "str_replace"]  # the keys of FORMATS
+                          "text_editor_20250124", "text_editor_20241022", "str_replace"]
 
 
 @dataclass(frozen=True)
@@ -54,7 +54,7 @@ class EditFormat:
     """An edit tool as a family of models was trained on it."""
 
     kind: FormatKind
-    tools: tuple[str, ...]  # the edit tools' names, as the model knows them
+    tools: tuple[str, ...]
     version: str
     note: str
     sources: tuple[str, ...]
@@ -90,16 +90,14 @@ FORMATS: dict[FormatName, EditFormat] = {
 
 @dataclass(frozen=True)
 class CoderEntry:
-    pattern: str  # a regex that must match the whole model id (lowercase, without "provider:" or "vendor/")
+    pattern: str
     family: str
     format: FormatName
     verified: bool = False
-    checked: str = ""  # when and how it was checked here (empty until then)
+    checked: str = ""
 
 
-# OpenAI models are not listed here: they get the harness Codex gives them, from its scraped metadata (codex.py).
 CODEX_FORMATS: dict[str, FormatName] = {"freeform": "apply_patch_freeform", "function": "apply_patch"}
-# OpenAI models whose Codex harness has been checked here end to end: model -> when and how
 VERIFIED_OPENAI: dict[str, str] = {
     "gpt-6-luna": "2026-10-08: revise demo (agents_revise.yaml, 1 day, live, Responses API, effort low) with Codex's "
                   "freeform apply_patch: read the file and the problem, one freeform patch, run_check ok, v2 accepted; "

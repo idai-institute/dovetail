@@ -18,7 +18,7 @@ def _no_dotenv(monkeypatch):
     monkeypatch.setattr("pxc.agents.backends.claude.load_env", lambda *a, **k: {})
 
 
-# Stand-ins named like the SDK's message classes (the backend dispatches on class names).
+# keep: Stand-ins named like the SDK's message classes (the backend dispatches on class names).
 @dataclass
 class SystemMessage:
     subtype: str
@@ -99,7 +99,7 @@ def test_options_construction(tmp_path: Path, monkeypatch):
     assert mcp_path.parent == config_dir and os.stat(mcp_path).st_mode & 0o777 == 0o600
     gateway = json.loads(mcp_path.read_text())["mcpServers"]["gateway"]
     assert gateway["type"] == "stdio" and gateway["args"][:2] == ["-m", "pxc.gateway"]
-    assert gateway["env"]["PXC_TEST_SECRET"] == "s3cret"  # forwarded in a 0600 file, not on argv
+    assert gateway["env"]["PXC_TEST_SECRET"] == "s3cret"
 
 
 async def test_run_turn_collects_result(tmp_path: Path):
@@ -145,6 +145,6 @@ async def test_timeout(tmp_path: Path):
             await asyncio.sleep(30)
             yield ResultMessage("success", False, "sess-C")
 
-    request = _request(tmp_path).model_copy(update={"timeout_s": 0.05})  # model_copy skips the int check
+    request = _request(tmp_path).model_copy(update={"timeout_s": 0.05})
     result = await ClaudeBackend(BackendConfig(kind="claude"), query=Slow()).run_turn(request)
     assert not result.ok and result.error.startswith("timeout") and result.session_id == "sess-C"

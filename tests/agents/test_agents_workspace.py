@@ -15,7 +15,7 @@ def test_provider_workspace_layout(make_config, skills_root: Path, dovetail_tree
     skills = ws / ".agents" / "skills"
     assert sorted(p.name for p in skills.iterdir()) == ["cooperation-protocol", "dovetail-lean-author"]
     assert (skills / "dovetail-lean-author" / "references" / "notes.md").is_file()
-    assert not (skills / "cooperation-protocol").is_symlink()  # copied, not linked
+    assert not (skills / "cooperation-protocol").is_symlink()
     for tool in (".claude", ".codex"):
         link = ws / tool / "skills"
         assert link.is_symlink() and link.resolve() == skills.resolve()
@@ -36,11 +36,11 @@ def test_prepare_is_idempotent_and_resyncs(make_config, skills_root: Path):
     ws = prepare_workspace(config, skills_root)
     before = (ws / "AGENTS.md").stat().st_mtime_ns
     prepare_workspace(config, skills_root)
-    assert (ws / "AGENTS.md").stat().st_mtime_ns == before  # unchanged content is not rewritten
+    assert (ws / "AGENTS.md").stat().st_mtime_ns == before
     (skills_root / "cooperation-protocol" / "SKILL.md").write_text("---\nname: cooperation-protocol\n---\nv2\n")
     import shutil
     shutil.rmtree(skills_root / "dovetail-lean-author")
-    (ws / ".agents" / "skills" / "mine-only").mkdir()  # not ours: must survive the sync
+    (ws / ".agents" / "skills" / "mine-only").mkdir()
     prepare_workspace(config, skills_root)
     skills = ws / ".agents" / "skills"
     assert (skills / "cooperation-protocol" / "SKILL.md").read_text().endswith("v2\n")
@@ -54,7 +54,7 @@ def test_missing_dovetail_tree_is_not_created(make_config, skills_root: Path, tm
     missing = tmp_path / "nowhere" / "dovetail"
     monkeypatch.setenv("PXC_DOVETAIL_WORKSPACE", str(missing))
     ws = prepare_workspace(config, skills_root)
-    assert (ws / "mine").is_symlink() and not missing.exists()  # dangling until setup-dovetail runs
+    assert (ws / "mine").is_symlink() and not missing.exists()
 
 
 def test_refuses_to_replace_real_directory(make_config, skills_root: Path):

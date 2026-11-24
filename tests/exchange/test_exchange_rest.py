@@ -120,7 +120,7 @@ async def test_mcp_and_rest_share_one_exchange(ex: ExchangeServer, flow: Flow, r
     sent = time.monotonic()
     proposed = await rest.propose(neg_id)
     woke = await asyncio.wait_for(waiting, 5)
-    assert time.monotonic() - sent < 1  # the REST mutation woke the MCP poller
+    assert time.monotonic() - sent < 1
     assert woke["events"][0]["data"]["package_sha256"] == proposed["package_sha256"]
 
     rest_wait = asyncio.create_task(rest("bob", "GET", "/events", params={
@@ -138,7 +138,6 @@ async def test_error_codes(db_path: Path, clock):
     async with httpx2.AsyncClient(transport=httpx2.ASGITransport(app=ex.api), base_url="http://ex") as http:
         rest = Rest(ex, http)
         neg_id = (await rest.pose())["neg_id"]
-        # one case per status the error handler maps, plus the role (403) vs state (409) split
         await rest("eve", "GET", f"/negotiations/{neg_id}", 404)
         await rest("alice", "PUT", "/providers/alice", 422, json={"agent_id": "bob"})
         big = package() | {"files": {"Dovetail/Big.lean": "x" * 4000}}
@@ -146,12 +145,12 @@ async def test_error_codes(db_path: Path, clock):
                              json={"package": big}))["detail"]
         assert "cap" in detail
         await rest("alice", "POST", f"/negotiations/{neg_id}/accept", 409,
-                   json={"round": 0, "package_sha256": "0" * 64})  # client move in posed
+                   json={"round": 0, "package_sha256": "0" * 64})
         await rest.propose(neg_id)
         assert "provider cannot accept" in (await rest("bob", "POST", f"/negotiations/{neg_id}/accept", 403,
                                                       json={"round": 1, "package_sha256": "0" * 64}))["detail"]
         await rest("alice", "POST", f"/negotiations/{neg_id}/accept", 409,
-                   json={"round": 1, "package_sha256": "f" * 64})  # stale digest
+                   json={"round": 1, "package_sha256": "f" * 64})
         await rest("alice", "POST", f"/negotiations/{neg_id}/decline", 422, json={"code": "nope", "reason": ""})
 
 
@@ -160,7 +159,7 @@ def test_standalone_app_serves_mcp_and_rest(ex: ExchangeServer):
     with TestClient(standalone_app(ex)) as client:
         auth = {"Authorization": f"Bearer {token}"}
         assert client.get("/exchange/api/whoami", headers=auth).json()["agent_id"] == "alice"
-        docs = client.get("/exchange/api/docs")  # the docs page links the mounted schema path
+        docs = client.get("/exchange/api/docs")
         assert docs.status_code == 200 and "/exchange/api/openapi.json" in docs.text
         init = {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
             "protocolVersion": "2025-06-18", "capabilities": {},

@@ -26,7 +26,7 @@ COMMENT_LINE = re.compile(r"--.*$", re.MULTILINE)
 
 @dataclass
 class LeanIndex:
-    module_path: str  # Dovetail/X/Y.lean
+    module_path: str
     declarations: set[str] = field(default_factory=set)
     namespaces: set[str] = field(default_factory=set)
 
@@ -55,7 +55,7 @@ def strip_comments(text: str) -> str:
 
 def index_text(text: str, module_path: str) -> LeanIndex:
     index = LeanIndex(module_path)
-    stack: list[tuple[str, str]] = []  # ("namespace"|"section", name)
+    stack: list[tuple[str, str]] = []
     for line in strip_comments(text).splitlines():
         if m := NAMESPACE.match(line):
             stack.append(("namespace", m.group(1)))

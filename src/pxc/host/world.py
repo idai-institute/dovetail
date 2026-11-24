@@ -32,7 +32,7 @@ QUERIES = [["name", "age"], ["name", "salary"]]
 
 class HostExchange(Model):
     exchange_id: str
-    prefix: str  # "/exchange" -> endpoint /exchange/mcp
+    prefix: str
     db: str
 
 
@@ -41,7 +41,7 @@ class ExecutorHost(Model):
     host: str = "127.0.0.1"
     port: int = 8710
     db: str
-    exchanges: list[str] = Field(default_factory=list)  # "URL=TOKEN_ENV"
+    exchanges: list[str] = Field(default_factory=list)
     lean: Literal["real", "fake"] = "real"
     secrets: str
 
@@ -52,8 +52,8 @@ class HostConfig(Model):
     exchanges: list[HostExchange]
     library_catalog: str = str(PROJECT_ROOT / "library" / "catalog")
     library_id: str = "pxc-library"
-    library_root: str | None = None  # Dovetail library worktree (pxc library init); None: read-only catalog
-    providers: list[str] = Field(default_factory=list)  # agent TOMLs whose runners this host runs
+    library_root: str | None = None
+    providers: list[str] = Field(default_factory=list)
     secrets: list[str] = Field(default_factory=list)
     lean: Literal["real", "fake"] = "real"
     dovetail_workspace: str | None = None
@@ -92,7 +92,7 @@ def to_toml(data: dict[str, Any]) -> str:
     lines: list[str] = []
 
     def emit(table: dict[str, Any], prefix: str) -> None:
-        table = {k: v for k, v in table.items() if v is not None}  # TOML has no null: omit
+        table = {k: v for k, v in table.items() if v is not None}
         scalars = {k: v for k, v in table.items()
                    if not isinstance(v, dict) and not (isinstance(v, list) and v and isinstance(v[0], dict))}
         for key, value in scalars.items():

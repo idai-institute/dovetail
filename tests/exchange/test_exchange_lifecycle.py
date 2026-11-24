@@ -65,7 +65,6 @@ async def test_happy_path_agreement_and_runs(flow, clock):
     assert agreement["executor"] == EXECUTOR and agreement["exchange_id"] == "ex_test"
     assert agreement["max_runs"] == 3 and accepted["runs"] == []
 
-    # The agreement is a session: the executor opens numbered runs for the client and reports each.
     for number in (1, 2):
         opened = await flow("exe", "open_run", neg_id=neg_id, requested_by="alice")
         assert opened["run"] == number and opened["status"] == "opened" and opened["requested_by"] == "alice"
@@ -116,7 +115,7 @@ async def test_run_quota_expiry_and_who_may_open(flow, clock):
     with pytest.raises(ToolCallError, match="has no run 2"):
         await flow("exe", "report_run", neg_id=neg_id, run=2, status="executing", summary="")
 
-    clock.advance(days=3)  # the agreement expires; an open run may not start any more
+    clock.advance(days=3)
     with pytest.raises(ToolCallError, match="the agreement is expired; the run may not start"):
         await flow("exe", "report_run", neg_id=neg_id, run=1, status="executing", summary="")
     failed = await flow("exe", "report_run", neg_id=neg_id, run=1, status="failed", summary="expired")
@@ -222,7 +221,6 @@ async def test_failed_run_and_messages_in_any_state(flow):
     message = await flow("bob", "send_message", neg_id=neg_id, text="sorry about that")
     assert message["sender"] == "bob" and message["text"] == "sorry about that"
     neg = await flow("alice", "get_negotiation", neg_id=neg_id)
-    # A failed run does not end the agreement: the client may start another.
     assert neg["state"] == "accepted" and neg["runs"][0]["status"] == "failed"
     assert neg["messages"][-1]["text"] == "sorry about that"
     event = (await flow.events("alice"))[-1]

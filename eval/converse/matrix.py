@@ -104,7 +104,6 @@ def main() -> None:
         return
 
     if any(method.startswith("pxc") for method in args.methods):
-        # Declare and release each persona's profile once, before the parallel runs need it.
         runner.load_env()
         os.environ.setdefault("CONVERSE_USAGE_LOG", str(out / "usage.jsonl"))
         os.environ["CONVERSE_TAG"] = "declare"

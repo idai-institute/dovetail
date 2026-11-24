@@ -28,7 +28,7 @@ def _rows(conn: sqlite3.Connection | None, sql: str, params: tuple = ()) -> list
         return []
     try:
         return [dict(row) for row in conn.execute(sql, params)]
-    except sqlite3.OperationalError:  # table absent in an older or partial world
+    except sqlite3.OperationalError:
         return []
 
 
@@ -139,13 +139,12 @@ def _party(run: Path, config_path: Path) -> dict[str, Any]:
 
 def _executor(run: Path) -> dict[str, Any]:
     conn = _ro(run / "state" / "executor" / "executor.db")
-    # Runs recorded before agreements became sessions have no `run` column: each was run 1.
     numbered = any(r["name"] == "run" for r in _rows(conn, "PRAGMA table_info(runs)"))
     run_col = "run" if numbered else "1 AS run"
     runs = _decode(_rows(conn, f"SELECT exchange_url, neg_id, {run_col}, exchange_id, client, provider, round, "
                                "package_sha256, status, outputs_json, output_sha256, error, opened_by, opened_at, "
                                "started_at, finished_at FROM runs ORDER BY neg_id, run"))
-    for run_row in runs:  # which slots arrived and from whom; payloads stay private
+    for run_row in runs:
         run_row["inputs"] = _rows(conn, "SELECT slot, submitted_by, submitted_at FROM run_inputs "
                                         "WHERE exchange_url = ? AND neg_id = ?" + (" AND run = ?" if numbered else ""),
                                   (run_row["exchange_url"], run_row["neg_id"], *([run_row["run"]] if numbered else [])))
@@ -215,11 +214,6 @@ def resolve_module(run: Path, name: str) -> dict[str, Any]:
             return {"name": name, "path": str(path), "origin": origin, "text": path.read_text()}
     raise FileNotFoundError(name)
 
-
-# Benchmarks ---------------------------------------------------------------------------------------------------
-# A benchmark is a directory with `report/episodes.json` (eval/pxbench/report.py): one record per episode, and
-# one sub-directory per episode. A2A episodes keep JSONL logs (client/provider tools, executor, wire, Codex
-# transcripts); pxc episodes are full worlds that the Runs view opens.
 
 _SKIP = ("state", "secrets", "fake-dovetail", "agents", "report", "alice", "bob", "lean", "node_modules")
 

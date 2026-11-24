@@ -56,7 +56,7 @@ def _make_lean(args: argparse.Namespace) -> Any:
         return FakeLeanToolkit(workspace)
     import importlib
 
-    lean_area = importlib.import_module("pxc.lean")  # the real toolkit; only the lean area runs Lean
+    lean_area = importlib.import_module("pxc.lean")
     return lean_area.LeanToolkit(workspace)
 
 

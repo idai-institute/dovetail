@@ -36,7 +36,7 @@ def test_the_layout_names_the_party_and_its_modules(layout):
 
 def test_a_workspace_without_its_own_folder_is_refused(layout, tmp_path):
     bare = tmp_path / "bare"
-    (bare / "mine").mkdir(parents=True)  # a plain folder is not a party's folder in the Dovetail tree
+    (bare / "mine").mkdir(parents=True)
     with pytest.raises(WorkspaceError, match="not a party's own folder"):
         Workspace(bare, EDIT_FMT, lambda m: "")
 
@@ -48,7 +48,7 @@ def test_writes_go_to_the_real_file_under_mine(layout):
     assert (layout.mine / "N0123456789abR1.lean").read_text() == PACKAGE
     assert ws.changed == [TARGET] and ws.dirty
     out, error = ws.call("Edit", {"file_path": f"{layout.workspace}/{TARGET_PATH}", "old_string": "n + 0",
-                                  "new_string": "n"})  # the workspace's absolute path is accepted too
+                                  "new_string": "n"})
     assert not error and "def answer (n : Nat) : Nat := n\n" in (layout.mine / "N0123456789abR1.lean").read_text()
     out, error = ws.call("Write", {"file_path": "/workspace/mine/Helpers/Arith.lean", "content": "def x := 1\n"})
     assert not error and (layout.mine / "Helpers" / "Arith.lean").is_file()
@@ -82,7 +82,7 @@ def test_a_symlink_inside_mine_cannot_lead_outside_it(layout):
     out, error = ws.call("Write", {"file_path": "mine/Out/Core.lean", "content": "-- gone\n"})
     assert error and "outside mine/" in out
     assert "structure Specification" in (layout.tree / "Dovetail" / "Core.lean").read_text()
-    assert "Escape" not in ws.listing()  # it is not one of the party's files
+    assert "Escape" not in ws.listing()
 
 
 def test_editing_context_or_the_library_is_refused_as_read_only(layout):
@@ -105,7 +105,7 @@ def test_a_patch_touching_a_read_only_file_writes_nothing(layout):
     (layout.mine / "Other.lean").write_text("def other := 1\n")
     failing = ("*** Begin Patch\n*** Update File: mine/N0123456789abR1.lean\n@@\n-def answer (n : Nat) : Nat := n\n"
                "+def answer (n : Nat) : Nat := 0\n*** Update File: mine/Other.lean\n@@\n-not there\n+x\n*** End Patch")
-    out, error = ws.call("apply_patch", {"input": failing})  # all or nothing on disk: the first file is untouched
+    out, error = ws.call("apply_patch", {"input": failing})
     assert error and (layout.mine / "N0123456789abR1.lean").read_text() == "def answer (n : Nat) : Nat := n\n"
     (layout.mine / "Other.lean").unlink()
     patch = ("*** Begin Patch\n*** Update File: mine/N0123456789abR1.lean\n*** Move to: mine/Answer.lean\n@@\n"
@@ -137,7 +137,7 @@ def test_reading_and_searching_the_library_with_limits(layout):
                                        "start_line": 8, "end_line": 8})
     assert not error and out.startswith("     8\tdef specification")
     out, error = ws.call("search", {"pattern": r"structure Specification"})
-    assert not error and out == "dovetail/Dovetail/Core.lean:3: structure Specification where"  # .lake is skipped
+    assert not error and out == "dovetail/Dovetail/Core.lean:3: structure Specification where"
     out, _ = ws.call("search", {"pattern": "Specification", "path": "dovetail/docs"})
     assert out == "dovetail/docs/DSL_REFERENCE.md:3: A `Specification` says what a package guarantees."
     out, error = ws.call("list_files", {"path": "dovetail/Dovetail"})

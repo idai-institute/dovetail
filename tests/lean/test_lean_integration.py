@@ -88,8 +88,6 @@ def as_candidate(fixture: str, neg_id: str) -> Package:
                              "assumptions": [f"negative fixture {fixture}"]})
 
 
-# --- BinarySurvey smoke (mirrors dovetail/tests/test_audit_extension_request.py) -------------
-
 def survey_candidate(neg_id: str, bundle: str, certificate: str, imports: list[str]) -> Package:
     module = candidate_module(PROVIDER, neg_id, 1)
     text = "".join(f"import {m}\n" for m in imports) + f"""
@@ -116,10 +114,8 @@ def test_binary_survey_seal_and_check_request(kit, seals):
     assert receipt.report["status"] == "verified"
     assert receipt.report["specification_status"] == "matched"
     assert receipt.report["requirement_count"] == 1
-    # A digest the requester did not supply is refused.
     wrong = kit.check_request(good, digest(good), seal.model_copy(update={"sha256": "0" * 64}), "x")
     assert not wrong.ok
-    # A valid self-declared certificate (randomized response) does not satisfy this request.
     substituted = survey_candidate(
         "ng_00000000b502", "Dovetail.Examples.UseCases.RandomizedResponse.bundle",
         "Dovetail.Examples.UseCases.RandomizedResponse.certificate",
@@ -127,8 +123,6 @@ def test_binary_survey_seal_and_check_request(kit, seals):
     rejected = kit.check_request(substituted, digest(substituted), seal, "survey-source")
     assert not rejected.ok and not rejected.request_satisfied
 
-
-# --- data access ----------------------------------------------------------------------------
 
 def test_projection_reference_verified_and_runs(kit, seals):
     inst = instance("projection", {"allowed_fields": ["name", "age"]}, "ng_00000000a001")
@@ -169,7 +163,7 @@ def test_leaky_candidate_rejected(kit, fixture_seal):
     kit.materialize(PROVIDER, "Candidates", package.files)
     compiled = kit.compile(package.manifest["module"])
     assert not compiled.ok and "declaration uses 'sorry'" in compiled.diagnostics
-    assert "build failed" not in compiled.diagnostics  # it builds; only the sorry is wrong
+    assert "build failed" not in compiled.diagnostics
     receipt = kit.check_request(package, digest(package), fixture_seal, "fixture")
     assert not receipt.ok and not receipt.request_satisfied
     assert "sorryAx" in receipt.error
@@ -178,7 +172,7 @@ def test_leaky_candidate_rejected(kit, fixture_seal):
 def test_model_swap_candidate_rejected(kit, fixture_seal):
     package = as_candidate("ModelSwap", "ng_00000000b002")
     kit.materialize(PROVIDER, "Candidates", package.files)
-    assert kit.compile(package.manifest["module"]).ok  # a genuine proof, of the wrong request
+    assert kit.compile(package.manifest["module"]).ok
     receipt = kit.check_request(package, digest(package), fixture_seal, "fixture")
     assert not receipt.ok and not receipt.request_satisfied
     assert "do not match the trusted specification" in receipt.error
@@ -189,7 +183,7 @@ def test_compile_reports_errors(kit):
     kit.materialize(PROVIDER, "Candidates", {module_path(module): "theorem broken : 1 = 2 := rfl\n"})
     result = kit.compile(module)
     assert not result.ok and "error" in result.diagnostics
-    assert "KernelArena" not in result.diagnostics  # upstream noise is filtered
+    assert "KernelArena" not in result.diagnostics
 
 
 def test_capability_normalize_matches_python(kit):
@@ -205,7 +199,7 @@ def test_capability_normalize_matches_python(kit):
     def lean_str(s: str) -> str:
         return json.dumps(s)
 
-    def lean_row(row: dict) -> str:  # Lean's glue reads JSON objects in sorted key order
+    def lean_row(row: dict) -> str:  # keep: Lean's glue reads JSON objects in sorted key order
         return "[" + ", ".join(f"({lean_str(k)}, {lean_str(value_text(v))})" for k, v in sorted(row.items())) + "]"
 
     fmt = {"text": ".text", "digits": ".digits"}

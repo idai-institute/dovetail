@@ -34,7 +34,7 @@ from .store import SUBMITTABLE_KINDS, CheckRecord, Entry, Review, contributed_mo
 
 MAX_LEAN_CHARS = 64_000
 MAX_ENTRY_CHARS = 32_000
-# Commands that run code or weaken checking at elaboration time; refused in contributed modules.
+# keep: Commands that run code or weaken checking at elaboration time; refused in contributed modules.
 FORBIDDEN = re.compile(
     r"(?<![A-Za-z0-9_.'])(#eval|#exit|run_cmd|run_elab|run_meta|initialize|builtin_initialize|elab|elab_rules|macro|"
     r"macro_rules|syntax|declare_syntax_cat|unsafe|axiom|sorry|admit|set_option|implemented_by|extern|"
@@ -82,7 +82,7 @@ class Submission(Model):
     lean_path: str | None = None
     lean_text: str | None = None
     check: CheckRecord | None = None
-    error: str | None = None  # why it was rejected (with Lean diagnostics)
+    error: str | None = None
     commit_sha: str | None = None
     created_at: datetime
     updated_at: datetime
@@ -96,8 +96,6 @@ class Submission(Model):
             "rejected": "rejected; nothing was committed (see error)"}[self.status]
         return data
 
-
-# --- validation ---------------------------------------------------------------------------------
 
 def validate_submission(data: Any, lean_text: str | None, agent_id: str, existing: dict[str, Entry],
                         pending: set[str], tree_root: Path) -> tuple[Entry, dict[str, str]]:
@@ -185,8 +183,6 @@ def _check_lean_text(text: str, module_path: str, namespace: str, tree_root: Pat
     return text if text.endswith("\n") else text + "\n"
 
 
-# --- durable queue ------------------------------------------------------------------------------
-
 def token_hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
@@ -197,7 +193,6 @@ class SubmissionDB:
         if isinstance(db, Database):
             self.db.migrate(MIGRATIONS)
         self.clock = clock or SystemClock()
-        # crash recovery: a check that was running when the process died is re-queued
         self.db.execute("UPDATE submissions SET status = 'queued' WHERE status = 'checking'")
 
     def _now(self) -> str:
@@ -268,7 +263,6 @@ class SubmissionDB:
             created_at=datetime.fromisoformat(row["created_at"]),
             updated_at=datetime.fromisoformat(row["updated_at"]))
 
-    # admin tokens live in the same database (agent tokens use pxc.core.auth.TokenStore)
     def issue_admin(self, name: str, token: str | None = None) -> str:
         if not name.strip():
             raise ValueError("admin name must not be empty")
@@ -317,7 +311,7 @@ class Worker:
         while not self._stop.is_set():
             try:
                 worked = self.process_next()
-            except Exception as error:  # keep the worker alive; the submission records the failure
+            except Exception as error:
                 self.last_error, worked = f"{type(error).__name__}: {error}", False
             if not worked:
                 self._event.wait(self.idle_s)

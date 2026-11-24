@@ -55,10 +55,6 @@ from ..common import (AgentPaths, ProcessOutcome, request_state_dir, run_process
 
 DEFAULT_ASDF_NODEJS = "25.0.0"
 
-# OpenAI-compatible gateways codex can route through (see the module docstring). `*_env` fields name
-# environment variables that override the plain field when set. `request_max_retries` /
-# `stream_max_retries` are codex's own per-request retries (its defaults are 4 and 5); a local gateway
-# that drops streams or rate-limits under load needs more. Options of the same name override them.
 PROVIDER_PRESETS: dict[str, dict[str, Any]] = {
     "axonhub": {"name": "AxonHub", "base_url": "http://localhost:8090/v1", "base_url_env": "AXONHUB_BASE_URL",
                 "env_key": "AXONHUB_API_KEY", "model": "gpt-6.1-sol", "model_env": "AXONHUB_MODEL",
@@ -109,15 +105,13 @@ def resolve_provider(options: dict[str, Any]) -> ModelProvider | None:
 ASDF_SHIM = Path.home() / ".asdf" / "shims" / "codex"
 
 
-# --- TOML (just enough for config.toml) ------------------------------------------------------
-
 def toml_value(value: Any) -> str:
     if isinstance(value, bool):
         return "true" if value else "false"
     if isinstance(value, (int, float)):
         return repr(value)
     if isinstance(value, str):
-        return json.dumps(value, ensure_ascii=False)  # JSON string escapes are valid TOML basic strings
+        return json.dumps(value, ensure_ascii=False)
     if isinstance(value, Path):
         return json.dumps(str(value), ensure_ascii=False)
     if isinstance(value, (list, tuple)):
@@ -152,7 +146,6 @@ def render_toml(data: dict[str, Any]) -> str:
 
 
 def _is_table(value: Any) -> bool:
-    # A dict is a table unless it is a small leaf map like `env` (rendered inline).
     return isinstance(value, dict) and not getattr(value, "_inline", False)
 
 
@@ -160,15 +153,13 @@ class InlineTable(dict):
     _inline = True
 
 
-# --- JSONL parsing ---------------------------------------------------------------------------
-
 @dataclass
 class CodexRun:
     thread_id: str | None = None
     messages: list[str] = field(default_factory=list)
     usage: dict[str, int] = field(default_factory=dict)
-    fatal: list[str] = field(default_factory=list)  # turn.failed / error events
-    warnings: list[str] = field(default_factory=list)  # non-fatal error items
+    fatal: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
     tool_calls: list[dict[str, Any]] = field(default_factory=list)
     turns_completed: int = 0
     events: int = 0
@@ -188,7 +179,7 @@ class CodexRun:
         if not isinstance(event, dict):
             return
         self.events += 1
-        if isinstance(event.get("msg"), dict):  # legacy `{"id":..., "msg": {...}}` stream
+        if isinstance(event.get("msg"), dict):
             self._legacy(event["msg"])
             return
         kind = str(event.get("type", ""))
@@ -262,8 +253,6 @@ def parse_codex_jsonl(lines: str | list[str]) -> CodexRun:
         run.feed(line)
     return run
 
-
-# --- backend ---------------------------------------------------------------------------------
 
 def resolve_codex_bin(options: dict[str, Any]) -> str:
     if options.get("bin"):
@@ -339,7 +328,7 @@ def build_codex_config(*, gateway: McpServerSpec | None, forward_env: list[str],
     }
     config["shell_environment_policy"] = {
         "inherit": options.get("shell_inherit", "core"),
-        "ignore_default_excludes": False,  # keep codex's own *KEY*/*SECRET*/*TOKEN* excludes
+        "ignore_default_excludes": False,  # keep: keep codex's own *KEY*/*SECRET*/*TOKEN* excludes
         "exclude": hidden,
         "set": {"PXC_NO_DOTENV": "1"},
     }
@@ -384,7 +373,6 @@ class CodexBackend:
         self.config, self.options = config, dict(config.options)
         self.clock = clock or SystemClock()
 
-    # pieces exposed for tests -------------------------------------------------------------
     def codex_home(self, request: TurnRequest) -> Path:
         return AgentPaths(request_state_dir(request)).codex_home
 
@@ -428,7 +416,7 @@ class CodexBackend:
         cmd += [str(a) for a in self.options.get("extra_args", [])]
         if resume_id:
             cmd.append(resume_id)
-        cmd.append("-")  # prompt on stdin
+        cmd.append("-")
         return cmd
 
     def build_env(self, request: TurnRequest, home: Path) -> dict[str, str]:
@@ -462,7 +450,6 @@ class CodexBackend:
             return f"{provider.env_key} is not set (needed by the codex provider {provider.id!r} at {provider.base_url})"
         return None
 
-    # the turn ------------------------------------------------------------------------------
     async def run_turn(self, request: TurnRequest) -> TurnResult:
         try:
             missing = self.check_provider_key()

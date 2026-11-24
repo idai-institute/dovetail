@@ -84,8 +84,6 @@ def clock() -> FakeClock:
     return FakeClock(T0)
 
 
-# --- fake exchange -----------------------------------------------------------------------------
-
 class FakeExchange:
     """In-process stand-in for the exchange's read side (wait_events / get_negotiation /
     list_negotiations), driven directly by tests."""
@@ -146,8 +144,6 @@ class FakeExchange:
 def exchange(clock: FakeClock) -> FakeExchange:
     return FakeExchange(clock)
 
-
-# --- fake backend ------------------------------------------------------------------------------
 
 class FakeBackend:
     name = "fake"

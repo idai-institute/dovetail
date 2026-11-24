@@ -55,7 +55,7 @@ def test_axiom_audit():
     assert axiom_problems(f"'{CHECK_NAME}' does not depend on any axioms") == []
     assert "sorryAx" in axiom_problems(f"'{CHECK_NAME}' depends on axioms: [propext, sorryAx]")[0]
     assert "cheat" in axiom_problems(f"'{CHECK_NAME}' depends on axioms: [cheat]")[0]
-    assert axiom_problems("error: unknown identifier")  # nothing printed: did not elaborate
+    assert axiom_problems("error: unknown identifier")
 
 
 @pytest.mark.parametrize("field, value", [
@@ -109,7 +109,7 @@ def check(fake: FakeLeanToolkit, pkg: Package, ceil: ReleaseCeiling | None = Non
 
 def test_fake_toolkit_marks_packages(tmp_path: Path):
     fake = FakeLeanToolkit(tmp_path)
-    assert not check(fake, package()).ok  # no proof at all
+    assert not check(fake, package()).ok
     assert "respectsCeiling" in (check(fake, package()).error or "")
     good = package("def code := 1\ntheorem respectsCeiling : True := trivial\n")
     assert check(fake, good).ok
@@ -117,12 +117,10 @@ def test_fake_toolkit_marks_packages(tmp_path: Path):
     assert not check(fake, package("theorem respectsCeiling : True := trivial -- FAKE_CEILING_VIOLATION\n")).ok
     off_format = good.model_copy(update={"entrypoint": None, "io": None})
     assert not check(fake, off_format).ok
-    # the proof may live in the provider's side module, outside the package (library references)
     side = tmp_path / module_path(side_module(CAND))
     side.parent.mkdir(parents=True)
     side.write_text("theorem respectsCeiling : True := trivial\n")
     assert check(fake, package()).ok
-    # a ceiling module present in the tree must be the pinned text
     source = tmp_path / module_path(MODULE)
     source.parent.mkdir(parents=True)
     source.write_text("def groupMeans := 0\n")

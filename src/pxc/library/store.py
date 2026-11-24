@@ -45,8 +45,8 @@ NOT_REVIEWED = "not human reviewed"
 
 
 class LeanDecl(Model):
-    name: str  # fully qualified Lean name (or the module name for kind "module")
-    module: str  # file inside the Dovetail tree, e.g. Dovetail/Properties/Trace.lean
+    name: str
+    module: str
     kind: Literal["declaration", "namespace", "module"] = "declaration"
 
     @field_validator("name")
@@ -72,7 +72,7 @@ class CheckedDecl(Model):
     name: str
     kind: str = "declaration"
     found: bool
-    axioms: list[str] | None = None  # None for namespaces/modules or unknown names
+    axioms: list[str] | None = None
 
 
 class CheckRecord(Model):
@@ -82,11 +82,11 @@ class CheckRecord(Model):
     dovetail_commit: str | None = None
     checked_at: datetime | None = None
     duration_s: float | None = None
-    diagnostics: str | None = None  # Lean output on failure (clipped)
+    diagnostics: str | None = None
 
 
 Verdict = Literal["good", "risks", "problems"]
-VERDICTS: tuple[str, ...] = ("good", "risks", "problems")  # best to worst
+VERDICTS: tuple[str, ...] = ("good", "risks", "problems")
 VERDICT_LABEL = {"good": "looks good", "risks": "some risks", "problems": "clear problems"}
 
 
@@ -94,7 +94,7 @@ class Reviewer(Model):
     name: str
     at: datetime
     note: str = ""
-    verdict: Verdict | None = None  # the audit scale: 🟩 good, 🟨 risks, 🟥 problems
+    verdict: Verdict | None = None
 
 
 
@@ -124,7 +124,7 @@ class Entry(Model):
     source: str = "dovetail"
     check: CheckRecord = Field(default_factory=CheckRecord)
     review: Review = Field(default_factory=Review)
-    template: dict[str, Any] | None = None  # kind "template": the catalog entry, verbatim
+    template: dict[str, Any] | None = None
 
     @field_validator("id")
     @classmethod
@@ -160,8 +160,6 @@ class Entry(Model):
                 raise ValueError(f"tags and related ids must be slugs: {tag!r}")
         return self
 
-    # --- views -----------------------------------------------------------------------------
-
     @cached_property
     def catalog_entry(self) -> CatalogEntry | None:
         return CatalogEntry.model_validate(self.template) if self.template is not None else None
@@ -181,7 +179,7 @@ class Entry(Model):
             "human_reviewed": self.review.human_reviewed, "verdict": self.review.verdict,
             "check_status": self.check.status,
             "status_label": self.status_label}
-        if self.catalog_entry is not None:  # the fields the old catalog search returned
+        if self.catalog_entry is not None:
             out |= self.catalog_entry.summary() | {"kind": "template",
                                                    "template_kind": self.catalog_entry.kind}
         return out
@@ -235,8 +233,6 @@ def from_catalog(catalog: CatalogEntry) -> Entry:
                  lean=lean, tags=[catalog.family], source="dovetail",
                  template=catalog.model_dump(mode="json"))
 
-
-# --- storage -----------------------------------------------------------------------------------
 
 class StoreError(ValueError):
     pass
@@ -312,8 +308,6 @@ class LibraryStore:
             raise CatalogError(f"{self.entries_dir} has no template entries")
         return out
 
-
-# --- generated markdown ------------------------------------------------------------------------
 
 def _link(decl: LeanDecl) -> str:
     return f"[`{decl.name}`](../{decl.module})"

@@ -203,7 +203,7 @@ class ScriptedBackend:
                     args = substitute(step.get("args", {}), variables)
                     try:
                         result = await client.call(tool, **args)
-                    except Exception as exc:  # ToolCallError or transport failure
+                    except Exception as exc:
                         record({"step": index, "tool": tool, "args": args, "ok": False, "error": str(exc)})
                         called.append(f"{tool}!")
                         if step.get("expect_error") or step.get("optional"):
@@ -223,7 +223,7 @@ class ScriptedBackend:
                         variables[str(step["save"])] = result
         except ScriptError as exc:
             error = str(exc)
-        except Exception as exc:  # could not start or reach the gateway
+        except Exception as exc:
             error = f"{type(exc).__name__}: {exc}"
         final = ""
         if error is None and script.get("final"):

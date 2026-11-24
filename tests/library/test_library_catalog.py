@@ -123,7 +123,7 @@ def test_survey_entry_reuses_binary_survey(catalog):
     cand = candidate_module("bob", NEG, 2)
     assert result.package is not None
     text = result.package.files[module_path(cand)]
-    assert text.startswith(f"import {spec_module('alice', NEG, 3)}\n")  # check-request requires it
+    assert text.startswith(f"import {spec_module('alice', NEG, 3)}\n")
     assert f"namespace {cand}" in text and "theorem certificate" in text
     assert result.package.manifest["certificate"] == cand + ".certificate"
     assert result.package.manifest["assumptions"]
@@ -186,7 +186,7 @@ def test_loader_checks_file_names_and_duplicates(tmp_path: Path, toy_entry):
 
 @needs_dovetail
 def test_property_names_exist_in_dovetail():
-    assert len(BY_LEAN) == len(PROPERTIES) == len({p.name for p in PROPERTIES})  # names are unique
+    assert len(BY_LEAN) == len(PROPERTIES) == len({p.name for p in PROPERTIES})
     for p in PROPERTIES:
         path = DOVETAIL / module_path(p.module)
         assert path.is_file(), p.lean

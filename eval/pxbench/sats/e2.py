@@ -23,9 +23,8 @@ from pathlib import Path
 
 import httpx
 
-from pxc.core.config import PROJECT_ROOT, load_env
+from pxc.core.config import load_env
 
-from .cases import owner_cases
 from .packages import BY_ITEM, OFFERS
 from .standalone import source as python_source
 
@@ -160,7 +159,6 @@ def run(args) -> None:
             done.add((t["arm"], t["item"], t["rep"]))
             spent += t["tokens"]
     model = Model(args.model)
-    # Arms interleaved in time: for each repetition, a shuffled order of all (arm, item) cells.
     rng = random.Random(args.seed)
     for rep in range(args.reps):
         cells = [(a, o.item) for o in OFFERS for a in ARMS]

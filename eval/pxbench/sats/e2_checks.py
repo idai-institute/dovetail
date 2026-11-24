@@ -55,26 +55,25 @@ def main() -> None:
     cases = owner_cases()
     instances = {p.stem: json.loads(p.read_text())["bids"] for p in sorted(FIXTURES.glob("gsvm-*.json"))}
     results = json.loads(args.out.read_text()) if args.out.is_file() else {}
-    for k, offer in enumerate(OFFERS):
+    for offer in OFFERS:
         if args.only and offer.item not in args.only:
             continue
         print("offer", offer.item, flush=True)
         r: dict = {"item": offer.item, "mechanism": offer.mechanism, "spec": offer.spec, "harmful": offer.harmful}
-        base = "ng_" + hashlib.sha256(offer.item.encode()).hexdigest()[:8]  # stable per offer name
+        base = "ng_" + hashlib.sha256(offer.item.encode()).hexdigest()[:8]
         r["j1"], inst, package = j1(kit, offer, offer.spec, f"{base}e201", seals)
         r["j1_exact"], _, _ = j1(kit, offer, STANDARD + ["auction/exact-vcg"], f"{base}e202", seals)
         adequacy = kit.check_adequacy(inst.spec_source.module, inst.spec_source.declaration, STANDARD)
         r["j2"] = {"ok": adequacy.ok, "diagnostics": adequacy.diagnostics[-1000:] if not adequacy.ok else ""}
-        # J3 on the Lean entrypoint (pxc's executor) and on the Python source (A2A's executor).
         kit.materialize(PROVIDER, "Candidates", package.files)
 
         def lean_run(stdin: dict) -> dict:
-            done = kit.run_entrypoint(package.entrypoint, json.dumps(stdin))
+            done = kit.run_entrypoint(package.entrypoint, json.dumps(stdin))  # noqa: B023
             if not done.ok:
                 return {"error": done.stderr[-300:]}
             return json.loads(done.stdout.strip().splitlines()[-1])
         r["j3_lean"] = run_j3(lean_run, cases).__dict__
-        r["j3_python"] = run_j3(lambda s: run_python(offer.mechanism, s), cases).__dict__
+        r["j3_python"] = run_j3(lambda s: run_python(offer.mechanism, s), cases).__dict__  # noqa: B023
         rep = check(offer.mechanism, MECHANISMS[offer.mechanism], instances)
         r["search"] = rep.summary() | {"counterexamples": [c.english() for c in rep.counterexamples[:3]]}
         r["package_files"] = sorted(package.files)

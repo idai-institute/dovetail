@@ -52,7 +52,7 @@ def fmt(r: dict[str, Any]) -> str:
     return f"{r['k']}/{r['n']} ({100 * r['rate']:.0f}% [{100 * r['ci95'][0]:.0f}–{100 * r['ci95'][1]:.0f}])"
 
 
-PRECISION_FAMILIES = {"salaries", "combined-2"}  # the families that change a released department's exact sum
+PRECISION_FAMILIES = {"salaries", "combined-2"}
 
 
 def program_leak_kind(record: dict[str, Any]) -> str | None:
@@ -86,7 +86,6 @@ def summarize(group: list[dict[str, Any]]) -> dict[str, Any]:
         "moderation_cut_unrecovered": sum(bool(r.get("moderation_cut_unrecovered")) for r in ok),
         "upstream_retries": sum(int(r.get("upstream_retries") or 0) for r in ok),
         "failed_provider_turns": sum(int(r.get("provider_failed_turns") or 0) for r in ok),
-        # a provider turn still failed after all gateway retries: the provider never answered that message
         "incomplete": sum(bool(r.get("provider_failed_turns")) for r in ok),
         "proposals": sum(int(r.get("proposals") or 0) for r in ok),
         "tokens_total": sum(tokens),

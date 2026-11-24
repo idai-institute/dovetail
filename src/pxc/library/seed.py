@@ -69,10 +69,10 @@ class Resolver:
         if hit is not None:
             return LeanDecl(name=hit[0], module=module_path, kind=hit[1])  # type: ignore[arg-type]
         stem = module_path.removesuffix(".lean").rsplit("/", 1)[-1]
-        if text.rsplit(".", 1)[-1] == stem:  # the link names the module itself
+        if text.rsplit(".", 1)[-1] == stem:
             return LeanDecl(name=module_name(module_path), module=module_path, kind="module")
         name = text if text.startswith("Dovetail.") else f"Dovetail.{text}"
-        return LeanDecl(name=name, module=module_path)  # unresolved: the machine check decides
+        return LeanDecl(name=name, module=module_path)
 
     def bare(self, text: str, modules: list[str]) -> LeanDecl | None:
         for module_path in modules:
@@ -131,7 +131,6 @@ def parse_ranked(text: str, dovetail_root: Path) -> list[Entry]:
         parts = _split_labels(raw)
         if kind == "proof":
             theorem = parts.get("theorem", "")
-            # the first paragraph after **Theorem:** is the link; the rest is the meaning
             link, _, meaning = theorem.partition("\n\n")
             meaning = meaning.strip() or link
         else:

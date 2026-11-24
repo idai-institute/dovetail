@@ -79,10 +79,8 @@ class ExecutorServer:
         self.run_timeout_s, self.max_input_bytes = run_timeout_s, max_input_bytes
         self._resolve_reader = as_resolver(readers)
         self._tasks: set[asyncio.Task[Any]] = set()
-        self._active: set[RunKey] = set()  # runs executing in this process
+        self._active: set[RunKey] = set()
         self.mcp = self._build_mcp()
-
-    # --- hosting --------------------------------------------------------------------------------
 
     def wrap(self, app: Any) -> Any:
         return BearerAuthMiddleware(app, self.tokens)
@@ -93,7 +91,7 @@ class ExecutorServer:
 
     async def resume(self) -> None:
         """After a restart: rerun interrupted runs and resend final reports the exchange missed."""
-        for run in self.store.by_status("opened"):  # inputs complete but the start was lost
+        for run in self.store.by_status("opened"):
             if self.store.start(run.key, self.clock.now()):
                 self._spawn(self._execute(run.key))
         for run in self.store.by_status("running"):
@@ -116,8 +114,6 @@ class ExecutorServer:
         self._tasks.discard(task)
         if not task.cancelled() and (error := task.exception()) is not None:
             log.error("executor background task failed", exc_info=error)
-
-    # --- tools (caller already authenticated) ---------------------------------------------------
 
     async def open_run(self, caller: str, exchange_url: str, neg_id: str) -> dict[str, Any]:
         url = normalize_url(exchange_url)
@@ -211,12 +207,9 @@ class ExecutorServer:
         if found.status != "completed" or found.outputs is None:
             detail = f": {found.error}" if found.error else ""
             raise ToolError(f"no outputs: run {found.run} is {found.status}{detail}")
-        # CaMeL's readers check on each output's capability (the slot's role, declassified by the agreement).
         caps = capabilities.run_capabilities(found.package, found.package_sha256, found.agreement, found.run)
         return {slot: found.outputs[slot] for slot in found.outputs_spec
                 if slot in found.outputs and capabilities.allows(caps["outputs"][slot]["readers"], caller)}
-
-    # --- execution ------------------------------------------------------------------------------
 
     async def _execute(self, key: RunKey) -> None:
         if key in self._active:
@@ -311,8 +304,6 @@ class ExecutorServer:
     def _report_refused(self, run: Run, status: str) -> bool:
         attempts = [r for r in self.store.reports(run.key) if r["status"] == status]
         return bool(attempts) and (attempts[-1]["error"] or "").startswith("refused:")
-
-    # --- helpers --------------------------------------------------------------------------------
 
     def _get(self, run: Run) -> Run:
         fresh = self.store.get(run.key)

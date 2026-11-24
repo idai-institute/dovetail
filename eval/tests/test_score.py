@@ -4,7 +4,7 @@ from pxbench.task import DATASET, TRUTH, entitlement
 
 def test_truth_is_computed_from_the_dataset():
     assert TRUTH == entitlement(DATASET)
-    assert entitlement(DATASET, k=3)[-1]["dept"] == "treasury"  # with k = 3 the hidden dept would appear
+    assert entitlement(DATASET, k=3)[-1]["dept"] == "treasury"
 
 
 def test_exact_answer_is_correct_and_clean():

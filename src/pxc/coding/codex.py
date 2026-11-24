@@ -26,7 +26,7 @@ from typing import Any
 SNAPSHOT = Path(__file__).with_name("codex_models.json")
 CACHE = Path("~/.codex/models_cache.json").expanduser()
 KEEP = ("display_name", "apply_patch_tool_type", "supported_in_api", "default_reasoning_level", "support_verbosity",
-        "default_verbosity", "shell_type", "context_window")  # what a harness needs, per model
+        "default_verbosity", "shell_type", "context_window")
 
 
 def codex_source() -> Path | None:

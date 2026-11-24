@@ -31,7 +31,6 @@ async def test_happy_path_splits_outputs_by_role(executor, exchange: FakeExchang
     assert opened["outputs"] == {"answers": "client", "audit": "provider", "count": "both"}
     assert opened["package_sha256"] == digest(make_package())
     assert (lean.workspace / CANDIDATE).read_text() == "theorem ok : True := trivial"
-    # only the client starts runs; the provider serves them
     with pytest.raises(ToolCallError, match="only the agreement's client starts runs"):
         await call(executor, PROVIDER, "open_run", exchange_url=EXCHANGE_URL, neg_id=NEG)
 
@@ -45,7 +44,7 @@ async def test_happy_path_splits_outputs_by_role(executor, exchange: FakeExchang
     status = await call(executor, CLIENT, "run_status", neg_id=NEG)
     assert status["status"] == "completed" and status["received"] == ["dataset", "queries"]
     assert status["started_at"] and status["finished_at"] and status["error"] is None
-    assert "salary" not in json.dumps(status)  # no payload ever comes back
+    assert "salary" not in json.dumps(status)
 
     assert lean.stdins == [{"dataset": DATASET, "queries": QUERIES}]
     expected = projection({"dataset": DATASET, "queries": QUERIES})
@@ -55,11 +54,10 @@ async def test_happy_path_splits_outputs_by_role(executor, exchange: FakeExchang
     assert provider_out == {"audit": "served 2 fields", "count": 2}
 
     assert exchange.statuses() == ["executing", "completed"]
-    outputs = {"answers": expected["answers"], "audit": expected["audit"], "count": 2}  # "extra" dropped
+    outputs = {"answers": expected["answers"], "audit": expected["audit"], "count": 2}
     assert exchange.reports[-1]["output_sha256"] == digest(outputs)
     assert "salary" not in json.dumps(exchange.reports)
     assert exchange.runs[NEG] == ["completed"]
-    # the agreed files were materialized at open and again right before the run
     assert [c[0] for c in lean.calls].count("materialize") == 2
     assert (await call(executor, CLIENT, "run_status", neg_id=NEG))["reported"] == "completed"
 
@@ -159,8 +157,6 @@ async def test_payload_size_cap(make_executor):
 
 async def test_json_payloads_reach_stdin(executor, lean: ScriptedLean):
     lean.program = lambda inputs: {"answers": inputs, "audit": None, "count": 0}
-    # The MCP SDK decodes a string argument holding a JSON array/object (LLM clients often stringify
-    # JSON); plain strings stay strings.
     await open_and_submit(executor, client_payload='["name"]', provider_payload={"n": None, "s": "plain"})
     assert lean.stdins == [{"dataset": {"n": None, "s": "plain"}, "queries": ["name"]}]
 
@@ -186,13 +182,13 @@ async def test_entrypoint_failures_fail_the_run_and_are_reported(executor, excha
     await open_and_submit(executor)
     status = await call(executor, PROVIDER, "run_status", neg_id=NEG)
     assert status["status"] == "failed" and message in status["error"]
-    assert "salary" not in json.dumps(status)  # stdout/stderr/inputs are never echoed
+    assert "salary" not in json.dumps(status)
     assert exchange.statuses() == ["executing", "failed"]
     assert message in exchange.reports[-1]["summary"] and exchange.reports[-1]["output_sha256"] is None
     assert "salary" not in json.dumps(exchange.reports)
     with pytest.raises(ToolCallError, match="no outputs: run 1 is failed"):
         await call(executor, CLIENT, "get_output", neg_id=NEG)
-    logs = executor.store.operator_logs(KEY)  # kept for the operator only
+    logs = executor.store.operator_logs(KEY)
     assert logs["stderr"] is not None or logs["stdout"] is not None
 
 
@@ -270,7 +266,7 @@ async def test_resume_reruns_interrupted_runs_and_resends_reports(make_executor,
                                                                   exchange: FakeExchange, lean: ScriptedLean):
     db_path = tmp_path / "resume.db"
     first = make_executor(db_path)
-    lean.gate = threading.Event()  # the run hangs, then the executor "crashes"
+    lean.gate = threading.Event()
     await open_and_submit_nowait(first)
     alice_token = first.tokens.issue(CLIENT)
     for _ in range(100):
@@ -279,12 +275,12 @@ async def test_resume_reruns_interrupted_runs_and_resends_reports(make_executor,
         await asyncio.sleep(0.01)
     first.db.close()
     lean.gate.set()
-    await asyncio.gather(*first._tasks, return_exceptions=True)  # the orphaned task dies on the closed db
+    await asyncio.gather(*first._tasks, return_exceptions=True)
 
     lean.gate, lean.stdins = None, []
-    exchange.unreachable = True  # the final report cannot be delivered yet
+    exchange.unreachable = True
     second = make_executor(db_path)
-    assert second.tokens.lookup(alice_token) == CLIENT  # tokens and stored inputs survive the restart
+    assert second.tokens.lookup(alice_token) == CLIENT
     assert (await call(second, CLIENT, "run_status", neg_id=NEG))["status"] == "running"
     await second.resume()
     await second.drain()
@@ -297,7 +293,7 @@ async def test_resume_reruns_interrupted_runs_and_resends_reports(make_executor,
     third = make_executor(db_path)
     await third.resume()
     await third.drain()
-    assert exchange.statuses() == ["executing", "completed"]  # executing was not re-sent
+    assert exchange.statuses() == ["executing", "completed"]
     assert (await call(third, CLIENT, "run_status", neg_id=NEG))["reported"] == "completed"
     reports = third.store.reports(KEY)
     assert [(r["status"], r["ok"]) for r in reports] == [("executing", True), ("completed", False),
@@ -358,10 +354,8 @@ async def test_declared_interface_normalizes_data_and_labels_outputs(executor, e
     assert caps["reads"] == ["dept", "salary"]
     assert caps["inputs"]["dataset"]["readers"] == [PROVIDER]
     assert caps["inputs"]["queries"] == {"readers": [CLIENT, PROVIDER], "sources": [f"party:{CLIENT}"]}
-    # CaMeL propagation: derived from bob's data, so readable by bob only ...
     assert caps["derived"]["readers"] == [PROVIDER]
     assert f"code:{digest(package)}" in caps["derived"]["sources"]
-    # ... and declassified to the client by the agreement, which the capability records
     answers = caps["outputs"]["answers"]
     assert answers["readers"] == [CLIENT]
     assert answers["declassified_by"]["package_sha256"] == digest(package)

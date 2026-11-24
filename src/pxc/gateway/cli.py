@@ -169,8 +169,6 @@ async def decide(gw: Gateway, ident: str, decision: str, note: str = "") -> dict
     return result
 
 
-# --- argparse -------------------------------------------------------------------------------------
-
 def _run(coro: Any) -> int:
     try:
         result = asyncio.run(coro)

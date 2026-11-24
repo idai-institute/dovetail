@@ -35,9 +35,9 @@ class PatchError(ValueError):
 
 @dataclass
 class Hunk:
-    scopes: list[str] = field(default_factory=list)  # "@@ <text>" lines: found in order before the hunk's lines
-    old: list[str] = field(default_factory=list)  # context and removed lines, in file order
-    new: list[str] = field(default_factory=list)  # context and added lines
+    scopes: list[str] = field(default_factory=list)
+    old: list[str] = field(default_factory=list)
+    new: list[str] = field(default_factory=list)
     end_of_file: bool = False
 
     @property
@@ -52,7 +52,7 @@ type OpKind = Literal["add", "delete", "update"]
 class FileOp:
     kind: OpKind
     path: str
-    lines: list[str] = field(default_factory=list)  # an added file's contents
+    lines: list[str] = field(default_factory=list)
     move_to: str | None = None
     hunks: list[Hunk] = field(default_factory=list)
 
@@ -106,7 +106,7 @@ def _parse_hunks(body: list[str], i: int, op: FileOp) -> int:
                 op.hunks.append(hunk)
             scope = line[2:].strip()
             if scope:
-                hunk.scopes.append(scope)  # several "@@" lines in a row narrow down step by step
+                hunk.scopes.append(scope)
         elif line.strip() == EOF:
             if hunk is None or not hunk.has_lines:
                 raise PatchError(f"line {i + 2}: '{EOF}' must close a hunk")
@@ -115,7 +115,7 @@ def _parse_hunks(body: list[str], i: int, op: FileOp) -> int:
             if hunk is None:
                 if op.hunks:
                     raise PatchError(f"line {i + 2}: a hunk must start with '@@'")
-                hunk = Hunk()  # the first hunk may omit its "@@" line (as Codex allows)
+                hunk = Hunk()
                 op.hunks.append(hunk)
             elif hunk.end_of_file:
                 raise PatchError(f"line {i + 2}: nothing may follow '{EOF}' in a hunk")
@@ -157,10 +157,6 @@ def _path(raw: str) -> str:
     return path
 
 
-# ----------------------------------------------------------------------------------------------------------------------
-# Applying
-# ----------------------------------------------------------------------------------------------------------------------
-
 _PUNCTUATION = str.maketrans({"‐": "-", "‑": "-", "‒": "-", "–": "-", "—": "-", "−": "-",
                               "‘": "'", "’": "'", "“": '"', "”": '"', " ": " ", " ": " "})
 LEVELS: list[Callable[[str], str]] = [lambda s: s, str.rstrip, str.strip, lambda s: s.strip().translate(_PUNCTUATION)]
@@ -198,19 +194,19 @@ def apply_hunks(content: str, hunks: list[Hunk], path: str) -> str:
     if lines and lines[-1] == "":
         lines.pop()
     cursor = 0
-    edits: list[tuple[int, int, list[str]]] = []  # (start, how many lines removed, lines put there)
+    edits: list[tuple[int, int, list[str]]] = []
     for n, h in enumerate(hunks, 1):
         for scope in h.scopes:
             at = _find_scope(lines, scope, cursor)
             if at is None:
                 raise PatchError(f"{path}: hunk {n}: no line matching '@@ {scope}' (after line {cursor})")
             cursor = at + 1
-        if not h.old:  # only additions: right after the scope line, or at the end of the file
+        if not h.old:
             edits.append((cursor if h.scopes else len(lines), 0, h.new))
             continue
         old, new = h.old, h.new
         at = _find(lines, old, cursor, h.end_of_file, path, n)
-        if at is None and old[-1] == "":  # a trailing blank context line the file does not have (as Codex retries)
+        if at is None and old[-1] == "":
             old, new = old[:-1], new[:-1] if new and new[-1] == "" else new
             at = _find(lines, old, cursor, h.end_of_file, path, n) if old else None
         if at is None:

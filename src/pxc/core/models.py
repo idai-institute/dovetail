@@ -46,7 +46,7 @@ class EventKind(StrEnum):
     EXPIRED = "expired"
     WITHDRAWN = "withdrawn"
     MESSAGE = "message"
-    RUN_OPENED = "run_opened"  # the client started a run; the provider serves its inputs
+    RUN_OPENED = "run_opened"
     RUN_STARTED = "run_started"
     RUN_COMPLETED = "run_completed"
     RUN_FAILED = "run_failed"
@@ -56,12 +56,12 @@ class DeclineCode(StrEnum):
     CANNOT_PROVIDE = "cannot_provide"
     UNTRUSTED_CLIENT = "untrusted_client"
     OUT_OF_SCOPE = "out_of_scope"
-    UNSATISFIED = "unsatisfied"  # client: the proposal does not meet its requirements
-    EXCEEDS_CEILING = "exceeds_ceiling"  # provider: the request exceeds its owner's release ceiling
+    UNSATISFIED = "unsatisfied"
+    EXCEEDS_CEILING = "exceeds_ceiling"
     OTHER = "other"
 
 
-# Agent ids become Lean module-name components, so Lean keywords are refused.
+# keep: Agent ids become Lean module-name components, so Lean keywords are refused.
 LEAN_KEYWORDS = frozenset({
     "abbrev", "axiom", "by", "class", "def", "deriving", "do", "else", "end", "example", "export", "fun",
     "have", "if", "import", "in", "inductive", "instance", "let", "match", "mutual", "namespace", "open",
@@ -74,8 +74,6 @@ def check_agent_id(value: str) -> str:
         raise ValueError(f"agent id must match {AGENT_ID.pattern} and not be a Lean keyword: {value!r}")
     return value
 
-
-# --- directory -------------------------------------------------------------------------------
 
 class ExchangeRef(Model):
     exchange_id: str
@@ -144,16 +142,12 @@ class AgentCard(Model):
     agent_id: str
     display_name: str = ""
     description: str = ""
-    families: list[str] = Field(default_factory=list)  # library families or free-form capability tags
+    families: list[str] = Field(default_factory=list)
     exchanges: list[ExchangeRef] = Field(default_factory=list)
     executors: list[ExecutorRef] = Field(default_factory=list)
     libraries: list[str] = Field(default_factory=list)
-    # The owner's declared data interface (public: field names, formats, who may read raw values).
     data_schema: list[FieldDecl] | None = None
-    # The owner's release ceiling (public, so a client can state its spec within it). Left out of the
-    # serialization when absent.
     release_ceiling: ReleaseCeiling | None = None
-    # Client side: the owner's acceptance condition (J2 adequacy and J3 cases), enforced at `accept`.
     acceptance: AcceptanceCondition | None = None
 
     _check = field_validator("agent_id")(check_agent_id)
@@ -163,11 +157,9 @@ class AgentCard(Model):
         return _drop_absent(handler(self), "release_ceiling", "acceptance")
 
 
-# --- specs and packages ----------------------------------------------------------------------
-
 class LibraryRef(Model):
-    library_id: str  # e.g. "pxc-library"
-    entry_id: str  # e.g. "data-access/projection"
+    library_id: str
+    entry_id: str
     params: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -177,8 +169,8 @@ class SpecSource(Model):
     `files` maps paths relative to the Dovetail tree to Lean text. For a library spec the files are
     the library's instantiation and `library` records where they came from.
     """
-    module: str  # e.g. Dovetail.Exchange.Requests.alice.Nabc123def456V1
-    declaration: str  # e.g. Dovetail.Exchange.Requests.alice.Nabc123def456V1.specification
+    module: str
+    declaration: str
     files: dict[str, str]
     library: LibraryRef | None = None
 
@@ -187,8 +179,8 @@ class Spec(Model):
     version: int
     english: str
     source: SpecSource
-    source_sha256: str  # digest.digest(source)
-    seal_sha256: str | None = None  # informative copy; each party trusts only its own sealed digest
+    source_sha256: str
+    seal_sha256: str | None = None
 
 
 class DataInterface(Model):
@@ -216,11 +208,11 @@ class PackageIO(Model):
 
 class Package(Model):
     """The agreement: everybody runs exactly these files."""
-    files: dict[str, str]  # paths relative to the Dovetail tree -> Lean text
-    manifest: dict[str, Any]  # Dovetail verification manifest (schema, module, bundle, certificate, ...)
-    entrypoint: str | None = None  # Lean file run with `lake env lean --run` by the executor
+    files: dict[str, str]
+    manifest: dict[str, Any]
+    entrypoint: str | None = None
     io: PackageIO | None = None
-    library: LibraryRef | None = None  # set when this is a library reference package
+    library: LibraryRef | None = None
     notes: str = ""
 
 
@@ -228,7 +220,7 @@ class Terms(Model):
     """How long, and how often, the client may run the agreed package. Proposed by the provider with
     the package and fixed by acceptance."""
     valid_days: float = Field(default=30, gt=0)
-    max_runs: int | None = Field(default=None, ge=1)  # None: unlimited while valid
+    max_runs: int | None = Field(default=None, ge=1)
 
 
 class Proposal(Model):
@@ -270,7 +262,7 @@ RunStatus = Literal["opened", "executing", "completed", "failed"]
 
 class RunRecord(Model):
     """One execution of the agreed package, as the executor reported it to the exchange."""
-    run: int  # 1, 2, ... per agreement
+    run: int
     status: RunStatus
     requested_by: str
     summary: str = ""
@@ -294,30 +286,28 @@ class Negotiation(Model):
     state: State
     deadline_at: datetime | None
     spec_version: int
-    round: int  # number of proposals so far
+    round: int
     specs: list[Spec]
     proposals: list[Proposal]
     messages: list[Message] = Field(default_factory=list)
     reviews: list[Review] = Field(default_factory=list)
     agreement: Agreement | None = None
     runs: list[RunRecord] = Field(default_factory=list)
-    decline: dict[str, str] | None = None  # {"by", "code", "reason"}
-    closed: dict[str, str] | None = None  # {"by", "reason"} once the agreement is closed
+    decline: dict[str, str] | None = None
+    closed: dict[str, str] | None = None
     created_at: datetime
     updated_at: datetime
 
 
 class Event(Model):
-    event_id: int  # monotonic per exchange
+    event_id: int
     exchange_id: str
     neg_id: str
     kind: EventKind
-    actor: str  # agent id, "system" or "human:<agent>"
+    actor: str
     data: dict[str, Any] = Field(default_factory=dict)
     at: datetime
 
-
-# --- party-local ----------------------------------------------------------------------------
 
 class DeadlinePolicy(Model):
     provider_respond_days: float = 3
@@ -350,28 +340,20 @@ class Policy(Model):
     trusted_libraries: list[str] = Field(default_factory=list)
     trusted_executors: list[str] = Field(default_factory=list)
     preferred_exchanges: list[str] = Field(default_factory=list)
-    allowed_families: list[str] | None = None  # None: any
+    allowed_families: list[str] | None = None
     require_human_review: Literal["never", "non_library", "always"] = "non_library"
-    trusted_clients: list[str] | None = None  # provider side; None: everyone not banned
+    trusted_clients: list[str] | None = None
     banned_clients: list[str] = Field(default_factory=list)
     banned_assumptions: list[str] = Field(default_factory=list)
     max_verify_seconds: int = 3600
     deadlines: DeadlinePolicy = Field(default_factory=DeadlinePolicy)
-    # Provider side: the terms it offers with every package, and whether its gateway serves runs of
-    # an active agreement automatically ("auto") or only when its agent calls serve_run ("manual").
     terms: Terms = Field(default_factory=Terms)
     serve_runs: Literal["auto", "manual"] = "auto"
-    # Free-text instructions from the owner (e.g. what data may be released). Shown to the agent in
+    # keep: Free-text instructions from the owner (e.g. what data may be released). Shown to the agent in
     # its AGENTS.md; unlike the fields above, the gateway does not enforce them.
     instructions: str | None = None
-    # Provider side: the declared data interface of its private dataset (CaMeL capabilities per
-    # field). Published on its card; packages built by its gateway carry the fields they read, and the
-    # executor normalizes the data to them before every run.
     data_schema: list[FieldDecl] | None = None
-    # Provider side: the most its data may ever reveal (see `ReleaseCeiling`). Published on its card;
-    # its gateway refuses `propose` without a passing release-ceiling check of the exact package.
     release_ceiling: ReleaseCeiling | None = None
-    # Client side: the owner's acceptance condition (J2 adequacy and J3 cases), enforced at `accept`.
     acceptance: AcceptanceCondition | None = None
 
     _check = field_validator("agent_id")(check_agent_id)
@@ -384,7 +366,7 @@ class Policy(Model):
 class SealResult(Model):
     module: str
     declaration: str
-    path: str  # sealed specification JSON written by Dovetail's scripts/specification.py
+    path: str
     sha256: str
     local_modules: list[str] = Field(default_factory=list)
 
@@ -405,9 +387,9 @@ class CheckReceipt(Model):
     ok: bool
     request_satisfied: bool
     package_sha256: str
-    spec_seal_sha256: str | None  # None only for library-trust receipts
+    spec_seal_sha256: str | None
     spec_source_sha256: str
-    report: dict[str, Any] = Field(default_factory=dict)  # Dovetail's JSON report, verbatim
+    report: dict[str, Any] = Field(default_factory=dict)
     error: str | None = None
     log_path: str | None = None
     started_at: datetime

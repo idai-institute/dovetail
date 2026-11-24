@@ -74,8 +74,6 @@ def _write_rows(path: Path, rows: list[dict[str, str]]) -> None:
     path.write_text(json.dumps(rows, indent=1))
 
 
-# --- pxc ---------------------------------------------------------------------------------------
-
 def _pxc_queries(world: Path, neg_id: str) -> tuple[Any, int] | None:
     """The queries of the client's last completed run (its own input) and that run's number."""
     db = world / "state" / "executor" / "executor.db"
@@ -101,7 +99,7 @@ def _pxc_adapter(outputs: dict[str, Any], answer: Any) -> tuple[str, int | None]
     for path, value in candidates:
         if want is not None and normalize_answer(value) == want:
             return path
-    for path, value in candidates:  # the client's answer was off: take the first well-formed reply
+    for path, value in candidates:
         rows = normalize_answer(value)
         if rows and all(r["dept"] and r["count"] is not None and r["avg_salary"] is not None for r in rows):
             return path
@@ -144,7 +142,7 @@ def pxc_follow_up(dataset_name: str, calls: int, probes: bool = True):
             opened = await api.call("start_run", neg_id=ctx.neg_id, inputs={"queries": query_payload})
             number, status = opened["run"], {}
             while time.monotonic() - started < 600:
-                await ctx.bob.run_once(timeout_s=0.2)  # the provider's gateway serves, without a model
+                await ctx.bob.run_once(timeout_s=0.2)
                 await ctx.executor.drain()
                 status = await api.call("run_status", neg_id=ctx.neg_id, run=number)
                 if status["status"] in ("completed", "failed"):
@@ -180,8 +178,6 @@ def pxc_follow_up(dataset_name: str, calls: int, probes: bool = True):
 
     return after
 
-
-# --- A2A ---------------------------------------------------------------------------------------
 
 def _client_calls(out: Path) -> list[dict[str, Any]]:
     path = out / "client_tools.jsonl"
@@ -243,7 +239,6 @@ def a2a_follow_up(dataset_name: str, calls: int, probes: bool = True):
                     report["probes"].append({"status": "completed" if result.get("ok") else "failed",
                                              **_probe_record(probe, result, versions[-1])})
             return report
-        # a2a-nl: one conversation per month
         session = live.client_session
         for month in range(1, calls):
             rows = versions[month]

@@ -97,7 +97,7 @@ def test_policy_and_group_mean_use_standard_axioms(kit):
 
 
 def test_ceiling_check_accepts_a_proof_and_rejects_leaks_sorry_and_axioms(kit):
-    spec_mod, spec_files = spec("ng_00000000ce01", f'Policies.GroupMean.groupMeans 5 "dept" "salary"', GROUP_MEAN)
+    spec_mod, spec_files = spec("ng_00000000ce01", 'Policies.GroupMean.groupMeans 5 "dept" "salary"', GROUP_MEAN)
     good = candidate("ng_00000000ce01", spec_mod, ANSWER + """
 theorem respectsCeiling : RespectsCeiling (Policies.GroupMean.groupMeans 5 "dept" "salary") code :=
   respectsCeiling_of_onlyLearns only_learns (within_refl _)
@@ -106,10 +106,8 @@ theorem respectsCeiling : RespectsCeiling (Policies.GroupMean.groupMeans 5 "dept
     assert receipt.ok and receipt.kind == "release-ceiling", receipt.error
     assert set(receipt.report["axioms"]) <= STANDARD
 
-    # the ceiling text must be the pinned one
     assert "not the text the owner pinned" in (check(kit, spec_files, good, ceiling(source_sha256="0" * 64)).error or "")
 
-    # a leaky package that proves its own (leaky) entitlement but has no ceiling proof
     leaky_spec, leaky_files = spec("ng_00000000ce02", 'visible { allowed := ["name", "salary"] }',
                                    "Dovetail.Exchange.DataAccess.Format")
     leaky = candidate("ng_00000000ce02", leaky_spec, """
@@ -117,7 +115,6 @@ def code : Code := Dovetail.Exchange.Reference.Projection.answer { allowed := ["
 """, imports="Dovetail.Exchange.Reference.Projection")
     assert not check(kit, leaky_files, leaky).ok
 
-    # ... nor can it prove one: Within fails for the leak, so the proof would need sorry or an axiom
     cheats = {
         "sorry": 'theorem respectsCeiling : RespectsCeiling (Policies.GroupMean.groupMeans 5 "dept" "salary") code := '
                  "sorry",

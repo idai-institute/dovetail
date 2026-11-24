@@ -55,7 +55,7 @@ SESSION_ID = re.compile(r"wb-[0-9a-f]{12}")
 class NoCache(Cache):
     """Every request goes to the provider (options.cache = false)."""
 
-    def __init__(self) -> None:  # no file
+    def __init__(self) -> None:
         self.data = {}
 
     def get(self, key: str) -> dict | None:
@@ -81,7 +81,7 @@ class WorkbenchBackend:
         self._coder, self._lean, self._self_check = coder, lean, self_check
         self._lean_by_tree: dict[Path, LeanToolkit | None] = {}
         self.model = coder.name if coder is not None else (config.model or DEFAULT_CODER)
-        if coder is None:  # refused now, before anything runs or any key is looked up
+        if coder is None:
             self.spec = refuse_or_spec(self.model, self.allow_unverified)
         else:
             self.spec = coder.spec
@@ -92,7 +92,7 @@ class WorkbenchBackend:
     def run_turn_sync(self, request: TurnRequest) -> TurnResult:
         started, started_at = time.monotonic(), self._now()
         extra = request.extra
-        model = self.model  # a request's own model counts only as provider:model (not, say, the negotiator's)
+        model = self.model
         if self._coder is None and request.model and ":" in request.model:
             model = request.model
         folder = Path(self.options.get("transcripts_dir") or extra.get("transcripts_dir")
@@ -100,7 +100,7 @@ class WorkbenchBackend:
         session, note = self._resumed(folder, request.resume_session_id, model)
         session_id = session["session_id"] if session else f"wb-{uuid.uuid4().hex[:12]}"
         path = folder / f"{session_id}.json"
-        tracker = getattr(self._coder, "tracker", None) or CostTracker(self.max_usd)  # a given live coder has its own
+        tracker = getattr(self._coder, "tracker", None) or CostTracker(self.max_usd)
         run: dict[str, Any] = {"task": request.prompt, "started_at": started_at, **({"note": note} if note else {})}
         ws: Workspace | None = None
         error: str | None = None
@@ -127,16 +127,16 @@ class WorkbenchBackend:
                            "history": history, "runs": []}
             run_workbench(coder, ws, system, user, run, max_turns=self.max_turns, history=history,
                           deadline=started + request.timeout_s)
-            if ws.dirty:  # files changed after the last run_check (or it never ran): checked once more
+            if ws.dirty:
                 ws.last_check, ws.dirty = ws.check(list(ws.changed)), False
                 run["final_check"] = ws.last_check
-        except RunAborted as e:  # the budget, or a provider that kept failing
+        except RunAborted as e:
             error = f"{type(e).__name__}: {e}"
         except (WorkspaceError, UnknownCoder, UnverifiedCoder) as e:
             error = str(e)
-        except Exception as e:  # a missing key, a provider's malformed answer, ...: reported to the caller
+        except Exception as e:
             error = f"{type(e).__name__}: {e}"
-        run.pop("prompt", None)  # kept once, at the session's top level
+        run.pop("prompt", None)
         changed = [ws.path_of(m) for m in ws.changed] if ws else []
         check = ws.last_check if ws else None
         check_ok = None if check is None else check.startswith("ok")
@@ -161,21 +161,19 @@ class WorkbenchBackend:
                           error=error or (f"stopped: {stopped}" if stopped else None)
                           or (None if ok else "the files do not pass the check"))
 
-    # pieces -----------------------------------------------------------------------------------------------------
-
     def _now(self) -> str:
         return self.clock.now().isoformat(timespec="seconds")
 
     def _coder_for(self, model: str, request: TurnRequest, tracker: CostTracker) -> Coder:
         if self._coder is not None:
             return self._coder
-        if model != self.model:  # a request's own model: refused like the configured one was
+        if model != self.model:
             refuse_or_spec(model, self.allow_unverified)
         cache_dir = Path(request.workspace).absolute().parent / "coder-cache"
         cache = Cache(f"coder-{model.partition(':')[0]}", cache_dir) if self.options.get("cache", True) else NoCache()
         coder = make_coder(model, tracker, allow_unverified=self.allow_unverified, cache=cache)
         effort, provider = self.options.get("effort"), getattr(coder, "provider", None)
-        if effort and provider is not None and "reasoning" in provider.extra:  # OpenAI's reasoning effort
+        if effort and provider is not None and "reasoning" in provider.extra:
             coder.provider = dataclasses.replace(provider, extra={**provider.extra, "reasoning": {"effort": effort}})  # type: ignore[attr-defined]
         return coder
 

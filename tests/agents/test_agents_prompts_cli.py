@@ -55,8 +55,6 @@ def test_remaining_time_formatting():
     assert prompts.fmt_remaining(None, NOW) == "no deadline"
 
 
-# --- CLI ---------------------------------------------------------------------------------------
-
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="pxc")
     cli.register(parser.add_subparsers(dest="command", required=True))

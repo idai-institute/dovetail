@@ -176,13 +176,12 @@ def extract_code(text: str) -> str | None:
 def episode(model: Model, start: str, arm: str, rep: int, out_dir: Path, calls_path: Path) -> dict:
     code = python_source(start)
     regression: list[dict] = []
-    seen_failed: dict[str, int] = {}   # failure id -> round first seen
+    seen_failed: dict[str, int] = {}
     fixed: set[str] = set()
     regressions: list[dict] = []
     history = []
     for rnd in range(MAX_ROUNDS + 1):
         verdict = judge(code, regression, enforce_regression=(arm == "typed"))
-        # Regressions, measured the same way in both arms: a failure id fixed earlier that fails again.
         ids_now = {f["id"] for f in verdict["failures"]} | set(verdict["regression_failed"])
         for fid in ids_now & fixed:
             regressions.append({"round": rnd, "id": fid})

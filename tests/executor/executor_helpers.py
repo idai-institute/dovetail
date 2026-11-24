@@ -66,7 +66,7 @@ class FakeExchange:
     negotiations: dict[str, Negotiation] = field(default_factory=dict)
     packages: dict[tuple[str, int], Package] = field(default_factory=dict)
     reports: list[dict[str, Any]] = field(default_factory=list)
-    runs: dict[str, list[str]] = field(default_factory=dict)  # neg_id -> status of run 1, 2, ...
+    runs: dict[str, list[str]] = field(default_factory=dict)
     max_runs: int | None = None
     unreachable: bool = False
 
@@ -174,7 +174,7 @@ class ScriptedLean(FakeLeanToolkit):
         super().__init__(workspace)
         self.program = program
         self.stdins: list[dict[str, Any]] = []
-        self.gate: threading.Event | None = None  # set to block runs until released
+        self.gate: threading.Event | None = None
 
     def run_entrypoint(self, entrypoint: str, stdin: str, timeout_s: int = 600,
                        env: dict[str, Any] | None = None) -> RunResult:

@@ -86,8 +86,6 @@ def entry() -> CatalogEntry:
     return CatalogEntry.model_validate(make_toy_entry())
 
 
-# --- library store / service fixtures -----------------------------------------------------------
-
 import os  # noqa: E402
 import shutil  # noqa: E402
 import subprocess  # noqa: E402

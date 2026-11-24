@@ -120,8 +120,6 @@ class Gateway:
         self._catalog: dict[str, Any] | None = None
         self.mcp = build_server(self)
 
-    # --- plumbing --------------------------------------------------------------------------------
-
     def endpoint(self, exchange_id: str) -> ExchangeEndpoint:
         for endpoint in self.config.exchanges:
             if endpoint.exchange_id == exchange_id:
@@ -138,7 +136,7 @@ class Gateway:
             raise ToolError(f"exchange {endpoint.exchange_id} refused {tool}: {_inner(tool, error)}") from error
         except ToolError:
             raise
-        except Exception as error:  # transport failures
+        except Exception as error:
             raise ToolError(f"exchange {endpoint.exchange_id} unreachable for {tool}: {error!r}") from error
 
     async def exchange_for(self, neg_id: str) -> ExchangeEndpoint:
@@ -316,8 +314,6 @@ class Gateway:
         }
         return table.get((role, State(state)), "waiting")
 
-    # --- shared tools ----------------------------------------------------------------------------
-
     async def list_all(self, state: str = "", role: str = "") -> tuple[list[dict[str, Any]], list[str]]:
         rows: list[dict[str, Any]] = []
         errors: list[str] = []
@@ -459,7 +455,6 @@ class Gateway:
                 result["accept_gate"] = {"allowed": decision.allowed, "unmet": list(decision.reasons)}
             except ToolError as error:
                 result["accept_gate"] = {"allowed": False, "unmet": [str(error)]}
-            # Where a new spec version must live if the client counters with its own Lean.
             module = spec_module(self.me, neg_id, neg.spec_version + 1)
             result["counter_spec"] = {"version": neg.spec_version + 1, "module": module,
                                       "declaration": f"{module}.specification", "path": module_path(module)}
@@ -601,7 +596,7 @@ class Gateway:
             result = await make_backend(backend_config).run_turn(request)
         except KeyError as error:
             raise ToolError(f"lean_author backend {backend_config.kind!r} is not available: {error}") from error
-        except Exception as error:  # a crashing coding agent must not take the gateway down
+        except Exception as error:
             result = TurnResult(ok=False, session_id=None, final_text="", error=f"{type(error).__name__}: {error}")
         if result.session_id:
             self.store.set_session(key, result.session_id)
@@ -645,8 +640,6 @@ class Gateway:
         if not decision:
             raise ToolError(decision.explain("decline"))
         return await self.ncall(neg_id, "decline", code=code, reason=reason)
-
-    # --- client ----------------------------------------------------------------------------------
 
     @guard
     async def draft_spec(self, provider: str, title: str, english: str, library_entry: str | None,
@@ -735,7 +728,7 @@ class Gateway:
             raise ToolError(f"spec v{version} did not compile or seal; fix it and call seal_requirements again:\n"
                             f"{problem}")
         if source.library is None:
-            # A hand-written spec must be about the data the executor actually runs on (decided at compile time).
+            # keep: A hand-written spec must be about the data the executor actually runs on (decided at compile time).
             fmt = await asyncio.to_thread(self.lean.check_spec_format, source.module, source.declaration)
             if not fmt.ok:
                 self.store.audit("seal", neg_id, False, ["not on the executor's data format"], spec_version=version)
@@ -895,8 +888,6 @@ class Gateway:
                 decision = gates.Decision(False, tuple(decision.reasons) + tuple(extra), evidence=decision.evidence)
         return decision, sha, neg.round
 
-    # --- the owner's acceptance condition: J2 (adequacy) and J3 (cases + regression set) ------------------
-
     def _provider_of(self, neg_id: str) -> str:
         return self.__dict__.setdefault("_providers", {})[neg_id]
 
@@ -933,7 +924,7 @@ class Gateway:
         key_j3 = ("j3", sha, digest([c.model_dump(mode="json") for c in cases]))
         if key_j3 not in cache:
             results = []
-            if package.entrypoint is not None:  # library-trust receipts never placed the files
+            if package.entrypoint is not None:
                 check_paths(self._provider_of(neg_id), "Candidates", list(package.files))
                 await asyncio.to_thread(place_verified, self.lean, self._provider_of(neg_id), "Candidates",
                                         package.files)
@@ -1010,8 +1001,6 @@ class Gateway:
         return {"neg_id": neg_id, "state": result.state, "spec_version": result.spec_version,
                 "deadline_at": result.deadline_at, "next": "wait_for_update for the provider's answer"}
 
-    # --- provider --------------------------------------------------------------------------------
-
     @guard
     async def publish_card(self, display_name: str, description: str) -> dict[str, Any]:
         card = AgentCard(agent_id=self.me, display_name=display_name, description=description,
@@ -1083,7 +1072,7 @@ class Gateway:
                          "certificate": f"{module}.certificate", "assumptions": []} | (manifest or {})
         entry = None
         if io is not None or entrypoint:
-            # The executor runs only the canonical entrypoint, which the gateway writes itself: it serves the
+            # keep: The executor runs only the canonical entrypoint, which the gateway writes itself: it serves the
             # candidate's `code` through the trusted glue and checks by rfl that it is the certified code.
             given = {k: v for k, v in (io or {}).items() if k != "interface"}
             family = family_of_io(PackageIO.model_validate(given).model_dump()) if io is not None else DATA_ACCESS
@@ -1301,8 +1290,6 @@ INSTRUCTIONS = {
 def build_server(gw: Gateway) -> MCPServer:
     server = MCPServer(f"pxc-gateway-{gw.me}", instructions=INSTRUCTIONS[gw.role].format(me=gw.me))
     tool = server.tool
-
-    # --- shared ---------------------------------------------------------------------------------
 
     @tool()
     async def status() -> dict[str, Any]:

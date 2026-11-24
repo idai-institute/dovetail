@@ -11,11 +11,11 @@ from pxc.core.models import Model
 
 class Property(Model):
     name: str
-    lean: str  # fully qualified Lean declaration
-    module: str  # Lean module that defines it
+    lean: str
+    module: str
     meaning: str
-    scope: str  # what the statement quantifies over
-    families: list[str]  # property kinds and the catalog families that use it
+    scope: str
+    families: list[str]
 
 
 VERIFICATION = "Dovetail.Protocol.Verification"
@@ -29,9 +29,7 @@ PRIVACY_SPEC = "Dovetail.Privacy.Specification"
 GAMES = "Dovetail.GameTheory"
 
 _ROWS: list[tuple[str, str, str, str, str, str]] = [
-    # name, lean, module, meaning, scope, families (space separated)
 
-    # requester-owned specifications
     ("Specification", "Dovetail.Verification.Specification", VERIFICATION,
      "A requester-owned requirement family indexed by the candidate model; sealed before any proposal.",
      "every candidate model M", "spec"),
@@ -43,7 +41,6 @@ _ROWS: list[tuple[str, str, str, str, str, str]] = [
      "exists honest profile with M = fixed model and the requested predicate",
      "spec threat survey data-access"),
 
-    # model adapters (Verification.Model)
     ("Safety", "Dovetail.Verification.Model.Safety", VERIFICATION,
      "An invariant holds on every reachable state, whatever any participant does.",
      "all types, all profiles incl. malicious, admitted environments, all horizons, every supported history",
@@ -79,7 +76,6 @@ _ROWS: list[tuple[str, str, str, str, str, str]] = [
      "A declared cost of every reachable history stays below a bound at a fixed time.",
      "all types, all profiles, admitted environments, every supported history", "model resources"),
 
-    # shared threat contexts
     ("ThreatContext.Safety", "Dovetail.Verification.ThreatContext.Safety", THREAT,
      "Invariant on every supported state for all admitted inputs, coalitions, memories and attacks.",
      "admitted types, environments, coalitions, memory types and coalition policies, all times",
@@ -102,7 +98,6 @@ _ROWS: list[tuple[str, str, str, str, str, str]] = [
      ADAPTIVE, "Confidentiality under adaptive, budgeted, permanent corruption with optional rushing.",
      "adaptive attackers within the corruption budget, request inputs and horizon", "threat privacy"),
 
-    # temporal operators
     ("Always", "Dovetail.Temporal.Always", TEMPORAL, "P holds at every time of the trace.",
      "one trace, all t", "temporal safety"),
     ("Eventually", "Dovetail.Temporal.Eventually", TEMPORAL, "P holds at some time (liveness).",
@@ -112,7 +107,6 @@ _ROWS: list[tuple[str, str, str, str, str, str]] = [
     ("Within", "Dovetail.Temporal.Within", TEMPORAL, "Bounded response: Q within k steps of every P.",
      "one trace, all t, some u in [t, t+k]", "temporal liveness resources"),
 
-    # trace properties
     ("Agreement", "Dovetail.Properties.Agreement", TRACE,
      "Cross-time agreement: any two honest decisions, at any times, are equal.",
      "one trace, all t, u and honest i, j", "trace consensus broadcast"),
@@ -159,7 +153,6 @@ _ROWS: list[tuple[str, str, str, str, str, str]] = [
      "Committed transactions equal some legal serial order.", "one history",
      "trace data-access transactions"),
 
-    # privacy
     ("PerfectPrivacy", "Dovetail.Properties.PerfectPrivacy", PRIVACY,
      "The specified observation has the same law on publicly equivalent inputs.",
      "all input pairs related by public equivalence", "privacy data-access survey aggregate"),
@@ -186,7 +179,6 @@ _ROWS: list[tuple[str, str, str, str, str, str]] = [
      "Release-policy confidentiality over the adaptive runtime's full observation log and memory.",
      "adaptive corruption within budget, the request's inputs and horizon", "privacy threat"),
 
-    # game theory
     ("EpsilonNash", "Dovetail.StrategicGame.EpsilonNash", GAMES,
      "No unilateral deviation gains more than epsilon (epsilon = 0 is Nash).",
      "every player and alternative strategy", "game-theory auction infra"),
@@ -219,7 +211,6 @@ _ROWS: list[tuple[str, str, str, str, str, str]] = [
      "Operational epsilon-Nash against private-memory randomized deviations (behind Model.Incentive).",
      "every player, memory type and attack, admitted environments", "game-theory model"),
 
-    # refinement
     ("ServiceRefinement", "Dovetail.Protocol.ServiceRefinement", "Dovetail.Protocol.Refinement",
      "A concrete service simulates an abstract one call by call with equal reply laws.",
      "every call on the shared interface", "refinement auction"),

@@ -29,10 +29,10 @@ from .runner import Completed, limited, run
 
 PINNED_FILES = ("lake-manifest.json", "lean-toolchain", "lakefile.lean")
 PARTY_AREAS = ("Requests", "Candidates")
-SYNC_RECORD = ".pxc-sync.json"  # not a .lean file, so outside Dovetail's source fingerprint
+SYNC_RECORD = ".pxc-sync.json"  # keep: not a .lean file, so outside Dovetail's source fingerprint
 LEAN_SOURCES = PROJECT_ROOT / "lean"
 
-# Modules our toolkit and catalog need compiled in `.lake/build` (fixtures included: tests use them).
+# keep: Modules our toolkit and catalog need compiled in `.lake/build` (fixtures included: tests use them).
 EXCHANGE_MODULES = (
     "Dovetail.Exchange.DataAccess.Basic",
     "Dovetail.Exchange.DataAccess",

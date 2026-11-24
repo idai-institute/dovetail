@@ -32,26 +32,26 @@ from .patch import PatchError, apply_patch, parse_patch
 from .registry import EditFormat
 
 CONTEXT = "context/"
-MINE, DOVETAIL = "mine/", "dovetail/"  # the writable folder and the read-only library
-LEAN_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_']*")  # one component of a Lean module name (a file or folder)
-READ_LINES = 250  # at most this many lines per read
+MINE, DOVETAIL = "mine/", "dovetail/"
+LEAN_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_']*")
+READ_LINES = 250
 SEARCH_HITS = 50
-OUTPUT_CHARS = 12_000  # any tool output is cut here
-VIEW_CHARS = 10_000  # the text editor's max_characters
-READ_BYTES = 1_000_000  # larger files are neither read nor searched
-LIST_ENTRIES = 200  # at most this many files per listing of a folder
-TEXT_SUFFIXES = (".lean", ".md", ".txt", ".toml", ".json", ".py", ".typ", ".yml", ".yaml")  # read and searched
-SKIP_DIRS = frozenset({".lake", ".git", "build", "__pycache__", ".pytest_cache", "node_modules"})  # pxc
+OUTPUT_CHARS = 12_000
+VIEW_CHARS = 10_000
+READ_BYTES = 1_000_000
+LIST_ENTRIES = 200
+TEXT_SUFFIXES = (".lean", ".md", ".txt", ".toml", ".json", ".py", ".typ", ".yml", ".yaml")
+SKIP_DIRS = frozenset({".lake", ".git", "build", "__pycache__", ".pytest_cache", "node_modules"})
 
 
 @dataclass(frozen=True)
 class ToolSpec:
     name: str
     description: str
-    parameters: dict  # JSON schema of the arguments (function calling)
-    native: dict | None = None  # a provider's own declaration, if it has one (Anthropic's schema-less text editor)
-    freeform: dict | None = None  # a freeform (custom) tool's input grammar, for models trained on it (see registry)
-    freeform_description: str = ""  # the description it is declared with when freeform
+    parameters: dict
+    native: dict | None = None
+    freeform: dict | None = None
+    freeform_description: str = ""
 
     def openai(self) -> dict:
         return {"type": "function", "function": {"name": self.name, "description": self.description,
@@ -65,7 +65,6 @@ def _schema(properties: dict, required: tuple[str, ...] = ()) -> dict:
     return {"type": "object", "properties": properties, "required": list(required), "additionalProperties": False}
 
 
-# the shared tools, described for the Lean workspace
 SHARED = [
     ToolSpec("list_files", "List files with their number of lines: by default your files under mine/ (writable) and "
                            "context/ (read-only); give a folder to list it, e.g. dovetail/docs or dovetail/Dovetail.",
@@ -90,13 +89,10 @@ SHARED = [
              _schema({})),
 ]
 
-# Codex's freeform apply_patch, exactly as Codex declares it for the models its metadata marks `freeform`: a custom
-# tool whose raw text input must match Codex's Lark grammar, with Codex's one-line description. Both are scraped from
-# the installed Codex into codex_models.json (codex.py).
 APPLY_PATCH_LARK = codex_snapshot()["apply_patch_freeform"]["grammar"]
 APPLY_PATCH_FREEFORM_DESCRIPTION = codex_snapshot()["apply_patch_freeform"]["description"]
 
-# Codex's description of its JSON apply_patch tool (openai/codex, Apache-2.0), with paths made relative.
+# keep: Codex's description of its JSON apply_patch tool (openai/codex, Apache-2.0), with paths made relative.
 APPLY_PATCH = ToolSpec("apply_patch", """Use the `apply_patch` tool to edit files.
 Your patch language is a stripped-down, file-oriented diff format designed to be easy to parse and safe to apply. You can think of it as a high-level envelope:
 
@@ -168,7 +164,6 @@ It is important to remember:
     freeform={"type": "grammar", "syntax": "lark", "definition": APPLY_PATCH_LARK},
     freeform_description=APPLY_PATCH_FREEFORM_DESCRIPTION)
 
-# Claude Code's Edit and Write tools, as DeepSeek, Qwen, GLM, Kimi and MiniMax are trained to use them.
 EDIT = ToolSpec("Edit", """Performs exact string replacements in files.
 
 Usage:
@@ -254,14 +249,14 @@ class Workspace:
             raise WorkspaceError(f"mine/ is in {found_area}, not in {area}")
         self.agent_id, self.area = found_agent, found_area
         self.prefix = module_prefix(found_agent, found_area)  # type: ignore[arg-type]
-        self.tree = exchange.parent.parent  # the Dovetail checking tree, where the modules compile
+        self.tree = exchange.parent.parent
         if dovetail_root is not None and Path(dovetail_root).resolve() != self.tree:
             raise WorkspaceError(f"mine/ is in the Dovetail tree {self.tree}, not in {Path(dovetail_root).resolve()}")
         library = self.root / DOVETAIL.rstrip("/")
         self.dovetail_dir = library.resolve() if library.is_dir() else self.tree
         self.context = {CONTEXT + k.removeprefix(CONTEXT): v for k, v in (context or {}).items()}
         on_disk = self.root / CONTEXT.rstrip("/")
-        if on_disk.is_dir():  # the workspace's own context/ folder, read-only too (in memory wins)
+        if on_disk.is_dir():
             base = on_disk.resolve()
             for dirpath, dirnames, filenames in os.walk(base):
                 dirnames[:] = sorted(d for d in dirnames if not d.startswith(".") and d not in SKIP_DIRS)
@@ -272,17 +267,15 @@ class Workspace:
                             self.context.setdefault(CONTEXT + real.relative_to(base).as_posix(), _load(real))
                         except (ToolError, OSError):
                             continue
-        older_editor = fmt.kind == "text_editor" and fmt.tools[0] == "str_replace_editor"  # has undo_edit
+        older_editor = fmt.kind == "text_editor" and fmt.tools[0] == "str_replace_editor"
         self.undo: dict[str, list[str]] | None = {} if older_editor else None
-        self.changed: list[str] = []  # modules written so far (what run_check compiles), in order
+        self.changed: list[str] = []
         self.deleted: list[str] = []
-        self.dirty = False  # files changed since the last run_check
-        self.last_check: str | None = None  # what the last run_check said
+        self.dirty = False
+        self.last_check: str | None = None
 
     def tools(self) -> list[ToolSpec]:
         return SHARED + edit_tools(self.fmt)
-
-    # modules ----------------------------------------------------------------------------------------------------
 
     def module(self, path: str) -> str:
         """mine/A/B.lean -> Dovetail.Exchange.<Area>.<agent>.A.B"""
@@ -305,7 +298,7 @@ class Workspace:
             if p and p not in out:
                 path = self._rel(p)
                 if path.startswith(MINE):
-                    self._real(path)  # one leading outside mine/ is refused as such, whatever the edit
+                    self._real(path)
                 try:
                     out[p] = self.text(path)
                 except ToolError:
@@ -345,8 +338,6 @@ class Workspace:
                 else "read-only" if path.startswith(CONTEXT) else "")
         return f"  {path:<34} {lines}  {note}".rstrip()
 
-    # one tool call ----------------------------------------------------------------------------------------------
-
     def call(self, name: str, args: Any) -> tuple[str, bool]:
         """(output, is_error). Errors are explained to the model; nothing is raised."""
         if not isinstance(args, dict):
@@ -355,7 +346,7 @@ class Workspace:
             out = self._dispatch(name, args)
         except (EditError, PatchError, ToolError) as e:
             return f"Error: {e}", True
-        except OSError as e:  # a file on disk that cannot be read or written
+        except OSError as e:
             return f"Error: {e}", True
         if len(out) > OUTPUT_CHARS:
             out = out[:OUTPUT_CHARS] + f"\n... (output cut at {OUTPUT_CHARS} characters: ask for less)"
@@ -396,7 +387,7 @@ class Workspace:
             return f"The file {path} has been updated."
         path = "." if a.get("path") in (".", "/") else self._rel(a.get("path"))
         if a.get("command") == "view" and (path == "." or self._is_folder(path)):
-            return self.listing(None if path == "." else path)  # a folder is listed from disk
+            return self.listing(None if path == "." else path)
         files = self.files(path)
         new, out = text_editor(files, {**a, "path": path}, undo=self.undo, max_characters=VIEW_CHARS)
         if a.get("command") != "view":
@@ -456,8 +447,6 @@ class Workspace:
                     self.deleted.append(module)
         self.dirty = self.dirty or bool(changed)
         return changed
-
-    # paths ------------------------------------------------------------------------------------------------------
 
     def _rel(self, raw: Any) -> str:
         """A path as the model wrote it, relative to the workspace ('/workspace/mine/X.lean', the workspace's
@@ -537,7 +526,7 @@ class Workspace:
         out = []
         for dirpath, dirnames, filenames in os.walk(start):
             dirnames[:] = sorted(d for d in dirnames if not d.startswith(".") and d not in SKIP_DIRS
-                                 and (top == "mine" or (Path(dirpath) / d).resolve() != self.mine_dir))  # once
+                                 and (top == "mine" or (Path(dirpath) / d).resolve() != self.mine_dir))
             for name in sorted(filenames):
                 real = Path(dirpath) / name
                 if name.endswith(suffixes) and real.resolve().is_relative_to(base):

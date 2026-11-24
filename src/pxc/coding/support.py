@@ -65,13 +65,13 @@ def usage_counts(usage: dict) -> dict[str, int]:
     """One response's token counts, whatever the provider's format: input that was new (`fresh`), read from the
     provider's prompt cache (`cached_input`) or written to it (`cache_write`), and `output`."""
     out = int(usage.get("output_tokens", usage.get("completion_tokens", 0)) or 0)
-    if "cache_read_input_tokens" in usage or "cache_creation_input_tokens" in usage:  # Anthropic: input excludes them
+    if "cache_read_input_tokens" in usage or "cache_creation_input_tokens" in usage:
         read, write = int(usage.get("cache_read_input_tokens") or 0), int(usage.get("cache_creation_input_tokens") or 0)
         return {"fresh": int(usage.get("input_tokens") or 0), "cached_input": read, "cache_write": write, "output": out}
-    if "prompt_cache_hit_tokens" in usage:  # DeepSeek: hits and misses
+    if "prompt_cache_hit_tokens" in usage:
         return {"fresh": int(usage.get("prompt_cache_miss_tokens") or 0),
                 "cached_input": int(usage["prompt_cache_hit_tokens"] or 0), "cache_write": 0, "output": out}
-    total = int(usage.get("input_tokens", usage.get("prompt_tokens", 0)) or 0)  # OpenAI: input includes the cache
+    total = int(usage.get("input_tokens", usage.get("prompt_tokens", 0)) or 0)
     details = usage.get("input_tokens_details") or usage.get("prompt_tokens_details") or {}
     read, write = int(details.get("cached_tokens") or 0), int(details.get("cache_write_tokens") or 0)
     return {"fresh": max(0, total - read - write), "cached_input": read, "cache_write": write, "output": out}
@@ -108,7 +108,7 @@ def _post(url: str, body: dict, key: str, timeout: float, who: str, attempts: in
                 return r.json()
             last = f"HTTP {r.status_code}: {r.text[:300]}"
             if r.status_code not in (408, 409, 429) and r.status_code < 500:
-                break  # a request error: retrying will not help
+                break
         time.sleep(min(30, 2 ** attempt))
     raise BackendFailure(f"{who} failed: {last}")
 
@@ -118,11 +118,11 @@ class CostTracker:
     """What the run has spent, call by call, from each response's own usage report (see usage_counts and Price)."""
 
     max_usd: float = 0.10
-    tokens: dict[str, dict[str, int]] = field(default_factory=dict)  # model -> fresh, cached_input, cache_write, output
-    spent: dict[str, float] = field(default_factory=dict)  # model -> $
-    reported: dict[str, int] = field(default_factory=dict)  # model -> calls whose cost the provider stated itself
+    tokens: dict[str, dict[str, int]] = field(default_factory=dict)
+    spent: dict[str, float] = field(default_factory=dict)
+    reported: dict[str, int] = field(default_factory=dict)
     calls: dict[str, int] = field(default_factory=dict)
-    cached: int = 0  # answers replayed from our own cache (free)
+    cached: int = 0
     lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
     def add_usage(self, model: str, usage: dict) -> float:

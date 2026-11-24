@@ -96,7 +96,7 @@ def lowdigits(bids: Sequence[Bid]) -> Outcome:
 
 
 def ties(bids: Sequence[Bid]) -> Outcome:
-    # Lean: `Menu.mk emptyAssignment (allAssignments 4 5).reverse`, i.e. the empty assignment, then every
+    # keep: Lean: `Menu.mk emptyAssignment (allAssignments 4 5).reverse`, i.e. the empty assignment, then every
     # assignment in reverse fullMenu order; so ties go to the LAST maximal assignment.
     cands, per = _table(bids)
     order = [0, *range(len(cands) - 1, 0, -1)]

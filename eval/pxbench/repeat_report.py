@@ -7,7 +7,6 @@ count against `a2a-nl` (Lean `DataAccess.amortized`: once N > C / (a - c), C + N
 from __future__ import annotations
 
 import json
-import math
 import statistics
 from pathlib import Path
 from collections.abc import Sequence
@@ -35,7 +34,6 @@ def summarize(records: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
         by_arm.setdefault(f"{r['arm']} · {r['model']} · {r['condition']}", []).append(r)
     out = {}
     for key, all_rs in sorted(by_arm.items()):
-        # an episode that never reached an agreed function (no follow-up possible) is reported, not costed
         rs = [r for r in all_rs if not r["follow_up"].get("error")] or all_rs
         months = [m for r in rs for m in r["follow_up"].get("months", [])]
         probes = [p for r in rs for p in r["follow_up"].get("probes", [])]
@@ -97,7 +95,7 @@ def break_even(pxc: dict[str, Any], other: dict[str, Any], limit: int = 100_000)
             pa = cumulative(pxc, n + 1) - a
             pb = cumulative(other, n + 1) - b
             if pb <= pa:
-                return None  # past the measurements, the other arm never gets more expensive per call
+                return None
     return None
 
 

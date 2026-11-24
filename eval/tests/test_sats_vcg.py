@@ -13,7 +13,6 @@ def demand(items: set[int], v: int, m: int) -> list[int]:
 
 
 def test_matches_dovetail_scenario():
-    # Dovetail.Mechanisms.Combinatorial.Scenarios.optimal_split, proved by `decide +kernel`.
     bids = [demand({0, 1}, 10, 2), demand({0}, 6, 2), demand({1}, 6, 2)]
     out = vcg(bids)
     assert out.assignment == (1, 2)
@@ -24,7 +23,6 @@ def test_matches_dovetail_scenario():
 def test_menu_order_matches_all_assignments():
     m = menu(2, 2)
     assert m[0] == (None, None)
-    # item 0 slowest; owners none, 0, 1
     assert m[1:4] == [(None, None), (None, 0), (None, 1)]
     assert m[4] == (0, None)
     assert len(m) == 1 + 3 ** 2

@@ -26,10 +26,10 @@ class McpServerSpec(Model):
 
 
 class TurnRequest(Model):
-    role: str  # "negotiator" | "lean_author" | ...
-    session_key: str  # stable per (agent, negotiation, role); used to look up resume ids
+    role: str
+    session_key: str
     prompt: str
-    workspace: Path  # working directory; contains AGENTS.md and skills links
+    workspace: Path
     mcp_servers: list[McpServerSpec] = Field(default_factory=list)
     skills_dir: Path | None = None
     resume_session_id: str | None = None
@@ -47,8 +47,6 @@ class TurnResult(Model):
     error: str | None = None
 
 
-# Failures of the model provider rather than of the turn: a gateway such as AxonHub dropping the stream,
-# rate limiting (429) or a 5xx. Retrying later usually succeeds, so callers retry these separately.
 _UPSTREAM = re.compile(
     r"stream disconnected|stream closed before|reconnecting\.\.\.|too many requests|rate.?limit|overloaded"
     r"|service unavailable|bad gateway|gateway timeout|internal server error|connection (refused|reset)"
@@ -68,7 +66,6 @@ class AgentBackend(Protocol):
 
 BackendFactory = Callable[[BackendConfig], AgentBackend]
 _REGISTRY: dict[str, BackendFactory] = {}
-# Modules that register the built-in kinds, imported on first use so callers need not import them.
 _PROVIDERS = {"codex": "pxc.agents.backends", "axonhub": "pxc.agents.backends", "claude": "pxc.agents.backends",
               "scripted": "pxc.agents.backends", "workbench": "pxc.coding.backend"}
 

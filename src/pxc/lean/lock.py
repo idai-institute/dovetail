@@ -12,7 +12,7 @@ LOCK_NAME = ".pxc-lean.lock"
 
 _registry_guard = threading.Lock()
 _thread_locks: dict[str, threading.RLock] = {}
-_depth: dict[str, tuple[int, int]] = {}  # path -> (fd, depth); only touched by the RLock owner
+_depth: dict[str, tuple[int, int]] = {}
 
 
 def _rlock(path: str) -> threading.RLock:

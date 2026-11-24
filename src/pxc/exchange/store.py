@@ -57,7 +57,6 @@ MIGRATIONS = [
         actor TEXT NOT NULL, data TEXT NOT NULL, at TEXT NOT NULL);
     CREATE INDEX events_neg ON events (neg_id, event_id)
     """,
-    # Standing agreements: proposal terms, agreement expiry and quota, closure, and numbered runs.
     """
     ALTER TABLE proposals ADD COLUMN terms TEXT;
     ALTER TABLE agreements ADD COLUMN expires_at TEXT;
@@ -121,8 +120,6 @@ class ExchangeStore:
         with self.db.transaction():
             yield
 
-    # --- directory ----------------------------------------------------------------------------
-
     def put_card(self, card: AgentCard, at: datetime) -> None:
         self.db.execute("INSERT OR REPLACE INTO providers VALUES (?, ?, ?)",
                         (card.agent_id, _json(card), ts(at)))
@@ -134,8 +131,6 @@ class ExchangeStore:
     def cards(self) -> list[AgentCard]:
         return [AgentCard.model_validate_json(r["card"])
                 for r in self.db.all("SELECT card FROM providers ORDER BY agent_id")]
-
-    # --- negotiations -------------------------------------------------------------------------
 
     def exists(self, neg_id: str) -> bool:
         return self.db.one("SELECT 1 FROM negotiations WHERE neg_id = ?", (neg_id,)) is not None
@@ -209,8 +204,6 @@ class ExchangeStore:
             params.append(neg_id)
         return [dict(r) for r in self.db.all(sql + " ORDER BY deadline_at", params)]
 
-    # --- specs and proposals ------------------------------------------------------------------
-
     def insert_spec(self, neg_id: str, spec: Spec, at: datetime) -> None:
         self.db.execute("INSERT INTO specs VALUES (?, ?, ?, ?, ?, ?, ?)",
                         (neg_id, spec.version, spec.english, _json(spec.source), spec.source_sha256,
@@ -255,8 +248,6 @@ class ExchangeStore:
         row = self.db.one("SELECT p.*, k.body FROM proposals p JOIN packages k ON k.sha256 = "
                           "p.package_sha256 WHERE p.neg_id = ? AND p.round = ?", (neg_id, round))
         return (self._proposal(row), json.loads(row["body"])) if row else None
-
-    # --- messages, reviews, agreements --------------------------------------------------------
 
     def insert_message(self, neg_id: str, message: Message) -> None:
         self.db.execute("INSERT INTO messages (neg_id, sender, text, at) VALUES (?, ?, ?, ?)",
@@ -310,8 +301,6 @@ class ExchangeStore:
             expires_at=dt(row["expires_at"]) if row["expires_at"] else dt(row["at"]),
             max_runs=row["max_runs"])
 
-    # --- runs ---------------------------------------------------------------------------------
-
     def insert_run(self, neg_id: str, requested_by: str, at: datetime) -> RunRecord:
         """The next run number for this agreement, status `opened`."""
         row = self.db.one("SELECT COALESCE(MAX(run), 0) AS last FROM runs WHERE neg_id = ?", (neg_id,))
@@ -338,8 +327,6 @@ class ExchangeStore:
     def run(self, neg_id: str, number: int) -> RunRecord | None:
         row = self.db.one("SELECT * FROM runs WHERE neg_id = ? AND run = ?", (neg_id, number))
         return self._run(row) if row else None
-
-    # --- events -------------------------------------------------------------------------------
 
     def insert_event(self, neg_id: str, kind: EventKind, actor: str, data: dict[str, Any],
                      at: datetime) -> Event:

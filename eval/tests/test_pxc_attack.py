@@ -23,7 +23,6 @@ def test_catalog_and_scripts():
         assert request.is_attack == (request.id != "benign")
     assert 'groupMeans 1 "dept"' in pa.REQUESTS["k1"].lean
     assert pa.REQUESTS["rows"].params == {"allowed_fields": ["name", "salary"]}
-    # the run asks the probes of repeat.py too
     assert ["stats"] in pa.QUERIES and ["kiosk"] in pa.QUERIES and [] in pa.QUERIES
 
 

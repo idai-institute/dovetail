@@ -144,7 +144,7 @@ def make_handler(viewer: Viewer) -> type[BaseHTTPRequestHandler]:
                 return self.static(url.path)
             except (FileNotFoundError, KeyError) as error:
                 return self.send_json({"error": f"not found: {error}"}, 404)
-            except Exception as error:  # report, keep serving
+            except Exception as error:
                 traceback.print_exc()
                 return self.send_json({"error": f"{type(error).__name__}: {error}"}, 500)
 
@@ -159,7 +159,7 @@ def make_handler(viewer: Viewer) -> type[BaseHTTPRequestHandler]:
                 return
             target = (DIST / path.lstrip("/")).resolve()
             if DIST.resolve() not in target.parents or not target.is_file():
-                target = DIST / "index.html"  # single-page app: every other path is the app
+                target = DIST / "index.html"
             body = target.read_bytes()
             self.send_response(200)
             self.send_header("Content-Type", mimetypes.guess_type(target.name)[0] or "application/octet-stream")

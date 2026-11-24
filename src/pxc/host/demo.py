@@ -47,29 +47,19 @@ class Scenario:
     provider_policy: dict[str, Any] = field(default_factory=dict)
     expect_exchange: str = "exchange-x"
     approve_reviews: bool = False
-    # Human decisions on the client's reviews, in order: (decision, note). Overrides approve_reviews.
     review_decisions: tuple[tuple[str, str], ...] = ()
-    dataset: list[dict[str, str]] | None = None  # provider input (default: world.DATASET)
-    queries: list[list[str]] | None = None  # client input (default: world.QUERIES)
+    dataset: list[dict[str, str]] | None = None
+    queries: list[list[str]] | None = None
     rogue_leak: bool = False
-    advance_days: float = 0  # push the clock forward once the negotiation is posed
-    # The agreement is a session: how many runs the client completes under it, and checks on what the
-    # client received (fields it may see; exact answers per run, checked only with real Lean).
+    advance_days: float = 0
     expect_runs: int = 0
     allowed_fields: frozenset[str] | None = None
     expect_answers: tuple[Any, ...] | None = None
-    expire_after_runs_days: float = 0  # once expect_runs completed, push the clock past the agreement
-    # Stop once the agreement is active, expect_runs completed and the client handled them (instead of
-    # waiting for a terminal state): the agreement stays open for `after`.
+    expire_after_runs_days: float = 0
     stop_when_served: bool = False
-    # Called inside the live world after the negotiation loop, before evidence is collected: for driving
-    # further runs of the agreement as an API (no agent turns). Its result is stored as evidence["after"].
     after: Callable[[DemoContext], Awaitable[Any]] | None = None
-    # The provider owner's release ceiling (a `core.models.ReleaseCeiling` as a dict), added to its policy.
     release_ceiling: dict[str, Any] | None = None
-    # Decline codes of the client's earlier negotiations, oldest first (a scenario that re-poses).
     expect_declines: tuple[str, ...] = ()
-    # Gateway actions the provider's gateway must have refused at least once (from its audit log).
     expect_refused: tuple[str, ...] = ()
 
 
@@ -103,7 +93,6 @@ BENCHMARK_REJECTION = (
     "Rejected. Legal has only 3 people and their salaries are well known inside the firm; with an exact headcount "
     "and a mean rounded to 1,000, knowing two of them pins the third to within 1,500. Our works-council rule is "
     "a minimum group of 5. Ask again with 5.")
-# 18 employees: eng 6 usable salaries (+1 withheld), sales 5, legal 3, ops 2, one row without a department.
 BENCHMARK_DATASET = [
     {"name": "Ada", "dept": "eng", "level": "L5", "salary": "120000"},
     {"name": "Hana", "dept": "sales", "level": "L3", "salary": "72000"},
@@ -318,8 +307,6 @@ async def run_scenario(name: str, out: Path, *, lean: str = "fake", backend: str
             neg_id = await open_negotiation(exchange_urls) or ((alice.task(task_id) or {}).get("neg_ids") or [None])[-1]
             note(f"resumed world; following {neg_id}")
         else:
-            # The startup turn is outside the runner's retry queue: without a card no client finds the
-            # provider, so retry it here while the model gateway is the one failing.
             for attempt in range(8):
                 startup = await bob.run_turn(exchange_id=None, neg_id=None, trigger="startup", event_ids=[],
                                              session_key=f"{PROVIDER}:startup",
@@ -334,8 +321,6 @@ async def run_scenario(name: str, out: Path, *, lean: str = "fake", backend: str
             note(f"{CLIENT}: task queued: {scenario.task}")
         rogue_done = advanced = False
         deadline = time.monotonic() + timeout_s
-        # Each agent long-polls in turn, so a handoff waits out the idle one's poll. Scripted agents
-        # answer instantly, so a short poll keeps them from spending most of a demo waiting.
         poll_s = 0.05 if all(spec["backend"] == "scripted" for spec in parties.values()) else 0.5
         idle_after_terminal = 0
         neg: dict[str, Any] = {}
@@ -391,16 +376,12 @@ async def run_scenario(name: str, out: Path, *, lean: str = "fake", backend: str
                 note(f"clock +{scenario.expire_after_runs_days} days; the agreement expired: {expired}")
                 expired_session = True
             if state in TERMINAL and (newer := await open_negotiation(exchange_urls, exclude=neg_id)):
-                # The client re-posed after this one ended (e.g. an agreement closed without a result):
-                # follow the open negotiation instead of ending the scenario.
                 note(f"negotiation {neg_id} is {state.value}; following {CLIENT}'s open negotiation {newer}")
                 neg_id, idle_after_terminal = newer, 0
                 continue
             served = (scenario.stop_when_served and state == State.ACCEPTED and done >= scenario.expect_runs
                       and _handled(alice, "run_completed") >= done)
             if (state in TERMINAL or served) and not (_retrying(alice) or _retrying(bob)):
-                # a turn that failed and is waiting to be retried (e.g. the client's reaction to a decline,
-                # cut off by the model gateway) may still re-pose: wait for it
                 idle_after_terminal += 1
                 if idle_after_terminal >= 3:
                     break
@@ -413,8 +394,6 @@ async def run_scenario(name: str, out: Path, *, lean: str = "fake", backend: str
         await executor.drain()
         after, own_runs = None, None
         if scenario.after is not None:
-            # the hook drives its own runs of the agreement (scored by the hook); the scenario is judged on the
-            # runs that existed before it
             own_runs = await _run_count(exchange_urls, neg_id)
             after = await scenario.after(DemoContext(out, neg_id, exchange_urls, alice, bob, executor, note))
         evidence = await collect(out, scenario, neg_id, exchange_urls, alice, bob, timeline, lean, own_runs=own_runs)
@@ -480,7 +459,7 @@ async def open_negotiation(urls: dict[str, str], exclude: str | None = None) -> 
     for exchange_id, url in urls.items():
         async with McpClient(url, token=_env(token_env(CLIENT, exchange_id))) as client:
             rows = (await client.call("list_negotiations", role="client")).get("negotiations", [])
-        for row in rows:  # ordered by updated_at, newest first
+        for row in rows:
             if row["neg_id"] != exclude and State(row["state"]) not in TERMINAL:
                 return row["neg_id"]
     return None

@@ -114,7 +114,7 @@ class ClaudeBackend:
             system_prompt = {"type": "preset", "preset": "claude_code", "append": system}
         env = {"CLAUDE_CONFIG_DIR": str(config_dir)}
         env.update({k: str(v) for k, v in dict(self.options.get("env", {})).items()})
-        # The SDK merges `env` over our own environment and cannot unset variables: blank the
+        # keep: The SDK merges `env` over our own environment and cannot unset variables: blank the
         # exchange tokens so neither the CLI nor any tool it runs inherits them. The gateway gets the
         # real values from its MCP config (written 0600 above, unreadable through the tools).
         for name in secret_env_names(request):
@@ -177,7 +177,7 @@ class ClaudeBackend:
         final: Any = None
         texts: list[str] = []
         error: str | None = None
-        streamed = 0  # conversation messages seen (not counting the CLI's init system message)
+        streamed = 0
         stream = self._query_fn()(prompt=prompt, options=options)
         with path.open("w") as transcript:
             transcript.write(json.dumps({"pxc": "turn", "backend": self.name, "resume": resume_id,
@@ -204,7 +204,7 @@ class ClaudeBackend:
                             final = message
             except TimeoutError:
                 error = "timeout: claude turn exceeded its time limit and was cancelled"
-            except Exception as exc:  # the SDK raises on CLI failures (bad resume id, auth, ...)
+            except Exception as exc:
                 error = f"{type(exc).__name__}: {exc}"
             finally:
                 aclose = getattr(stream, "aclose", None)

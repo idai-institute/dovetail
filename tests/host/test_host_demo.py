@@ -9,10 +9,10 @@ from pxc.host.demo import SCENARIOS, run_scenario
 @pytest.mark.parametrize("name", list(SCENARIOS))
 async def test_scenario(name: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest):
     monkeypatch.setenv("PXC_LOG_LEVEL", "WARNING")
-    if name == "counter":  # shared with the viewer tests
+    if name == "counter":
         evidence = request.getfixturevalue("counter_run")[1]
     else:
-        if name != "untrusted":  # the shortest scenario spawns real stdio gateways; the rest skip ~2 s per spawn
+        if name != "untrusted":
             monkeypatch.setenv("PXC_GATEWAY_IN_PROCESS", "1")
         evidence = await run_scenario(name, tmp_path / name, lean="fake", timeout_s=120, verbose=False)
     assert evidence["state"] == SCENARIOS[name].expect.value
@@ -24,7 +24,6 @@ async def test_scenario(name: str, tmp_path: Path, monkeypatch: pytest.MonkeyPat
     if name == "counter":
         assert kinds.count("proposed") == 2 and "review_decided" in kinds
     if SCENARIOS[name].expect_runs:
-        # one negotiation, then the agreement is reused: a run_opened/run_completed pair per run
         assert kinds.count("accepted") == 1
         assert kinds.count("run_opened") == kinds.count("run_completed") == SCENARIOS[name].expect_runs
     if name == "session":
@@ -33,7 +32,6 @@ async def test_scenario(name: str, tmp_path: Path, monkeypatch: pytest.MonkeyPat
     if name == "untrusted":
         assert evidence["negotiation"]["decline"]["code"] == "untrusted_client"
     if name == "ceiling":
-        # the leaky request: proved by the provider's package, refused at propose, declined as above the ceiling
         assert [n["decline"]["code"] for n in evidence["earlier_negotiations"]] == ["exceeds_ceiling"]
         refusal = next(r for r in evidence["provider_refusals"] if r["action"] == "propose")
         assert "no passing release-ceiling check" in refusal["reasons"][0]
@@ -52,7 +50,7 @@ async def test_runs_of_an_after_hook_are_not_judged_as_the_scenarios(tmp_path: P
 
     monkeypatch.setenv("PXC_LOG_LEVEL", "WARNING")
     monkeypatch.setenv("PXC_GATEWAY_IN_PROCESS", "1")
-    base = SCENARIOS["selection"]  # one run, then the client closes
+    base = SCENARIOS["selection"]
 
     async def judge_live(ctx):
         as_if_hook_made_run_1 = await collect(ctx.out, base, ctx.neg_id, ctx.exchange_urls, ctx.alice, ctx.bob, [],

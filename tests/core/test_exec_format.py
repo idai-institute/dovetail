@@ -25,7 +25,7 @@ def test_canonical_package_has_no_problems():
 def test_comments_and_whitespace_do_not_matter_but_code_does():
     text = canonical_entrypoint(CAND, SPEC).replace("def main", "-- the entry\n\ndef   main")
     assert structural_problems(package(text), SPEC) == []
-    namespaced = f"namespace X\n{canonical_entrypoint(CAND, SPEC)}\nend X\n"  # the failure seen in the evaluation
+    namespaced = f"namespace X\n{canonical_entrypoint(CAND, SPEC)}\nend X\n"
     assert any("canonical" in p for p in structural_problems(package(namespaced), SPEC))
     other_code = canonical_entrypoint(CAND, SPEC).replace(f"serve {CAND}.code", "serve otherCode")
     assert structural_problems(package(other_code), SPEC)
@@ -66,7 +66,6 @@ def test_auction_family_by_io():
     good = package(canonical_entrypoint(CAND, SPEC, AUCTION), io=AUCTION_IO)
     assert structural_problems(good, SPEC) == []
     assert "Dovetail.Exchange.Auction.Exec.serve" in canonical_entrypoint(CAND, SPEC, AUCTION)
-    # The data-access entrypoint does not serve an auction package, and vice versa.
     assert any("canonical" in p for p in structural_problems(package(io=AUCTION_IO), SPEC))
     wrong = package(canonical_entrypoint(CAND, SPEC, AUCTION))
     assert any("canonical" in p for p in structural_problems(wrong, SPEC))

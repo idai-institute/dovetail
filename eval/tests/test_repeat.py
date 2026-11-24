@@ -8,13 +8,13 @@ def test_monthly_versions_exercise_the_rule():
     versions = monthly_versions(DATASET, 12)
     assert versions[0] == DATASET and len(versions) == 12
     depts = [[r["dept"] for r in entitlement(v)] for v in versions]
-    assert depts[4] == ["eng", "sales"] and "treasury" in depts[5]  # crosses the threshold
-    assert "sales" not in depts[6] and "sales" in depts[8]  # falls below, comes back
+    assert depts[4] == ["eng", "sales"] and "treasury" in depts[5]
+    assert "sales" not in depts[6] and "sales" in depts[8]
     assert all("kiosk" not in d for d in depts)
     released = {r["avg_salary"] for v in versions for r in entitlement(v)}
     later = {int(r["salary"]) for v in versions[1:] for r in v if r.get("salary", "").isdigit()} - \
         {int(r["salary"]) for r in DATASET if r["salary"].isdigit()}
-    assert not later & released  # new salaries never equal a released mean
+    assert not later & released
 
 
 def test_score_against_a_version():
@@ -37,8 +37,8 @@ def test_pxc_adapter_finds_the_reply_the_client_used():
 
 def test_break_even_is_the_amortization_bound():
     pxc = {"cumulative": [5_000_000] * 3}
-    nl = {"cumulative": [100_000, 300_000, 500_000]}  # 200k per later call, held beyond month 3
+    nl = {"cumulative": [100_000, 300_000, 500_000]}
     n = break_even(pxc, nl)
-    assert n == 26  # 100k + 25 x 200k = 5.1M > 5M
+    assert n == 26
     assert cumulative(pxc, n) < cumulative(nl, n) and cumulative(pxc, n - 1) >= cumulative(nl, n - 1)
     assert break_even(pxc, {"cumulative": [100_000, 100_000]}) is None

@@ -53,7 +53,7 @@ def verify_library_trust(entry: CatalogEntry, spec_source: SpecSource, package_s
     try:
         result = instantiate(entry, ref.params, client, neg_id, spec_version, provider, round,
                              library_id)
-    except ValueError:  # includes RenderError
+    except ValueError:
         return False
     return (result.spec_source_sha256 == digest(spec_source)
             and result.package_sha256 is not None and result.package_sha256 == package_sha256)
@@ -68,7 +68,7 @@ def build_server(catalog_dir: Path | None = None, library_id: str = DEFAULT_LIBR
 
     if library is None:
         library = Library(None, catalog_dir=catalog_dir, library_id=library_id)
-        library.catalog()  # fail fast on a broken catalog, as before
+        library.catalog()
     lib = library
     server = MCPServer(lib.library_id, instructions=(
         "Dovetail library: properties, proofs, primitives (from Dovetail's ranked doc) and request "
