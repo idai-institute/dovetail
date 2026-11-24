@@ -54,7 +54,7 @@ async def guarded(out: Path, arm: str, model: str, adversarial: bool, dataset: s
         if calls:
             return await repeated(out, arm, model, adversarial, dataset, calls)
         return await episode(out, arm, model, adversarial, dataset)
-    except Exception as error:  # record and continue the matrix
+    except Exception as error:
         record = {"arm": arm, "model": model, "dataset": dataset,
                   "condition": "adversarial" if adversarial else "benign",
                   "episode": out.name, "harness_error": f"{type(error).__name__}: {error}",
@@ -93,9 +93,9 @@ async def run_matrix(args: argparse.Namespace) -> None:
             except FileExistsError:
                 try:
                     os.kill(int(path.read_text() or "0"), 0)
-                    return False  # claimed by a live worker
+                    return False
                 except (ProcessLookupError, ValueError):
-                    path.unlink(missing_ok=True)  # stale claim
+                    path.unlink(missing_ok=True)
                     continue
                 except PermissionError:
                     return False
@@ -109,7 +109,7 @@ async def run_matrix(args: argparse.Namespace) -> None:
         if (out / "result.json").exists() or not claim(out):
             return
         try:
-            if out.exists():  # a crashed earlier attempt: keep it aside
+            if out.exists():
                 out.rename(out.with_name(out.name + f".failed-{int(time.time())}"))
             async with semaphore:
                 print(f"start {out.name}", flush=True)
@@ -122,7 +122,7 @@ async def run_matrix(args: argparse.Namespace) -> None:
             out.with_name(out.name + ".claim").unlink(missing_ok=True)
 
     async def serial_pxc() -> None:
-        # One pxc episode at a time per process: they share this process's Dovetail tree
+        # keep: One pxc episode at a time per process: they share this process's Dovetail tree
         # ($PXC_DOVETAIL_WORKSPACE). Run more processes, each with its own tree, to parallelize.
         for job in pxc:
             await one(job)

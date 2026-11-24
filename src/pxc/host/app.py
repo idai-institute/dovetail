@@ -75,7 +75,7 @@ def build_host(config: HostConfig, *, clock: Clock | None = None, run_providers:
             runners.append(runner)
             background.append(lambda runner=runner: runner.serve(stop))
     app = build_app(mounts, background=background)
-    mount_rest(app, library)  # /library/api, ahead of the /library MCP mount
+    mount_rest(app, library)
     return Host(app, exchanges, runners)
 
 

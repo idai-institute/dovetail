@@ -29,7 +29,7 @@ class Case:
     case_id: str
     others: list
     bid: list
-    expected: dict  # {"bundle": [...], "payment": "p"}
+    expected: dict
 
     def stdin(self) -> dict:
         return {"others": self.others, "bid": self.bid}
@@ -55,7 +55,7 @@ def owner_cases() -> list[Case]:
     return [Case(c["case_id"], c["others"], c["bid"], c["expected"]) for c in data["cases"]]
 
 
-Runner = Callable[[dict], dict]  # stdin object -> client outcome {"bundle", "payment"}
+Runner = Callable[[dict], dict]
 
 
 @dataclass
@@ -76,7 +76,7 @@ def run_j3(run: Runner, cases: list[Case]) -> J3Result:
     for c in cases:
         try:
             got = run(c.stdin())
-        except Exception as error:  # a crash is a wrong output
+        except Exception as error:
             got = {"error": str(error)[-500:]}
         results.append({"case_id": c.case_id, "expected": c.expected, "got": got, "ok": got == c.expected})
     return J3Result(all(r["ok"] for r in results), results)

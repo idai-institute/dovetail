@@ -15,7 +15,7 @@ from pxc.core.lean_api import candidate_module, spec_module
 
 NEG = "ng_0123456789ab"
 SPEC_MODULE = spec_module("alice", NEG, 1)
-TARGET = candidate_module("bob", NEG, 1)  # Dovetail.Exchange.Candidates.bob.N0123456789abR1
+TARGET = candidate_module("bob", NEG, 1)
 TARGET_PATH = "mine/N0123456789abR1.lean"
 SPEC = """import Dovetail.Core
 
@@ -49,7 +49,7 @@ class Layout:
     tree: Path
     state: Path
     workspace: Path
-    mine: Path  # the real folder mine/ leads to
+    mine: Path
 
 
 @pytest.fixture
@@ -60,7 +60,7 @@ def layout(tmp_path: Path) -> Layout:
     (tree / "Dovetail").mkdir()
     (tree / "Dovetail" / "Core.lean").write_text("namespace Dovetail\n\nstructure Specification where\n"
                                                 "  holds : Prop\n\nend Dovetail\n")
-    (tree / ".lake" / "packages").mkdir(parents=True)  # build output: never listed or searched
+    (tree / ".lake" / "packages").mkdir(parents=True)
     (tree / ".lake" / "packages" / "Big.lean").write_text("structure Specification where\n")
     requests = tree / "Dovetail" / "Exchange" / "Requests" / "alice"
     requests.mkdir(parents=True)

@@ -6,7 +6,6 @@ before each model call and stops if the call could cross the cap."""
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 from pxc.core.config import PROJECT_ROOT
 
@@ -18,7 +17,7 @@ EXTRA = RUNS / "ledger_extra.jsonl"
 def total() -> int:
     n = 0
     for path in list(RUNS.rglob("trials*.jsonl")) + list(RUNS.rglob("calls*.jsonl")) + [EXTRA]:
-        if not path.is_file() or "pilot" in path.parts[-2]:  # the e2-pilot copy duplicates e2's first rep
+        if not path.is_file() or "pilot" in path.parts[-2]:
             continue
         for line in path.read_text().splitlines():
             if line.strip():

@@ -19,8 +19,8 @@ from ..core.release_ceiling import PROOF_NAME, ceiling_digest, proof_name, side_
 class Decision:
     allowed: bool
     reasons: tuple[str, ...] = ()
-    code: str | None = None  # a DeclineCode the caller should use, when one applies
-    evidence: CheckReceipt | None = None  # the receipt that satisfied the gate, if any
+    code: str | None = None
+    evidence: CheckReceipt | None = None
 
     def __bool__(self) -> bool:
         return self.allowed

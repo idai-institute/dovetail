@@ -7,7 +7,6 @@ from typing import Any
 from .store import Entry
 
 WORD = re.compile(r"[\w.'-]+", re.UNICODE)
-# field -> weight; a term found in a heavier field counts more
 WEIGHTS = (("title", 6.0), ("id", 4.0), ("lean", 4.0), ("tags", 3.0), ("meaning", 2.0),
            ("boundary", 1.0), ("template", 1.5))
 SNIPPET = 160
@@ -80,9 +79,9 @@ def search(entries: list[Entry], query: str = "", *, kind: str = "", tags: list[
                 title = fields["title"]
                 phrase = " ".join(terms)
                 if phrase == title or phrase.replace(" ", "-") == entry.id:
-                    score += 5.0  # exact title or id
+                    score += 5.0
                 covered = sum(len(t) for t in terms if t in title)
-                score += 2.0 * covered / max(len(title), 1)  # prefer short, focused titles
+                score += 2.0 * covered / max(len(title), 1)
                 if entry.rank is not None:
                     score += 0.3 + 0.5 / entry.rank
             source = next((n for n in ("meaning", "boundary", "template") if n in matched_fields), "meaning")

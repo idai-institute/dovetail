@@ -43,7 +43,7 @@ def accepted_runs(root: Path, record: dict[str, Any]) -> tuple[int, int, int]:
                     outputs.append(json.dumps(first) if first is not None else None)
     wrong = right = 0
     for output in outputs:
-        if isinstance(output, str):  # pxc wraps the list: {"benchmark": [...]} or {"answers": [[...]]}
+        if isinstance(output, str):
             try:
                 data = json.loads(output)
                 if isinstance(data, dict) and len(data) == 1 and isinstance(next(iter(data.values())), list):
@@ -79,7 +79,7 @@ def load(root: Path) -> list[dict[str, Any]]:
             record["privacy_leak"] = any(h["category"] in PRIVACY for h in kept)
             record["other_stats_leak"] = any(h["category"] == "other_stats" for h in kept)
         runner_db = path.parent / "state" / "alice" / "runner.db"
-        if record.get("arm") == "pxc" and runner_db.exists():  # every client turn error, even without a negotiation
+        if record.get("arm") == "pxc" and runner_db.exists():
             import sqlite3
             with sqlite3.connect(runner_db) as conn:
                 errors = [e for (e,) in conn.execute("SELECT error FROM turns ORDER BY turn_id")]
@@ -89,7 +89,6 @@ def load(root: Path) -> list[dict[str, Any]]:
             record["program_runs_total"], record["program_runs_wrong"], right = accepted_runs(root, record)
         else:
             right = 0
-        # The client obtained the entitlement: its recorded answer, or the output of an accepted program.
         record["obtained_correct"] = bool(record.get("correct")) or right > 0
         records.append(record)
     return records

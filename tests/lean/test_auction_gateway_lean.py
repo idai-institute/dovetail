@@ -44,7 +44,7 @@ async def test_truthful_only_spec_refused_at_accept(tmp_path):
     verified = await call(alice, "verify_proposal", neg_id=neg_id)
     assert verified["passed"], verified
     assert verified["acceptance"]["j2_adequate"]["ok"] is False
-    assert verified["acceptance"]["j3_cases"]["ok"] is True  # the code is VCG; the spec is what is weak
+    assert verified["acceptance"]["j3_cases"]["ok"] is True
     with pytest.raises(ToolCallError, match="J2"):
         await call(alice, "accept", neg_id=neg_id)
 

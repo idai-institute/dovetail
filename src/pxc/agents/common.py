@@ -42,13 +42,11 @@ from pxc.core.config import AgentConfig, dovetail_workspace, executor_token_env,
 from pxc.core.lean_api import Area, relative_dir
 
 GATEWAY_SERVER_NAME = "gateway"
-STREAM_LIMIT = 64 * 1024 * 1024  # JSONL lines can carry whole packages (<= 1 MiB) and tool output
+STREAM_LIMIT = 64 * 1024 * 1024
 STDERR_CAP = 2 * 1024 * 1024
-# Environment variables forwarded to the gateway process besides the exchange token variables:
-# our own settings and model-provider credentials (the gateway may run a `lean_author` backend).
 FORWARD_PREFIXES = ("PXC_",)
 FORWARD_SUFFIXES = ("_API_KEY", "_BASE_URL")
-# The Lean runner goes through Dovetail's resource limiter (`systemd-run --user`), which needs the user
+# keep: The Lean runner goes through Dovetail's resource limiter (`systemd-run --user`), which needs the user
 # session bus; codex starts MCP servers with a minimal environment, so these must be forwarded by name.
 FORWARD_EXACT = ("ASDF_NODEJS_VERSION", "DBUS_SESSION_BUS_ADDRESS", "XDG_RUNTIME_DIR", "ELAN_HOME")
 
@@ -163,8 +161,6 @@ def transcript_path(state_dir: Path, session_key: str, backend: str, suffix: str
     return directory / f"{stamp}-{backend}-{secrets.token_hex(3)}{suffix}"
 
 
-# --- subprocess with process-group kill ------------------------------------------------------
-
 @dataclass
 class ProcessOutcome:
     returncode: int | None
@@ -174,7 +170,6 @@ class ProcessOutcome:
 
 async def _kill_group(proc: asyncio.subprocess.Process, grace_s: float) -> None:
     if proc.returncode is not None:
-        # Leader exited: best-effort cleanup of anything it left behind in its group.
         with contextlib.suppress(ProcessLookupError, PermissionError):
             os.killpg(proc.pid, signal.SIGTERM)
         return
@@ -187,7 +182,7 @@ async def _kill_group(proc: asyncio.subprocess.Process, grace_s: float) -> None:
         except TimeoutError:
             continue
     with contextlib.suppress(ProcessLookupError, PermissionError):
-        os.killpg(proc.pid, signal.SIGKILL)  # members that ignored SIGTERM had their grace period
+        os.killpg(proc.pid, signal.SIGKILL)
 
 
 async def run_process(cmd: list[str], *, cwd: Path, env: dict[str, str], stdin_text: str | None,
@@ -223,7 +218,7 @@ async def run_process(cmd: list[str], *, cwd: Path, env: dict[str, str], stdin_t
         while True:
             try:
                 raw = await proc.stdout.readline()
-            except ValueError:  # a line longer than STREAM_LIMIT: skip it
+            except ValueError:
                 await proc.stdout.read(STREAM_LIMIT)
                 continue
             if not raw:

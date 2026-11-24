@@ -34,7 +34,6 @@ def counter_run(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, dict[st
     with pytest.MonkeyPatch.context() as patch:
         patch.setenv("PXC_LOG_LEVEL", "WARNING")
         patch.setenv("PXC_GATEWAY_IN_PROCESS", "1")
-        # on a thread of its own: an async test may be the first to ask for this fixture
         with ThreadPoolExecutor(1) as pool:
             evidence = pool.submit(asyncio.run, run_scenario("counter", root / "demo" / "counter", lean="fake",
                                                              timeout_s=120, verbose=False)).result()

@@ -40,7 +40,7 @@ def _library(args: argparse.Namespace) -> Any:
 
     root = getattr(args, "root", None)
     catalog = getattr(args, "catalog", None)
-    if root is None and catalog is None:  # the default library worktree, when it exists
+    if root is None and catalog is None:
         candidate = default_worktree()
         root = candidate if (candidate / ".git").exists() else None
     return Library(root, catalog_dir=catalog or DEFAULT_CATALOG,
@@ -56,8 +56,6 @@ def _writable(args: argparse.Namespace) -> Any:
     return Library(root, catalog_dir=args.catalog or DEFAULT_CATALOG, state_dir=args.state,
                    library_id=getattr(args, "library_id", DEFAULT_LIBRARY_ID) or DEFAULT_LIBRARY_ID)
 
-
-# --- templates (unchanged behaviour) ------------------------------------------------------------
 
 def cmd_list(args: argparse.Namespace) -> int:
     for entry in _library(args).catalog().values():
@@ -121,8 +119,6 @@ def cmd_instantiate(args: argparse.Namespace) -> int:
             "files": sorted(result.spec_source.files) + package_files})
     return 0
 
-
-# --- the library ---------------------------------------------------------------------------------
 
 def cmd_init(args: argparse.Namespace) -> int:
     result = _writable(args).init(force=args.force)

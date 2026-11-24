@@ -41,7 +41,7 @@ def tool_server(module: str, env: dict[str, str], name: str) -> McpServerSpec:
 class Brain:
     agent: str
     model: str
-    root: Path  # <episode>/<agent>: workspace/ and state/ below it
+    root: Path
     system_prompt: str
     mcp: McpServerSpec
     timeout_s: int = 2400

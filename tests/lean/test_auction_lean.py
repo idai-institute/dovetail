@@ -53,7 +53,7 @@ def test_reference_vcg_verified_and_runs(kit, seals):
     stdin = json.dumps({"others": FIXTURE["bids"][1:], "bid": FIXTURE["bids"][0]})
     run = kit.run_entrypoint(inst["package"].entrypoint, stdin)
     assert run.ok, run.stderr
-    assert json.loads(run.stdout) == {"bundle": [2], "payment": "27"}  # eval/sats/instances.md, gsvm-004
+    assert json.loads(run.stdout) == {"bundle": [2], "payment": "27"}
 
 
 def test_reference_meets_exact_vcg(kit, seals):

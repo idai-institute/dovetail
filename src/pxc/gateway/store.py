@@ -78,8 +78,6 @@ class GatewayStore:
     def _now(self) -> str:
         return self.clock.now().isoformat()
 
-    # --- drafts ---------------------------------------------------------------------------------
-
     def create_draft(self, neg_id: str, provider: str, title: str, english: str) -> None:
         now = self._now()
         self.db.execute("INSERT INTO drafts (neg_id, provider, title, english, created_at, updated_at) "
@@ -98,8 +96,6 @@ class GatewayStore:
     def mark_posed(self, neg_id: str, exchange_id: str) -> None:
         self.db.execute("UPDATE drafts SET status = 'posed', exchange_id = ?, updated_at = ? WHERE neg_id = ?",
                         (exchange_id, self._now(), neg_id))
-
-    # --- seals ----------------------------------------------------------------------------------
 
     def put_seal(self, neg_id: str, spec_version: int, owner: str, source: SpecSource, source_sha256: str,
                  seal: SealResult | None, english: str = "") -> None:
@@ -123,8 +119,6 @@ class GatewayStore:
                           (neg_id,))
         return row["v"] if row else None
 
-    # --- receipts -------------------------------------------------------------------------------
-
     def add_receipt(self, purpose: str, neg_id: str, round_: int | None, receipt: CheckReceipt) -> None:
         self.db.execute(
             "INSERT INTO receipts (purpose, neg_id, round, kind, ok, package_sha256, spec_source_sha256, "
@@ -146,8 +140,6 @@ class GatewayStore:
             sql, args = sql + " AND purpose = ?", (neg_id, purpose)
         return [dict(r) for r in self.db.all(sql + " ORDER BY id", args)]
 
-    # --- provider package drafts ----------------------------------------------------------------
-
     def put_package(self, neg_id: str, round_: int, package: Package, package_sha256: str,
                     library_sha256: str | None = None) -> None:
         self.db.execute(
@@ -160,8 +152,6 @@ class GatewayStore:
         if not row:
             return None
         return Package.model_validate_json(row["package"]), row["package_sha256"], row["library_sha256"]
-
-    # --- negotiation directory, reviews ---------------------------------------------------------
 
     def remember(self, neg_id: str, exchange_id: str, role: str, authoritative: bool = False) -> None:
         """First sighting wins: neg_ids are client-chosen, so another exchange listing the same id must
@@ -184,8 +174,6 @@ class GatewayStore:
         row = self.db.one("SELECT neg_id FROM reviews WHERE review_id = ?", (review_id,))
         return row["neg_id"] if row else None
 
-    # --- audit ----------------------------------------------------------------------------------
-
     def audit(self, action: str, neg_id: str | None, allowed: bool, reasons: list[str] | tuple[str, ...] = (),
               **data: Any) -> None:
         self.db.execute("INSERT INTO audit (at, action, neg_id, allowed, reasons, data) VALUES (?, ?, ?, ?, ?, ?)",
@@ -199,8 +187,6 @@ class GatewayStore:
         rows = self.db.all(sql + " ORDER BY id DESC LIMIT ?", (*args, limit))
         return [{**dict(r), "reasons": json.loads(r["reasons"]), "data": json.loads(r["data"])}
                 for r in reversed(rows)]
-
-    # --- cursors, sessions ----------------------------------------------------------------------
 
     def cursor(self, exchange_id: str) -> int:
         row = self.db.one("SELECT last_event_id FROM cursors WHERE exchange_id = ?", (exchange_id,))

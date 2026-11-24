@@ -44,20 +44,20 @@ async def test_codex_shell_never_sees_the_token(make_config, exchange, fake_back
     backend = CodexBackend(BackendConfig(kind="codex", options={"bin": "/bin/true"}))
     home = backend.prepare_home(request)
     text = (home / "config.toml").read_text()
-    assert SECRET not in text  # not on disk
+    assert SECRET not in text
     data = tomllib.loads(text)
     shell = data["shell_environment_policy"]
-    assert shell["inherit"] == "core" and TOKEN_ENV in shell["exclude"]  # not in the model's shell
-    assert TOKEN_ENV in data["mcp_servers"]["gateway"]["env_vars"]  # forwarded to the gateway only
+    assert shell["inherit"] == "core" and TOKEN_ENV in shell["exclude"]
+    assert TOKEN_ENV in data["mcp_servers"]["gateway"]["env_vars"]
     for cmd in (backend.build_command(request, None), backend.build_command(request, "th-1")):
-        assert not any(SECRET in part for part in cmd)  # not on a command line
+        assert not any(SECRET in part for part in cmd)
 
 
 async def test_claude_tools_never_see_the_token(make_config, exchange, fake_backend, clock, skills_root,
                                                monkeypatch):
     request = await _captured_request(make_config, exchange, fake_backend, clock, skills_root, monkeypatch)
     options = ClaudeBackend(BackendConfig(kind="claude")).build_options(request, None)
-    assert options.env[TOKEN_ENV] == ""  # blanked for the CLI and everything it runs
+    assert options.env[TOKEN_ENV] == ""
     assert "Bash" not in options.tools
     mcp_file = Path(options.mcp_servers)
     assert json.loads(mcp_file.read_text())["mcpServers"]["gateway"]["env"][TOKEN_ENV] == SECRET

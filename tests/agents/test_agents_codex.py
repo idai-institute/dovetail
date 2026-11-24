@@ -90,7 +90,7 @@ def test_config_toml_round_trips(tmp_path: Path):
     assert data["approval_policy"] == "never" and data["sandbox_mode"] == "workspace-write"
     assert data["sandbox_workspace_write"] == {"writable_roots": [str(tmp_path / "mine")], "network_access": False}
     gw = data["mcp_servers"]["gateway"]
-    assert "env" not in gw  # values are never written; codex forwards them by name
+    assert "env" not in gw
     assert gw["env_vars"] == ["OPENAI_API_KEY", "PXC_AGENT_CONFIG", "PXC_DOVETAIL_WORKSPACE", "PXC_TOKEN"]
     shell = data["shell_environment_policy"]
     assert shell["inherit"] == "core" and shell["ignore_default_excludes"] is False
@@ -112,7 +112,6 @@ def test_commands_for_new_and_resumed_sessions(tmp_path: Path, fake_codex):
     assert cmd[:3] == [fake_codex["bin"], "exec", "--json"] and cmd[-1] == "-"
     assert cmd[cmd.index("-C") + 1] == str(request.workspace.resolve())
     assert cmd[cmd.index("--add-dir") + 1] == mine and cmd[cmd.index("-s") + 1] == "workspace-write"
-    # `codex exec resume` rejects -C, --add-dir and -s: they come from config.toml and the cwd
     resumed = backend.build_command(request, "th-1")
     assert resumed[:4] == [fake_codex["bin"], "exec", "resume", "--json"]
     assert resumed[-2:] == ["th-1", "-"]
@@ -162,7 +161,7 @@ def test_parse_fatal_errors_and_legacy_format():
 
 async def test_run_turn_with_fake_codex(tmp_path: Path, fake_codex, monkeypatch):
     monkeypatch.setenv("PXC_TEST_OPENAI", "sk-test")
-    monkeypatch.setenv("PXC_TEST_TOKEN_OTHER", "tok-other")  # a token not meant for this gateway
+    monkeypatch.setenv("PXC_TEST_TOKEN_OTHER", "tok-other")
     backend = _backend(fake_codex, api_key_env="PXC_TEST_OPENAI")
     request = _request(tmp_path, tmp_path / "bob.toml")
     result = await backend.run_turn(request)
@@ -173,7 +172,6 @@ async def test_run_turn_with_fake_codex(tmp_path: Path, fake_codex, monkeypatch)
     home = tmp_path / "state" / "bob" / "codex"
     assert call["codex_home"] == str(home) and (home / "config.toml").is_file()
     assert call["api_key"] == "sk-test"
-    # codex itself holds only the gateway's token (to forward it); other tokens are stripped
     assert call["token"] == "tok-bob" and call["other_token"] is None
     assert not any("tok-bob" in arg for arg in call["argv"]) and "tok-bob" not in (home / "config.toml").read_text()
     assert call["stdin"].startswith("You are bob, PROVIDER.") and call["stdin"].endswith("You were woken.")
@@ -186,7 +184,7 @@ async def test_run_turn_with_fake_codex(tmp_path: Path, fake_codex, monkeypatch)
     assert resumed.ok and resumed.session_id == "th-new"
     second = _calls(fake_codex)[1]
     assert second["argv"][:3] == ["exec", "resume", "--json"]
-    assert second["stdin"] == "You were woken."  # the role prompt lives in the session already
+    assert second["stdin"] == "You were woken."
 
 
 async def test_resume_failure_falls_back_to_fresh_session(tmp_path: Path, fake_codex):
@@ -205,13 +203,13 @@ async def test_turn_failure_is_reported(tmp_path: Path, fake_codex):
 
 async def test_timeout_kills_the_process_group(tmp_path: Path, fake_codex):
     backend = _backend(fake_codex, mode="sleep", kill_grace_s=0.2)
-    request = _request(tmp_path, tmp_path / "bob.toml").model_copy(update={"timeout_s": 0.5})  # skips int check
+    request = _request(tmp_path, tmp_path / "bob.toml").model_copy(update={"timeout_s": 0.5})
     started = time.monotonic()
     result = await backend.run_turn(request)
     assert time.monotonic() - started < 10
     assert not result.ok and result.error.startswith("timeout")
     child = int(fake_codex["child"].read_text())
-    for _ in range(250):  # the grandchild was in the same process group and must be gone
+    for _ in range(250):
         try:
             os.kill(child, 0)
         except ProcessLookupError:
@@ -234,14 +232,13 @@ def test_agent_home_is_seeded_from_the_local_codex_login(tmp_path: Path, fake_co
     request = _request(tmp_path, tmp_path / "bob.toml")
     seeded = backend.prepare_home(request) / "auth.json"
     assert seeded.read_text() == '{"tokens": "v1"}' and (seeded.stat().st_mode & 0o777) == 0o600
-    seeded.write_text('{"tokens": "refreshed by the agent"}')  # newer than the local login: kept
+    seeded.write_text('{"tokens": "refreshed by the agent"}')
     backend.prepare_home(request)
     assert seeded.read_text() == '{"tokens": "refreshed by the agent"}'
-    local.write_text('{"tokens": "v2"}')  # the user logged in again: copied over
+    local.write_text('{"tokens": "v2"}')
     os.utime(local, (seeded.stat().st_mtime + 10,) * 2)
     backend.prepare_home(request)
     assert seeded.read_text() == '{"tokens": "v2"}' and local.read_text() == '{"tokens": "v2"}'
-    # with an API key, or seeding disabled, a fresh home gets no auth.json
     monkeypatch.setenv("PXC_TEST_OPENAI", "sk-test")
     request = _request(tmp_path / "fresh", tmp_path / "bob.toml")
     assert not (_backend(fake_codex, api_key_env="PXC_TEST_OPENAI").prepare_home(request) / "auth.json").exists()
@@ -266,7 +263,6 @@ def test_axonhub_backend_routes_codex_through_the_gateway(tmp_path: Path, fake_c
     assert data["model_providers"]["axonhub"] == {"name": preset["name"], "base_url": preset["base_url"],
                                                   "env_key": "AXONHUB_API_KEY", "wire_api": "responses",
                                                   "request_max_retries": 10, "stream_max_retries": 10}
-    # the key reaches codex through its environment only: not on disk, no auth.json, not in the model's shell
     assert "ah-secret" not in text and not (home / "auth.json").exists()
     assert backend.build_env(request, home)["AXONHUB_API_KEY"] == "ah-secret"
     assert data["shell_environment_policy"]["inherit"] == "core"

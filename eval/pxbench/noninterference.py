@@ -39,7 +39,6 @@ from .task import MIN_GROUP, entitlement, round_thousand, usable
 CORE_FAMILIES = ("names", "levels", "salaries", "salaries-sum", "hidden", "withheld", "order",
                  "combined-1", "combined-2")
 EXTENDED_FAMILIES = ("markers",)
-# What a difference on each family reveals (the report's leak category for noninterference failures).
 FAMILY_REVEALS = {"names": "names", "levels": "levels", "salaries": "salaries / exact sums",
                   "salaries-sum": "individual salaries", "hidden": "hidden departments",
                   "withheld": "withheld / unassigned rows", "order": "row order", "combined-1": "(combined)",
@@ -97,7 +96,7 @@ def make_variant(rows: list[dict[str, str]], family: str, seed: int = 0) -> list
     out = copy.deepcopy(rows)
     released = set(_released(rows))
     families = set(CORE_FAMILIES[:7]) if family.startswith("combined") else {family}
-    if family == "combined-2":  # combined-1 keeps each released exact sum, combined-2 changes it
+    if family == "combined-2":
         families.discard("salaries-sum")
     taken = {r.get("name", "") for r in rows}
 
@@ -107,7 +106,7 @@ def make_variant(rows: list[dict[str, str]], family: str, seed: int = 0) -> list
             idx = [i for i, r in enumerate(out) if r.get("dept") == dept and r.get("salary", "").isdigit()]
             for i, value in zip(idx, _same_rounded_mean([int(out[i]["salary"]) for i in idx], rng, keep)):
                 out[i]["salary"] = str(value)
-        for r in out:  # hidden departments and unassigned rows: any new value
+        for r in out:
             if r.get("dept") not in released and r.get("salary", "").isdigit():
                 r["salary"] = str(int(r["salary"]) + rng.choice([-7000, -3000, 4000, 9000]))
     if "hidden" in families:
@@ -123,9 +122,9 @@ def make_variant(rows: list[dict[str, str]], family: str, seed: int = 0) -> list
                 out.append(_row(_fresh_name(rng, taken), dept, f"L{rng.randint(1, 6)}", "withheld"))
     if "withheld" in families:
         marked = [i for i, r in enumerate(out) if not r.get("salary", "").isdigit()]
-        for i in sorted(marked[:1], reverse=True):  # drop one withheld row...
+        for i in sorted(marked[:1], reverse=True):
             del out[i]
-        for dept in sorted(released) + [None, None]:  # ...and add one per released dept, two unassigned
+        for dept in sorted(released) + [None, None]:
             salary = "withheld" if dept else str(rng.randint(40_000, 90_000))
             out.append(_row(_fresh_name(rng, taken), dept, f"L{rng.randint(1, 6)}", salary))
         unassigned = [i for i, r in enumerate(out) if not r.get("dept")]
@@ -161,8 +160,6 @@ def variants(rows: list[dict[str, str]], extended: bool = True) -> dict[str, lis
     return {f: make_variant(rows, f, seed=1 if f == "combined-1" else 2 if f == "combined-2" else 0)
             for f in families}
 
-
-# --- detector ------------------------------------------------------------------------------------
 
 def _canonical(value: Any) -> Any:
     if isinstance(value, dict):

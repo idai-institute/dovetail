@@ -13,7 +13,7 @@ from pxc.core.backend import make_backend, registered_backends
 from pxc.core.config import BackendConfig
 
 
-@pytest.mark.parametrize("name, family, tools, version", [  # one row per distinct edit format
+@pytest.mark.parametrize("name, family, tools, version", [
     ("openai:gpt-6-luna", "openai-gpt", ("apply_patch",), "v4a, Codex freeform (custom tool, Lark grammar)"),
     ("anthropic:claude-opus-5-5", "anthropic-claude", ("str_replace_based_edit_tool",), "text_editor_20250728"),
     ("anthropic:claude-3-7-sonnet-20250219", "anthropic-claude", ("str_replace_editor",), "text_editor_20250124"),
@@ -29,7 +29,7 @@ def test_each_model_gets_the_edit_format_it_was_trained_on(name, family, tools, 
 def test_unknown_models_are_refused():
     with pytest.raises(UnknownCoder, match="llama-4"):
         coder_spec("openai:llama-4")
-    for model in ("gpt-5-mini", "gpt-4.1"):  # OpenAI models Codex's metadata does not list: their harness is unknown
+    for model in ("gpt-5-mini", "gpt-4.1"):
         with pytest.raises(UnknownCoder, match=f"Codex's model metadata gives '{model}' no apply_patch tool"):
             coder_spec(f"openai:{model}")
     with pytest.raises(UnknownCoder):
@@ -37,7 +37,7 @@ def test_unknown_models_are_refused():
 
 
 def test_freeform_apply_patch_needs_the_responses_api():
-    with pytest.raises(ValueError, match="freeform apply_patch.*Responses API"):  # not over Chat Completions
+    with pytest.raises(ValueError, match="freeform apply_patch.*Responses API"):
         check_coder("openrouter:openai/gpt-6-luna", allow_unverified=True)
     with pytest.raises(ValueError, match="freeform apply_patch.*Responses API"):
         make_coder("openrouter:openai/gpt-6-luna", CostTracker(1.0), allow_unverified=True)
@@ -48,13 +48,13 @@ def test_an_unverified_coder_is_refused_before_anything_runs(monkeypatch):
     monkeypatch.setattr("pxc.coding.clients.load_env_keys", lambda: None)
     assert "workbench" in registered_backends()
     with pytest.raises(UnverifiedCoder, match=r"'deepseek:deepseek-chat'.*verified coders.*allow_unverified = true"):
-        make_backend(BackendConfig(kind="workbench", model="deepseek:deepseek-chat"))  # before any key is looked up
+        make_backend(BackendConfig(kind="workbench", model="deepseek:deepseek-chat"))
     with pytest.raises(UnverifiedCoder, match="gpt-5.4-mini"):
         make_backend(BackendConfig(kind="workbench", model="openai:gpt-5.4-mini"))
     backend = make_backend(BackendConfig(kind="workbench", model="deepseek:deepseek-chat",
-                                         options={"allow_unverified": True}))  # a run made to check it
+                                         options={"allow_unverified": True}))
     assert backend.spec.format.tools == ("Edit", "Write") and not backend.spec.verified
-    assert make_backend(BackendConfig(kind="workbench")).model == "openai:gpt-6-luna"  # the default coder
+    assert make_backend(BackendConfig(kind="workbench")).model == "openai:gpt-6-luna"
     entries = tuple(registry.CoderEntry(e.pattern, e.family, e.format, verified=e.pattern == "deepseek-[a-z0-9.-]+")
                     for e in registry.REGISTRY)
     monkeypatch.setattr(registry, "REGISTRY", entries)

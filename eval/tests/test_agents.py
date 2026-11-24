@@ -30,7 +30,7 @@ async def test_upstream_failures_are_retried_resuming_the_session(tmp_path):
     first, *retries = brain.backend.requests
     assert first.resume_session_id is None and all(r.resume_session_id == "s1" for r in retries)
     assert "model-provider error" in retries[0].prompt and retries[0].prompt.endswith("hello")
-    assert brain.usage["input_tokens"] == 30  # every attempt is counted
+    assert brain.usage["input_tokens"] == 30
 
 
 async def test_other_failures_and_exhausted_budgets_are_returned(tmp_path):

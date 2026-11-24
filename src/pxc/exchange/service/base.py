@@ -12,7 +12,7 @@ from ..settings import ExchangeSettings
 from ..store import ExchangeStore
 
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
-RECHECK_S = 2.0  # wait_events re-reads the db this often even without a notification
+RECHECK_S = 2.0
 ROLES = ("", "client", "provider", "executor")
 
 

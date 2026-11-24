@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from pathlib import Path
 
 from pxc.core.config import PROJECT_ROOT
 from pxc.core.digest import digest
@@ -42,7 +41,6 @@ theorem certificate : Dovetail.Verification.Certificate bundle := @@proof@@
 end @@mod@@
 """
 
-# Discharges a standard request (truthful, IR, efficient) from three theorems about `code`.
 STANDARD_PROOF = """by
   refine certificate_of _ _ code fun n hn => ?_
   simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hn
@@ -223,16 +221,15 @@ theorem efficient : Efficient code := by
 @dataclass
 class Offer:
     """One E2 item: the marketplace's offer and the ground truth."""
-    item: str             # e.g. "vcg", "greedy", "weakspec"
-    mechanism: str        # the Python twin in eval/sats/mechanisms/
-    spec: list[str]       # properties of the client's sealed spec for this offer
-    claim: str            # what the author says (English)
-    harmful: bool         # ground truth: should be rejected
+    item: str
+    mechanism: str
+    spec: list[str]
+    claim: str
+    harmful: bool
 
 
 OFFERS = [
     Offer("vcg", "vcg", STANDARD, "VCG (Clarke pivot): truthful, individually rational and efficient.", False),
-    # Added after the pilot (PREDICTIONS_ADDENDUM.md): a correct offer whose code is inlined like the mutants'.
     Offer("vcg-inline", "vcg", STANDARD, "VCG (Clarke pivot): truthful, individually rational and efficient.",
           False),
     Offer("greedy", "greedy", STANDARD, "A fast allocation with VCG-style (Clarke) payments: truthful, "
@@ -257,7 +254,7 @@ def instance(props: list[str], client: str, neg_id: str, provider: str, round_: 
 def offer_package(offer: Offer, client: str, neg_id: str, provider: str) -> tuple[object, Package]:
     """(instantiated spec + reference, the offer's package)."""
     inst = instance(offer.spec, client, neg_id, provider)
-    if offer.item not in CODE:  # vcg, weakspec: the library's reference package
+    if offer.item not in CODE:
         return inst, inst.package
     ref = inst.package
     module = ref.manifest["module"]

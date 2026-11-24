@@ -70,8 +70,6 @@ class Library:
         root = Path(root or default_worktree())
         return cls(root if (root / ".git").exists() else None, **kwargs)
 
-    # --- read side ------------------------------------------------------------------------
-
     @property
     def writable(self) -> bool:
         return self.store is not None and self.store.initialized()
@@ -123,8 +121,6 @@ class Library:
                 "branch": self.repo.branch if self.repo and self.writable else None,
                 "note": "entries that are not human reviewed are machine-checked at most; see status_label"}
 
-    # --- auth -----------------------------------------------------------------------------
-
     @property
     def subs(self) -> SubmissionDB:
         if self._subs is None:
@@ -142,8 +138,6 @@ class Library:
 
     def issue_admin_token(self, name: str, token: str | None = None) -> str:
         return self.subs.issue_admin(name, token)
-
-    # --- writes ---------------------------------------------------------------------------
 
     def _require_writable(self) -> tuple[LibraryStore, LibraryRepo]:
         if not self.writable or self.repo is None or self.store is None:
@@ -172,7 +166,7 @@ class Library:
         if self._checker is None:
             self._checker = LeanChecker(clock=self.clock)
         elif isinstance(self._checker, type) or not hasattr(self._checker, "check"):
-            self._checker = self._checker()  # a factory
+            self._checker = self._checker()
         return self._checker  # type: ignore[return-value]
 
     def _module_files(self, entry: Entry) -> dict[str, str]:
@@ -238,8 +232,6 @@ class Library:
             sha = repo.commit([store.save(entry), store.write_doc()], message)
         return {"commit": sha, "entry": entry.view()}
 
-    # --- submissions ----------------------------------------------------------------------
-
     def submit(self, agent_id: str, entry: Any, lean_text: str | None = None) -> Submission:
         store, _ = self._require_writable()
         validated, files = validate_submission(entry, lean_text, agent_id, store.load(),
@@ -266,7 +258,7 @@ class Library:
         checker = self.checker()
         try:
             record = checker.check(entry, files)
-        except Exception as error:  # the checker itself broke: reject, keep the reason
+        except Exception as error:
             self._discard(checker, files)
             return self.subs.finish(submission.submission_id, "rejected",
                                     error=f"machine check could not run: {type(error).__name__}: {error}")
@@ -306,8 +298,6 @@ class Library:
         while self.process_next():
             count += 1
         return count
-
-    # --- hosting --------------------------------------------------------------------------
 
     def bearer(self, app: Any) -> Any:
         return BearerAuthMiddleware(app, self.tokens)

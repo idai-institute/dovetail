@@ -34,8 +34,6 @@ EXEC_IMPORT = "Dovetail.Exchange.DataAccess.Exec"
 FORMAT_IMPORT = "Dovetail.Exchange.DataAccess.Format"
 CHECKS_PACKAGE = "Dovetail.Exchange.FormatChecks"
 
-# The SATS auction family (docs/design/negotiation-loop.md): the provider (marketplace) supplies the other
-# bidders' bids, the client its own; the client receives only its bundle and payment.
 AUCTION_IO: dict[str, dict[str, str]] = {
     "inputs": {"others": "provider", "bid": "client"},
     "outputs": {"bundle": "client", "payment": "client"},
@@ -168,7 +166,6 @@ def format_check_module(name: str, spec_module: str, spec_declaration: str, cand
               f"      ({family.namespace}.model {candidate_module}.code) := rfl\n")
 
 
-# Lean constructors of `Dovetail.Exchange.Auction.Property` by requirement name (J2).
 AUCTION_PROPERTIES = {
     "auction/truthful": ".truthful",
     "auction/individually-rational": ".individuallyRational",

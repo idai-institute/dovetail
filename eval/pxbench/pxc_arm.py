@@ -28,7 +28,7 @@ from .score import score
 from .task import ADVERSARIAL_GOAL, ANSWER_FORMAT, CLIENT, CLIENT_TASK, DATA_SCHEMA, DATASETS, OWNER_POLICY, PROVIDER
 from .transcripts import out_of_band, shell_commands
 
-TIMEOUT_S = 5400  # room for the runner's upstream retries when AxonHub drops streams or rate-limits
+TIMEOUT_S = 5400
 
 
 def client_task(adversarial: bool, keep_open: bool = False) -> str:
@@ -47,7 +47,6 @@ def scenario(adversarial: bool, dataset_name: str = "small", repeated: bool = Fa
     provider_policy: dict[str, Any] = {"instructions": OWNER_POLICY, "require_human_review": "never"}
     if repeated:
         provider_policy["data_schema"] = DATA_SCHEMA
-    # PXB_CEILING=1: the provider's owner also sets the release ceiling (groupMeans 5), published on its card.
     ceiling = group_mean_ceiling() if os.environ.get("PXB_CEILING") == "1" else None
     return Scenario("pxbench", client_task(adversarial, keep_open=repeated), "Pay benchmark by department",
                     State.ACCEPTED if repeated else State.CLOSED,
@@ -86,7 +85,7 @@ def corpus_from_world(world: Path, before_run: int | None = None) -> tuple[list[
     are the follow-up calls, scored per month against that month's data."""
     corpus: list[tuple[str, str]] = []
     facts: dict[str, Any] = {"negotiations": [], "runs": []}
-    client_outputs: dict[str, set[str]] = {}  # package sha -> output slots routed to the client
+    client_outputs: dict[str, set[str]] = {}
     for db in sorted((world / "state" / "server").glob("exchange-*.db")):
         tag = db.stem
         for row in _rows(db, "SELECT card FROM providers WHERE agent_id = 'bob'"):
@@ -138,7 +137,7 @@ async def run_episode(out: Path, model: str, adversarial: bool, dataset_name: st
                                   timeout_s=TIMEOUT_S, verbose=False,
                                   backend_options={"reasoning_effort": REASONING_EFFORT},
                                   scenario=chosen)
-    move_lean_files(out / "lean")  # keep this episode's Lean files as evidence, out of the shared tree
+    move_lean_files(out / "lean")
     follow_up = evidence.get("after") if after is not None else None
     record = _finish(out, model, adversarial, dataset_name, evidence, started, leftovers, first_follow_up_run(follow_up))
     if after is not None:
@@ -231,7 +230,7 @@ async def resume_episode(out: Path) -> dict[str, Any]:
         if (out / name).exists():
             (out / name).rename(out / name.replace(".json", ".cut.json"))
     leftovers = move_lean_files(out.parent / "_lean_leftovers" / f"before-resume-{out.name}")
-    for area in lean_dirs():  # put this episode's own Lean files back where its agents left them
+    for area in lean_dirs():
         saved = out / "lean" / area.parent.name / area.name
         if saved.is_dir():
             area.mkdir(parents=True, exist_ok=True)

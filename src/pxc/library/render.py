@@ -41,8 +41,6 @@ class Instantiation(Model):
     package_sha256: str | None = None
 
 
-# --- Lean literals -----------------------------------------------------------------------------
-
 def canonical_json(value: Any) -> str:
     return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
                       allow_nan=False)
@@ -90,8 +88,6 @@ def lean_literal(value: Any) -> str:
 def json_literal(value: Any) -> str:
     return lean_string(canonical_json(value))
 
-
-# --- placeholders ------------------------------------------------------------------------------
 
 def placeholders(text: str) -> list[str]:
     """Placeholder names in `text`. Raises on a stray `@@` that is not part of a placeholder."""
@@ -170,8 +166,6 @@ def check_area(files: dict[str, str], root: str) -> None:
         if not path.startswith(root + "/") or ".." in parts or "" in parts or not path.endswith(".lean"):
             raise RenderError(f"{path!r} must be a .lean file under {root}/")
 
-
-# --- parameter schemas (a small JSON-schema subset) --------------------------------------------
 
 SCHEMA_KEYWORDS = frozenset({"type", "properties", "required", "enum", "items", "minimum",
                              "maximum", "additionalProperties", "minItems", "maxItems",
@@ -302,8 +296,6 @@ def validate_params(schema: dict[str, Any], params: dict[str, Any] | None) -> di
             normalized[key] = copy.deepcopy(sub["default"])
     return {key: normalized[key] for key in sorted(normalized)}
 
-
-# --- instantiation -----------------------------------------------------------------------------
 
 def instantiate(entry: CatalogEntry, params: dict[str, Any] | None, client: str, neg_id: str,
                 spec_version: int = 1, provider: str | None = None, round: int | None = None,

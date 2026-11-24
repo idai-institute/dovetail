@@ -19,9 +19,9 @@ def test_coder_prompt_prints_the_brief_without_writing(layout, capsys):
     assert run("coder", "prompt", "--model", "openai:gpt-6-luna", "--workspace", str(layout.workspace),
                "--task", "Write the package.", "--target", TARGET, "--spec-module", SPEC_MODULE, "--json") == 0
     assert "Task: Write the package." in capsys.readouterr().out
-    assert not any(p.exists() for p in layout.mine.iterdir())  # nothing written
+    assert not any(p.exists() for p in layout.mine.iterdir())
     assert run("coder", "prompt", "--model", "openai:llama-4", "--workspace", str(layout.workspace)) == 1
-    assert run("coder", "prompt", "--workspace", str(layout.state)) == 1  # no mine/ there
+    assert run("coder", "prompt", "--workspace", str(layout.state)) == 1
     assert "error:" in capsys.readouterr().err
 
 

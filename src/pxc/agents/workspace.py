@@ -46,7 +46,7 @@ def prepare_workspace(config: AgentConfig, skills_root: Path | None = None) -> P
     target = mine_target(config)
     if tree.is_dir():
         target.mkdir(parents=True, exist_ok=True)
-    else:  # never create a partial tree that would block `pxc setup-dovetail` from cloning
+    else:  # keep: never create a partial tree that would block `pxc setup-dovetail` from cloning
         log.warning("dovetail workspace %s does not exist yet; `mine` is a dangling link", tree)
     _symlink(workspace / "mine", target)
     return workspace

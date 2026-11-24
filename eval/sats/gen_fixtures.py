@@ -42,7 +42,7 @@ def main() -> None:
             raw.append(row)
         top = max(max(r) for r in raw)
         bids = [[round(x * 100 / top) for x in r] for r in raw]
-        for r in bids:  # monotone and normalised: the empty bundle is worth 0
+        for r in bids:
             assert r[0] == 0
             assert all(r[a] <= r[a | b] for a in range(32) for b in range(32))
         fixture = {

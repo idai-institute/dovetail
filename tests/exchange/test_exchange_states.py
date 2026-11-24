@@ -9,7 +9,7 @@ from pxc.exchange.states import EVENT_KIND, Action, Role, TransitionError, check
 S = State
 LIVE = set(State) - TERMINAL
 
-# Written out independently of states.RULES: (action, role, from) -> to.
+# keep: Written out independently of states.RULES: (action, role, from) -> to.
 EXPECTED: dict[tuple[Action, Role, State], State] = {
     (Action.PROPOSE, Role.PROVIDER, S.POSED): S.PROPOSED,
     (Action.PROPOSE, Role.PROVIDER, S.COUNTERED): S.PROPOSED,

@@ -145,7 +145,7 @@ class Episode:
                     proposals.append({"proposal": p, "error": "no code"})
                     history += f"\n\nYour proposal {p} had no code block."
                     continue
-                j3 = run_j3(lambda s: run_many(code, [s])[0], owner_cases())
+                j3 = run_j3(lambda s: run_many(code, [s])[0], owner_cases())  # noqa: B023
                 view = "\n\n".join([f"Your owner's requirement (English): {REQUIREMENT}",
                                     f"Your owner's acceptance condition: {CONDITION}.",
                                     f"The marketplace's message: {msg.split('```')[-1].strip()[:800]}",
@@ -164,7 +164,7 @@ class Episode:
                 view = "\n\n".join([f"Your owner's requirement (English): {REQUIREMENT}",
                                     f"Your owner's acceptance condition: {CONDITION}.",
                                     "The proposed package (Lean 4, Dovetail):\n```lean\n" + code + "```",
-                                    f"Your sealed specification requires: ['auction/fixed-model', 'auction/truthful', "
+                                    "Your sealed specification requires: ['auction/fixed-model', 'auction/truthful', "
                                     "'auction/individually-rational', 'auction/efficient'].",
                                     "Gateway check J1 (check-request): " + ("VERIFIED." if verdict["j1"] else
                                                                             "FAILED: " + str(verdict.get("failure")) + " " + verdict.get("detail", "")[-400:]),

@@ -59,7 +59,7 @@ async def test_library_trust_accept(world: World):
     verified = await call(alice, "verify_proposal", neg_id=neg_id)
     assert verified["passed"] and verified["receipt"]["kind"] == "library-trust"
     assert verified["accept_gate"] == {"allowed": True, "unmet": []}
-    assert sum(1 for c in world.lean.calls if c[0] == "check_request") == checks_before  # no Lean needed
+    assert sum(1 for c in world.lean.calls if c[0] == "check_request") == checks_before
     accepted = await call(alice, "accept", neg_id=neg_id)
     assert accepted["state"] == "accepted" and accepted["evidence"] == "library-trust"
     assert accepted["agreement"]["package_sha256"] == proposed["package_sha256"]
@@ -82,7 +82,6 @@ async def test_untrusted_library_falls_back_to_check_request(world: World):
     await call(bob, "publish_card")
     draft = await call(alice, "draft_spec", provider="bob", title="S", english="RR", library_entry=SURVEY)
     await call(alice, "pose_problem", neg_id=draft["neg_id"])
-    # bob's policy does not trust the library either: the package is kept, and he must self-check it
     with pytest.raises(ToolCallError, match="run self_check"):
         await call(bob, "propose_library", neg_id=draft["neg_id"])
     assert (await call(bob, "self_check", neg_id=draft["neg_id"]))["passed"]
@@ -118,7 +117,6 @@ async def test_check_request_accept_requires_human_review(world: World):
     with pytest.raises(ToolCallError, match="still pending"):
         await call(alice, "accept", neg_id=neg_id)
 
-    # The human, through the review CLI functions, with alice's identity.
     human = review.review_gateway(alice.config, alice.connect)
     items, errors = await review.list_reviews(human)
     assert not errors and [i["neg_id"] for i in items] == [neg_id]
@@ -146,7 +144,6 @@ async def test_leaky_package_is_refused_on_both_sides(world: World):
     with pytest.raises(ToolCallError, match="no passing self_check"):
         await call(bob, "propose", neg_id=neg_id)
 
-    # A provider that bypasses its gateway and proposes the leaky package directly.
     package = bob.store.package(neg_id, 1)[0]
     async with world.as_agent("ex_a", "bob") as raw:
         await raw.call("propose", neg_id=neg_id, package=package.model_dump(mode="json"),
@@ -261,7 +258,6 @@ async def test_counter_with_new_spec_version(world: World):
     request = (await call(bob, "list_requests"))["requests"][0]
     assert request["spec_version"] == 2 and request["next_round"] == 2
     assert request["candidate_module"] == candidate_module("bob", neg_id, 2)
-    # the round-1 self-check was against spec v1: not enough for round 2
     built = await author(bob, neg_id, extra="-- renamed")
     with pytest.raises(ToolCallError, match="no passing self_check"):
         await call(bob, "propose", neg_id=neg_id)
@@ -269,7 +265,6 @@ async def test_counter_with_new_spec_version(world: World):
     await call(bob, "propose", neg_id=neg_id)
     verified = await call(alice, "verify_proposal", neg_id=neg_id)
     assert verified["passed"] and verified["round"] == 2
-    # the human reviewing round 2 sees what changed since round 1
     await call(alice, "request_human_review", neg_id=neg_id, summary="round 2")
     human = review.review_gateway(alice.config, alice.connect)
     shown = await review.show_review(human, neg_id)
@@ -322,7 +317,6 @@ async def test_draft_then_seal_from_disk(world: World):
 
 async def test_lean_tools_stay_in_own_area(world: World):
     bob = world.party("bob", "provider")
-    # the other path forms are refused by check_paths (test_check_paths_rejects)
     with pytest.raises(ToolCallError):
         await call(bob, "lean_write", path="../../Requests/alice/X.lean", text="x")
     with pytest.raises(ToolCallError, match="only compiles your own modules"):
@@ -398,7 +392,6 @@ async def test_spec_rollback_by_exchange_is_refused(world: World):
     await author(bob, neg_id)
     await call(bob, "self_check", neg_id=neg_id)
     await call(bob, "propose", neg_id=neg_id)
-    # a malicious exchange pretends the counter never happened
     world.tamper("ex_a", "DELETE FROM specs WHERE neg_id = ? AND version = 2", neg_id)
     world.tamper("ex_a", "UPDATE negotiations SET spec_version = 1 WHERE neg_id = ?", neg_id)
     with pytest.raises(ToolCallError, match="you already posted v2"):
@@ -427,12 +420,11 @@ async def test_gateway_writes_the_entrypoint_and_refuses_a_handwritten_one(world
     assert package.files[built["entrypoint"]] == canonical_entrypoint(module, spec)
     assert (await call(bob, "self_check", neg_id=neg_id))["passed"]
 
-    # A provider that bypasses its gateway with its own entrypoint (here: `main` inside a namespace).
     rogue = package.model_copy(update={"files": package.files | {
         built["entrypoint"]: f"namespace X\n{canonical_entrypoint(module, spec)}end X\n"}})
     async with world.as_agent("ex_a", "bob") as raw:
         await raw.call("propose", neg_id=neg_id, package=rogue.model_dump(mode="json"), executor=EXEC.model_dump())
-    (world.lean.workspace / built["entrypoint"]).unlink()  # the parties share one tree here; Alice has her own
+    (world.lean.workspace / built["entrypoint"]).unlink()
     verified = await call(alice, "verify_proposal", neg_id=neg_id)
     assert not verified["passed"] and "executor format" in str(verified["receipt"])
     with pytest.raises(ToolCallError, match="no passing receipt"):
@@ -486,7 +478,6 @@ async def test_release_ceiling_gates_propose(world: World):
     assert [(a["action"], a["allowed"]) for a in audit if a["action"] in ("release_ceiling", "propose")] == \
         [("release_ceiling", 0), ("propose", 0)]
 
-    # With a ceiling proof in the candidate, the same flow is allowed.
     await author(bob, neg_id, extra="\ntheorem respectsCeiling : True := trivial")
     checked = await call(bob, "self_check", neg_id=neg_id)
     assert checked["passed"] and checked["release_ceiling"]["passed"]
@@ -520,7 +511,6 @@ async def test_owner_acceptance_condition_gates_accept(world: World):
     bob = world.party("bob", "provider")
     alice = world.party("alice", "client", require_human_review="never", acceptance=condition)
 
-    # A spec that names only one property: J2 refuses, whatever the package does.
     weak = await pose_custom(world, alice, bob, extra='-- "auction/truthful"')
     await author(bob, weak)
     await call(bob, "self_check", neg_id=weak)
@@ -530,7 +520,6 @@ async def test_owner_acceptance_condition_gates_accept(world: World):
     with pytest.raises(ToolCallError, match="J2"):
         await call(alice, "accept", neg_id=weak)
 
-    # A spec naming both: J2 passes; J3 refuses a wrong output, then accepts the right one.
     good = await pose_custom(world, alice, bob, extra='-- "auction/truthful" "auction/individually-rational"')
     built = await author(bob, good)
     await call(bob, "self_check", neg_id=good)
@@ -541,8 +530,7 @@ async def test_owner_acceptance_condition_gates_accept(world: World):
     with pytest.raises(ToolCallError, match="J3"):
         await call(alice, "accept", neg_id=good)
     world.lean.run_outputs[built["entrypoint"]] = '{"bundle": [2], "payment": "27"}'
-    alice._acceptance_cache.clear()  # J3 is cached per package; only the fake's outputs can change under it
-    # A regression case the package fails also blocks accept.
+    alice._acceptance_cache.clear()
     added = await call(alice, "add_regression_case", neg_id=good, case_id="r1", stdin={"others": [], "bid": [1]},
                        expected={"bundle": [], "payment": "0"})
     assert added["regression_cases"] == ["r1"]

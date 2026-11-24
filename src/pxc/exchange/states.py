@@ -34,7 +34,6 @@ class TransitionError(ValueError):
 
 
 LIVE = frozenset(State) - TERMINAL
-# Once accepted, a negotiation is a standing agreement: it ends by `close`, not `withdraw`.
 _WITHDRAWABLE = {s: State.WITHDRAWN for s in LIVE - {State.ACCEPTED}}
 
 RULES: dict[tuple[Action, Role], dict[State, State]] = {
@@ -64,14 +63,12 @@ EVENT_KIND: dict[Action, EventKind] = {
     Action.EXPIRE: EventKind.EXPIRED,
 }
 
-# Run status reported by the executor -> the event it emits, and the statuses it may follow.
 RUN_EVENTS: dict[str, EventKind] = {
     "executing": EventKind.RUN_STARTED, "completed": EventKind.RUN_COMPLETED, "failed": EventKind.RUN_FAILED}
 RUN_FROM: dict[str, frozenset[str]] = {
     "executing": frozenset({"opened"}), "completed": frozenset({"executing"}),
     "failed": frozenset({"opened", "executing"})}
 
-# Which setting gives the default number of days the next party has to act.
 DEFAULT_DAYS: dict[Action, str] = {
     Action.POSE: "provider_respond_days",
     Action.PROPOSE: "client_respond_days",

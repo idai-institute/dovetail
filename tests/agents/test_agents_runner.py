@@ -23,9 +23,9 @@ async def test_events_become_one_turn_per_negotiation(make_config, exchange, fak
     exchange.negotiation(NEG_B, state="countered", deadline_days=0.5)
     exchange.emit(NEG_A, "posed", "alice", spec_version=1, source_sha256="f" * 64)
     exchange.emit(NEG_A, "message", "alice", text="Please keep emails private.")
-    exchange.emit(NEG_A, "message", "bob", text="ack")  # caused by us: no wake-up
+    exchange.emit(NEG_A, "message", "bob", text="ack")
     exchange.emit(NEG_B, "countered", "alice", spec_version=2)
-    exchange.emit(NEG_B, "proposed", "bob", round=1)  # ours, and not a provider trigger anyway
+    exchange.emit(NEG_B, "proposed", "bob", round=1)
     runner = _runner(make_config, exchange, fake_backend, clock, skills_root)
     records = await runner.run_once()
     assert [(r.neg_id, r.trigger, r.event_ids) for r in records] == [(NEG_A, "message", [1, 2]),
@@ -53,7 +53,6 @@ async def test_resume_ids_are_reused_and_cursor_persists(make_config, exchange, 
     assert first.session_id == "sess-1"
     assert runner.session(session_key_for("bob", NEG_A)) == "sess-1"
 
-    # a new runner process: same state dir, nothing re-delivered, session resumed on new events
     again = _runner(make_config, exchange, fake_backend, clock, skills_root)
     assert await again.run_once() == []
     assert exchange.wait_calls[-1] == 1
@@ -70,7 +69,7 @@ async def test_session_of_another_backend_kind_is_not_resumed(make_config, excha
     runner._set_session(session_key_for("bob", NEG_A), "codex", "th-old")
     exchange.negotiation(NEG_A)
     exchange.emit(NEG_A, "posed", "alice")
-    [record] = await runner.run_once()  # configured kind is "fake"
+    [record] = await runner.run_once()
     assert record.resume_session_id is None and runner.session(session_key_for("bob", NEG_A), "fake") == "sess-1"
 
 
@@ -94,7 +93,7 @@ async def test_failed_turns_retry_with_backoff_then_give_up(make_config, exchang
     fake_backend.fail_next = 1
     [failed] = await runner.run_once()
     assert not failed.ok and runner.pending_events("exchange-x", NEG_A)[0]["attempts"] == 1
-    assert await runner.run_once() == []  # not due yet
+    assert await runner.run_once() == []
     clock.advance(seconds=61)
     [ok] = await runner.run_once()
     retry_prompt = fake_backend.requests[-1].prompt
@@ -126,7 +125,7 @@ async def test_upstream_failures_have_their_own_budget_and_backoff(make_config, 
     fake_backend.fail_error = ("Reconnecting... 5/5 (stream disconnected before completion: "
                                "stream closed before response.completed)")
     fake_backend.fail_next = 3
-    for wait in (30, 60, 60):  # doubling, capped
+    for wait in (30, 60, 60):
         [failed] = await runner.run_once()
         assert not failed.ok
         clock.advance(seconds=wait - 1)
@@ -204,7 +203,7 @@ async def test_deadlines_in_prompts_follow_the_clock(make_config, exchange, fake
 async def test_kickoff_links_its_session_to_the_posed_negotiation(make_config, exchange, fake_backend, clock,
                                                                   skills_root):
     runner = _runner(make_config, exchange, fake_backend, clock, skills_root, agent="alice", role="client")
-    exchange.negotiation("ng_000000000999", provider="bob")  # an older negotiation that already has a session
+    exchange.negotiation("ng_000000000999", provider="bob")
     runner._set_session(session_key_for("alice", "ng_000000000999"), "fake", "sess-old")
 
     def pose(request):
@@ -224,7 +223,7 @@ async def test_kickoff_links_its_session_to_the_posed_negotiation(make_config, e
     assert runner.session(session_key_for("alice", "ng_000000000999")) == "sess-old"
 
     exchange.emit(NEG_A, "proposed", "bob", round=1)
-    [turn] = await runner.run_once()  # own "posed" skipped; the proposal resumes the kickoff session
+    [turn] = await runner.run_once()
     assert turn.event_ids == [2] and turn.resume_session_id == kick.session_id
 
 
@@ -268,7 +267,7 @@ async def test_turns_never_overlap(make_config, exchange, fake_backend, clock, s
 async def test_run_forever_wakes_on_events_and_stops(make_config, exchange, fake_backend, clock, skills_root):
     runner = _runner(make_config, exchange, fake_backend, clock, skills_root)
     exchange.negotiation(NEG_A)
-    exchange.emit(NEG_A, "posed", "alice")  # delivered only through run_forever's poller
+    exchange.emit(NEG_A, "posed", "alice")
     stop = asyncio.Event()
     task = asyncio.create_task(runner.run_forever(stop))
     for _ in range(500):

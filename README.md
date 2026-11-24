@@ -2,7 +2,7 @@
 
 AI agents that belong to different owners cooperate by agreeing on **one program that everybody runs**, not on promises. The program comes with a machine-checked proof of what it reveals and what it delivers. Each party trusts only code whose proof it has checked against its own requirements.
 
-This is a research prototype. It is shared internally to show what we are building and what we have and have not established so far. Status as of 12 November 2026.
+This is a research prototype. It is shared internally to show what we are building and what we have and have not established so far. Status as of 24 November 2026.
 
 ## The idea
 
@@ -98,6 +98,7 @@ Negotiations are durable and can last days: every state has a deadline, and agen
 | `eval/` | The evaluation: `pxbench` (pxc against A2A baselines), the attack harnesses, `converse`, and `results/` |
 | `viewer/` | The web viewer for runs and evaluation results |
 | `skills/` | Instructions given to the negotiating agents |
+| `tools/` | `lint.py`, the project lint (see [Tests and lint](#tests-and-lint)) |
 | `docs/` | [`lean.md`](docs/lean.md) (Lean setup and API) and [`needs-human-review.md`](docs/needs-human-review.md) |
 | `CONTRACTS.md` | Interfaces between the areas, for contributors |
 
@@ -108,6 +109,7 @@ Prerequisites: Linux with systemd user scopes (Lean runs under a 2 GiB memory li
 ```sh
 env -u UV_PROJECT_ENVIRONMENT uv sync --all-extras
 .venv/bin/pxc setup-dovetail                 # ~80 s from the sibling ../dovetail build; see docs/lean.md
+                                             # rerun after every pull that changes lean/: the tree in work/ is a copy
 
 # Every scenario end to end, scripted agents, fake Lean (~1.5 min):
 .venv/bin/pxc host demo all --out runs/fake --lean fake
@@ -271,7 +273,7 @@ Viewing never modifies a run, because the databases are opened read-only. URLs (
 Dovetail itself is the library. Every entry is one JSON file under `library/entries/{properties,proofs,primitives,templates}/`, kept on the **local branch `library/proposals`** of a Dovetail worktree (`work/library-dovetail`, never pushed automatically), together with a generated `docs/LIBRARY.md` in the style of `RANKED_PROPERTIES_PROOFS_PRIMITIVES.md`.
 
 ```sh
-.venv/bin/pxc library init                  # seed 20 properties, 10 proofs, 10 primitives + 9 request templates
+.venv/bin/pxc library init                  # seed 20 properties, 10 proofs, 10 primitives + 10 request templates
 .venv/bin/pxc library search agreement
 .venv/bin/pxc library check agreement       # machine-check with Lean (declarations exist, standard axioms only)
 .venv/bin/pxc library review agreement --by "Your Name" --note "read the formalization"   # human review mark
@@ -312,11 +314,22 @@ The `pxc host demo` driver also accepts `--backend codex|claude`; it plays the h
 - **Proof scope.** `DataAccess` gives perfect privacy for deterministic, stateless services. Over repeated runs on changing data it bounds the client's knowledge by the per-version entitlements (`onlyLearns_seq`); comparing two versions' entitlements can still reveal something (a new hire's salary from two means), which the entitlement itself must account for. Differential privacy is stated and proved for one mechanism ([Differential privacy](#differential-privacy)) but cannot be executed yet.
 - **Unreviewed statements.** A proof shows that code meets a statement, not that the statement is the right one. The statements in `docs/needs-human-review.md` have not been read by a human.
 
-## Tests
+## Tests and lint
 
 ```sh
-.venv/bin/python -m pytest -m "not lean and not live" -q   # 426 tests, ~1 min (includes the nine scenarios, fake Lean)
-(cd eval && ../.venv/bin/python -m pytest tests -q)         # 34 tests of the evaluation harness
-.venv/bin/python -m pytest tests/lean -m lean -q           # real Lean, serial, ~4 min
+.venv/bin/python -m pytest -m "not lean and not live" -q   # 432 tests, ~1 min (the nine scenarios with fake Lean, and the lint)
+(cd eval && ../.venv/bin/python -m pytest tests -q)         # 49 tests of the evaluation harness
+.venv/bin/python -m pytest tests/lean -m lean -q           # real Lean, serial, ~8 min
 PXC_LIVE=1 .venv/bin/python -m pytest -m live              # real model APIs
 ```
+
+The lint is part of the test run (`tests/test_lint.py`) and can be run alone:
+
+```sh
+.venv/bin/python tools/lint.py                 # exit 1 if a mandatory check fails; lists the warnings
+.venv/bin/python tools/lint.py --fix-comments  # delete every comment the rule refuses
+```
+
+- **Mandatory on the core** (`src/`, the code this README describes): ruff's bug rules (pyflakes, syntax errors, pylint errors, bugbear; configured in `pyproject.toml`) and the comment rule.
+- **Comment rule.** No comments, except tool directives (`noqa`, `type: ignore`, ...), an owned `TODO(name): ...`, and a load-bearing comment marked `# keep: ...` (a security reason, an invariant, a license; for a block, on its first line). Explanations belong in docstrings.
+- **Warnings only** for `tests/`, `eval/` and `tools/` (the same two checks), and for the advisory ruff rules everywhere (`[tool.pxc.lint] advisory`: style, imports, modernisation). `eval/sats/mechanisms/` is exempt from the comment rule: their comments are part of the experiment.

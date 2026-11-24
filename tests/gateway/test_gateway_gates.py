@@ -39,15 +39,15 @@ def accept(pol: Policy, receipts=(), executor=EXEC, reviews=(), assumptions=()) 
 @pytest.mark.parametrize("receipts, allowed, kind", [
     ([], False, None),
     ([receipt()], True, "check-request"),
-    ([receipt(pkg="x" * 64)], False, None),                      # other package
-    ([receipt(spec="x" * 64)], False, None),                     # other spec (e.g. an older version)
-    ([receipt(ok=True, satisfied=False)], False, None),          # verified but not the request
+    ([receipt(pkg="x" * 64)], False, None),
+    ([receipt(spec="x" * 64)], False, None),
+    ([receipt(ok=True, satisfied=False)], False, None),
     ([receipt(ok=False, satisfied=True)], False, None),
-    ([receipt(seal=None)], False, None),                         # check-request must name the seal
+    ([receipt(seal=None)], False, None),
     ([receipt("library-trust")], True, "library-trust"),
-    ([receipt("library-trust", library="other")], False, None),  # library no longer trusted
-    ([receipt(ok=False), receipt()], True, "check-request"),     # a later pass counts
-    ([receipt(), receipt("library-trust")], True, "library-trust"),  # library evidence preferred
+    ([receipt("library-trust", library="other")], False, None),
+    ([receipt(ok=False), receipt()], True, "check-request"),
+    ([receipt(), receipt("library-trust")], True, "library-trust"),
 ])
 def test_accept_evidence(receipts, allowed, kind):
     decision = accept(policy(), receipts)
@@ -59,10 +59,10 @@ def test_accept_evidence(receipts, allowed, kind):
 
 @pytest.mark.parametrize("executor, trusted, known, allowed", [
     (EXEC, ["exec1"], [EXEC], True),
-    (EXEC, ["exec2"], [EXEC], False),                                          # untrusted id
-    (None, ["exec1"], [EXEC], False),                                          # no executor
-    (ExecutorRef(executor_id="exec1", url="http://evil"), ["exec1"], [EXEC], False),  # trusted id, foreign URL
-    (ExecutorRef(executor_id="exec1", url="http://evil"), ["exec1"], [], True),       # trusted by id, not configured
+    (EXEC, ["exec2"], [EXEC], False),
+    (None, ["exec1"], [EXEC], False),
+    (ExecutorRef(executor_id="exec1", url="http://evil"), ["exec1"], [EXEC], False),
+    (ExecutorRef(executor_id="exec1", url="http://evil"), ["exec1"], [], True),
 ])
 def test_accept_and_propose_executor(executor, trusted, known, allowed):
     pol = policy(trusted_executors=trusted)
@@ -85,10 +85,10 @@ def test_accept_and_propose_executor(executor, trusted, known, allowed):
     ("non_library", "check-request", [review("pending")], False, "still pending"),
     ("non_library", "check-request", [review("rejected")], False, "rejected"),
     ("always", "library-trust", [], False, "requires human review"),
-    ("always", "check-request", [review(at=T0 - timedelta(hours=1))], False, "requires human review"),  # stale
-    ("always", "check-request", [review(by="bob")], False, "requires human review"),  # other party's
+    ("always", "check-request", [review(at=T0 - timedelta(hours=1))], False, "requires human review"),
+    ("always", "check-request", [review(by="bob")], False, "requires human review"),
     ("always", "check-request", [review("rejected"), review(at=T0 + timedelta(hours=2))], True, None),
-    ("always", "check-request", [review(at=T0)], True, None),  # requested at proposal time counts
+    ("always", "check-request", [review(at=T0)], True, None),
 ])
 def test_accept_human_review(mode, kind, reviews, allowed, reason):
     decision = accept(policy(require_human_review=mode), [receipt(kind)], reviews=reviews)
@@ -118,7 +118,7 @@ def propose(pol: Policy, client: str = "alice", family: str | None = None, check
     ({}, False, None),
     ({"checks": [receipt(ok=False, satisfied=False)]}, False, None),
     ({"checks": [receipt(spec="x" * 64)]}, False, None),
-    ({"checks": [receipt("library-trust")]}, False, None),  # a self-check must be a real check
+    ({"checks": [receipt("library-trust")]}, False, None),
     ({"library_sha": PKG}, True, None),
     ({"library_sha": "x" * 64}, False, None),
     ({"checks": [receipt()], "executor": None}, False, None),
@@ -137,7 +137,7 @@ def test_propose(kw, allowed, code):
     (None, [], "alice", True),
     (["alice"], [], "alice", True),
     (["carol"], [], "alice", False),
-    (["alice"], ["alice"], "alice", False),  # ban wins
+    (["alice"], ["alice"], "alice", False),
     ([], [], "alice", False),
 ])
 def test_client_allowed(trusted, banned, client, allowed):
@@ -154,11 +154,9 @@ def test_family_allowed(families, family, allowed):
     assert gates.family_allowed(Policy(agent_id="bob", allowed_families=families), family) is allowed
 
 
-# Refusing untrusted_client for a trusted client and unknown codes are covered end to end
-# (test_untrusted_client_code_must_be_true).
 @pytest.mark.parametrize("role, code, trusted, allowed", [
     ("provider", "untrusted_client", ["carol"], True),
-    ("client", "untrusted_client", None, True),  # the restriction is the provider's only
+    ("client", "untrusted_client", None, True),
 ])
 def test_can_decline(role, code, trusted, allowed):
     pol = Policy(agent_id="bob", trusted_clients=trusted)
@@ -175,19 +173,17 @@ def card(*exchanges: str) -> AgentCard:
 
 @pytest.mark.parametrize("card_ex, configured, preferred, chosen", [
     (("a", "b"), ("b", "c"), [], "b"),
-    (("a", "b"), ("a", "b"), [], "a"),          # configuration order
-    (("a", "b"), ("a", "b"), ["b"], "b"),       # policy preference wins
-    (("a",), ("b",), ["a"], None),              # preference cannot add an exchange
+    (("a", "b"), ("a", "b"), [], "a"),
+    (("a", "b"), ("a", "b"), ["b"], "b"),
+    (("a",), ("b",), ["a"], None),
 ])
 def test_choose_exchange(card_ex, configured, preferred, chosen):
     pol = Policy(agent_id="alice", preferred_exchanges=preferred)
     result = gates.choose_exchange(card(*card_ex), pol, [endpoint(e) for e in configured])
     assert (result.exchange_id if result else None) == chosen
     if result:
-        assert result.url == f"http://mine/{chosen}"  # our configured URL, never the card's
+        assert result.url == f"http://mine/{chosen}"
 
-
-# --- release ceiling ---------------------------------------------------------------------------
 
 CEILING = ReleaseCeiling(module="Dovetail.Exchange.DataAccess.Policies.GroupMean",
                          declaration='Dovetail.Exchange.DataAccess.Policies.GroupMean.groupMeans 5 "dept" "salary"',
@@ -202,12 +198,12 @@ def ceiling_receipt(ok: bool = True, pkg: str = PKG, ceiling: ReleaseCeiling = C
 
 @pytest.mark.parametrize("ceiling_checks, library_sha, allowed", [
     ([ceiling_receipt()], None, True),
-    ([], None, False),                                                     # no ceiling proof
-    ([ceiling_receipt(ok=False)], None, False),                            # the proof failed
-    ([ceiling_receipt(pkg="x" * 64)], None, False),                        # another package
-    ([ceiling_receipt(ceiling=CEILING.model_copy(update={"declaration": "g"}))], None, False),  # older ceiling
-    ([ceiling_receipt(kind="check-request")], None, False),                # must be a ceiling receipt
-    ([], PKG, False),                                                      # library references too
+    ([], None, False),
+    ([ceiling_receipt(ok=False)], None, False),
+    ([ceiling_receipt(pkg="x" * 64)], None, False),
+    ([ceiling_receipt(ceiling=CEILING.model_copy(update={"declaration": "g"}))], None, False),
+    ([ceiling_receipt(kind="check-request")], None, False),
+    ([], PKG, False),
     ([ceiling_receipt()], PKG, True),
 ])
 def test_propose_needs_a_ceiling_proof(ceiling_checks, library_sha, allowed):
@@ -229,7 +225,7 @@ def test_without_a_ceiling_ceiling_receipts_are_not_needed():
 
 @pytest.mark.parametrize("role, ceiling, allowed", [
     ("provider", CEILING, True),
-    ("provider", None, False),  # the code would misreport the policy
+    ("provider", None, False),
     ("client", CEILING, False),
 ])
 def test_exceeds_ceiling_code_must_be_true(role, ceiling, allowed):

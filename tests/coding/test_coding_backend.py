@@ -25,7 +25,6 @@ ADD = "*** Begin Patch\n*** Add File: mine/N0123456789abR1.lean\n" + "".join(
     f"+{line}\n" for line in PACKAGE.splitlines()) + "*** End Patch"
 EDITOR = "str_replace_based_edit_tool"
 
-# look at the spec, write the package, check, finish (each family's own edit tool is exercised over fake HTTP below)
 SCRIPT = [[("search", {"pattern": "def specification", "path": "dovetail/Dovetail/Exchange"})],
           [("Write", {"file_path": TARGET_PATH, "content": PACKAGE})], [("run_check", {})],
           "Wrote the package; it compiles."]
@@ -52,7 +51,7 @@ async def test_the_coder_writes_the_package_and_checks_it(layout):
     assert result.ok and result.error is None
     assert result.final_text.startswith("Wrote the package; it compiles.")
     assert f"changed {TARGET_PATH}; check: ok" in result.final_text
-    assert package(layout).read_text() == PACKAGE  # the real file, in the Dovetail tree
+    assert package(layout).read_text() == PACKAGE
     assert lean.calls == [("compile", TARGET)]
     assert coder.requests[0]["tools"] == ["list_files", "read_file", "search", "run_check", *coder.spec.format.tools]
     path = Path(result.transcript_path)
@@ -69,11 +68,11 @@ async def test_the_coder_writes_the_package_and_checks_it(layout):
 
 
 async def test_the_brief_is_short_and_points_at_the_task_and_the_guide(layout, monkeypatch, tmp_path):
-    monkeypatch.setattr("pxc.coding.workbench.PROJECT_ROOT", tmp_path / "nowhere")  # no skills/ in the project
+    monkeypatch.setattr("pxc.coding.workbench.PROJECT_ROOT", tmp_path / "nowhere")
     coder = FakeCoder([[("read_file", {"path": "context/problem.md"})], "Nothing to do."])
     result = await backend(coder).run_turn(request(layout, lean=FakeLeanToolkit(layout.tree)))
     system, user = coder.requests[0]["system"], coder.requests[0]["user"]
-    assert len(system) + len(user) < 2_500 and "dovetail_guide" not in system  # the guide is absent: tolerated
+    assert len(system) + len(user) < 2_500 and "dovetail_guide" not in system
     assert user.startswith("Task: Write the package for alice's projection spec.")
     problem = coder.requests[1]["history"][0]["calls"][0]["output"]
     assert f"Write {TARGET_PATH} (the module {TARGET})" in problem and SPEC_MODULE in problem
@@ -89,8 +88,8 @@ async def test_the_brief_is_short_and_points_at_the_task_and_the_guide(layout, m
     await backend(coder).run_turn(request(layout, lean=FakeLeanToolkit(layout.tree)))
     assert "context/dovetail_guide.md" in coder.requests[0]["system"]
     guide, patterns = (c["output"] for c in coder.requests[1]["history"][0]["calls"])
-    assert guide == "     1\t# Dovetail authoring\n     2\t\n     3\tUse certify_cons."  # without the front matter
-    assert patterns == "     1\t# Patterns"  # the skill's references/, next to the guide as in the skill
+    assert guide == "     1\t# Dovetail authoring\n     2\t\n     3\tUse certify_cons."
+    assert patterns == "     1\t# Patterns"
 
 
 async def test_compile_errors_come_back_and_can_be_fixed(layout):
@@ -141,7 +140,7 @@ async def test_the_self_check_runs_after_the_modules_compile(layout):
     assert seen == [[TARGET]] and not result.ok
     assert "self-check fails:\nfake: requirement mismatch" in json.loads(Path(result.transcript_path).read_text())[
         "runs"][0]["check"]
-    coder = FakeCoder([[("run_check", {})], "Checked."], model="deepseek-chat")  # before any change: the target
+    coder = FakeCoder([[("run_check", {})], "Checked."], model="deepseek-chat")
     result = await WorkbenchBackend(BackendConfig(kind="workbench"), coder=coder, self_check=lambda: (True, "ok"),
                                     lean=FakeLeanToolkit(layout.tree)).run_turn(request(layout))
     assert coder.requests[1]["history"][0]["calls"][0]["output"] == f"ok: {TARGET}: compiles\nself-check ok: ok"
@@ -164,7 +163,7 @@ async def test_no_lean_toolkit_is_reported_by_run_check(layout, monkeypatch):
     result = await backend(coder).run_turn(request(layout))
     assert not result.ok and "no Lean toolkit" in result.final_text
     monkeypatch.undo()
-    coder = FakeCoder([[("run_check", {})], "Done."], model="deepseek-chat")  # options.lean = "fake"
+    coder = FakeCoder([[("run_check", {})], "Done."], model="deepseek-chat")
     result = await backend(coder, lean="fake").run_turn(request(layout))
     assert result.ok and "compiles" in coder.requests[1]["history"][0]["calls"][0]["output"]
 
@@ -187,7 +186,7 @@ async def test_a_session_resumes_with_its_history(layout):
     second = await wb.run_turn(request(layout, prompt="The client countered: drop the + 0.", lean=lean)
                                .model_copy(update={"resume_session_id": first.session_id}))
     assert second.ok and second.session_id == first.session_id and second.transcript_path == first.transcript_path
-    history = coder.requests[3]["history"]  # the first run's three turns, then the new task as a user message
+    history = coder.requests[3]["history"]
     assert [h.get("turn") for h in history] == [1, 2, 3, None]
     assert history[3]["user"].startswith("New task: The client countered: drop the + 0.\n\nWorkspace now:")
     assert TARGET_PATH in history[3]["user"]
@@ -196,18 +195,13 @@ async def test_a_session_resumes_with_its_history(layout):
     assert [r["task"] for r in session["runs"]] == ["Write the package for alice's projection spec.",
                                                     "The client countered: drop the + 0."]
     assert len(session["history"]) == 7 and "n + 0" not in package(layout).read_text()
-    assert session["runs"][0]["started_at"] == "2026-01-01T00:00:00+00:00"  # the injected clock
+    assert session["runs"][0]["started_at"] == "2026-01-01T00:00:00+00:00"
 
     third = await wb.run_turn(request(layout, lean=lean).model_copy(update={"resume_session_id": "wb-000000000000"}))
-    assert third.session_id != first.session_id  # nothing to resume: a new session, with a note
+    assert third.session_id != first.session_id
     assert "no workbench session" in json.loads(Path(third.transcript_path).read_text())["runs"][0]["note"]
     for bad in ("../../etc/passwd", "wb-../../x"):
         assert WorkbenchBackend._resumed(layout.state / "transcripts", bad, "x")[0] is None
-
-
-# ----------------------------------------------------------------------------------------------------------------------
-# Live clients over fake HTTP: the exact request bodies, the cache and exact replay, the budget, resuming
-# ----------------------------------------------------------------------------------------------------------------------
 
 
 def responses_answer(*calls, text=None):
@@ -216,7 +210,7 @@ def responses_answer(*calls, text=None):
         output.append({"type": "message", "id": "msg_1", "role": "assistant", "status": "completed",
                        "content": [{"type": "output_text", "text": text, "annotations": []}]})
     output += [{"type": "custom_tool_call", "id": f"ctc_{i}", "call_id": f"call_{name}_{i}", "name": name,
-                "input": args["input"], "status": "completed"} if name == "apply_patch" else  # freeform: raw patch
+                "input": args["input"], "status": "completed"} if name == "apply_patch" else
                {"type": "function_call", "id": f"fc_{i}", "call_id": f"call_{name}_{i}", "name": name,
                 "arguments": json.dumps(args), "status": "completed"} for i, (name, args) in enumerate(calls)]
     return {"output": output, "usage": {"input_tokens": 1000, "output_tokens": 100}}
@@ -257,20 +251,20 @@ async def test_a_cached_tool_loop_replays_exactly(layout, tmp_path):
     assert result.ok and package(layout).read_text() == PACKAGE and len(http.bodies) == 4
     body = http.bodies[-1]
     assert body["model"] == "gpt-6-luna" and body["reasoning"] == {"effort": "low"} and body["store"] is False
-    patch_tool = body["tools"][-1]  # declared exactly as Codex declares it for this model
+    patch_tool = body["tools"][-1]
     assert patch_tool["type"] == "custom" and patch_tool["name"] == "apply_patch" and "FREEFORM" in patch_tool["description"]
     assert patch_tool["format"]["type"] == "grammar" and patch_tool["format"]["syntax"] == "lark"
     kinds = [i.get("type", i.get("role")) for i in body["input"]]
     assert kinds == ["user", "reasoning", "function_call", "function_call_output", "reasoning", "custom_tool_call",
                      "custom_tool_call_output", "reasoning", "function_call", "function_call_output"]
-    assert body["input"][5]["input"] == ADD  # the raw patch, sent back as the model wrote it
+    assert body["input"][5]["input"] == ADD
     run = json.loads(Path(result.transcript_path).read_text())["runs"][0]
     assert body["input"][3] == {"type": "function_call_output", "call_id": "call_read_file_0",
                                 "output": run["transcript"][0]["calls"][0]["output"]}
     assert tracker.calls == {"gpt-6-luna": 4} and result.usage["cost"]["calls"] == {"gpt-6-luna": 4}
 
-    package(layout).unlink()  # the same workspace again: every request is the same body, so all come from the cache
-    replay_tracker = CostTracker(0.0)  # no budget at all
+    package(layout).unlink()
+    replay_tracker = CostTracker(0.0)
     again = ResponsesCoder("openai:gpt-6-luna", replay_tracker, PROVIDERS["openai"], cache=Cache("coder", tmp_path),
                            post=_no_network)
     replay = await backend(again).run_turn(request(layout, lean=lean))
@@ -302,12 +296,12 @@ async def test_an_openai_compatible_endpoint_edits_with_str_replace_and_resumes(
 
 async def test_the_budget_is_checked_before_each_uncached_request(layout, tmp_path):
     http = FakeHTTP([responses_answer(("list_files", {}))] * 3)
-    tracker = CostTracker(0.0002)  # one turn costs 1000 x 0.1 + 100 x 0.5 = $0.00015
+    tracker = CostTracker(0.0002)
     coder = ResponsesCoder("openai:gpt-6-luna", tracker, PROVIDERS["openai"], cache=Cache("coder", tmp_path), post=http)
     result = await backend(coder).run_turn(request(layout, lean=FakeLeanToolkit(layout.tree)))
     assert not result.ok and result.error.startswith("SpendLimit") and len(http.bodies) == 2
     run = json.loads(Path(result.transcript_path).read_text())["runs"][0]
-    assert len(run["transcript"]) == 2  # the turns made before the budget ran out are kept
+    assert len(run["transcript"]) == 2
 
 
 async def test_the_anthropic_coder_declares_the_text_editor_natively_and_resumes(layout, tmp_path):
@@ -325,19 +319,19 @@ async def test_the_anthropic_coder_declares_the_text_editor_natively_and_resumes
     assert result.ok and package(layout).read_text() == PACKAGE
     body = http.bodies[2]
     assert {"type": "text_editor_20250728", "name": EDITOR, "max_characters": 10000} in body["tools"]
-    assert body["messages"][1]["content"][1] == view  # the assistant's blocks are sent back as they came
+    assert body["messages"][1]["content"][1] == view
     tool_result = body["messages"][2]["content"][0]
     assert tool_result["type"] == "tool_result" and tool_result["tool_use_id"] == "tu_1"
     assert "def specification" in tool_result["content"]
     await wb.run_turn(request(layout, prompt="Anything else?", lean=FakeLeanToolkit(layout.tree))
                       .model_copy(update={"resume_session_id": result.session_id}))
-    messages = http.bodies[3]["messages"]  # the final answer, then the new task: roles alternate
+    messages = http.bodies[3]["messages"]
     assert [m["role"] for m in messages] == ["user", "assistant", "user", "assistant", "user", "assistant", "user"]
     assert messages[-1]["content"][0]["text"].startswith("New task: Anything else?")
 
 
 async def test_a_configured_live_coder_caches_under_state_and_reports_errors(layout, monkeypatch):
-    monkeypatch.setattr("pxc.coding.clients.load_env_keys", lambda: None)  # never the project's .env in tests
+    monkeypatch.setattr("pxc.coding.clients.load_env_keys", lambda: None)
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
     http, made = FakeHTTP([responses_answer(text="Nothing to do.")] * 2), []
     real = backend_module.make_coder
@@ -353,7 +347,7 @@ async def test_a_configured_live_coder_caches_under_state_and_reports_errors(lay
     assert first.ok and http.bodies[0]["reasoning"] == {"effort": "high"} and made[0].key == "sk-test"
     assert (layout.state / "coder-cache" / "coder-openai.jsonl").is_file()
     again = await wb.run_turn(request(layout, lean=FakeLeanToolkit(layout.tree)))
-    assert again.ok and len(http.bodies) == 1 and again.usage["cost"]["cached"] == 1  # the same body: replayed
+    assert again.ok and len(http.bodies) == 1 and again.usage["cost"]["cached"] == 1
     refused = await wb.run_turn(request(layout).model_copy(update={"model": "openai:gpt-5.4"}))
     assert not refused.ok and "allow_unverified = true" in refused.error and len(made) == 2
     monkeypatch.delenv("OPENAI_API_KEY")

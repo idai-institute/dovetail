@@ -68,7 +68,7 @@ def test_moved_run_still_reads_transcripts(runs: Path, tmp_path: Path):
     shutil.copytree(run, moved)
     alice = next(p for p in data.load_run(moved)["parties"] if p["agent_id"] == "alice")
     turn = next(t for t in alice["turns"] if t["trigger"] == "proposed")
-    assert str(run) in turn["transcript_path"]  # still the original, absolute path
+    assert str(run) in turn["transcript_path"]
     assert data.read_transcript(moved, turn["transcript_path"])
     with pytest.raises(FileNotFoundError):
         data.read_transcript(moved, "/somewhere/state/../../etc/passwd")

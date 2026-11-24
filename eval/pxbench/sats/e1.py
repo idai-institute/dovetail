@@ -210,7 +210,6 @@ def episode(model: Model, bench: LeanBench | None, arm: str, rep: int, out: Path
         act = action(reply) if turn < MAX_TURNS else "submit"
         if code:
             if arm != "a2a-code":
-                # The module name changes per turn (each reply is a fresh candidate); rename the namespace.
                 code = re.sub(re.escape(candidate_module(AUTHOR, neg_id, 0))[:-1] + r"\d+", module, code)
             text = code
             (out / f"{arm}-{rep}-t{turn}.{'py' if lang == 'python' else 'lean'}").write_text(code)

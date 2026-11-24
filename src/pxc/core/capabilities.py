@@ -31,8 +31,6 @@ Readers = list[str] | Literal["anyone"]
 _DIGITS = re.compile(r"[0-9]+")
 
 
-# --- capabilities ------------------------------------------------------------------------------
-
 def allows(readers: Readers, principal: str) -> bool:
     return readers == ANYONE or principal in readers
 
@@ -54,8 +52,6 @@ def join(a: dict[str, Any], b: dict[str, Any]) -> dict[str, Any]:
     """Readers intersect, sources accumulate (Lean `Cap.join`)."""
     return cap(meet(a["readers"], b["readers"]), a["sources"] + [s for s in b["sources"] if s not in a["sources"]])
 
-
-# --- the declared data interface ---------------------------------------------------------------
 
 def value_text(value: Any) -> str:
     """How the trusted Lean glue reads a JSON value: strings as they are, anything else as compact JSON."""

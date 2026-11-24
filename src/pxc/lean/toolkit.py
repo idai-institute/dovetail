@@ -121,8 +121,6 @@ class LeanToolkit:
         self.seal_timeout_s = seal_timeout_s
         self.build_timeout_s = build_timeout_s
 
-    # --- helpers ---------------------------------------------------------------------------
-
     def _require_workspace(self, audit: bool = False) -> None:
         if not (self.workspace / "scripts" / "resource_limited_run.py").is_file():
             raise LeanError(f"{self.workspace} is not a Dovetail workspace; run `pxc setup-dovetail`")
@@ -155,14 +153,12 @@ class LeanToolkit:
     def _build(self, modules: list[str], timeout_s: float, label: str) -> Completed:
         return self._run(["lake", "build", *modules], timeout_s, self._log("build", label))
 
-    # --- LeanToolkit protocol --------------------------------------------------------------
-
     def materialize(self, agent_id: str, area: Area, files: dict[str, str]) -> list[Path]:
         if area not in ("Requests", "Candidates"):
             raise LeanError(f"unknown area {area!r}")
         root = relative_dir(agent_id, area) + "/"
         area_dir = (self.workspace / relative_dir(agent_id, area))
-        for rel in files:  # validate everything before writing anything
+        for rel in files:  # keep: validate everything before writing anything
             if ".." in Path(rel).parts or Path(rel).is_absolute() or not rel.startswith(root) \
                     or not rel.endswith(".lean"):
                 raise LeanError(f"{rel!r} is outside {root}")
@@ -246,7 +242,7 @@ class LeanToolkit:
             try:
                 report = json.loads(done.stdout)
             except json.JSONDecodeError:
-                raise LeanError("check-request produced no JSON report:\n" + done.output[-4000:])
+                raise LeanError("check-request produced no JSON report:\n" + done.output[-4000:]) from None
             ok, error = self._judge(report, package.manifest, seal)
             if ok and is_executable(package):
                 ok, error = self._executor_format(package, seal)
@@ -281,8 +277,6 @@ class LeanToolkit:
         stderr = BANNER.sub("", done.stderr)
         return RunResult(ok=done.ok, exit_code=done.returncode, stdout=done.stdout, stderr=stderr,
                          duration_s=done.duration_s)
-
-    # --- library machine checks (additive; used by `pxc.library.checker`) -------------------
 
     LIBRARY_DIR = "Dovetail/Library/"
     SCRATCH_DIR = ".pxc-scratch"
@@ -339,8 +333,6 @@ class LeanToolkit:
             for rel in rels:
                 (self.workspace / rel).unlink(missing_ok=True)
 
-    # --- check-request internals -----------------------------------------------------------
-
     def _precheck(self, package: Package, package_sha256: str, seal: SealResult) -> None:
         if digest(package) != package_sha256:
             raise LeanError("package_sha256 does not match the package")
@@ -359,8 +351,6 @@ class LeanToolkit:
         if package.entrypoint is not None and package.entrypoint not in package.files:
             raise LeanError("the entrypoint is not one of the package files")
 
-    # --- the executor's data format (pxc.core.exec_format) ---------------------------------
-
     def _compile_generated(self, text: str, label: str, timeout_s: int = 600) -> CompileResult:
         """Compile a generated check module outside both parties' areas, then delete its source."""
         name = f"{CHECKS_PACKAGE}.C{uuid.uuid4().hex[:12]}"
@@ -377,7 +367,6 @@ class LeanToolkit:
         check_module_name(spec_module)
         if not NAME.fullmatch(spec_declaration):
             raise LeanError(f"invalid declaration name {spec_declaration!r}")
-        # On the format of some executor family (data access first, so its diagnostics are reported).
         first = None
         for family in FAMILIES:
             done = self._compile_generated(spec_check_module("", spec_module, spec_declaration, family), spec_module)
@@ -406,8 +395,6 @@ class LeanToolkit:
                            "the certified bundle is not the one the entrypoint runs. " + SPEC_FORMAT_HELP
                            + "\n" + done.diagnostics[-2000:])
         return True, None
-
-    # --- the provider owner's release ceiling (pxc.core.release_ceiling) -------------------------
 
     def check_release_ceiling(self, package: Package, package_sha256: str, ceiling: ReleaseCeiling,
                               spec_declaration: str, timeout_s: int = 1800) -> CheckReceipt:

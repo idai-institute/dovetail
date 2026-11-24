@@ -58,7 +58,6 @@ Principles:
 Read the skills `cooperation-protocol` and `dovetail-lean-author` before your first action.
 """
 
-# What a party is expected to do, by (role, negotiation state).
 EXPECTED: dict[str, dict[str, str]] = {
     "client": {
         "posed": "Waiting for the provider. Nothing to do unless a message needs an answer.",

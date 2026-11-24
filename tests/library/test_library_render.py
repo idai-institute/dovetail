@@ -107,7 +107,7 @@ def test_instantiate_renders_and_places(entry):
     assert 'def raw : String := "[\\"age\\",\\"zip\\"]"' in text
     assert "@@" not in text
     assert spec.library and spec.library.entry_id == "toy/projection"
-    assert spec.library.params["limit"] == 10  # defaults are recorded, so digests are canonical
+    assert spec.library.params["limit"] == 10
     assert result.spec_source_sha256 == digest(spec)
 
     package = result.package
@@ -123,7 +123,7 @@ def test_instantiate_renders_and_places(entry):
     assert package.io and package.io.inputs == {"dataset": "provider", "queries": "client"}
     assert package.library == spec.library
 
-    spec_only = instantiate(entry, PARAMS, "alice", NEG)  # no provider and round: no package
+    spec_only = instantiate(entry, PARAMS, "alice", NEG)
     assert spec_only.package is None and spec_only.package_sha256 is None
     with pytest.raises(RenderError):
         instantiate(entry, PARAMS, "alice", NEG, 1, "bob", None)
@@ -146,7 +146,7 @@ def test_instantiate_is_deterministic(entry):
               instantiate(entry, PARAMS, "alice", NEG, 1, "carol", 1),
               instantiate(entry, PARAMS, "alice", NEG, 1, "bob", 1, library_id="other-lib")]
     assert len({a.package_sha256, *(o.package_sha256 for o in others)}) == 5
-    assert others[1].spec_source_sha256 == a.spec_source_sha256  # the spec ignores the round
+    assert others[1].spec_source_sha256 == a.spec_source_sha256
 
 
 def test_trust_helpers_agree_with_instantiate(entry):

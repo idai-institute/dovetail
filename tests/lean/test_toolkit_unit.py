@@ -70,8 +70,6 @@ def limited(*command):
     return [sys.executable, "scripts/resource_limited_run.py", "--", *command]
 
 
-# --- materialize allowlist (same semantics as FakeLeanToolkit) ----------------------------------
-
 CASES = [
     ({"Dovetail/Exchange/Requests/alice/N1V1.lean": "x"}, "Requests", True),
     ({"Dovetail/Exchange/Requests/alice/sub/Helper.lean": "x"}, "Requests", True),
@@ -116,8 +114,6 @@ def test_materialize_rejects_symlink_escape(kit, ws, tmp_path):
         kit.materialize("alice", "Requests", {"Dovetail/Exchange/Requests/alice/link/X.lean": "x"})
 
 
-# --- lock -----------------------------------------------------------------------------------
-
 def test_lock_is_reentrant_and_excludes_other_processes(ws):
     probe = ("import fcntl, os, sys\nfd = os.open(sys.argv[1], os.O_RDWR | os.O_CREAT)\n"
              "try:\n    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)\n    print('free')\n"
@@ -129,13 +125,11 @@ def test_lock_is_reentrant_and_excludes_other_processes(ws):
                               text=True).stdout.strip()
 
     with workspace_lock(ws):
-        with workspace_lock(ws):  # nested: no deadlock
+        with workspace_lock(ws):
             assert other() == "held"
         assert other() == "held"
     assert other() == "free"
 
-
-# --- command construction ---------------------------------------------------------------------
 
 def test_compile_runs_lake_build_through_limiter(kit, ws, monkeypatch):
     module = spec_module("alice", NEG, 1)
@@ -152,7 +146,7 @@ def test_compile_runs_lake_build_through_limiter(kit, ws, monkeypatch):
 
 def test_compile_flags_sorry_and_missing_file(kit, ws, monkeypatch):
     module = candidate_module("bob", NEG, 1)
-    assert not kit.compile(module).ok  # no file: no Lean run at all
+    assert not kit.compile(module).ok
     (ws / module_path(module)).parent.mkdir(parents=True)
     (ws / module_path(module)).write_text("theorem t : False := sorry\n")
     out = f"⚠ [1/1] Built {module}\nwarning: ././{module_path(module)}:1:8: declaration uses 'sorry'\n"
@@ -191,7 +185,7 @@ def test_seal_spec_command_and_parsing(kit, tmp_path, monkeypatch):
     assert result.local_modules == ["Dovetail.Core", "Dovetail.X"]
     assert result.path == str(out.resolve()) and len(result.sha256) == 64
     assert list((kit.receipts_dir / "seals").glob("*.json"))
-    with pytest.raises(LeanError):  # never overwrites
+    with pytest.raises(LeanError):
         kit.seal_spec("Dovetail.X", "Dovetail.X.s", out)
 
 
@@ -225,8 +219,6 @@ def test_run_entrypoint_rejects_bad_paths(kit):
             kit.run_entrypoint(bad, "")
     assert not kit.run_entrypoint("Dovetail/Exchange/Candidates/bob/Missing.lean", "").ok
 
-
-# --- check_request: binding, parsing and refusal ------------------------------------------------
 
 SPEC_DECL = "Dovetail.Exchange.Requests.alice.N00000000c0deV1.specification"
 
@@ -263,13 +255,13 @@ def test_check_request_satisfied_from_recorded_report(kit, ws, tmp_path, monkeyp
     seal = make_seal(tmp_path, "Dovetail.Exchange.Requests.alice.N00000000c0deV1.specification")
     report = recorded_report(package, seal)
     rec = Recorder([Completed([], 0, json.dumps(report), "Build limits: ...", 34.9),
-                    Completed([], 0, "Build completed successfully.", "", 3.0)])  # the executor-format check
+                    Completed([], 0, "Build completed successfully.", "", 3.0)])
     monkeypatch.setattr(toolkit_module, "run", rec)
     receipt = kit.check_request(package, digest(package), seal, "s" * 64, timeout_s=123)
     assert receipt.ok and receipt.request_satisfied and receipt.error is None
     assert receipt.package_sha256 == digest(package) and receipt.spec_seal_sha256 == seal.sha256
     assert receipt.spec_source_sha256 == "s" * 64 and receipt.report == report | {"executor_format": "satisfied"}
-    check = rec.calls[1]["argv"]  # a generated module is compiled, and its source is gone afterwards
+    check = rec.calls[1]["argv"]
     assert check[-2] == "build" and check[-1].startswith("Dovetail.Exchange.FormatChecks.C")
     assert not list((ws / "Dovetail" / "Exchange" / "FormatChecks").glob("*.lean"))
     argv = rec.calls[0]["argv"]
@@ -279,7 +271,7 @@ def test_check_request_satisfied_from_recorded_report(kit, ws, tmp_path, monkeyp
                            "--specification-sha256", seal.sha256, "--json", "--model-only")
     assert json.loads(Path(manifest).read_text()) == package.manifest
     assert rec.calls[0]["timeout_s"] == 123
-    for rel, text in package.files.items():  # the package files are what was checked
+    for rel, text in package.files.items():
         assert (ws / rel).read_text() == text
     stored = json.loads((Path(manifest).parent / "receipt.json").read_text())
     assert stored["ok"] is True and stored["package_sha256"] == digest(package)
@@ -362,8 +354,6 @@ def test_check_request_timeout_is_a_failed_receipt(kit, ws, tmp_path, monkeypatc
     assert not receipt.ok and "timed out" in receipt.error
 
 
-# --- output filtering, runner timeouts, workspace sync -----------------------------------------
-
 def test_filter_build_output_keeps_our_lines_and_errors():
     raw = ("Build limits: 2048 MiB total, no swap, 200% CPU; LEAN_NUM_THREADS=1\n"
            "⚠ [4545/4726] Replayed Dovetail.KernelArena\nwarning: ././././Dovetail/KernelArena.lean:59:0: unused\n"
@@ -392,7 +382,7 @@ def test_runner_timeout_kills_process_group(tmp_path):
         return not (stat.exists() and stat.read_text().split(")")[-1].split()[0] == "Z")
 
     deadline = time.monotonic() + 2
-    while alive():  # the background child dies with its group
+    while alive():
         assert time.monotonic() < deadline, "background child survived the timeout"
         time.sleep(0.02)
 
@@ -401,7 +391,7 @@ def test_runner_feeds_stdin_and_logs(tmp_path):
     done = runner.run([sys.executable, "-c", "import sys; print(sys.stdin.read().upper())"],
                       cwd=tmp_path, timeout_s=30, stdin="secret", log_path=tmp_path / "l.log")
     assert done.ok and done.stdout.strip() == "SECRET"
-    assert "secret" not in (tmp_path / "l.log").read_text()  # stdin is not logged
+    assert "secret" not in (tmp_path / "l.log").read_text()
 
 
 def test_sync_exchange_is_idempotent_and_spares_party_areas(tmp_path):

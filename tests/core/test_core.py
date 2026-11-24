@@ -19,7 +19,7 @@ def test_digest_is_canonical_and_model_aware():
 
 def test_models_validate_agent_ids():
     AgentCard(agent_id="alice_1")
-    for bad in ("Alice", "def", "end"):  # ids become Lean module names
+    for bad in ("Alice", "def", "end"):
         with pytest.raises(ValueError):
             AgentCard(agent_id=bad)
 

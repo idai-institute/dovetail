@@ -33,14 +33,13 @@ def misreports(true: Sequence[int], rng: random.Random, n_random: int = 100) -> 
         out.append((f"single-minded {target:05b} at 100", single_minded(target, 100)))
     for k in range(n_random):
         noise = [0] + [max(0, x + rng.randint(-15, 15)) for x in true[1:]]
-        # keep it a bid table (free disposal is not required by the mechanism; any table is a report)
         out.append((f"random {k}", noise))
     return out
 
 
 @dataclass
 class Counterexample:
-    kind: str  # "truthful" | "individually-rational" | "efficient"
+    kind: str
     instance: str
     others: list
     bid: list

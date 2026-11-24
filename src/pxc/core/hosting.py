@@ -14,9 +14,9 @@ from starlette.routing import Mount
 
 @dataclass
 class Mounted:
-    prefix: str  # e.g. "/exchange"; the MCP endpoint is then "/exchange/mcp"
+    prefix: str
     server: MCPServer
-    wrap: Callable[[Any], Any] | None = None  # ASGI middleware factory, e.g. bearer auth
+    wrap: Callable[[Any], Any] | None = None
 
 
 def build_app(mounts: list[Mounted], allowed_hosts: list[str] | None = None,

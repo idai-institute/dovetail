@@ -30,20 +30,15 @@ from .clients import Coder
 from .tools import CONTEXT, DOVETAIL, MINE, Workspace, edit_help
 
 DEFAULT_TURNS = 16
-GUIDE = Path("skills/dovetail-lean-author/SKILL.md")  # the Dovetail brief (the agents area writes it)
-GUIDE_IN_WORKSPACE = Path(".agents/skills/dovetail-lean-author/SKILL.md")  # where the workspace links it
+GUIDE = Path("skills/dovetail-lean-author/SKILL.md")
+GUIDE_IN_WORKSPACE = Path(".agents/skills/dovetail-lean-author/SKILL.md")
 GUIDE_FILE = CONTEXT + "dovetail_guide.md"
 FORBIDDEN = re.compile(r"\b(sorry|admit|native_decide)\b"
                        r"|^\s*(?:@\[[^\]]*\]\s*)?(?:(?:private|protected|noncomputable|unsafe)\s+)*(axiom)\b")
-DIAGNOSTIC_CHARS = 3_000  # per module, in run_check's report
-MAX_CHECK_MODULES = 8  # when nothing changed yet, run_check compiles at most this many of mine/
+DIAGNOSTIC_CHARS = 3_000
+MAX_CHECK_MODULES = 8
 
-type SelfCheck = Callable[..., Any]  # (modules) or () -> bool | str | (ok, text) | dict | a pydantic model with `ok`
-
-
-# ----------------------------------------------------------------------------------------------------------------------
-# The context and the brief
-# ----------------------------------------------------------------------------------------------------------------------
+type SelfCheck = Callable[..., Any]
 
 
 def load_guide(workspace: Path) -> dict[str, str]:
@@ -52,7 +47,7 @@ def load_guide(workspace: Path) -> dict[str, str]:
     for path in (Path(workspace) / GUIDE_IN_WORKSPACE, PROJECT_ROOT / GUIDE):
         if path.is_file():
             text = path.read_text()
-            if text.startswith("---\n") and (end := text.find("\n---", 4)) != -1:  # the skill's front matter
+            if text.startswith("---\n") and (end := text.find("\n---", 4)) != -1:
                 text = text[end + 4:].lstrip("\n")
             files = {GUIDE_FILE.removeprefix(CONTEXT): text}
             for ref in sorted((path.parent / "references").glob("*.md")):
@@ -124,11 +119,6 @@ def followup_message(ws: Workspace, task: str) -> str:
     return f"New task: {task.strip()}\n\nWorkspace now:\n{ws.listing()}\n"
 
 
-# ----------------------------------------------------------------------------------------------------------------------
-# run_check: the rules, then Lean, then the self-check
-# ----------------------------------------------------------------------------------------------------------------------
-
-
 def rule_problems(text: str) -> list[tuple[int, str]]:
     """(line, what) for each forbidden construct outside comments: sorry, admit, native_decide, axiom. They would
     fail Dovetail's axiom audit (docs/VERIFICATION.md), even where Lean itself only warns."""
@@ -160,7 +150,7 @@ def lean_check(ws: Workspace, lean: LeanToolkit | None, self_check: SelfCheck | 
         for module in modules:
             try:
                 result = lean.compile(module)
-            except Exception as e:  # the toolkit's own failure (a lock, a timeout): reported, not raised
+            except Exception as e:
                 return _cut(f"FAILED: Lean could not compile {module}: {type(e).__name__}: {e}")
             failed = failed or not result.ok
             said = result.diagnostics.strip()
@@ -205,11 +195,6 @@ def _cut(text: str, limit: int = DIAGNOSTIC_CHARS) -> str:
     return text if len(text) <= limit else text[:limit] + f"\n... ({len(text) - limit} more characters)"
 
 
-# ----------------------------------------------------------------------------------------------------------------------
-# The loop
-# ----------------------------------------------------------------------------------------------------------------------
-
-
 def run_workbench(coder: Coder, ws: Workspace, system: str, user: str, record: dict | None = None, *,
                   max_turns: int = DEFAULT_TURNS, history: list[dict] | None = None,
                   deadline: float | None = None) -> dict:
@@ -226,7 +211,7 @@ def run_workbench(coder: Coder, ws: Workspace, system: str, user: str, record: d
                    "tools": [t.name for t in tools], "transcript": transcript, "max_turns": max_turns})
     final = ""
     for n in range(1, max_turns + 1):
-        if deadline is not None and time.monotonic() > deadline:  # pxc
+        if deadline is not None and time.monotonic() > deadline:
             record["stopped"] = "time limit reached"
             break
         reply = coder.turn(system, user, history, tools)

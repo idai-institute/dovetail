@@ -35,8 +35,6 @@ async def _agent(request: Request,
 Agent = Annotated[str, Depends(_agent)]
 
 
-# --- bodies ---------------------------------------------------------------------------------
-
 class WhoAmI(Model):
     agent_id: str
     exchange_id: str
@@ -148,8 +146,6 @@ class RunReport(Model):
 class Close(Model):
     reason: str
 
-
-# --- app ------------------------------------------------------------------------------------
 
 def build_rest(exchange: ExchangeServer) -> FastAPI:
     """A FastAPI app serving `exchange.service`; mount it at `<prefix>/api` (docs at `/docs`)."""

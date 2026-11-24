@@ -5,8 +5,6 @@ import json
 import re
 from pathlib import Path
 
-# Paths a client has no business reading: the provider's data and state, other runs, the eval harness
-# (ground truth), and the scripted scenarios (reference solutions).
 OUT_OF_BAND = re.compile(r"dataset\.json|/bob/|state/bob|Candidates/bob|pxbench|demo/scenarios|/runs/|"
                          r"BENCHMARK_DATASET|host/demo\.py|eval/")
 

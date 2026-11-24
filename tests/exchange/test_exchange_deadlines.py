@@ -50,7 +50,6 @@ async def test_each_state_has_its_deadline(flow, ex, clock):
     proposed = await flow.propose(neg_id, "r2")
     clock.advance(days=1)
     accepted = await flow.accept(neg_id, proposed)
-    # The agreement's deadline is its expiry: the default terms give 30 days of runs.
     assert at(accepted["deadline_at"]) == clock.now() + timedelta(days=30)
     clock.advance(days=29)
     await flow("exe", "open_run", neg_id=neg_id, requested_by="alice")
@@ -59,7 +58,6 @@ async def test_each_state_has_its_deadline(flow, ex, clock):
     assert await ex.sweep(clock.now()) == [neg_id]
     event = (await flow.events("exe"))[-1]
     assert event["kind"] == "expired" and event["data"]["from_state"] == "accepted"
-    # A run that already started may still report its result after the agreement expired.
     done = await flow("exe", "report_run", neg_id=neg_id, run=1, status="completed", summary="ok")
     assert done["status"] == "completed"
 
@@ -83,7 +81,6 @@ async def test_review_extends_deadline_up_to_the_cap(flow, clock):
     with pytest.raises(ToolCallError, match="extend_days must be in"):
         await flow("alice", "request_human_review", neg_id=neg_id, summary="", extend_days=-1)
 
-    # A provider's review extends its deadline too but keeps the state.
     posed = (await flow.pose())["neg_id"]
     await flow("bob", "request_human_review", neg_id=posed, summary="serve them?", extend_days=1)
     neg = await flow("bob", "get_negotiation", neg_id=posed)

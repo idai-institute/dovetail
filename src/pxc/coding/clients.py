@@ -42,14 +42,14 @@ DEFAULT_CODER = "openai:gpt-6-luna"
 class ToolCall:
     id: str
     name: str
-    arguments: str  # the JSON text exactly as the model sent it
+    arguments: str
 
 
 @dataclass
 class Reply:
     text: str
     calls: list[ToolCall]
-    native: Any = None  # the assistant message as the provider returned it, sent back as is on the next request
+    native: Any = None
     cached: bool = False
     offline: bool = False
     usage: dict = field(default_factory=dict)
@@ -113,10 +113,10 @@ class NoCoder(Coder):
 
 @dataclass(frozen=True)
 class Provider:
-    api: str  # "responses" (OpenAI Responses) | "chat" (Chat Completions) | "anthropic" (Messages)
+    api: str
     url: str
     key_env: str
-    extra: dict = field(default_factory=dict)  # added to every request body
+    extra: dict = field(default_factory=dict)
 
 
 PROVIDERS = {
@@ -140,7 +140,7 @@ class _LiveCoder(Coder):
                  cache: Cache | None = None, post: Post = _post):
         super().__init__(name)
         self.tracker, self.provider, self.key, self.post = tracker, provider, key, post
-        self.model = name.partition(":")[2]  # as the provider names it ("deepseek/deepseek-chat" on OpenRouter)
+        self.model = name.partition(":")[2]
         self.cache = cache or Cache(f"coder-{name.partition(':')[0]}")
 
     def _ask(self, body: dict, headers: dict | None = None) -> tuple[dict, bool]:
@@ -169,7 +169,7 @@ class ResponsesCoder(_LiveCoder):
         freeform = {t.name for t in tools if t.freeform and self.spec.format.delivery == "freeform"}
         items: list[dict] = [{"role": "user", "content": user}]
         for h in history:
-            if "user" in h:  # a later prompt (a resumed session)
+            if "user" in h:
                 items.append({"role": "user", "content": h["user"]})
                 continue
             items += h.get("native") or _responses_items(h, freeform)
@@ -183,14 +183,14 @@ class ResponsesCoder(_LiveCoder):
         text = "\n".join(c.get("text", "") for i in output if i.get("type") == "message" for c in i.get("content", [])
                          if c.get("type") == "output_text")
         calls = [ToolCall(i["call_id"], i["name"], i.get("arguments") or "{}") if i["type"] == "function_call"
-                 else ToolCall(i["call_id"], i["name"], json.dumps({"input": i.get("input", "")}))  # freeform: raw text
+                 else ToolCall(i["call_id"], i["name"], json.dumps({"input": i.get("input", "")}))
                  for i in output if i.get("type") in ("function_call", "custom_tool_call")]
         return Reply(text, calls, output, cached, usage=value["usage"])
 
     def _keep(self, data: dict) -> dict:
         if not isinstance(data.get("output"), list):
             raise BackendFailure(f"{self.name} returned no output: {json.dumps(data)[:300]}")
-        kept = []  # only what is sent back as input next turn
+        kept = []
         for i in data["output"]:
             if i.get("type") == "reasoning":
                 kept.append({k: i[k] for k in ("type", "id", "summary", "encrypted_content") if k in i})
@@ -211,7 +211,7 @@ class ChatCoder(_LiveCoder):
     def turn(self, system: str, user: str, history: list[dict], tools: list[ToolSpec]) -> Reply:
         messages: list[dict] = [{"role": "system", "content": system}, {"role": "user", "content": user}]
         for h in history:
-            if "user" in h:  # a later prompt (a resumed session)
+            if "user" in h:
                 messages.append({"role": "user", "content": h["user"]})
                 continue
             messages.append(h.get("native") or _chat_message(h))
@@ -228,7 +228,7 @@ class ChatCoder(_LiveCoder):
             msg = data["choices"][0]["message"]
         except (KeyError, IndexError, TypeError):
             raise BackendFailure(f"{self.name} returned no message: {json.dumps(data)[:300]}") from None
-        kept = {"role": "assistant", "content": msg.get("content")}  # only what may be sent back (not reasoning)
+        kept = {"role": "assistant", "content": msg.get("content")}
         if msg.get("tool_calls"):
             kept["tool_calls"] = [{"id": c["id"], "type": "function", "function": {
                 "name": c["function"]["name"], "arguments": c["function"].get("arguments") or "{}"}}
@@ -242,14 +242,14 @@ class AnthropicCoder(_LiveCoder):
     def turn(self, system: str, user: str, history: list[dict], tools: list[ToolSpec]) -> Reply:
         messages: list[dict] = [{"role": "user", "content": user}]
         for h in history:
-            if "user" in h:  # a later prompt (a resumed session), merged into a user message that ends the turn
-                if messages[-1]["role"] == "user" and isinstance(messages[-1]["content"], list):  # tool results
+            if "user" in h:
+                if messages[-1]["role"] == "user" and isinstance(messages[-1]["content"], list):
                     messages[-1]["content"].append({"type": "text", "text": h["user"]})
                 else:
                     messages.append({"role": "user", "content": [{"type": "text", "text": h["user"]}]})
                 continue
             messages.append({"role": "assistant", "content": h.get("native") or _anthropic_content(h)})
-            if h["calls"]:  # a final answer (no calls) is followed by the next prompt, not by empty results
+            if h["calls"]:
                 messages.append({"role": "user", "content": [
                     {"type": "tool_result", "tool_use_id": c["id"], "content": c["output"], "is_error": c["error"]}
                     for c in h["calls"]]})

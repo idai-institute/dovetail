@@ -23,7 +23,7 @@ async def test_wait_events_wakes_on_new_event(flow):
     sent = time.monotonic()
     await flow("alice", "send_message", neg_id=neg_id, text="ping")
     got = await asyncio.wait_for(task, 5)
-    assert time.monotonic() - sent < service.RECHECK_S / 2  # woken by the condition, not the re-check
+    assert time.monotonic() - sent < service.RECHECK_S / 2
     assert [e["kind"] for e in got["events"]] == ["message"]
     assert got["events"][0]["data"]["text"] == "ping"
     assert got["last_event_id"] == got["events"][0]["event_id"] > first["last_event_id"]
@@ -34,7 +34,7 @@ async def test_wait_events_respects_visibility(flow):
     exe = await _waiting(flow, "exe", after=0, timeout_s=10)
     proposed = await flow.propose(neg_id)
     await asyncio.sleep(0.02)
-    assert not exe.done()  # woken by an event it may not see: keeps waiting
+    assert not exe.done()
     await flow.accept(neg_id, proposed)
     got = await asyncio.wait_for(exe, 5)
     assert [e["kind"] for e in got["events"]] == ["posed", "proposed", "accepted"]

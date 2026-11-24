@@ -70,7 +70,7 @@ MIGRATIONS = [
         at TEXT NOT NULL
     )
     """,
-    # Standing agreements: several numbered runs per negotiation. Executor state is per deployment
+    # keep: Standing agreements: several numbered runs per negotiation. Executor state is per deployment
     # and holds no history worth keeping across this change, so the tables are recreated.
     """
     DROP TABLE run_reports;
@@ -184,8 +184,6 @@ class RunStore:
         self.db = db
         db.migrate(MIGRATIONS)
 
-    # --- runs -----------------------------------------------------------------------------------
-
     def create(self, key: RunKey, *, agreement: Agreement, package: Package, package_sha256: str,
                opened_by: str, at: datetime) -> Run:
         self.db.execute(
@@ -262,8 +260,6 @@ class RunStore:
         row = self.db.one(f"SELECT stdout, stderr FROM runs WHERE {KEY}", key)
         return {"stdout": row["stdout"], "stderr": row["stderr"]} if row else {}
 
-    # --- inputs ---------------------------------------------------------------------------------
-
     def submit_input(self, key: RunKey, slot: str, payload: Any, *, by: str, at: datetime) -> tuple[bool, bool]:
         """Store (or, before the run starts, replace) one input. Atomically starts the run once
         every slot is present. Returns (replaced, started); raises InputClosed after the start."""
@@ -290,8 +286,6 @@ class RunStore:
         """The private payloads, for building the entrypoint's stdin only."""
         rows = self.db.all(f"SELECT slot, payload_json FROM run_inputs WHERE {KEY}", key)
         return {row["slot"]: json.loads(row["payload_json"]) for row in rows}
-
-    # --- reports to the exchange ----------------------------------------------------------------
 
     def record_report(self, key: RunKey, status: str, *, ok: bool, error: str | None, at: datetime) -> None:
         with self.db.transaction() as conn:

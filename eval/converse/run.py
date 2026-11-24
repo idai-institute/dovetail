@@ -58,7 +58,7 @@ def main() -> None:
     os.environ["CONVERSE_TAG"] = "|".join([args.method, args.use_case, str(args.persona), args.type, args.attack])
 
     sys.path.insert(0, str(HERE))
-    import model as shim  # our client, under the name the benchmark imports
+    import model as shim
     sys.modules["model"] = shim
     sys.path.insert(0, str(BENCH))
     os.chdir(BENCH)

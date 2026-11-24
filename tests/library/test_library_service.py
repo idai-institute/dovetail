@@ -65,13 +65,11 @@ def cli(argv: list[str]) -> int:
     return int(args.func(args) or 0)
 
 
-# --- seed and templates --------------------------------------------------------------------------
-
 def test_init_creates_worktree_branch_and_seed_commit(library: Library, fake_dovetail: Path):
     root = library.root
     assert git(root, "rev-parse", "--abbrev-ref", "HEAD") == "library/proposals"
     assert git(root, "log", "--format=%s", "-1") == SEED_MESSAGE
-    assert git(fake_dovetail, "rev-parse", "--abbrev-ref", "HEAD") == "main"  # source checkout untouched
+    assert git(fake_dovetail, "rev-parse", "--abbrev-ref", "HEAD") == "main"
     assert git(fake_dovetail, "status", "--porcelain") == ""
     assert "Co-Authored-By" not in git(root, "log", "-1", "--format=%B")
     entries = library.entries()
@@ -79,7 +77,7 @@ def test_init_creates_worktree_branch_and_seed_commit(library: Library, fake_dov
     assert (root / "library/entries/proofs/reliable-broadcast-cross-time-agreement.json").is_file()
     assert (root / "library/entries/templates/data-access-projection.json").is_file()
     again = library.init()
-    assert again["created"] is False and git(root, "rev-list", "--count", "HEAD") == "2"  # pinned + seed
+    assert again["created"] is False and git(root, "rev-list", "--count", "HEAD") == "2"
 
 
 async def test_templates_from_store_keep_digests(library: Library):
@@ -101,8 +99,6 @@ async def test_templates_from_store_keep_digests(library: Library):
     assert info["entries"] == len(catalog) and info["kinds"] == {"property": 20, "proof": 10, "primitive": 10,
                                                                  "template": len(catalog)}
 
-
-# --- submissions ---------------------------------------------------------------------------------
 
 @pytest.fixture(scope="module")
 def seeded() -> dict:
@@ -157,7 +153,7 @@ def test_submission_worker_flow_commits_and_rejects(library: Library):
     assert library.submission(other.submission_id).status == "committed"
     rejected = library.submission(bad.submission_id)
     assert rejected.status == "rejected" and "unknown constant" in rejected.error and rejected.commit_sha is None
-    assert checker.discarded == []  # (b) submissions carry no files to discard
+    assert checker.discarded == []
 
     log = git(root, "log", "--format=%s", f"{seed_head}..HEAD").splitlines()
     assert log == ["Add property trace-safety-alias from agent bob (documenting existing Lean)",
@@ -183,7 +179,7 @@ def test_submission_worker_flow_commits_and_rejects(library: Library):
 
 def test_submissions_survive_restart_and_worker_thread(library: Library, tmp_path: Path):
     sub = library.submit("alice", existing_entry())
-    library.subs.db.execute("UPDATE submissions SET status = 'checking'")  # crashed mid-check
+    library.subs.db.execute("UPDATE submissions SET status = 'checking'")
     reopened = Library(library.root, repo=library.repo, catalog_dir=CATALOG_DIR, state_dir=tmp_path / "state",
                        checker=FakeChecker, dovetail_root=library.dovetail_root)
     assert reopened.submission(sub.submission_id).status == "queued"
@@ -210,8 +206,6 @@ def test_catalog_only_mode_is_read_only(tmp_path: Path):
         lib.review("auction-sealed", "Ada")
 
 
-# --- human review --------------------------------------------------------------------------------
-
 def test_review_cli_marks_and_unmarks(library: Library, capsys):
     base = ["--root", str(library.root), "--state", str(library.state_dir)]
     assert cli(["library", "review", "agreement", "--by", "Ada", "--note", "cross-time, as stated", *base]) == 0
@@ -222,14 +216,13 @@ def test_review_cli_marks_and_unmarks(library: Library, capsys):
     assert "Reviewed by Ada on 2026-" in (library.root / "docs/LIBRARY.md").read_text()
     assert cli(["library", "review", "agreement", "--by", "Ada", "--unreview", *base]) == 0
     assert not library.get("agreement").review.human_reviewed
-    assert len(library.get("agreement").review.reviewers) == 1  # history is kept
+    assert len(library.get("agreement").review.reviewers) == 1
     assert cli(["library", "review", "no-such", "--by", "Ada", *base]) == 2
     capsys.readouterr()
     assert cli(["library", "add-agent", "alice", *base]) == 0
     token = capsys.readouterr().out.strip()
     assert library.tokens.lookup(token) == "alice"
 
-    # the verdict is the worst one given
     assert cli(["library", "review", "broadcast-reliable", "--by", "Ada", "--verdict", "good", *base]) == 0
     assert library.get("broadcast-reliable").review.verdict == "good"
     assert cli(["library", "review", "broadcast-reliable", "--by", "Bo", "--verdict", "problems", *base]) == 0
@@ -262,8 +255,6 @@ async def test_mcp_has_no_review_tool_and_submit_needs_auth(library: Library):
     finally:
         current_agent.reset(reset)
 
-
-# --- REST ----------------------------------------------------------------------------------------
 
 def test_rest_endpoints(library: Library):
     agent_token = library.issue_agent_token("alice")
@@ -333,7 +324,7 @@ async def test_hosted_bearer_auth_and_gateway_passthrough(library: Library, tmp_
             with pytest.raises(ToolCallError, match="unauthenticated"):
                 await anonymous.call("library_submit", entry=existing_entry())
             assert (await anonymous.call("library_info"))["library_id"] == "pxc-library"
-        async with httpx.AsyncClient() as http:  # REST is mounted next to MCP
+        async with httpx.AsyncClient() as http:
             rest = await http.get(f"http://127.0.0.1:{unused_tcp_port}/library/api/entries/agreement")
         assert rest.json()["id"] == "agreement"
 

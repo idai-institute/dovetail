@@ -19,7 +19,7 @@ async def test_hosted_executor_over_http_with_bearer_tokens(tmp_path: Path, unus
     base = f"http://127.0.0.1:{unused_tcp_port}"
     exchange_url = f"{base}/exchange/mcp"
     exchange_tokens = TokenStore(Database(tmp_path / "exchange.db"))
-    exec_on_exchange = exchange_tokens.issue(EXECUTOR_ID)  # what `pxc exchange add-agent exec_one` prints
+    exec_on_exchange = exchange_tokens.issue(EXECUTOR_ID)
     registry = ExchangeRegistry.from_specs([f"{exchange_url}=PXC_TEST_EXEC_TOKEN"],
                                            environ={"PXC_TEST_EXEC_TOKEN": exec_on_exchange})
     executor = build_server(tmp_path / "executor.db", registry, lean, None, EXECUTOR_ID)
@@ -52,11 +52,9 @@ async def test_hosted_executor_over_http_with_bearer_tokens(tmp_path: Path, unus
         async with McpClient(url, token="pxc_wrong") as nobody:
             with pytest.raises(ToolCallError, match="unauthenticated"):
                 await nobody.call("run_status", neg_id=NEG)
-        # the executor's exchange token is only good on the exchange, not as a party token here
         async with McpClient(url, token=exec_on_exchange) as confused:
             with pytest.raises(ToolCallError, match="unauthenticated"):
                 await confused.call("get_output", neg_id=NEG)
-        # the reader really authenticates as the executor: without the token the exchange refuses
         with pytest.raises(ToolCallError, match="unauthenticated"):
             await McpExchangeReader(exchange_url, None).get_negotiation(NEG)
     finally:

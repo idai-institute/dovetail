@@ -79,7 +79,6 @@ def test_store_survives_reopening(tmp_path: Path):
     store.close()
     reopened = GatewayStore(tmp_path / "gateway.db", clock)
     assert reopened.receipts("verify", "p" * 64, "s" * 64) == [receipt]
-    # a provider's own self-check never counts as the client's verification, nor for another spec
     assert reopened.receipts("self_check", "p" * 64) == [] and reopened.receipts("verify", "p" * 64, "x") == []
     assert reopened.cursor("ex") == 7 and reopened.cursor("other") == 0
 

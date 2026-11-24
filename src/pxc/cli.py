@@ -28,7 +28,7 @@ def build_parser() -> argparse.ArgumentParser:
             module = importlib.import_module(name)
         except ModuleNotFoundError as error:
             if error.name in (name, name.rsplit(".", 1)[0]):
-                continue  # area not implemented yet
+                continue
             raise
         module.register(sub)
     return parser

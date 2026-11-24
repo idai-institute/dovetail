@@ -56,12 +56,12 @@ def library_token_env(agent_id: str) -> str:
 
 class ExchangeEndpoint(Model):
     exchange_id: str
-    url: str  # e.g. http://127.0.0.1:8700/exchange/mcp
-    token_env: str  # environment variable holding this party's bearer token for that exchange
+    url: str
+    token_env: str
 
 
 class BackendConfig(Model):
-    kind: str  # registered backend name: "codex", "claude", "workbench", "scripted", ...
+    kind: str
     model: str | None = None
     timeout_s: int = 3600
     options: dict[str, Any] = Field(default_factory=dict)
@@ -75,7 +75,6 @@ class AgentConfig(Model):
     exchanges: list[ExchangeEndpoint]
     library_url: str | None = None
     executors: list[ExecutorRef] = Field(default_factory=list)
-    # role name -> backend; roles: "negotiator", "lean_author"
     backends: dict[str, BackendConfig]
     poll_timeout_s: int = 50
 

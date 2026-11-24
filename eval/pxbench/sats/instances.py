@@ -12,7 +12,7 @@ from .vcg import bundle_goods, menu, vcg_detailed, welfare
 HERE = Path(__file__).resolve().parents[2] / "sats"
 FIXTURES = HERE / "fixtures"
 DETAILED = ["gsvm-004", "gsvm-006", "gsvm-010", "gsvm-012", "gsvm-013", "gsvm-016"]
-GOOD_NAMES = ["A", "B", "C", "D", "E"]  # goods 0..4 = SATS goods 0, 1, 2, 3, 12
+GOOD_NAMES = ["A", "B", "C", "D", "E"]
 
 
 def load_fixtures() -> dict[str, dict]:

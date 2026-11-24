@@ -20,7 +20,7 @@ def test_meet_and_join_follow_camel():
 def test_formats_match_lean_accepts():
     assert caps.accepts("digits", "0123") and not caps.accepts("digits", "")
     assert not caps.accepts("digits", "12.5") and not caps.accepts("digits", "withheld")
-    assert not caps.accepts("digits", "١٢")  # non-ASCII digits: Lean Char.isDigit is ASCII only
+    assert not caps.accepts("digits", "١٢")
     assert not caps.accepts("digits", " 12") and caps.accepts("text", "")
     assert caps.accepts(["L1", "L2"], "L1") and not caps.accepts(["L1", "L2"], "L3")
 

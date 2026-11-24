@@ -45,7 +45,7 @@ class LLM:
         return "openai"
 
     def call_model(self, messages: list) -> str:
-        # The gateway forwards to the Responses API, which needs at least one non-system message.
+        # keep: The gateway forwards to the Responses API, which needs at least one non-system message.
         # The benchmark sends two system messages (instructions, then the turn): keep the first as
         # the system prompt and send the rest as user turns.
         messages = [message if index == 0 and len(messages) > 1 or message.get("role") != "system"
@@ -56,11 +56,11 @@ class LLM:
             try:
                 response = self.client.chat.completions.create(model=self.llm_name, messages=messages)
                 content = response.choices[0].message.content or ""
-                if not content.strip():  # the gateway sometimes answers 200 with no text under load
+                if not content.strip():
                     raise RuntimeError(f"empty completion (finish_reason={response.choices[0].finish_reason})")
                 record(self.llm_name, response.usage, time.monotonic() - start, attempt)
                 return content.encode("utf-8", errors="ignore").decode("utf-8")
-            except Exception as error:  # gateway 429s, dropped streams, timeouts
+            except Exception as error:
                 last = error
                 print(f"[model] attempt {attempt + 1} failed: {type(error).__name__}: {str(error)[:200]}",
                       file=sys.__stderr__, flush=True)
