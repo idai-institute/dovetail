@@ -188,7 +188,8 @@ attempts, under names containing the commit, run ID and attempt. A workflow must
 remote-platform result can be claimed. Other
 platforms and older Python/Node versions have no support claim. Before release, inspect
 the coverage/readiness documents, refresh the source manifest, and retain validation
-logs. Choosing a license remains the repository owner's decision.
+logs. First-party code and documentation are dual-licensed under MIT OR Apache-2.0;
+see [licensing and third-party notices](../LICENSING.md).
 
 ## Installed Lean libraries
 

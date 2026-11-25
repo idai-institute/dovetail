@@ -11,7 +11,7 @@ site_url: https://idai-institute.github.io/dovetail/
 repo_url: https://github.com/idai-institute/dovetail
 repo_name: idai-institute/dovetail
 edit_uri: edit/main/website/content/   # per-page URLs: website/hooks/source_links.py
-copyright: Lean sources are licensed under Apache 2.0; see LICENSES/.
+copyright: Dovetail is dual-licensed under MIT OR Apache-2.0; see LICENSING.md for exceptions.
 
 docs_dir: website/content
 site_dir: site
@@ -197,5 +197,6 @@ nav:
           - Economic risk models: developers/ECONOMIC_RISK_AUDITS.md
       - Contributing:
           - Development: developers/DEVELOPMENT.md
+          - Publication and releases: developers/PUBLICATION.md
           - Library contributions and review: developers/LIBRARY_CONTRIBUTIONS.md
           - Validation evidence: developers/reference/VALIDATION_EVIDENCE.md

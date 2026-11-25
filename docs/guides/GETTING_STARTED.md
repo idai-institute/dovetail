@@ -1,5 +1,10 @@
 # Getting started
 
+To use Dovetail as a dependency, start with the
+[separate Lake consumer example](../../examples/consumer/README.md). It pins a
+validated commit and compiles the quota tutorial outside the Dovetail checkout.
+The commands below develop and check protocols within this repository.
+
 ## Build and check an existing protocol
 
 From the repository root, with [elan](https://github.com/leanprover/elan) installed:

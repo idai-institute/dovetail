@@ -1,0 +1,30 @@
+name: Downstream consumer
+on:
+  pull_request:
+    paths:
+      - 'Dovetail/**'
+      - 'docs/examples/Quota.lean'
+      - 'examples/consumer/**'
+      - 'scripts/check_downstream.py'
+      - 'lean-toolchain'
+      - 'lakefile.lean'
+      - 'lake-manifest.json'
+      - '.github/actions/lean-setup/**'
+      - '.github/workflows/consumer.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: consumer-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  consumer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      LEAN_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/lean-setup
+      - name: Build separate consumer against this candidate
+        run: python3 scripts/check_downstream.py --local --out "$RUNNER_TEMP/dovetail-consumer"

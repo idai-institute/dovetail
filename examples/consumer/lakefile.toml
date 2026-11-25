@@ -1,0 +1,10 @@
+name = "dovetailConsumer"
+defaultTargets = ["Consumer"]
+
+[[require]]
+name = "dovetail"
+git = "https://github.com/idai-institute/dovetail.git"
+rev = "9a8f619a5fbb01a98c99a3be6515be81b04e965f"
+
+[[lean_lib]]
+name = "Consumer"
