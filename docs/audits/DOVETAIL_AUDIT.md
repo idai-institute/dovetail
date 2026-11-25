@@ -312,9 +312,14 @@ transaction eventually commits or aborts.
 
 [`Properties.Atomicity`](../../Dovetail/Properties/Trace.lean),
 `TransactionResolution`, and `ExclusiveResolution` keep safety, liveness, and
-mutual exclusion separate. Each is checked one state at a time, so on its own
-none of them forbids a decision that is later reversed, an abort followed by a
-commit, or a run that aborts every transaction. They are building blocks: the
+mutual exclusion separate. `ExclusiveResolution` compares the whole run: a
+commit at any time excludes an abort at any time, so an abort followed by a
+commit is rejected. `Atomicity` and `TransactionResolution` are checked one
+state at a time, so on their own they do not forbid a decision that is later
+reversed or a run that aborts every transaction.
+[`DurableAtomicity`](../../Dovetail/Properties/Transactions.lean) adds stable
+decisions to `Atomicity`, so effects persist after commit and never follow an
+abort. They are building blocks: the
 complete contracts in [`Properties.Transactions`](../../Dovetail/Properties/Transactions.lean),
 `GlobalAtomicTransaction` and `DistributedAtomicCommitment`, add stable
 decisions, commit validity, non-triviality and termination. These contracts
