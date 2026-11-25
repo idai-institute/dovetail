@@ -83,7 +83,21 @@ def requirements : List (Requirement model) := [
     out ∈ (client.eval E.service s).support → E.pay p out.1 = (out.1, false)⟩,
   ⟨"payment/unselected-rejected", ∀ n m (E : Election n m) p s,
     p ∉ Election.selected s → E.pay p s = (s, false)⟩,
-  ⟨"restart/durable-state-preserved", ∀ n m (E : Election n m) s, E.handle .restart s = (s, ())⟩,
+  ⟨"recovery/every-crash-schedule-preserves-ledger-invariant", ∀ n m (E : Election n m)
+    (node : Node m) (steps : List (Step m)),
+    E.Valid node.ledger → E.Valid (E.operate node steps).ledger⟩,
+  ⟨"recovery/every-crash-schedule-refines-atomic-payments", ∀ n m (E : Election n m)
+    (node : Node m) (steps : List (Step m)),
+    ∃ payments, (E.operate node steps).ledger = E.applyPayments node.ledger payments⟩,
+  ⟨"recovery/interrupted-payment-applied-at-most-once", ∀ n m (E : Election n m)
+    (p : Fin m) (s : State m) (steps : List (Step m)),
+    (∀ c ∈ steps, ∀ q, c = Step.intend q → q = p) →
+    (E.operate ⟨s, none⟩ steps).ledger = s ∨
+      (E.operate ⟨s, none⟩ steps).ledger = (E.pay p s).1⟩,
+  ⟨"recovery/retry-after-any-interruption-pays-once", ∀ n m (E : Election n m)
+    (p : Fin m) (s : State m) (steps : List (Step m)),
+    (∀ c ∈ steps, ∀ q, c = Step.intend q → q = p) →
+    (E.operate ⟨s, none⟩ (steps ++ [Step.intend p, Step.execute])).ledger = (E.pay p s).1⟩,
   ⟨"execution/exact-DSL-result", ∀ n m (E : Election n m),
     Election.honest.run E.service = PMF.pure (E.settled, ())⟩,
   ⟨"execution/exact-project-count-plus-one-calls", ∀ n m (E : Election n m),
@@ -103,7 +117,7 @@ theorem certificate : Certificate bundle := by
   intro r member
   simp only [bundle, requirements, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at member
   rcases member with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact fun _ _ E => E.allocation_meets
   · exact fun _ _ => allocation_ejr
   · exact fun _ _ E => E.approval_core_metered
@@ -115,7 +129,10 @@ theorem certificate : Certificate bundle := by
   · exact fun _ _ E _ => E.every_client_final
   · exact fun _ _ E _ => E.delayed_replay_rejected
   · exact fun _ _ E => E.unselected_rejected
-  · exact fun _ _ E => E.restart_preserves
+  · exact fun _ _ E => E.operate_valid
+  · exact fun _ _ E => E.operate_refines
+  · exact fun _ _ E => E.payment_at_most_once
+  · exact fun _ _ E => E.payment_completes
   · exact fun _ _ E => E.honest_runs
   · exact fun _ _ E => E.honest_call_count
   · exact fun _ _ E => E.settled_spec

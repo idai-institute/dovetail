@@ -2,8 +2,11 @@ import Dovetail.Institutions.ParticipatoryBudgeting.Allocation
 import Dovetail.Protocol.Invariant
 
 /-! Public allocation and settlement over a closed ballot profile. The substrate
-is an atomic durable treasury with fixed project accounts. Restart is explicit
-and preserves that durable state; arbitrary state corruption is not modeled. -/
+is an atomic durable treasury with fixed project accounts. The `restart` request
+is a no-op by definition and is not a recovery result. Crash recovery is modeled
+separately at the end of this file by a durable payment journal whose writes can
+be interrupted between any two steps; each single write is atomic, and torn
+writes or arbitrary state corruption are not modeled. -/
 namespace Dovetail.Institutions.ParticipatoryBudgeting
 open scoped BigOperators
 open Dovetail.Protocol
@@ -125,7 +128,35 @@ theorem replay_rejected (p : Fin m) (s : State m) (paid : p ∈ s.paid) :
 theorem unselected_rejected (p : Fin m) (s : State m) (absent : p ∉ selected s) :
     E.pay p s = (s, false) := by simp [pay, absent]
 
+/-- `restart` is the identity request by the definition of `handle`. This is a
+fact about the interface, not a recovery guarantee: see `operate_valid`,
+`operate_refines` and `payment_completes` for crash schedules. -/
 theorem restart_preserves (s : State m) : E.handle .restart s = (s, ()) := rfl
+
+theorem pay_records (p : Fin m) (s : State m)
+    (allowed : p ∈ selected s ∧ p ∉ s.paid ∧ E.cost p ≤ s.cash) :
+    p ∈ (E.pay p s).1.paid := by
+  unfold pay
+  rw [if_pos allowed]
+  exact Finset.mem_insert_self p s.paid
+
+theorem pay_denied (p : Fin m) (s : State m)
+    (denied : ¬ (p ∈ selected s ∧ p ∉ s.paid ∧ E.cost p ≤ s.cash)) :
+    E.pay p s = (s, false) := by
+  unfold pay
+  rw [if_neg denied]
+
+/-- Applying the same payment twice changes the ledger exactly as applying it
+once. This is what makes replaying a journal entry after a crash safe. -/
+theorem pay_idempotent (p : Fin m) (s : State m) :
+    (E.pay p (E.pay p s).1).1 = (E.pay p s).1 := by
+  by_cases allowed : p ∈ selected s ∧ p ∉ s.paid ∧ E.cost p ≤ s.cash
+  · have rejected := E.replay_rejected p (E.pay p s).1 (E.pay_records p s allowed)
+    have projected := congrArg Prod.fst rejected
+    exact projected
+  · have unchanged : (E.pay p s).1 = s := congrArg Prod.fst (E.pay_denied p s allowed)
+    rw [unchanged]
+    exact unchanged
 
 /-- The service theorem covers arbitrary branching and private random choices. -/
 theorem every_client_valid {X : Type} (client : Program (api m) X) :
@@ -178,6 +209,187 @@ theorem every_finalized_allocation {X : Type} (population : 0 < n)
   · have eq : E.allocate = W := Option.some.inj (yes.symm.trans final)
     rw [← eq]
     exact E.allocation_meets population
+
+end Election
+
+/-! ### Crash recovery
+
+The treasury node keeps the ledger and a one-slot payment journal on durable
+storage. Paying a project takes three separate durable writes: record the intent
+in the journal, apply the payment to the ledger, clear the journal. A crash may
+fall between any two writes; recovery replays the journal entry and clears it.
+Schedules are arbitrary lists of these steps, so every crash point, repeated
+crashes and interrupted recoveries are covered. Each single write is atomic. -/
+
+structure Node (m : ℕ) where
+  ledger : State m
+  journal : Option (Fin m)
+
+inductive Step (m : ℕ) where
+  | intend (project : Fin m)
+  | execute
+  | acknowledge
+  | crash
+  deriving DecidableEq
+
+namespace Election
+variable {n m : ℕ} (E : Election n m)
+
+/-- Recovery after a crash: replay the journal entry, then clear it. -/
+def recover (node : Node m) : Node m :=
+  match node.journal with
+  | some p => ⟨(E.pay p node.ledger).1, none⟩
+  | none => node
+
+def step (node : Node m) : Step m → Node m
+  | .intend p => ⟨node.ledger, some p⟩
+  | .execute =>
+      match node.journal with
+      | some p => ⟨(E.pay p node.ledger).1, node.journal⟩
+      | none => node
+  | .acknowledge => ⟨node.ledger, none⟩
+  | .crash => E.recover node
+
+def operate (node : Node m) (steps : List (Step m)) : Node m := steps.foldl E.step node
+
+/-- The atomic treasury applied to a list of payment requests. -/
+def applyPayments (s : State m) (payments : List (Fin m)) : State m :=
+  payments.foldl (fun t p => (E.pay p t).1) s
+
+theorem recover_valid (node : Node m) (h : E.Valid node.ledger) :
+    E.Valid (E.recover node).ledger := by
+  obtain ⟨ledger, journal⟩ := node
+  cases journal with
+  | none => exact h
+  | some p => exact E.pay_valid p ledger h
+
+theorem step_valid (node : Node m) (c : Step m) (h : E.Valid node.ledger) :
+    E.Valid (E.step node c).ledger := by
+  cases c with
+  | intend p => exact h
+  | acknowledge => exact h
+  | crash => exact E.recover_valid node h
+  | execute =>
+      obtain ⟨ledger, journal⟩ := node
+      cases journal with
+      | none => exact h
+      | some p => exact E.pay_valid p ledger h
+
+/-- The ledger invariant survives every schedule of writes and crashes. -/
+theorem operate_valid (node : Node m) (steps : List (Step m)) (h : E.Valid node.ledger) :
+    E.Valid (E.operate node steps).ledger := by
+  induction steps generalizing node with
+  | nil => exact h
+  | cons c rest ih => exact ih (E.step node c) (E.step_valid node c h)
+
+theorem operate_conserves (node : Node m) (steps : List (Step m)) (h : E.Valid node.ledger) :
+    (E.operate node steps).ledger.cash + ∑ p, (E.operate node steps).ledger.credit p =
+      E.budget :=
+  E.ledger_conservation _ (E.operate_valid node steps h)
+
+theorem step_refines (node : Node m) (c : Step m) :
+    ∃ payments, (E.step node c).ledger = E.applyPayments node.ledger payments := by
+  obtain ⟨ledger, journal⟩ := node
+  cases c with
+  | intend p => exact ⟨[], rfl⟩
+  | acknowledge => exact ⟨[], rfl⟩
+  | execute =>
+      cases journal with
+      | none => exact ⟨[], rfl⟩
+      | some p => exact ⟨[p], rfl⟩
+  | crash =>
+      cases journal with
+      | none => exact ⟨[], rfl⟩
+      | some p => exact ⟨[p], rfl⟩
+
+theorem applyPayments_append (s : State m) (earlier later : List (Fin m)) :
+    E.applyPayments (E.applyPayments s earlier) later = E.applyPayments s (earlier ++ later) := by
+  unfold applyPayments
+  rw [List.foldl_append]
+
+/-- Every crash schedule leaves a ledger that the atomic treasury reaches by
+some sequence of payment requests: interruption adds no behaviour. -/
+theorem operate_refines (node : Node m) (steps : List (Step m)) :
+    ∃ payments, (E.operate node steps).ledger = E.applyPayments node.ledger payments := by
+  induction steps generalizing node with
+  | nil => exact ⟨[], rfl⟩
+  | cons c rest ih =>
+      obtain ⟨earlier, hearlier⟩ := E.step_refines node c
+      obtain ⟨later, hlater⟩ := ih (E.step node c)
+      refine ⟨earlier ++ later, ?_⟩
+      calc (E.operate node (c :: rest)).ledger
+          = E.applyPayments (E.step node c).ledger later := hlater
+        _ = E.applyPayments (E.applyPayments node.ledger earlier) later := by rw [hearlier]
+        _ = E.applyPayments node.ledger (earlier ++ later) := E.applyPayments_append _ earlier later
+
+/-- The node is at most part-way through paying `p` from ledger `s`. -/
+def Within (p : Fin m) (s : State m) (node : Node m) : Prop :=
+  (node.ledger = s ∨ node.ledger = (E.pay p s).1) ∧
+    (node.journal = none ∨ node.journal = some p)
+
+theorem step_within (p : Fin m) (s : State m) (node : Node m) (c : Step m)
+    (sameProject : ∀ q, c = Step.intend q → q = p) (h : E.Within p s node) :
+    E.Within p s (E.step node c) := by
+  obtain ⟨ledger, journal⟩ := node
+  have hl : ledger = s ∨ ledger = (E.pay p s).1 := h.1
+  have hj : journal = none ∨ journal = some p := h.2
+  cases c with
+  | intend q => exact ⟨hl, Or.inr (congrArg some (sameProject q rfl))⟩
+  | acknowledge => exact ⟨hl, Or.inl rfl⟩
+  | execute =>
+      rcases hj with rfl | rfl
+      · exact ⟨hl, Or.inl rfl⟩
+      · refine ⟨?_, Or.inr rfl⟩
+        rcases hl with rfl | rfl
+        · exact Or.inr rfl
+        · exact Or.inr (E.pay_idempotent p s)
+  | crash =>
+      rcases hj with rfl | rfl
+      · exact ⟨hl, Or.inl rfl⟩
+      · refine ⟨?_, Or.inl rfl⟩
+        rcases hl with rfl | rfl
+        · exact Or.inr rfl
+        · exact Or.inr (E.pay_idempotent p s)
+
+theorem operate_within (p : Fin m) (s : State m) (steps : List (Step m)) :
+    ∀ node : Node m, (∀ c ∈ steps, ∀ q, c = Step.intend q → q = p) →
+      E.Within p s node → E.Within p s (E.operate node steps) := by
+  induction steps with
+  | nil =>
+      intro node _ h
+      exact h
+  | cons c rest ih =>
+      intro node sameProject h
+      exact ih (E.step node c)
+        (fun d member => sameProject d (List.mem_cons.mpr (Or.inr member)))
+        (E.step_within p s node c (sameProject c (List.mem_cons.mpr (Or.inl rfl))) h)
+
+/-- Under every schedule of journal writes, ledger writes, acknowledgements and
+crashes that concerns only project `p`, the ledger is untouched or holds exactly
+one application of the payment. No schedule applies it twice. -/
+theorem payment_at_most_once (p : Fin m) (s : State m) (steps : List (Step m))
+    (sameProject : ∀ c ∈ steps, ∀ q, c = Step.intend q → q = p) :
+    (E.operate ⟨s, none⟩ steps).ledger = s ∨
+      (E.operate ⟨s, none⟩ steps).ledger = (E.pay p s).1 :=
+  (E.operate_within p s steps ⟨s, none⟩ sameProject ⟨Or.inl rfl, Or.inl rfl⟩).1
+
+/-- After any such interrupted schedule, one further journal write and ledger
+write leave exactly one application of the payment: retry after a crash at any
+point pays once. -/
+theorem payment_completes (p : Fin m) (s : State m) (steps : List (Step m))
+    (sameProject : ∀ c ∈ steps, ∀ q, c = Step.intend q → q = p) :
+    (E.operate ⟨s, none⟩ (steps ++ [Step.intend p, Step.execute])).ledger = (E.pay p s).1 := by
+  have reached := E.payment_at_most_once p s steps sameProject
+  have appended : E.operate ⟨s, none⟩ (steps ++ [Step.intend p, Step.execute]) =
+      E.operate (E.operate ⟨s, none⟩ steps) [Step.intend p, Step.execute] := by
+    unfold operate
+    rw [List.foldl_append]
+  rw [appended]
+  show (E.pay p (E.operate ⟨s, none⟩ steps).ledger).1 = (E.pay p s).1
+  rcases reached with untouched | once
+  · rw [untouched]
+  · rw [once]
+    exact E.pay_idempotent p s
 
 end Election
 end Dovetail.Institutions.ParticipatoryBudgeting

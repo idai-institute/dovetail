@@ -13,6 +13,8 @@ namespace Dovetail.Finance.EconomicRisk.MoriniMorpho
 of the current underlying recovery. -/
 def staleOraclePrice (storedAnswer _currentRecovery : ℝ) : ℝ := storedAnswer
 
+/-- Holds by unfolding `staleOraclePrice`, which does not read that argument. It records
+the modelling choice made in the definition and is not a certified requirement. -/
 theorem stale_price_is_recovery_invariant
     (storedAnswer firstRecovery secondRecovery : ℝ) :
     staleOraclePrice storedAnswer firstRecovery =
