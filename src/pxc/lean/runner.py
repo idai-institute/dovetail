@@ -1,8 +1,17 @@
 """Run Lean/Lake commands through Dovetail's resource limiter, one at a time.
 
 Every command is wrapped as `python3 scripts/resource_limited_run.py -- ...` inside the
-workspace (2 GiB, no swap, LEAN_NUM_THREADS=1, see dovetail/AGENTS.md). Commands start in their
-own session so a timeout kills the whole process group (limiter, systemd-run, lake, lean).
+workspace (by default 2 GiB, no swap, 200 % CPU, LEAN_NUM_THREADS=1, see dovetail/AGENTS.md).
+Commands start in their own session so a timeout kills the whole process group (limiter,
+systemd-run, lake, lean).
+
+The limits are configurable for hosts that can give Lean more, never bypassed: the limiter
+still runs every command in its own scope and still fails closed. Each variable takes a
+positive integer or `all` (the whole machine); unset keeps Dovetail's default.
+
+    PXC_LEAN_MEMORY_MIB    scope memory limit in MiB          (all = physical RAM)
+    PXC_LEAN_CPU_PERCENT   scope CPU quota, 100 per core       (all = 100 x cores)
+    PXC_LEAN_THREADS       LEAN_NUM_THREADS inside the scope   (all = number of cores)
 """
 from __future__ import annotations
 
@@ -12,6 +21,7 @@ import signal
 import subprocess
 import sys
 import time
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -38,9 +48,57 @@ class Completed:
         return self.stdout + ("\n" if self.stdout and self.stderr else "") + self.stderr
 
 
-def limited(command: list[str]) -> list[str]:
+class LimitError(ValueError):
+    pass
+
+
+@dataclass(frozen=True)
+class LeanLimits:
+    """Overrides of the limiter's defaults; None keeps Dovetail's own value."""
+    memory_mib: int | None = None
+    cpu_percent: int | None = None
+    threads: int | None = None
+
+    @classmethod
+    def from_env(cls, env: dict[str, str] | None = None) -> LeanLimits:
+        env = os.environ if env is None else env
+        cores = os.cpu_count() or 1
+        return cls(memory_mib=_limit(env, "PXC_LEAN_MEMORY_MIB", _physical_mib),
+                   cpu_percent=_limit(env, "PXC_LEAN_CPU_PERCENT", lambda: 100 * cores),
+                   threads=_limit(env, "PXC_LEAN_THREADS", lambda: cores))
+
+    def limiter_args(self) -> list[str]:
+        args: list[str] = []
+        if self.memory_mib is not None:
+            args += ["--memory-mib", str(self.memory_mib)]
+        if self.cpu_percent is not None:
+            args += ["--cpu-percent", str(self.cpu_percent)]
+        return args
+
+    def command_prefix(self) -> list[str]:
+        """The limiter forces LEAN_NUM_THREADS=1; `env` inside the scope sets the chosen value."""
+        return [] if self.threads is None else ["env", f"LEAN_NUM_THREADS={self.threads}"]
+
+
+def _physical_mib() -> int:
+    return os.sysconf("SC_PHYS_PAGES") * os.sysconf("SC_PAGE_SIZE") // (1024 * 1024)
+
+
+def _limit(env: Mapping[str, str], name: str, everything: Callable[[], int]) -> int | None:
+    raw = env.get(name, "").strip()
+    if not raw:
+        return None
+    if raw.lower() == "all":
+        return everything()
+    if not raw.isdigit() or int(raw) <= 0:
+        raise LimitError(f"{name} must be a positive integer or 'all', not {raw!r}")
+    return int(raw)
+
+
+def limited(command: list[str], limits: LeanLimits | None = None) -> list[str]:
     """The argv that runs `command` under the limiter (relative to the workspace root)."""
-    return [sys.executable, LIMITER, "--", *command]
+    limits = LeanLimits.from_env() if limits is None else limits
+    return [sys.executable, LIMITER, *limits.limiter_args(), "--", *limits.command_prefix(), *command]
 
 
 def lean_env(extra: dict | None = None) -> dict[str, str]:

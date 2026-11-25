@@ -104,7 +104,7 @@ Negotiations are durable and can last days: every state has a deadline, and agen
 
 ## Quick start
 
-Prerequisites: Linux with systemd user scopes (Lean runs under a 2 GiB memory limit), Python 3.13 with [`uv`](https://docs.astral.sh/uv/), Lean through [`elan`](https://github.com/leanprover/elan), and read access to the `dovetail` submodule (clone with `git clone --recurse-submodules`). Setting up Lean is fastest next to an already built Dovetail checkout at `../dovetail`; without one, the first build is slow. The scripted scenarios with `--lean fake` need no Lean at all. Real models need a key in `.env`.
+Prerequisites: Linux with systemd user scopes (Lean runs under a 2 GiB memory limit by default; `PXC_LEAN_MEMORY_MIB`, `PXC_LEAN_CPU_PERCENT` and `PXC_LEAN_THREADS` raise it, see [`docs/lean.md`](docs/lean.md#resource-rules-from-dovetailagentsmd)), Python 3.13 with [`uv`](https://docs.astral.sh/uv/), Lean through [`elan`](https://github.com/leanprover/elan), and read access to the `dovetail` submodule (clone with `git clone --recurse-submodules`). Setting up Lean is fastest next to an already built Dovetail checkout at `../dovetail`; without one, the first build is slow. The scripted scenarios with `--lean fake` need no Lean at all. Real models need a key in `.env`.
 
 ```sh
 env -u UV_PROJECT_ENVIRONMENT uv sync --all-extras

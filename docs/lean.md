@@ -52,8 +52,15 @@ The step timings are written to `work/receipts/setup/last-setup.json`.
 ## Resource rules (from `dovetail/AGENTS.md`)
 
 - Every `lake`/`lean` command, including `specification.py` and `dovetail.py`, runs as `python3 scripts/resource_limited_run.py -- …` with the workspace as cwd. That means a systemd user scope with 2 GiB, no swap, 200 % CPU and `LEAN_NUM_THREADS=1`.
+- A host that can give Lean more sets the limits in the environment (`src/pxc/lean/runner.py`). Each takes a positive integer or `all` (the whole machine); unset keeps the default above. The limiter itself is never skipped: every command still runs in its own scope and still fails closed. An invalid value raises `LimitError` before anything runs.
+
+  | Variable | Limiter setting | `all` |
+  |---|---|---|
+  | `PXC_LEAN_MEMORY_MIB` | `--memory-mib` (scope `MemoryMax`) | physical RAM |
+  | `PXC_LEAN_CPU_PERCENT` | `--cpu-percent` (scope `CPUQuota`) | 100 × cores |
+  | `PXC_LEAN_THREADS` | `LEAN_NUM_THREADS` inside the scope (`env LEAN_NUM_THREADS=N` before the command) | number of cores |
 - If the scope cannot be created, the run fails closed.
-- The toolkit never raises the budget and never retries without the limiter.
+- The toolkit never raises the budget on its own (only these variables do) and never retries without the limiter.
 - One job at a time. Every toolkit call that runs Lean or writes sources holds an exclusive `fcntl` lock on `work/dovetail/.pxc-lean.lock`:
   - the lock is re-entrant within a thread;
   - other threads queue on an `RLock`, and other processes on the `flock`;
