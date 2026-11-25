@@ -83,7 +83,8 @@ for consensus, quorum commit, committee handover, and reliable broadcast.
 A desired state is eventually reached, or every triggering event
 eventually receives its corresponding response. Dovetail distinguishes:
 
-- `Eventually Q` and `Termination Q`;
+- `Eventually Q` (reached once) and `Termination Q` (reached and never
+  revoked; `Termination (Quiescent enabled)` when nothing is left to do);
 - `LeadsTo P Q`, which responds separately to every occurrence of `P`;
 - `Within k P Q`, which imposes a finite bound;
 - eventual stability and infinitely-often progress.
@@ -175,10 +176,15 @@ transaction eventually commits or aborts.
 
 [`Properties.Atomicity`](../Dovetail/Properties/Trace.lean),
 `TransactionResolution`, and `ExclusiveResolution` keep safety, liveness, and
-mutual exclusion separate. Each is checked one state at a time, so on its own
-none of them forbids a decision that is later reversed, an abort followed by a
-commit, or a run that aborts every transaction. They are building blocks: the
-complete contracts in [`Properties.Transactions`](../Dovetail/Properties/Transactions.lean),
+mutual exclusion separate. `ExclusiveResolution` compares the whole run: a
+commit at any time excludes an abort at any time, so an abort followed by a
+commit is rejected. `Atomicity` and `TransactionResolution` are checked one
+state at a time, so on their own they do not forbid a decision that is later
+reversed or a run that aborts every transaction.
+[`DurableAtomicity`](../Dovetail/Properties/Transactions.lean) adds stable
+decisions to `Atomicity`, so effects persist after commit and never follow an
+abort. They are building blocks: the complete contracts in
+[`Properties.Transactions`](../Dovetail/Properties/Transactions.lean),
 `GlobalAtomicTransaction` and `DistributedAtomicCommitment`, add stable
 decisions, commit validity, non-triviality and termination. These contracts
 target escrow, settlement, two-phase commit, durable auctions, and payments.
@@ -285,7 +291,11 @@ U_i(\sigma[i\leftarrow\tau_i])\le U_i(\sigma)+\varepsilon.
 [`OperationalContext.RobustNash`](../Dovetail/OperationalContext.lean) cover
 strategic protocols for which dominance is unavailable. `Implementation.Specification.Full`
 separately requires equilibrium existence and that every equilibrium has the
-desired outcome.
+desired outcome. Its `equilibrium` is a declared predicate: build it with
+`Specification.nash`, or prove `Specification.CoversNash`, so a predicate that
+only selects good profiles cannot pass. `Full` with `CoversNash` makes every pure
+Nash equilibrium good but does not prove one exists; with `Specification.nash`
+existence is of a pure Nash equilibrium.
 
 **Lean references.** [`Dovetail.StrategicGame.EpsilonNash`](../Dovetail/GameTheory.lean) (declaration), [`Dovetail.OperationalContext.RobustNash`](../Dovetail/OperationalContext.lean) (declaration), [`Dovetail.StrategicGame.Nash`](../Dovetail/GameTheory.lean) (declaration), [`Dovetail.Implementation.Specification.Full`](../Dovetail/Principals.lean) (declaration)
 
@@ -331,7 +341,9 @@ U_i(\sigma)\ge U_i^{\mathrm{outside}}.
 mechanism-specific ex-post IR definitions are in
 [`GameTheory`](../Dovetail/GameTheory.lean) and the mechanism library. Dovetail
 does not infer IR from incentive compatibility unless abstention is a real
-available deviation with the claimed payoff.
+available deviation with the claimed payoff. `Sealed.IndividuallyRational`
+compares with a literal zero; `Sealed.AbstentionRational` compares with the
+mechanism's own abstention report and follows from `Sealed.Dominant`.
 
 **Lean references.** [`Dovetail.GameTheory`](../Dovetail/GameTheory.lean) (module), [`Dovetail.StrategicGame.IndividuallyRational`](../Dovetail/GameTheory.lean) (declaration)
 

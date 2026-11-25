@@ -45,6 +45,12 @@ every later time: completion is never revoked. Same contract as
 def Termination (done : S → Prop) : TraceProperty S :=
   fun ρ => Eventually done ρ ∧ Persistent done ρ
 
+/-- No action is enabled. `Termination (Quiescent enabled)` is termination in the
+textbook sense: the system eventually has nothing left to do, and once quiescent
+no action is ever enabled again. -/
+def Quiescent {Action : Type*} (enabled : S → Action → Prop) (s : S) : Prop :=
+  ∀ a, ¬ enabled s a
+
 /-- Completion occurs and cannot be revoked, including before any later stable
 suffix. Further service may continue; this does not require quiescence. -/
 def IrreversibleCompletion (done : S → Prop) (ρ : Trace S) : Prop :=
@@ -190,7 +196,10 @@ def AllOrNoneEffects (participants : Tx → Set Player) (effect : S → Tx → P
   ∀ t tx, (∀ i ∈ participants tx, effect (ρ t) tx i) ∨
     (∀ i ∈ participants tx, ¬ effect (ρ t) tx i)
 /-- Atomic outcomes connect committed effects to the decision. Resolution is
-    separate; an aborted or undecided transaction cannot have committed effects. -/
+    separate; an aborted or undecided transaction cannot have committed effects.
+    Each conjunct is checked one state at a time, so effects may appear after an
+    abort or vanish after a commit. `Properties.DurableAtomicity` adds stable
+    decisions to rule this out. -/
 def Atomicity (participants : Tx → Set Player) (effect : S → Tx → Player → Prop)
     (committed aborted : Tx → S → Prop) (ρ : Trace S) : Prop :=
   AllOrNoneEffects participants effect ρ ∧
@@ -202,8 +211,18 @@ def Atomicity (participants : Tx → Set Player) (effect : S → Tx → Player �
 def TransactionResolution (started committed aborted : Tx → S → Prop)
     (ρ : Trace S) : Prop :=
   ∀ tx, LeadsTo (started tx) (fun s => committed tx s ∨ aborted tx s) ρ
+/-- A transaction has at most one outcome over the whole run: a commit at any
+    time excludes an abort at any time, earlier or later. -/
 def ExclusiveResolution (committed aborted : Tx → S → Prop) (ρ : Trace S) : Prop :=
+  ∀ t u tx, ¬ (committed tx (ρ t) ∧ aborted tx (ρ u))
+/-- The weaker same-instant check. It accepts a run that aborts a transaction and
+    later commits it (a retry that pays twice). -/
+def ExclusiveAtEachInstant (committed aborted : Tx → S → Prop) (ρ : Trace S) : Prop :=
   ∀ t tx, ¬ (committed tx (ρ t) ∧ aborted tx (ρ t))
+
+theorem ExclusiveResolution.atEachInstant {committed aborted : Tx → S → Prop}
+    {ρ : Trace S} (h : ExclusiveResolution committed aborted ρ) :
+    ExclusiveAtEachInstant committed aborted ρ := fun t tx => h t t tx
 
 def Idempotence (f : S → S) : Prop := ∀ s, f (f s) = f s
 /-- At most one effect for a replay key; receipt and rejection may occur repeatedly. -/
