@@ -336,6 +336,10 @@ async def test_hosted_bearer_auth_and_gateway_passthrough(library: Library, tmp_
         from mcp.server.mcpserver.exceptions import ToolError
         with pytest.raises(ToolError, match="PXC_LIBRARY_TOKEN_ALICE"):
             await gw.library_submit(existing_entry(), None)
+        library.open_agent = "anonymous"
+        anon = await gw.library_submit(existing_entry(), None)
+        assert anon["agent_id"] == "anonymous"
+        library.open_agent = None
         monkeypatch.setenv(library_token_env("alice"), token)
         sub = await gw.library_submit(tiny_entry(), LEAN)
         assert sub["status"] == "queued" and sub["agent_id"] == "alice"
