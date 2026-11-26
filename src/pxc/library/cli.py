@@ -221,6 +221,10 @@ def cmd_serve(args: argparse.Namespace) -> int:
 
     lib = _library(args)
     if args.open_submissions:
+        from pxc.core.models import AGENT_ID
+        if not AGENT_ID.fullmatch(args.open_submissions):
+            print(f"--open-submissions: not an agent id: {args.open_submissions!r}", file=sys.stderr)
+            return 2
         lib.open_agent = args.open_submissions
     app = standalone_app(lib)
     mode = f"store {lib.root}" if lib.writable else f"catalog {lib.catalog_dir} (read only)"
