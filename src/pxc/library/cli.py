@@ -220,8 +220,12 @@ def cmd_serve(args: argparse.Namespace) -> int:
     from .service import standalone_app
 
     lib = _library(args)
+    if args.open_submissions:
+        lib.open_agent = args.open_submissions
     app = standalone_app(lib)
     mode = f"store {lib.root}" if lib.writable else f"catalog {lib.catalog_dir} (read only)"
+    if lib.writable and lib.open_agent:
+        mode += f", open submissions as {lib.open_agent!r}"
     print(f"library {lib.library_id} ({mode}) at http://{args.host}:{args.port}/library/mcp "
           f"and /library/api", file=sys.stderr)
     uvicorn.run(app, host=args.host, port=args.port, log_level="warning")
@@ -299,6 +303,9 @@ def register(subparsers: Any) -> None:
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--port", type=int, default=8702)
     p.add_argument("--library-id", default=DEFAULT_LIBRARY_ID)
+    p.add_argument("--open-submissions", nargs="?", const="anonymous", default=None, metavar="AGENT",
+                   help="accept submissions without a token, under agent id AGENT (default anonymous); "
+                        "bind only to a private network")
 
 
 def _guard(func: Any, args: argparse.Namespace) -> int:

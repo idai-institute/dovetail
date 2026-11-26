@@ -4,7 +4,7 @@
     GET  /entries?q=&kind=&tags=&reviewed=&checked=&family=&limit=
     GET  /entries/{id}                 one entry (status_label says whether a human reviewed it)
     POST /templates/{id}/instantiate   {params, client, neg_id, spec_version, provider, round}
-    POST /submissions                  {entry, lean_text}         agent bearer token
+    POST /submissions                  {entry, lean_text}         agent bearer token (optional with open_agent)
     GET  /submissions?status=&agent=   recent submissions
     GET  /submissions/{id}
     POST /entries/{id}/review          {note, unreview}           ADMIN bearer token (reviewer = its name)
@@ -64,6 +64,8 @@ def build_rest(library: Library) -> FastAPI:
     def agent_of(authorization: str | None) -> str:
         token = _bearer(authorization)
         agent = lib.tokens.lookup(token) if token and lib.writable else None
+        if agent is None and lib.writable:
+            agent = lib.open_agent
         if agent is None:
             raise HTTPException(401, "send Authorization: Bearer <agent token issued by `pxc library add-agent`>")
         return agent

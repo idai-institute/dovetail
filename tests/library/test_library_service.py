@@ -350,3 +350,20 @@ async def test_hosted_bearer_auth_and_gateway_passthrough(library: Library, tmp_
     finally:
         server.should_exit = True
         await task
+
+
+async def test_open_submissions_accept_without_token_but_review_stays_gated(library: Library):
+    library.open_agent = "anonymous"
+    agent_token = library.issue_agent_token("alice")
+    with TestClient(library.rest()) as http:
+        assert http.get("/info").json()["open_submissions"] is True
+        anon = http.post("/submissions", json={"entry": tiny_entry(), "lean_text": LEAN})
+        assert anon.status_code == 202 and anon.json()["entry"]["source"] == "agent:anonymous"
+        named = http.post("/submissions", json={"entry": existing_entry()},
+                          headers={"Authorization": f"Bearer {agent_token}"})
+        assert named.status_code == 202 and named.json()["entry"]["source"] == "agent:alice"
+        library.drain()
+        assert http.post("/entries/tiny-nonneg/review", json={}).status_code == 403
+    async with McpClient(build_server(library=library)) as client:
+        sub = await client.call("library_submit", entry=existing_entry(id="trace-safety-again"))
+        assert sub["entry"]["source"] == "agent:anonymous"

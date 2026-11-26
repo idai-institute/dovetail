@@ -46,10 +46,12 @@ class Library:
                  library_id: str = DEFAULT_LIBRARY_ID, state_dir: Path | None = None,
                  db_path: Path | None = None, repo: LibraryRepo | None = None,
                  checker: Checker | Callable[[], Checker] | None = None, clock: Clock | None = None,
-                 dovetail_root: Path | None = None):
+                 dovetail_root: Path | None = None, open_agent: str | None = None):
         """`root`: the library worktree (None: catalog-only, read-only mode). `checker`: a Checker or
-        a factory (the real `LeanChecker` is built lazily, on first use)."""
+        a factory (the real `LeanChecker` is built lazily, on first use). `open_agent`: when set,
+        submissions without a valid agent token are accepted under this agent id."""
         self.library_id = library_id
+        self.open_agent = open_agent
         self.catalog_dir = Path(catalog_dir or ServerConfig().library_catalog)
         self.clock = clock or SystemClock()
         self.repo = repo or (LibraryRepo(root) if root is not None else None)
@@ -119,6 +121,7 @@ class Library:
                 "machine_checked": sum(e.check.status == "machine-checked" for e in entries),
                 "store": str(self.root) if self.writable else None,
                 "branch": self.repo.branch if self.repo and self.writable else None,
+                "open_submissions": self.writable and self.open_agent is not None,
                 "note": "entries that are not human reviewed are machine-checked at most; see status_label"}
 
     @property
