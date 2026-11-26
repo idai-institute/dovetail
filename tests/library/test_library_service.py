@@ -2,6 +2,8 @@
 REST, MCP and the gateway passthrough. No Lean, no real submodule."""
 import argparse
 import asyncio
+import functools
+import hashlib
 import json
 import subprocess
 import time
@@ -371,3 +373,34 @@ async def test_open_submissions_accept_without_token_but_review_stays_gated(libr
     async with McpClient(build_server(library=library)) as client:
         sub = await client.call("library_submit", entry=existing_entry(id="trace-safety-again"))
         assert sub["entry"]["source"] == "agent:anonymous"
+
+
+async def test_trust_client_accepts_a_machine_checked_entry_and_can_recheck(library: Library, unused_tcp_port):
+    from pxc.library.trust import TrustError, trust_entry
+
+    library.open_agent = "anonymous"
+    server = uvicorn.Server(uvicorn.Config(standalone_app(library), host="127.0.0.1", port=unused_tcp_port,
+                                           log_level="warning"))
+    task = asyncio.create_task(server.serve())
+    base = f"http://127.0.0.1:{unused_tcp_port}/library/api"
+    try:
+        while not server.started:
+            await asyncio.sleep(0.05)
+        library.submit("anonymous", tiny_entry(), LEAN)
+        library.drain()
+        trust = functools.partial(asyncio.to_thread, trust_entry, base)
+        receipt = await trust("tiny-nonneg", ["pxc-library"])
+        assert receipt.ok and receipt.kind == "library-trust" and receipt.report["library_id"] == "pxc-library"
+        assert receipt.report["files"] == {"Dovetail/Library/TinyNonneg.lean": hashlib.sha256(LEAN.encode()).hexdigest()}
+        assert not (await trust("tiny-nonneg", ["idai"])).ok
+        unchecked = await trust("agreement", ["pxc-library"])
+        assert not unchecked.ok and "unchecked" in unchecked.error
+        checker = FakeChecker()
+        rechecked = await trust("tiny-nonneg", ["pxc-library"], recheck=True, checker_factory=lambda: checker)
+        assert rechecked.ok and rechecked.report["recheck"]["ok"]
+        assert checker.calls == [("tiny-nonneg", {"Dovetail/Library/TinyNonneg.lean": LEAN})]
+        with pytest.raises(TrustError, match="404"):
+            await trust("no-such-entry", ["pxc-library"])
+    finally:
+        server.should_exit = True
+        await task

@@ -80,7 +80,7 @@ src/pxc/host/      integration: provider host app, demo        (written last, by
 - **Errors.** `{"detail": message}` with the same message as the MCP tool error: 401 missing or unknown token, 403 role not allowed (wrong party, not the requester or executor, a card for someone else), 404 negotiation not visible or unknown spec, round, review or card, 409 illegal state, stale round or digest, decided review or reused `neg_id`, 413 text or payload over its cap, 422 any other invalid argument (including FastAPI body validation).
 - **Mounting.** `Mounted("/exchange", ex.mcp, ex.wrap_with_api)` serves both `/exchange/mcp` and `/exchange/api`; `ex.api` is the bare FastAPI app.
 
-## Library (`/library/mcp` MCP, `/library/api` REST; reading open, submitting needs a token)
+## Library (`/library/mcp` MCP, `/library/api` REST; reading open, submitting needs a token unless open)
 
 Dovetail is the data library. Entries live as one JSON file each in a worktree of the Dovetail
 submodule on the LOCAL branch `library/proposals` (`work/library-dovetail`, created by
@@ -119,7 +119,18 @@ There is no MCP review tool. REST (`pxc.library.rest.build_rest(lib)`): `GET /in
 `POST /entries/{id}/review {note, unreview}` (ADMIN token; reviewer = admin name), `GET /doc`.
 Tokens: `pxc library add-agent <agent>` / `add-admin <name>`, stored hashed in
 `state/library/library.db` (which also holds the durable submission queue). Gateways send
-`$PXC_LIBRARY_TOKEN_<AGENT>` (`core.config.library_token_env`).
+`$PXC_LIBRARY_TOKEN_<AGENT>` (`core.config.library_token_env`) when it is set.
+`pxc library serve --open-submissions [AGENT]` (`Library.open_agent`) accepts submissions without a
+valid token under `agent:<AGENT>` (default `anonymous`); a valid token still names its agent, and
+review still needs an admin token. `/info` reports `open_submissions`.
+
+**Trusting a remote library** (`pxc.library.trust.trust_entry(base_url, entry_id, trusted_libraries,
+recheck=False)`, CLI `pxc library trust <entry> [--recheck] [--out receipt.json]`): accepts an entry
+iff its library id is trusted, its check record is `machine-checked`, every declaration was found and
+only standard axioms were used. For an `agent:` entry it fetches the committed submission's Lean and
+binds a `CheckReceipt(kind="library-trust")` to its digest (`package_sha256`) and to the entry's
+digest (`spec_source_sha256`). `--recheck` runs `LeanChecker` on that source locally and reports a
+different Lean toolchain or Dovetail commit separately (`report.recheck.environment_differs`).
 
 **Hosting.** `lib = Library.open()`; mount `lib.mounted()` (MCP + bearer middleware) with
 `build_app(..., background=[lib.background])` (runs the worker), then `mount_rest(app, lib)` (inserts
@@ -189,6 +200,32 @@ Tokens: `pxc library add-agent <agent>` / `add-admin <name>`, stored hashed in
 | `get_output(neg_id, run=None)` | parties | `{slot: value}` restricted to the outputs whose capability's readers include the caller (the slot's role, or both) |
 
 The entrypoint reads one JSON object on stdin, `{slot: payload}`, and prints one JSON object, `{slot: value}`. Inputs are private to the executor.
+
+## Author (`/author/api` REST; `pxc.author`, `pxc author serve`)
+
+An AI author that turns a request into a library entry. Its own Lean tree, its own state
+(`<state>/author.db`, one SQLite row per session), its coder from `pxc.coding` (`--coder
+provider:model`, e.g. `axonhub:gpt-6-luna`). It never marks anything checked or reviewed: it submits
+to the library (`--library-url`, the library's REST API), whose checker decides.
+
+- **English request** `POST /sessions {entry_id, title, english, statement?, boundary?, requester?}`:
+  the coder drafts `Dovetail.Library.<PascalId>` with `def <statement> : Prop` (default `Statement`)
+  and answers in English; `POST /sessions/{id}/messages {text}` revises it (state `thinking` ->
+  `drafting`). `POST /sessions/{id}/agree` freezes it, only if the last check passed (`spec_ok`).
+- **Lean request** `POST /sessions {entry_id, title, lean_text, statement?, english?}`: checked at
+  once, then `agreed`, or `rejected` with the reason ("not compatible with the library's rules: ...",
+  or "does not compile against the current library (Lean <toolchain>, Dovetail <commit>)").
+- **Statement check** (`author.checks.Checks.check_statement`): the library's submission rules
+  (`library.submissions.check_lean_text`, plus no `sorry`/`native_decide`), the namespace closed by
+  `end`, no `holds` yet, then Lean: `example : Prop := <ns>.<statement>`.
+- **Implementation** `POST /sessions/{id}/implement`: the coder adds definitions, lemmas and
+  `theorem holds : <statement>` before the final `end`, keeping the agreed text verbatim (prefix
+  check). The library's own `check_source` + `judge` run here first (`check_module`); on success the
+  module is submitted as a `proof` entry declaring `<ns>.<statement>` and `<ns>.holds`.
+- **States**: `drafting`, `thinking`, `agreed`, `implementing`, `implemented`, `submitted`,
+  `committed`, `rejected`, `failed`. `GET /sessions/{id}` polls the library while `submitted`. A
+  failed proof or a model error returns the session to `agreed` with `error` set, to retry.
+- One open session per entry id; an id the library already has is refused.
 
 ## Authoring flow (how Lean gets written)
 

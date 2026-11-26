@@ -283,6 +283,31 @@ Dovetail itself is the library. Every entry is one JSON file under `library/entr
 - **Status.** Every entry is either *human reviewed* (by whom, when, note) or labelled **"Machine-checked only — not human reviewed"** (or unchecked). Only `pxc library review` or the admin REST endpoint can set the human mark; agents cannot.
 - **Agent submissions** (`library_submit` over MCP, REST or the party gateway). A submission is either a new entry with its own Lean module (`Dovetail/Library/<Name>.lean`) or an entry documenting existing Dovetail declarations. A background worker compiles it, checks that the declarations exist and audits the axioms. On success it is committed to `library/proposals` as machine-checked only; otherwise it is rejected with Lean's diagnostics.
 - **Browse.** In the viewer, open **📚 Library**: search, filter by kind and review status, read meaning, formulas, boundary, Lean declarations (with source), machine-check record and human review.
+- **Open submissions.** `pxc library serve --open-submissions` accepts submissions without a token (as `agent:anonymous`). Use it only on a private network; review still needs an admin token.
+- **Trusting a remote library.** `pxc library trust <entry> --url <library>/library/api` accepts an entry when the library is trusted (`--trusted idai`), its check record says machine-checked and only standard axioms were used, and prints or writes (`--out`) a `library-trust` receipt bound to the digest of the entry's Lean source. `--recheck` compiles that source with your own Lean as well, and reports a different Lean or Dovetail version separately from a failed proof.
+
+## Author: request an entry in English or Lean
+
+`pxc author serve` is an AI author for the library. You describe what you want proved; it writes the Lean, checks it against the current library and submits it, and the library's own checker decides.
+
+```sh
+.venv/bin/pxc author serve --coder axonhub:gpt-6-luna --library-url http://10.6.0.1:8702/library/api
+export PXC_AUTHOR_URL=http://127.0.0.1:8703/author/api
+
+# English: negotiate the statement, then let it prove it
+.venv/bin/pxc author new --entry escrow-release --title "Escrow release conserves funds" \
+    --english "Releasing a two-party escrow never creates or destroys money." --wait
+.venv/bin/pxc author say au_… "Also cover refunds." --wait   # repeat until the statement is right
+.venv/bin/pxc author agree au_…
+.venv/bin/pxc author implement au_… --wait                  # proof, local check, submission, library verdict
+
+# Lean: give the statement yourself; it is accepted, or rejected as not compatible with the library
+.venv/bin/pxc author new --entry timelock-vault --title "…" --lean vault.lean --wait
+```
+
+- **Two stages.** First the statement: a module `Dovetail.Library.<PascalId>` with `def Statement : Prop`, no proof. The author only lets you agree to a statement that passes the library's submission rules and compiles against the current library. Then the proof: `theorem holds : Statement`, added after the agreed text, which must stay unchanged.
+- **What "compatible" means.** The library's rules for contributed modules (namespace, allowed imports that exist, no `sorry`, `axiom`, `#eval`, `set_option` or other metaprogramming), then Lean on the author's tree. A rejection names the Lean toolchain and Dovetail commit it was checked against.
+- **Nothing is trusted from the model.** The author runs the library's own check (`#print axioms`, standard axioms only) before submitting, and the library runs it again before committing. The result is labelled machine-checked, never human reviewed.
 
 ## REST APIs
 
