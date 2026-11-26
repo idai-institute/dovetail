@@ -7,6 +7,7 @@
     POST /sessions/{id}/messages        {text}: answer the author while an English session is drafting
     POST /sessions/{id}/agree           freeze the current statement (it must pass the check)
     POST /sessions/{id}/implement       write the proof, run the library's check here, submit
+    POST /sessions/{id}/submit          submit an implemented session again (the library was unreachable)
 """
 from __future__ import annotations
 
@@ -108,6 +109,10 @@ def build_rest(author: Author, info: dict[str, Any]) -> FastAPI:
     @app.post("/sessions/{session_id}/agree")
     def agree(session_id: str) -> dict[str, Any]:
         return guarded(author.agree, session_id)
+
+    @app.post("/sessions/{session_id}/submit", status_code=202)
+    def submit(session_id: str) -> dict[str, Any]:
+        return guarded(author.submit, session_id)
 
     @app.post("/sessions/{session_id}/implement", status_code=202)
     def implement(session_id: str) -> dict[str, Any]:

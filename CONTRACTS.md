@@ -125,7 +125,7 @@ valid token under `agent:<AGENT>` (default `anonymous`); a valid token still nam
 review still needs an admin token. `/info` reports `open_submissions`.
 
 **Trusting a remote library** (`pxc.library.trust.trust_entry(base_url, entry_id, trusted_libraries,
-recheck=False)`, CLI `pxc library trust <entry> [--recheck] [--out receipt.json]`): accepts an entry
+recheck=False)`, CLI `pxc library trust <entry> --url <api> --trusted <id> [--recheck] [--out receipt.json]`): accepts an entry
 iff its library id is trusted, its check record is `machine-checked`, every declaration was found and
 only standard axioms were used. For an `agent:` entry it fetches the committed submission's Lean and
 binds a `CheckReceipt(kind="library-trust")` to its digest (`package_sha256`) and to the entry's
@@ -224,7 +224,8 @@ to the library (`--library-url`, the library's REST API), whose checker decides.
   module is submitted as a `proof` entry declaring `<ns>.<statement>` and `<ns>.holds`.
 - **States**: `drafting`, `thinking`, `agreed`, `implementing`, `implemented`, `submitted`,
   `committed`, `rejected`, `failed`. `GET /sessions/{id}` polls the library while `submitted`. A
-  failed proof or a model error returns the session to `agreed` with `error` set, to retry.
+  failed proof or a model error returns the session to `agreed` with `error` set, to retry; a failed
+  submission leaves it `implemented`, and `POST /sessions/{id}/submit` sends it again.
 - One open session per entry id; an id the library already has is refused.
 
 ## Authoring flow (how Lean gets written)

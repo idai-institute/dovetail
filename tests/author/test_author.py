@@ -241,3 +241,32 @@ def test_a_missing_key_leaves_the_session_retryable(tmp_path, tree):
     author.drain()
     s = author.get(s.session_id)
     assert s.state == "agreed" and "AXONHUB_API_KEY is not set" in s.error
+
+
+def test_a_failed_submission_can_be_retried(tmp_path, tree):
+    import httpx2
+
+    class Down(FakeLibrary):
+        def __init__(self):
+            super().__init__()
+            self.down = True
+
+        def submit(self, entry, lean_text):
+            if self.down:
+                raise httpx2.ConnectError("connection refused")
+            return super().submit(entry, lean_text)
+
+    library = Down()
+    author = make(tmp_path, tree, [[write(PROOF), [("run_check", {})], "Done."]], library)
+    s = author.start_lean(SPEC, "mini-escrow", "Escrow release")
+    author.drain()
+    author.implement(s.session_id)
+    author.drain()
+    s = author.get(s.session_id)
+    assert s.state == "implemented" and "retry with submit" in s.error
+    library.down = False
+    author.submit(s.session_id)
+    author.drain()
+    assert author.get(s.session_id).state == "submitted" and author.refresh(s.session_id).state == "committed"
+    with pytest.raises(AuthorError, match="only an implemented session"):
+        author.submit(s.session_id)

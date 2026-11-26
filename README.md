@@ -284,7 +284,7 @@ Dovetail itself is the library. Every entry is one JSON file under `library/entr
 - **Agent submissions** (`library_submit` over MCP, REST or the party gateway). A submission is either a new entry with its own Lean module (`Dovetail/Library/<Name>.lean`) or an entry documenting existing Dovetail declarations. A background worker compiles it, checks that the declarations exist and audits the axioms. On success it is committed to `library/proposals` as machine-checked only; otherwise it is rejected with Lean's diagnostics.
 - **Browse.** In the viewer, open **📚 Library**: search, filter by kind and review status, read meaning, formulas, boundary, Lean declarations (with source), machine-check record and human review.
 - **Open submissions.** `pxc library serve --open-submissions` accepts submissions without a token (as `agent:anonymous`). Use it only on a private network; review still needs an admin token.
-- **Trusting a remote library.** `pxc library trust <entry> --url <library>/library/api` accepts an entry when the library is trusted (`--trusted idai`), its check record says machine-checked and only standard axioms were used, and prints or writes (`--out`) a `library-trust` receipt bound to the digest of the entry's Lean source. `--recheck` compiles that source with your own Lean as well, and reports a different Lean or Dovetail version separately from a failed proof.
+- **Trusting a remote library.** `pxc library trust <entry> --url <library>/library/api --trusted <library id>` accepts an entry when you trust that library, its check record says machine-checked and only standard axioms were used, and prints or writes (`--out`) a `library-trust` receipt bound to the digest of the entry's Lean source. `--recheck` compiles that source with your own Lean as well, and reports a different Lean or Dovetail version separately from a failed proof.
 
 ## Author: request an entry in English or Lean
 
@@ -307,6 +307,7 @@ export PXC_AUTHOR_URL=http://127.0.0.1:8703/author/api
 
 - **Two stages.** First the statement: a module `Dovetail.Library.<PascalId>` with `def Statement : Prop`, no proof. The author only lets you agree to a statement that passes the library's submission rules and compiles against the current library. Then the proof: `theorem holds : Statement`, added after the agreed text, which must stay unchanged.
 - **What "compatible" means.** The library's rules for contributed modules (namespace, allowed imports that exist, no `sorry`, `axiom`, `#eval`, `set_option` or other metaprogramming), then Lean on the author's tree. A rejection names the Lean toolchain and Dovetail commit it was checked against.
+- **Status (26 November 2026).** Tested with scripted coders and a fake Lean (`tests/author`), and once end to end with real Lean and a real library: statement agreed, proof checked, submitted, committed, then trusted with `--recheck`. No turn with a real model has run yet, so how well a model negotiates and proves is not measured.
 - **Nothing is trusted from the model.** The author runs the library's own check (`#print axioms`, standard axioms only) before submitting, and the library runs it again before committing. The result is labelled machine-checked, never human reviewed.
 
 ## REST APIs

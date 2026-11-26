@@ -239,7 +239,11 @@ def cmd_serve(args: argparse.Namespace) -> int:
 
 def cmd_trust(args: argparse.Namespace) -> int:
     from .trust import TrustError, trust_entry
-    trusted = args.trusted or [os.environ.get("PXC_TRUSTED_LIBRARY", "idai")]
+    trusted = args.trusted or [x for x in os.environ.get("PXC_TRUSTED_LIBRARIES", "").split(",") if x]
+    if not trusted:
+        print("error: name the libraries you trust: --trusted <library id> (or $PXC_TRUSTED_LIBRARIES)",
+              file=sys.stderr)
+        return 2
     try:
         receipt = trust_entry(args.url, args.entry, trusted, recheck=args.recheck)
     except TrustError as error:
@@ -323,10 +327,10 @@ def register(subparsers: Any) -> None:
     p.add_argument("--token")
     p = command("trust", cmd_trust, "trust a remote library's machine check of an entry (optionally recheck)")
     p.add_argument("entry")
-    p.add_argument("--url", default=os.environ.get("PXC_LIBRARY_API", "http://10.6.0.1:8702/library/api"),
-                   help="the library REST API (default $PXC_LIBRARY_API or idai's)")
-    p.add_argument("--trusted", action="append", help="a trusted library id (repeat; default $PXC_TRUSTED_LIBRARY "
-                                                      "or idai)")
+    p.add_argument("--url", default=os.environ.get("PXC_LIBRARY_API"), required=not os.environ.get("PXC_LIBRARY_API"),
+                   help="the library REST API, e.g. http://10.6.0.1:8702/library/api (default $PXC_LIBRARY_API)")
+    p.add_argument("--trusted", action="append", help="a library id you trust (repeat; default "
+                                                      "$PXC_TRUSTED_LIBRARIES, comma-separated)")
     p.add_argument("--recheck", action="store_true", help="also compile the source with the local Lean")
     p.add_argument("--out", help="write the library-trust receipt (JSON) here")
     p.add_argument("--json", action="store_true", help="print the receipt")

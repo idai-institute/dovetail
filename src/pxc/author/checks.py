@@ -75,6 +75,7 @@ class Checks:
         return f"Lean {info.toolchain() or 'unknown'}, Dovetail {(info.commit() or 'unknown')[:12]}"
 
     def _rules(self, session: Session, text: str) -> Verdict | None:
+        self.lean.remove_library_files([session.library_path])
         try:
             check_lean_text(text, session.library_path, session.namespace, self.tree)
         except SubmissionError as error:
@@ -85,6 +86,7 @@ class Checks:
 
     def _run(self, session: Session, text: str, check: str, label: str) -> tuple[bool, str]:
         files = {session.library_path: text if text.endswith("\n") else text + "\n"}
+        self.lean.remove_library_files(list(files))
         try:
             result = self.lean.run_lean_text(check, files=files, build=[session.library_module],
                                              timeout_s=self.timeout_s, label=label)

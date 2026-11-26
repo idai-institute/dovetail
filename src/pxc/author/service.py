@@ -12,6 +12,7 @@ import json
 import queue
 import shutil
 import threading
+import traceback
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -181,7 +182,10 @@ class Author:
 
     def _loop(self) -> None:
         while (job := self.jobs.get()) is not None:
-            self.run_job(*job)
+            try:
+                self.run_job(*job)
+            except Exception:
+                traceback.print_exc()
 
     def drain(self) -> None:
         while not self.jobs.empty():
@@ -193,8 +197,8 @@ class Author:
         session = self.get(session_id)
         try:
             {"draft": self._draft, "reply": self._draft, "validate": self._validate,
-             "implement": self._implement}[kind](session, text)
-        except Exception as error:
+             "implement": self._implement, "submit": self._submit}[kind](session, text)
+        except (Exception, RunAborted) as error:
             session.error = f"{type(error).__name__}: {error}"
             if session.state == "implementing":
                 session.state = "agreed"
@@ -293,13 +297,31 @@ class Author:
             return
         session.state = "implemented"
         self._save(session)
-        self._submit(session)
+        self._submit(session, "")
 
-    def _submit(self, session: Session) -> None:
+    def submit(self, session_id: str) -> Session:
+        """Submit an implemented session again (after the library was unreachable or refused it)."""
         if self.library is None:
+            raise AuthorError("this author has no library to submit to (--library-url)")
+        session = self.get(session_id)
+        if session.state != "implemented":
+            raise AuthorError(f"only an implemented session can be submitted (it is {session.state})")
+        self.jobs.put(("submit", session_id, ""))
+        return session
+
+    def _submit(self, session: Session, _: str) -> None:
+        if self.library is None:
+            session.error = "no library is configured: the checked module is in module_text"
+            self._save(session)
             return
         entry = proof_entry(session).model_dump(mode="json", exclude={"source", "check", "review", "template"})
-        got = self.library.submit(entry, session.module_text)
+        try:
+            got = self.library.submit(entry, session.module_text)
+        except (AuthorError, httpx.HTTPError) as error:
+            session.error = f"submission failed, retry with submit: {error}"
+            self._save(session)
+            return
+        session.error = None
         session.submission_id = got["submission_id"]
         session.library = {k: got.get(k) for k in ("status", "note", "agent_id")}
         session.state = "submitted"

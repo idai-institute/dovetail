@@ -63,7 +63,7 @@ def _print(session: dict[str, Any], quiet_since: int = 0) -> None:
 
 
 def _wait(args: argparse.Namespace, session: dict[str, Any]) -> dict[str, Any]:
-    while session["state"] in ("thinking", "implementing", "implemented", "submitted"):
+    while session["state"] in ("thinking", "implementing", "submitted"):
         time.sleep(args.poll)
         session = _call(args, "GET", f"/sessions/{session['session_id']}")
     return session
@@ -98,6 +98,12 @@ def cmd_agree(args: argparse.Namespace) -> int:
 def cmd_implement(args: argparse.Namespace) -> int:
     session = _call(args, "POST", f"/sessions/{args.id}/implement")
     _print(_wait(args, session) if args.wait else session)
+    return 0
+
+
+def cmd_submit(args: argparse.Namespace) -> int:
+    session = _call(args, "POST", f"/sessions/{args.id}/submit")
+    _print(_wait(args, {**session, "state": "submitted"}) if args.wait else session)
     return 0
 
 
@@ -156,6 +162,9 @@ def register(subparsers: Any) -> None:
     c.add_argument("--wait", action="store_true")
     client("agree", cmd_agree, "agree to the current statement").add_argument("id")
     c = client("implement", cmd_implement, "prove the agreed statement and submit it to the library")
+    c.add_argument("id")
+    c.add_argument("--wait", action="store_true")
+    c = client("submit", cmd_submit, "submit an implemented session again")
     c.add_argument("id")
     c.add_argument("--wait", action="store_true")
     c = client("show", cmd_show, "show a session")
