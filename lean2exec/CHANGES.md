@@ -806,6 +806,9 @@ before the import.
   interactive check.
 - A manifest signed with a wrong hash for one Mathlib artifact then failed at
   step 5 and emptied `dist/`.
-- Time: about 25 minutes for the verified build on this laptop under the 2 GiB
-  limiter. The C compilation (about 15 min) dominates, then the Lean build and
-  `leanchecker`.
+- Time: about 30 minutes for the verified build on this laptop under the 2 GiB
+  limiter, and about 40 for the whole `--full` test (19:25–20:05). The parts:
+  - compiling the C, one file at a time: 15 min;
+  - `leanchecker`: about 9 min;
+  - the Lean build from source: about 4 min. No Lake artifact cache exists on this
+    machine, so every module was rebuilt, not restored.
