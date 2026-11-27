@@ -7,7 +7,7 @@ These are the cases of PLAN.md section 10 that only fail after the build has sta
 cases that fail before any build are in test_build_verified.py and
 test_verify_release.py.
 
-Runs Lean for about 50 minutes: use the resource limiter. Needs a clean, built working
+Runs Lean for about 70 minutes: use the resource limiter. Needs a clean, built working
 tree. Every build runs on a clone; keys are generated at test time outside the
 repository.
 

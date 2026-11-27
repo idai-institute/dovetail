@@ -981,3 +981,33 @@ build, and steps 8–10 already test them. Still missing were:
 - the web interface: 26.
 
 The tamper and dry-run results follow in the next entry.
+
+## Step 11: tamper suite result; dry-run fix
+
+**Tamper suite.** `tests/test_tamper.py` was run under the limiter on commit 18b44ed.
+All 27 checks passed, in 69 minutes (21:14–22:22).
+- **A forged Mathlib `.olean` in the cache.** `lake build verified` failed at step 5,
+  naming the file. `verify_release.sh --build` failed its dependency check.
+- **The forged C, dropped C and added C case.** The Lean build and `leanchecker` passed
+  first. Then step 7 rejected the C files, naming all three.
+- **A wrong executable hash.** All 3,134 files were compiled and linked, and then
+  step 9 failed.
+- **After each failure.** `dist/` was emptied, and no build directory was left behind.
+- **The real dependency cache.** The forged files' originals still have their signed
+  hashes.
+
+**Dry run, first attempt.** It stopped at `release.sh` in the maintainer clone, after
+11 minutes. The artifact manifest refused the build: "modules were compiled with
+different commands". The clone had copied the prebuilt dependency objects
+(`*.c.o.export`), and their Lake traces record the compile commands with the paths of
+the original checkout. The generator matches each command's source and output paths
+exactly, so it could not tie these objects to the clone's C files. Refusing was right.
+
+The test set-up was wrong, not the release tools. A maintainer's own checkout compiles
+its objects, and `tests/determinism.sh` already deletes copied objects for this reason.
+The dry run now does the same: it first checks that the objects are copies, not links
+into the real cache, then deletes them. This adds about 15 minutes for compiling
+them.
+
+The time estimates are corrected from these runs: the tamper suite takes about 70
+minutes, the dry run about 90, and `run_tests.sh --full` about 3 hours.

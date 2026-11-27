@@ -86,7 +86,7 @@ It:
 It uploads nothing.
 
 Before publishing, run the whole test suite on the release commit, including a dry run
-of this procedure with a test key (about 2.5 hours):
+of this procedure with a test key (about 3 hours):
 
 ```sh
 python3 scripts/resource_limited_run.py -- lean2exec/tests/run_tests.sh --full

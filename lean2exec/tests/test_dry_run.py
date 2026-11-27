@@ -2,13 +2,14 @@
 """Dry run of a release, from start to finish, as docs/RELEASING.md and
 docs/VERIFICATION.md describe it, with a test key and a local server.
 
-Runs Lean for about 75 minutes: use the resource limiter. Nothing is published,
+Runs Lean for about 90 minutes: use the resource limiter. Nothing is published,
 pushed or committed outside temporary clones. Keys are generated at test time outside
 the repository.
 
 Maintainer:
 1. A clone ("maintainer checkout") of HEAD, with the prebuilt dependencies set up as
-   the verified build does (immutable outputs hard-linked, the rest copied).
+   the verified build does (immutable outputs hard-linked, the rest copied), minus the
+   compiled dependency objects, which the maintainer build compiles itself.
 2. The release commit: the release name `v0.0.0-dryrun` is set in Release.lean, the
    source manifest is regenerated, and the change is committed in the clone.
 3. `lake build`, then scripts/release.sh, which signs, checks and runs
@@ -125,6 +126,14 @@ def main():
         (maint / '.lake').mkdir()
         linked, copied = link_packages(ROOT / '.lake/packages', maint / '.lake/packages')
         print(f'maintainer checkout: {linked} linked, {copied} copied', file=sys.stderr)
+        # The copied compiled objects' Lake traces record the original checkout's paths,
+        # so the artifact manifest (rightly) cannot tie them to this checkout's C files.
+        # A maintainer's own checkout compiles its objects; so does this one (as
+        # tests/determinism.sh). They are copies, never links to the real cache.
+        objects = [f for f in (maint / '.lake/packages').rglob('*.c.o.export*') if f.is_file()]
+        ok(all(f.stat().st_nlink == 1 for f in objects), 'the copied objects are not links into the real cache')
+        for f in objects:
+            f.unlink()
         rel = maint / 'lean2exec/DovetailAuctions/Release.lean'
         rel.write_text(rel.read_text().replace('def name : String := "unreleased"', f'def name : String := "{RELEASE}"'))
         run([sys.executable, '-B', 'scripts/source_manifest.py', '--write'], cwd=maint)

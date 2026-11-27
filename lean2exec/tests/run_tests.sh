@@ -13,11 +13,11 @@
 # - the user guide examples;
 # - the web interface.
 #
-# --full (about 2.5 hours; needs a clean working tree): also the tests that build or
+# --full (about 3 hours; needs a clean working tree): also the tests that build or
 # sign a real release:
 # - the verifier and the release manifest on the real build;
-# - the tamper suite (tests/test_tamper.py, about 50 minutes);
-# - the dry run of a release from start to finish (tests/test_dry_run.py, about 75
+# - the tamper suite (tests/test_tamper.py, about 70 minutes);
+# - the dry run of a release from start to finish (tests/test_dry_run.py, about 90
 #   minutes).
 #
 # Not included, because it copies the 8 GB dependency cache: the determinism check
