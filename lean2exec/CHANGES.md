@@ -214,3 +214,42 @@ an executed function gains an external implementation.
   - An invalid preset, an invalid menu choice, `q`, and immediate end of input.
 - `provenance`: the SHA-256 equals `sha256sum` of the same file; the `--json`
   form parses.
+
+## Step 5: user guide and golden tests
+
+**What.**
+- `docs/USER_GUIDE.md` covers:
+  - getting the program: download and hash check, building from source, the
+    desktop launcher;
+  - using it: interactive mode, commands, input syntax, `--input` JSON, `--name`,
+    `--json`, `--mode` (online runs offline), and exit status;
+  - one section per mechanism, all ten: rules, every input and its range, worked
+    examples with the program's output, and the guarantees with theorem names;
+  - `provenance`, and the limits.
+- The examples reproduce known cases from the Lean theorems with the same inputs:
+  - `Vickrey.coalition_gain` and `SponsoredSearch.GSP_not_truthful` (values 4, 3, 1
+    shaded to 2, 3, 1);
+  - `Combinatorial.Scenarios.optimal_split`, `welfare_twelve` and
+    `restricted_range_loss`;
+  - `CostSharing.Scenarios.infrastructure_settlement` and `withdrawal_sabotage`;
+  - `BandwidthMarket.bid_escalation_hurts`, `BilateralTrade.inefficient` and
+    `PostedPrice.gains_from_trade_missed`.
+  - The program's outputs agree with each of them.
+- `docs/examples/*.json` holds four input files used by the guide: the sealed
+  full form, combinatorial exact bundles, a restricted combinatorial menu, and a
+  custom cost-sharing instance.
+- `tests/test_user_guide.py` runs every `console` block in the guide against the
+  binary and compares the outputs.
+  - An excerpt (ending in `...`) is compared as a prefix. `[exit status N]` checks
+    the exit status. `2>&1` interleaves standard error.
+  - It also drives interactive mode once through piped input.
+  - `--update` regenerates the expected outputs for a maintainer to review.
+
+**Validation (under the limiter).**
+- `lake build`: clean; the audit is unchanged at 2,367 functions.
+- `tests/AuditRegressions.lean`: passes.
+- `tests/test_user_guide.py`: 35 examples plus interactive mode pass.
+- The test catches drift: changing one expected line made it fail and name the
+  line; running it with a wrong binary also fails.
+- I checked by hand that the guide's claims hold: the GSP and VCG utilities, the
+  combinatorial payments, and the dependencies (`ldd`: glibc only).
