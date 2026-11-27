@@ -336,7 +336,8 @@ def stage1(args):
         raise ConfigError(str(e), work) from e
     # Continue with the authenticated copy of this script.
     checked = work / 'src/lean2exec/scripts/build_verified.py'
-    os.execve(sys.executable, [sys.executable, '-I', str(checked), '--continue', str(work)], dict(os.environ))
+    # -B: no __pycache__ in the checked tree (step 6 rechecks that it is unchanged).
+    os.execve(sys.executable, [sys.executable, '-I', '-B', str(checked), '--continue', str(work)], dict(os.environ))
 
 
 # ---------------------------------------------------------------- stage 2
@@ -344,6 +345,7 @@ def stage1(args):
 def closure_objects(src_pkg, env, prefix, work):
     """Import closure of Main in the fresh tree, classified as by c_manifest.py:
     {object: (logical C path, C path, package, module, .olean path)}."""
+    sys.dont_write_bytecode = True     # nothing may be written into the checked tree
     sys.path.insert(0, str(SCRIPTS))
     import c_manifest
     saved = work / 'closure.tsv'

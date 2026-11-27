@@ -764,3 +764,22 @@ stopped on request.
 - What this script cannot prevent: another process running as the same user
   changing the cache while the build runs. The check after the build would
   detect it.
+
+## Step 9: no Python bytecode in the checked tree
+
+**Why.** The second full test run reached the end of step 6. Every check up to
+there passed:
+- the signature, the toolchain, and the 988 source files;
+- the 9,174 dependency artifacts, with 44,594 outputs hard-linked;
+- the from-source build with all eight audit checks;
+- `leanchecker` on the 76 modules.
+
+Then the source re-check with `verify-artifacts` rejected the tree. It found one
+file that is not in the signed commit:
+`lean2exec/scripts/__pycache__/c_manifest.cpython-314.pyc`. Stage 2 runs from the
+checked tree and imports `c_manifest.py`, and Python wrote its bytecode cache
+there, because `-I` does not prevent that. The re-check worked as intended: the
+build must not change the checked sources.
+
+**What.** Stage 2 now runs with `python3 -I -B`, and turns bytecode writing off
+before the import.
