@@ -644,3 +644,18 @@ working-tree build. Step 9 (`lake build verified`) adds the build from a fresh
     - a missing signature file.
   - Network unavailable: online mode fails and points to offline mode; offline
     with the same files passes.
+- `tests/test_release_manifest.py --real`, under the limiter, on commit 92e9d95: 31
+  checks, all passing. It runs `release.sh` on the clean checkout with a test key,
+  which signs the manifest and checks it. It then checks the signed manifest with
+  `verify-artifacts`:
+  - the commit's 985 files, extracted with `git archive`, against `source_files`;
+    a changed `Core.lean` is rejected;
+  - the 3,134 staged C files against `artifacts.c_files`;
+  - the executable (`08e4e39a…`, unchanged: this step changes no Lean code)
+    against `executable_sha256`;
+  - `lean --githash` against `lean_githash`.
+
+  This log update is a separate commit.
+- Root checks: `source_manifest.py --check`, `test_source_manifest.py`,
+  `test_source_fingerprint.py`, `test_library.py` and `library.py --check` pass.
+  The existing suites pass too: `test_verify_artifacts.py` and `test_webapp.py`.
