@@ -71,9 +71,9 @@ def clone(tmp, name):
     return dest
 
 
-def build(repo, tmp, manifest, sig, release='v9.0.0', extra=None, timeout=None):
+def build(repo, tmp, manifest, sig, release='v9.0.0', extra=None, timeout=None, signers=None):
     env = {k: v for k, v in os.environ.items() if k in ('HOME', 'USER', 'PATH', 'LANG', 'LEAN_NUM_THREADS')}
-    env.update({'DOVETAIL_RELEASE': release, 'DOVETAIL_ALLOWED_SIGNERS': str(tmp / 'allowed_signers'),
+    env.update({'DOVETAIL_RELEASE': release, 'DOVETAIL_ALLOWED_SIGNERS': str(signers or tmp / 'allowed_signers'),
                 'DOVETAIL_PRINCIPAL': 'maintainer@test', 'DOVETAIL_MANIFEST': str(manifest),
                 'DOVETAIL_SIGNATURE': str(sig), 'DOVETAIL_WORK_PARENT': str(tmp / 'work'),
                 'DOVETAIL_PACKAGES': str(ROOT / '.lake/packages')})
@@ -194,19 +194,24 @@ def fast(tmp):
     ok(not any((tmp / 'work').iterdir()), 'no build directory left behind')
 
 
-def full(tmp):
-    key = tmp / 'release-key'
+def full(tmp, keys):
+    # The signing key, the trust anchor and the release files must be outside the
+    # repository (release.sh and authenticate_manifest.py refuse them inside), so
+    # they live in a system temporary directory; the large build directory stays
+    # under lean2exec/.lake.
+    key = keys / 'release-key'
     kind, blob = keygen(key, 'maintainer@test')
-    (tmp / 'allowed_signers').write_text(f'maintainer@test namespaces="{NAMESPACE}" {kind} {blob}\n')
-    out = tmp / 'release'
-    subprocess.run([str(PACKAGE / 'scripts/release.sh'), 'unreleased', str(key), str(tmp / 'allowed_signers'),
+    signers = keys / 'allowed_signers'
+    signers.write_text(f'maintainer@test namespaces="{NAMESPACE}" {kind} {blob}\n')
+    out = keys / 'release'
+    subprocess.run([str(PACKAGE / 'scripts/release.sh'), 'unreleased', str(key), str(signers),
                     'maintainer@test', str(out), '--allow-unreleased'], check=True, stdout=subprocess.DEVNULL)
     m, s = out / 'unreleased/release-manifest.json', out / 'unreleased/release-manifest.json.sig'
     signed = json.loads(m.read_text())
 
     repo = clone(tmp, 'repo-full')
     stale_dist(repo)
-    r = build(repo, tmp, m, s, release='unreleased')
+    r = build(repo, tmp, m, s, release='unreleased', signers=signers)
     print(r.stdout[-6000:], file=sys.stderr)
     assert r.returncode == 0, f'verified build failed:\n{r.stdout[-3000:]}\n{r.stderr[-3000:]}'
     exe = repo / 'lean2exec/dist/dovetail-auctions'
@@ -230,8 +235,8 @@ def full(tmp):
     victim = sorted(k for k in deps if k.startswith('mathlib/'))[0]
     deps[victim] = '0' * 64
     wrong = dict(signed, artifacts=dict(signed['artifacts'], dependency_artifacts=deps))
-    wm, ws = write(tmp, 'wrong-dependency', wrong, key)
-    r = build(repo, tmp, wm, ws, release='unreleased')
+    wm, ws = write(keys, 'wrong-dependency', wrong, key)
+    r = build(repo, tmp, wm, ws, release='unreleased', signers=signers)
     expect_failure(r, 1, 'step 5 (copy and check the prebuilt dependencies)', f'different: {victim}', repo=repo)
 
 
@@ -245,7 +250,8 @@ def main():
         try:
             fast(tmp)
             if args.full:
-                full(tmp)
+                with tempfile.TemporaryDirectory(prefix='dovetail-verified-keys-') as keys:
+                    full(tmp, Path(keys))
         finally:
             for d, dirs, _ in os.walk(tmp):
                 for x in dirs:
