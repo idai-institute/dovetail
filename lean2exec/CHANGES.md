@@ -894,3 +894,25 @@ from tools they already have, and documentation of what every check means.
 The other fast suites still pass: the release manifest (25 checks) and the verified
 build (29). The user-guide examples pass on the rebuilt executable (37 examples,
 interactive mode).
+
+## Step 10: validation of the full independent verification
+
+`tests/test_verify_release.py --full`, run under the limiter on commit fefcfd2:
+109 checks, all passing (94 fast and 15 full). It took 39 minutes in all
+(20:26–21:05), including the release.
+- `release.sh` made a real release of the commit with a test key, with 14 signed
+  files. Before finishing, it ran `verify_release.sh --checkout` on its own output.
+- `verify_release.sh --checkout --build`, run on a fresh clone, passed every check:
+  - the signature, the 14 files, the release name and the manifest binding;
+  - the executable;
+  - the 993 files of the signed commit in both directions, and the clone's
+    working tree;
+  - the toolchain's githash and the 9,174 prebuilt artifacts;
+  - the from-source build, with the audit's checks true, and `leanchecker` on 76
+    modules;
+  - the sources and dependencies, unchanged after the build;
+  - the 3,134 generated C files and the 23 toolchain libraries.
+- The script then compiled and linked the C itself. The rebuilt executable has the
+  signed hash `08e4e39a…`, the same as the working-tree build and the step-9
+  verified build.
+- No build directory was left behind.
