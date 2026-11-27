@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Dovetail Auctions
+GenericName=Auction mechanisms proved in Lean
+Comment=Run auction and market mechanisms whose rules are proved in Lean
+Exec=dovetail-auctions
+Terminal=true
+Categories=Education;Math;
+Keywords=auction;mechanism;Lean;verified;

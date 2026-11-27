@@ -14,8 +14,12 @@ package dovetailAuctions where
 
 require dovetail from ".."
 
-/-- The verified core facade and the guarantee table. -/
-lean_lib DovetailAuctions
+/-- The verified core facade, the guarantee table and the interface. `Main` (the
+executable's root) is a module of this library so that Lake builds and traces it
+like any other module: `AuditGuarantees` imports it, and without this Lake could
+not order that import or rebuild the audit when the interface changes. -/
+lean_lib DovetailAuctions where
+  roots := #[`DovetailAuctions, `Main]
 
 /-- Building this library runs the guarantee and compiled-code audit; it fails the
 build if a cited theorem uses a non-standard axiom or if the executed code reaches

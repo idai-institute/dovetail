@@ -1,4 +1,5 @@
-import DovetailAuctions.Cli.Mechanisms
+import DovetailAuctions.Cli.Interactive
+import DovetailAuctions.Cli.Provenance
 
 /-! # Command line (not proved)
 
@@ -9,7 +10,7 @@ consistency check failed (this should never happen). -/
 namespace DovetailAuctions.Cli
 open Lean (Json toJson)
 
-def version : String := "0.1.0"
+
 
 /-! ## Arguments -/
 
@@ -54,25 +55,6 @@ partial def parseArgsFrom : List String → Args → Parse Args
 
 def parseArgs (args : List String) : Parse Args := parseArgsFrom args {}
 
-/-! ## From command-line flags to JSON inputs -/
-
-def listElement (s : String) : Json :=
-  let t := s.trimAscii.toString
-  if t == "-" then .null else match t.toNat? with
-    | some n => toJson n
-    | none => .str t
-
-/-- `3,2,0,-` → `[3, 2, 0, null]`. -/
-def listValue (s : String) : Json :=
-  .arr ((s.splitOn ",").map listElement).toArray
-
-/-- `0+1;1;-` → `[[0, 1], [1], []]` (resources needed by each participant). -/
-def groupsValue (s : String) : Json :=
-  .arr ((s.splitOn ";").map fun g =>
-    let g := g.trimAscii.toString
-    if g == "-" || g.isEmpty then Json.arr #[]
-    else .arr ((g.splitOn "+").map listElement).toArray).toArray
-
 /-- Mechanism inputs given as flags, converted to the JSON form. -/
 def flagInputs (a : Args) : Inputs :=
   let lists := ["bids", "costs", "values", "faults"]
@@ -85,32 +67,17 @@ def flagInputs (a : Args) : Inputs :=
     else if k == "compare-gsp" then some (k, .bool true)
     else none
 
-/-! ## Output -/
-
-def guaranteeLines (m : MechanismId) : List String :=
-  let gs := guarantees m
-  let proved := gs.filter (·.kind == .proved)
-  let limits := gs.filter (·.kind == .limit)
-  let render (mark : String) (g : Guarantee) : List String :=
-    [s!"  {mark} {g.text}", s!"      {", ".intercalate (g.theorems.map toString)}"]
-  ["Proved in Lean for this code:"] ++ proved.flatMap (render "✓") ++
-    (if limits.isEmpty then [] else ["Proved limits:"] ++ limits.flatMap (render "!")) ++
-    [scopeNote]
-
-def guaranteesJson (m : MechanismId) : Json :=
-  toJson ((guarantees m).map fun g =>
-    Json.mkObj [("kind", .str (if g.kind == .proved then "proved" else "limit")),
-                ("text", .str g.text),
-                ("theorems", toJson (g.theorems.map toString))])
-
 def helpText : String := s!"\
-dovetail-auctions {version}: run auction and market mechanisms whose rules are proved in Lean.
+dovetail-auctions {Release.version}: run auction and market mechanisms whose rules are proved in Lean.
 
 Usage:
+  dovetail-auctions                            interactive mode: choose a mechanism and enter its inputs
   dovetail-auctions list                       list the mechanisms
   dovetail-auctions info <mechanism>           rules, inputs, example and guarantees
   dovetail-auctions guarantees [<mechanism>]   the proved guarantees and theorem names
   dovetail-auctions run <mechanism> [options] [inputs]
+  dovetail-auctions provenance [--json]        release, Lean toolchain and this file's SHA-256
+                                               (a convenience, not a security check)
   dovetail-auctions --help | --version
 
 Run options:
@@ -161,12 +128,6 @@ def cmdGuarantees (only : Option MechanismId) : IO UInt32 := do
     IO.println ""
   return 0
 
-def readInputFile (path : String) : IO (Except String Inputs) := do
-  let text ← try IO.FS.readFile path catch e => return .error s!"cannot read {path}: {e}"
-  match Json.parse text with
-  | .error e => return .error s!"{path} is not valid JSON: {e}"
-  | .ok j => return objInputs j path
-
 def cmdRun (m : MechanismId) (a : Args) : IO UInt32 := do
   let mode := (a.get? "mode").getD "offline"
   unless mode == "offline" || mode == "online" do
@@ -198,11 +159,7 @@ def cmdRun (m : MechanismId) (a : Args) : IO UInt32 := do
                                           ("passed", toJson report.consistent)]),
         ("guarantees", guaranteesJson m), ("not_proved", .str scopeNote)]).pretty
     else
-      let label := match name with | some n => s!"{n} · " | none => ""
-      IO.println s!"{label}{d.title} · offline"
-      for l in report.lines do IO.println l
-      IO.println ""
-      for l in guaranteeLines m do IO.println l
+      printHuman m name report
     if report.consistent then return 0
     IO.eprintln s!"internal consistency check failed: {report.check}"
     return 1
@@ -213,10 +170,11 @@ def main (args : List String) : IO UInt32 := do
   | .ok a =>
     if a.has "help" then IO.println helpText; return 0
     if a.has "version" then
-      IO.println s!"dovetail-auctions {version} (Lean {Lean.versionString})"; return 0
+      IO.println s!"dovetail-auctions {Release.version} ({Release.name}, Lean {Lean.versionString})"; return 0
     match a.positional[0]? with
-    | none => IO.println helpText; return 0
+    | none => interactive
     | some "list" => cmdList
+    | some "provenance" => cmdProvenance (a.has "json")
     | some "info" => match mechanismArg a 1 with
       | .ok m => cmdInfo m
       | .error e => usageError e

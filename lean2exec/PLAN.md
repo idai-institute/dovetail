@@ -118,7 +118,8 @@ dovetail-auctions --help | --version
   failed (for example, the money total differs from the proved constant; this
   should never happen).
 - **`provenance`:** prints the release name (from the committed file
-  `lean2exec/RELEASE`), the Lean version (`Lean.versionString`) and the build
+  `DovetailAuctions/Release.lean`; replaced the `RELEASE` text file in step 4
+  so that Lake rebuilds the binary when it changes), the Lean version (`Lean.versionString`) and the build
   configuration.
   - It hashes its own file by passing the path from `IO.appPath` to
     `/usr/bin/sha256sum`, called by absolute path. It does not use
@@ -157,7 +158,7 @@ Not proved: this interface, the Lean-to-C compiler, the C compiler, the Lean run
 
 ```
 lean2exec/
-  writing-block.md  PLAN.md  CHANGES.md  RELEASE
+  writing-block.md  PLAN.md  CHANGES.md
   lakefile.lean               package `dovetailAuctions`; `require dovetail from ".."`,
                               packagesDir := "../.lake/packages" (shares Mathlib)
   lean-toolchain  lake-manifest.json
@@ -323,7 +324,8 @@ documented. Their versions are printed in the build log.
    - e. Run the `@[extern]` / `implemented_by` audit.
    - f. Measure a full verified build in a fresh tree, to size the test suite.
 1. **Package skeleton:** `lakefile.lean`, `lean-toolchain`, the lock file, an empty
-   `Main.lean`, `CHANGES.md`, `RELEASE`, and the `scripts/dovetail.py` exclusion
+   `Main.lean`, `CHANGES.md`, `RELEASE` (replaced by `DovetailAuctions/Release.lean`
+   in step 4), and the `scripts/dovetail.py` exclusion
    (section 9).
 2. **Verified core facade:** `Core.lean`, `Guarantees.lean`, `AuditGuarantees.lean`.
 3. **Interface:** `list`, `info`, `guarantees`, `run` for all ten mechanisms,

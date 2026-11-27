@@ -164,3 +164,53 @@ an executed function gains an external implementation.
   duplicate option, bad mode, unreadable file, over the size cap.
 - `--mode online --json`: the notice goes to stderr and stdout is pure JSON.
 - Combinatorial at the cap (5 bidders, 6 items): 13 s.
+
+## Step 4: interactive mode, provenance and desktop launcher
+
+**What.**
+- `DovetailAuctions/Cli/Interactive.lean`: runs when the program starts without
+  arguments, for example from the launcher.
+  - Shows a numbered menu, the chosen mechanism's rules and the offline/online
+    choice (online prints the notice and runs offline).
+  - Prompts for each input with defaults, using the same text syntax as the flags.
+    Runs the same code path as `run`.
+  - Asks whether to run another mechanism, and ends with "Press Enter to close
+    this window" so that a double-clicked terminal stays open.
+  - End of input exits cleanly. Invalid input is reported and the menu returns.
+- `DovetailAuctions/Cli/Provenance.lean`: `provenance [--json]` prints the program
+  version, release name, Lean version and toolchain commit, target, executable
+  path and SHA-256, plus where to compare.
+  - The hash comes from `/usr/bin/sha256sum` (or `/bin/sha256sum`), called by
+    absolute path on `IO.appPath`.
+  - It states that this is a convenience, not a security check.
+- `DovetailAuctions/Release.lean` replaces the `RELEASE` text file (deleted). It
+  holds `version`, `name` (`unreleased`) and the repository URL. A Lean file is
+  used because Lake rebuilds the binary when it changes; that could not be
+  confirmed for an embedded text file. The plan is updated accordingly.
+- `DovetailAuctions/Cli/Output.lean`: output helpers moved out of `App.lean` so
+  that the command line and the interactive mode share them.
+- `packaging/dovetail-auctions.desktop`: launcher with `Terminal=true`; passes
+  `desktop-file-validate` with no hints.
+- `lakefile.lean`: `Main` is now a module of `lean_lib DovetailAuctions`.
+- **Bug fix (from step 3).** `AuditGuarantees` imports `Main`, but `Main` belonged
+  to no library, so Lake could not link that import to its build job.
+  - Lake loaded whatever `Main.olean` was on disk and replayed the cached audit:
+    after the interface changed, the audit still reported the old whole-program
+    count (2,133 functions).
+  - In a fresh checkout the result would have depended on build order.
+  - Making `Main` a library module fixes this.
+
+**Validation (under the limiter).**
+- `lake build`: 6,287 jobs, peak 876 MiB. The audit passes; the whole program from
+  `main` now has 2,367 reachable functions, clean, and reaches Dovetail only
+  through the core.
+- Cache test: changing only `Cli/Interactive.lean` (two imports below `Main`)
+  rebuilt `Cli.App`, `Main` and `AuditGuarantees`, and reverting it rebuilt the
+  audit again.
+- `tests/AuditRegressions.lean`: passes.
+- Interactive mode driven by piped input:
+  - Vickrey (defaults) and sponsored search (online mode with a GSP comparison).
+  - Custom cost sharing: payments 3, 5, 2 for cost 10, checked by hand.
+  - An invalid preset, an invalid menu choice, `q`, and immediate end of input.
+- `provenance`: the SHA-256 equals `sha256sum` of the same file; the `--json`
+  form parses.
