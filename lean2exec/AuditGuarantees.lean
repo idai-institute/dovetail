@@ -1,4 +1,5 @@
 import DovetailAuctions.Guarantees
+import Main
 import Lean.Compiler.IR.EmitUtil
 
 /-! # Audit of the guarantees and of the compiled code
@@ -8,12 +9,16 @@ Building this module runs two checks; the build fails if either fails.
 1. Every theorem cited in `DovetailAuctions.Guarantees` exists, is a theorem, and
    depends on no axiom other than `propext`, `Classical.choice` and `Quot.sound`
    (in particular, not on `sorryAx`).
-2. Starting from `DovetailAuctions.Core.executedFunctions`, it follows the compiled
+2. Starting from `DovetailAuctions.Core.executedFunctions`, and separately from the
+   program's `main`, it follows the compiled
    code (Lean IR, the representation that is translated to C) through every call.
    It fails if any reachable function is an `@[extern]` declaration,
    an `implemented_by` replacement or an `unsafe` definition outside the Lean core
    libraries (`Init`, `Std`, `Lean`). Lean core primitives are part of the trusted
    runtime and are only counted.
+3. Every Dovetail function reachable from `main` must also be reachable from the
+   core entry points: the interface reaches the proved code only through
+   `DovetailAuctions.Core`.
 
 What this does not show: it checks declarations in the environment, not the bytes of
 the generated C files (that is the job of the C manifest, plan section 7), and it
@@ -51,6 +56,7 @@ structure CodeReport where
   coreExterns : Nat := 0
   byRoot : Std.HashMap Name Nat := {}
   noIR : Array Name := #[]
+  visited : NameSet := {}
   failures : Array String := #[]
 
 /-- Walks the IR call graph from the given entry points. -/
@@ -92,7 +98,7 @@ def checkCode (env : Environment) (entryPoints : List Name) : CodeReport := Id.r
             report := { report with failures := report.failures.push s!"{n}: unsafe definition outside the Lean core ({module})" }
       for m in IR.collectUsedDecls env [decl] do
         unless seen.contains m do stack := stack.push m
-  return report
+  return { report with visited := seen }
 
 end DovetailAuctions.Audit
 
@@ -101,13 +107,24 @@ run_cmd do
   let env ← getEnv
   let theoremFailures ← liftCoreM (checkTheorems env DovetailAuctions.citedTheorems)
   let code := checkCode env DovetailAuctions.Core.executedFunctions
+  -- The whole program, from `main`: the interface must not reach external code
+  -- either, and must reach Dovetail only through the core entry points.
+  let program := checkCode env [`main]
+  -- `f._boxed` is the compiler's boxed calling-convention wrapper of `f`.
+  let covered (n : Name) : Bool := code.visited.contains n ||
+    (match n with | .str p "_boxed" => code.visited.contains p | _ => false)
+  let bypass := program.visited.toList.filter fun n =>
+    ((moduleOf env n).map (·.getRoot == `Dovetail) |>.getD false) && !covered n
   let roots := code.byRoot.toList.map (fun (r, c) => s!"{r}: {c}") |>.mergeSort (· ≤ ·)
-  let failures := theoremFailures ++ code.failures
+  let failures := theoremFailures ++ code.failures ++ program.failures ++
+    (bypass.map fun n => s!"{n}: Dovetail function reached from main but not through the core entry points").toArray
   logInfo m!"Guarantee audit: {DovetailAuctions.citedTheorems.length} cited theorems checked \
     (axioms allowed: propext, Classical.choice, Quot.sound).\n\
     Compiled-code audit: {code.reachable} reachable functions from \
     {DovetailAuctions.Core.executedFunctions.length} entry points; \
     {code.coreExterns} Lean core runtime primitives; by library: {roots}.\n\
-    Without compiled code (not callable at run time): {code.noIR.size}."
+    Without compiled code (not callable at run time): {code.noIR.size}.\n\
+    Whole program from main: {program.reachable} reachable functions; \
+    Dovetail reached only through the core: {bypass.isEmpty}."
   unless failures.isEmpty do
     throwError m!"Audit failed:\n{"\n".intercalate failures.toList}"

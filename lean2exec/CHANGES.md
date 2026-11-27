@@ -102,3 +102,65 @@ an executed function gains an external implementation.
 - `lake env lean tests/AuditRegressions.lean`: all 7 rejections and both
   acceptances behave as expected.
 - `lake build DovetailAuctions` builds the library on its own.
+
+## Step 3: command-line interface
+
+**What.**
+- `DovetailAuctions/Cli/Common.lean`: input reading, range checks and the `Report`
+  record. Unknown JSON keys are rejected, so typos fail loudly.
+- `DovetailAuctions/Cli/Mechanisms.lean`: for each of the ten mechanisms, a
+  description (rules, inputs, example) and a runner. Each runner validates inputs
+  against the proved domain, calls one `Core` entry point and formats the result.
+  - Input forms: flags (`--bids 3,2,0,-`, where `-` means abstain) or `--input FILE`
+    (JSON). Flags become the same JSON object, so there is a single parser per
+    mechanism.
+  - Sealed auction: shortcut (`--bids`, `--faults`) and full per-round form
+    (actions, faults, aborted prepare payloads).
+  - Combinatorial: `--preset scenario`, or JSON with `wants`/`bundles` bids and an
+    optional list of allowed assignments. Size cap (n+1)^m ≤ 50,000 (a run-time
+    limit, not a proof limit).
+  - Cost sharing: `--preset infrastructure|subscription`, or explicit participants,
+    resources, needs, costs, bound and bids.
+- `DovetailAuctions/Cli/App.lean`, `Main.lean`: commands `list`, `info`,
+  `guarantees`, `run`, `--help`, `--version`.
+  - Options: `--name`, `--mode offline|online`, `--json`, `--input`.
+  - `--mode online` prints `online mode is not available in this version; running
+    offline` to stderr and runs offline.
+  - Human output lists "Proved in Lean for this code" with theorem names, the
+    proved limits, and the scope note. `--json` puts the same information on stdout
+    as JSON.
+  - Each run performs an internal consistency check (for example, money total
+    equals the proved constant).
+  - Exit codes: 0 success, 2 invalid usage or input, 1 consistency check failed.
+- `AuditGuarantees.lean` now also walks the compiled code from the program's
+  `main` (2,133 reachable functions).
+  - No external implementation outside the Lean core is allowed anywhere in the
+    program.
+  - Every Dovetail function reached from `main` must also be reached from the core
+    entry points, so the interface reaches proved code only through `Core`.
+  - `f._boxed`, the compiler's calling-convention wrapper of `f`, counts as `f`.
+
+**Why.** Plan step 3 and section 4.
+
+**Validation.**
+- `lake build` under the limiter: 6,279 jobs, peak 573 MiB. The audit passes:
+  92 theorems, 441 core-reachable functions, whole program from `main` clean,
+  Dovetail reached only through the core. On its first run, the new `main` check
+  flagged a `_boxed` wrapper, which led to the rule above.
+- `tests/AuditRegressions.lean`: still passes.
+- Every mechanism run by hand with shortcut inputs; outputs checked against the
+  rules and the library's scenario theorems.
+  - Vickrey 3,2,0,0: bidder 0 pays 2.
+  - Sealed with crash and delay: bidder 0 pays 2, ledger 12.
+  - Combinatorial preset: payments 0, 4, 4, welfare 12.
+  - Cost-sharing infrastructure: served {0, 1, 2}, payments 3, 6, 3, 0.
+- JSON forms checked by hand:
+  - Sealed full form: a retry cannot change an admitted bid, round-3 bids are
+    ignored, and an aborted prepare has no effect.
+  - Combinatorial with bundles and with a restricted allowed list.
+  - Cost sharing explicit form equal to its preset.
+- Error paths exit 2 with a message: wrong length, out of range, abstaining where
+  not allowed, non-number, unknown mechanism, command, option or JSON key,
+  duplicate option, bad mode, unreadable file, over the size cap.
+- `--mode online --json`: the notice goes to stderr and stdout is pure JSON.
+- Combinatorial at the cap (5 bidders, 6 items): 13 s.
