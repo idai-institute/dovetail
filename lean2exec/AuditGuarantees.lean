@@ -1,29 +1,48 @@
 import DovetailAuctions.Guarantees
-import Main
+import DovetailAuctions.Cli.App
 import DovetailAuctions.Verify.Cli
 import Lean.Compiler.IR.EmitUtil
 
 /-! # Audit of the guarantees and of the compiled code
 
-Building this module runs two checks; the build fails if either fails.
+Building this module runs the checks below; the build fails if any fails. Both
+executables need this module (`needs` in `lakefile.lean`), so building either one
+runs the audit.
 
 1. Every theorem cited in `DovetailAuctions.Guarantees` exists, is a theorem, and
    depends on no axiom other than `propext`, `Classical.choice` and `Quot.sound`
    (in particular, not on `sorryAx`).
 2. Starting from `DovetailAuctions.Core.executedFunctions`, and separately from the
-   program's `main`, it follows the compiled
+   program's entry point `DovetailAuctions.Cli.main`, it follows the compiled
    code (Lean IR, the representation that is translated to C) through every call.
    It fails if any reachable function is an `@[extern]` declaration,
    an `implemented_by` replacement or an `unsafe` definition outside the Lean core
    libraries (`Init`, `Std`, `Lean`). Lean core primitives are part of the trusted
    runtime and are only counted.
-3. Every Dovetail function reachable from `main` must also be reachable from the
+3. Every Dovetail function reachable from the program must also be reachable from the
    core entry points: the interface reaches the proved code only through
    `DovetailAuctions.Core`.
 4. The artifact verifier (`verify-artifacts`): its theorems use only the standard
    axioms, and its compiled code, followed from `DovetailAuctions.Verify.cliMain`,
    reaches no external implementation outside the Lean core and no Dovetail or
    Mathlib code.
+5. Every theorem cited for a mechanism is a statement about code that mechanism
+   executes: its statement, after unfolding reducible definitions (such as
+   `abbrev mechanism`), mentions a function in the definitional closure of
+   `DovetailAuctions.Core.executedFunctionsOf` for that mechanism.
+6. The executed definitions, the program's entry point and the verifier's `cliMain`
+   depend on no axiom other than the three standard ones (in particular, not on
+   `sorryAx`), and `sorryAx` is not reachable in their compiled code.
+7. The Lean core is identified by where its modules come from, not only by name:
+   every imported module named `Init.*`, `Std.*` or `Lean.*` (the only modules whose
+   external implementations the code walk accepts) must be resolved, through Lean's
+   own search path, to the library directory of the running Lean toolchain.
+8. The executables' root files, `Main.lean` and `VerifyMain.lean`, are exactly the
+   one-line wrappers below, so that checks 2–6, which start from the functions
+   they call, cover everything the executables run. (This module cannot import
+   `Main`: the executables need this audit, so that would be a build cycle.) Lake
+   tracks both files (`needs` in `lakefile.lean`), so changing either reruns
+   the audit.
 
 What this does not show: it checks declarations in the environment, not the bytes of
 the generated C files (that is the job of the C manifest, plan section 7), and it
@@ -105,6 +124,98 @@ def checkCode (env : Environment) (entryPoints : List Name) : CodeReport := Id.r
         unless seen.contains m do stack := stack.push m
   return { report with visited := seen }
 
+/-- Check 8: the executables' root files, verbatim. -/
+def pinnedRoots : List (String × String) :=
+  [("Main.lean", "import DovetailAuctions.Cli.App
+
+/-! Entry point of `dovetail-auctions`. The interface (`DovetailAuctions.Cli`) is
+not proved; every mechanism result it prints is computed by `DovetailAuctions.Core`.
+`AuditGuarantees` requires this file to be exactly this wrapper. -/
+
+def main (args : List String) : IO UInt32 := DovetailAuctions.Cli.main args
+"),
+   ("VerifyMain.lean", "import DovetailAuctions.Verify.Cli
+
+/-! Root of the `verify-artifacts` executable. It uses only Lean core: no Mathlib
+and no Dovetail code. `AuditGuarantees` requires this file to be exactly this
+wrapper. -/
+
+def main (args : List String) : IO UInt32 := DovetailAuctions.Verify.cliMain args
+")]
+
+def checkPinnedRoots (dir : System.FilePath) : IO (Array String) := do
+  let mut failures := #[]
+  for (file, expected) in pinnedRoots do
+    let path := dir / file
+    if !(← path.pathExists) then
+      failures := failures.push s!"{path}: not found"
+    else if (← IO.FS.readFile path) != expected then
+      failures := failures.push s!"{path}: differs from the wrapper pinned in AuditGuarantees.lean"
+  return failures
+
+/-- Axioms outside the standard three that the given declarations depend on. -/
+def checkAxioms (names : List Name) (what : String) : CoreM (Array String) := do
+  let mut failures := #[]
+  for n in names do
+    for a in ← collectAxioms n do
+      unless standardAxioms.contains a do
+        failures := failures.push s!"{n}: {what} depends on axiom {a}"
+  return failures
+
+def isOurs (n : Name) : Bool := n.getRoot == `Dovetail || n.getRoot == `DovetailAuctions
+
+/-- The Dovetail definitions that the given ones unfold to, transitively; with
+`reducibleOnly`, only reducible definitions (such as `abbrev`s) are unfolded. -/
+partial def unfoldClosure (env : Environment) (reducibleOnly : Bool) :
+    List Name → NameSet → NameSet
+  | [], acc => acc
+  | n :: rest, acc =>
+    if acc.contains n || !isOurs n then unfoldClosure env reducibleOnly rest acc else
+    let acc := acc.insert n
+    let unfold := !reducibleOnly || getReducibilityStatusCore env n == .reducible
+    let next := if !unfold then [] else match env.find? n with
+      | some (.defnInfo d) => d.value.getUsedConstants.toList
+      | some (.opaqueInfo d) => d.value.getUsedConstants.toList
+      | _ => []
+    unfoldClosure env reducibleOnly (next ++ rest) acc
+
+/-- Check 5: every cited theorem is about code its mechanism executes. -/
+def checkLinkage (env : Environment)
+    (cited : MechanismId → List Name := fun m => (guarantees m).flatMap (·.theorems)) :
+    Nat × Array String := Id.run do
+  let mut count := 0
+  let mut failures := #[]
+  for m in MechanismId.all do
+    let executed := unfoldClosure env false (Core.executedFunctionsOf m) {}
+    for t in cited m do
+      count := count + 1
+      let some info := env.find? t | continue  -- reported by `checkTheorems`
+      let statement := unfoldClosure env true info.type.getUsedConstants.toList {}
+      unless statement.toList.any executed.contains do
+        failures := failures.push
+          s!"{t}: cited for {m.key}, but its statement mentions no function that {m.key} executes"
+  return (count, failures)
+
+/-- Check 7: core-named modules come from the running toolchain. Returns the number
+of core modules checked and the failures. -/
+def checkCoreOrigin (modules : Array Name) (searchPath : SearchPath) : IO (Nat × Array String) := do
+  let coreLib ← IO.FS.realPath (← getLibDir (← getBuildDir))
+  if searchPath.isEmpty then
+    return (0, #["the Lean search path is empty, so module origins cannot be checked"])
+  let mut count := 0
+  let mut failures := #[]
+  for module in modules do
+    unless isCoreModule module do continue
+    count := count + 1
+    match ← searchPath.findWithExt "olean" module with
+    | none => failures := failures.push s!"{module}: not found in the search path"
+    | some file =>
+      let real ← IO.FS.realPath file
+      unless real.toString.startsWith (coreLib.toString ++ "/") do
+        failures := failures.push
+          s!"{module}: core-named module loaded from {file}, not from the toolchain ({coreLib})"
+  return (count, failures)
+
 end DovetailAuctions.Audit
 
 /-- The verifier's theorems. -/
@@ -119,7 +230,7 @@ run_cmd do
   let code := checkCode env DovetailAuctions.Core.executedFunctions
   -- The whole program, from `main`: the interface must not reach external code
   -- either, and must reach Dovetail only through the core entry points.
-  let program := checkCode env [`main]
+  let program := checkCode env [``DovetailAuctions.Cli.main]
   -- `f._boxed` is the compiler's boxed calling-convention wrapper of `f`.
   let covered (n : Name) : Bool := code.visited.contains n ||
     (match n with | .str p "_boxed" => code.visited.contains p | _ => false)
@@ -130,19 +241,36 @@ run_cmd do
   let verifier := checkCode env [``DovetailAuctions.Verify.cliMain]
   let verifierForeign := verifier.visited.toList.filter fun n =>
     ((moduleOf env n).map (fun m => m.getRoot == `Dovetail || m.getRoot == `Mathlib) |>.getD false)
+  let (linked, linkFailures) := checkLinkage env
+  let codeAxiomFailures ← liftCoreM <|
+    checkAxioms (DovetailAuctions.Core.executedFunctions ++
+      [``DovetailAuctions.Cli.main, ``DovetailAuctions.Verify.cliMain])
+      "executed definition"
+  let sorryFailures := ([("the core entry points", code), ("main", program), ("cliMain", verifier)].filter
+    fun (_, r) => r.visited.contains ``sorryAx).map fun (what, _) => s!"sorryAx is reachable from {what}"
+  let (coreModules, originFailures) ← checkCoreOrigin env.header.moduleNames (← searchPathRef.get)
+  let rootFailures ← checkPinnedRoots ((System.FilePath.mk (← getFileName)).parent.getD ".")
   let failures := theoremFailures ++ code.failures ++ program.failures ++
     (bypass.map fun n => s!"{n}: Dovetail function reached from main but not through the core entry points").toArray ++
     verifierFailures ++ verifier.failures ++
-    (verifierForeign.map fun n => s!"{n}: reached from verify-artifacts, which must use Lean core only").toArray
+    (verifierForeign.map fun n => s!"{n}: reached from verify-artifacts, which must use Lean core only").toArray ++
+    linkFailures ++ codeAxiomFailures ++ sorryFailures.toArray ++ originFailures ++ rootFailures
   logInfo m!"Guarantee audit: {DovetailAuctions.citedTheorems.length} cited theorems checked \
     (axioms allowed: propext, Classical.choice, Quot.sound).\n\
     Compiled-code audit: {code.reachable} reachable functions from \
     {DovetailAuctions.Core.executedFunctions.length} entry points; \
     {code.coreExterns} Lean core runtime primitives; by library: {roots}.\n\
     Without compiled code (not callable at run time): {code.noIR.size}.\n\
-    Whole program from main: {program.reachable} reachable functions; \
+    Whole program from DovetailAuctions.Cli.main: {program.reachable} reachable functions; \
     Dovetail reached only through the core: {bypass.isEmpty}.\n\
     Artifact verifier: {verifierTheorems.length} theorems checked; {verifier.reachable} reachable \
-    functions from cliMain, Lean core only: {verifierForeign.isEmpty && verifier.failures.isEmpty}."
+    functions from cliMain, Lean core only: {verifierForeign.isEmpty && verifier.failures.isEmpty}.\n\
+    Theorem-to-code linkage: {linked} citations, each about code its mechanism executes: \
+    {linkFailures.isEmpty}.\n\
+    Executed definitions, Cli.main and cliMain: standard axioms only: {codeAxiomFailures.isEmpty}; \
+    sorryAx unreachable: {sorryFailures.isEmpty}.\n\
+    Core origin: {coreModules} Init/Std/Lean modules, all from the toolchain library: \
+    {originFailures.isEmpty}.\n\
+    Executable root files are the pinned wrappers: {rootFailures.isEmpty}."
   unless failures.isEmpty do
     throwError m!"Audit failed:\n{"\n".intercalate failures.toList}"

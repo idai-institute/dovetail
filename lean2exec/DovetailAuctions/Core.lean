@@ -206,35 +206,42 @@ end CostSharing
 
 /-! ## Entry points for the compiled-code audit -/
 
-/-- Every function through which the executable computes a mechanism result. The
-interface may call only these (and the Dovetail accounting functions they return
-values for) to compute results. -/
+/-- The functions through which the executable computes the results of mechanism `m`.
+The interface may call only these (and the Dovetail accounting functions they return
+values for) to compute results. `AuditGuarantees` checks that every theorem cited
+for `m` is a statement about these functions. -/
+def executedFunctionsOf : MechanismId → List Lean.Name
+  | .sealed => [``sealedRun, ``sealedReports, ``sealedWinner, ``sealedPrice]
+  | .vickrey => [``vickrey]
+  | .procurement => [``procurement, ``Dovetail.Examples.UseCases.Procurement.buyer,
+      ``Dovetail.Examples.UseCases.Procurement.supplier]
+  | .sponsored => [``sponsored, ``sponsoredGsp, ``Dovetail.Examples.UseCases.SponsoredSearch.wallet,
+      ``Dovetail.Examples.UseCases.SponsoredSearch.platform]
+  | .combinatorial => [``combinatorial, ``combinatorialWelfare, ``Dovetail.Mechanisms.Combinatorial.bundle,
+      ``Dovetail.Mechanisms.Combinatorial.Scenarios.reports,
+      ``Dovetail.Mechanisms.Combinatorial.Scenarios.menu]
+  | .costSharing => [``costSharing, ``resourcesOfNat,
+      ``Dovetail.Mechanisms.CostSharing.Scenarios.infrastructure,
+      ``Dovetail.Mechanisms.CostSharing.Scenarios.reports,
+      ``Dovetail.Mechanisms.CostSharing.Scenarios.subscription]
+  | .bandwidth => [``bandwidth, ``Dovetail.Examples.UseCases.BandwidthMarket.share,
+      ``Dovetail.Examples.UseCases.BandwidthMarket.wallet,
+      ``Dovetail.Examples.UseCases.BandwidthMarket.demand,
+      ``Dovetail.Examples.UseCases.BandwidthMarket.payoff]
+  | .publicProject => [``publicProject, ``Dovetail.Examples.UseCases.PublicProject.residents,
+      ``Dovetail.Examples.UseCases.PublicProject.subsidy,
+      ``Dovetail.Examples.UseCases.PublicProject.sponsor,
+      ``Dovetail.Examples.UseCases.PublicProject.operator]
+  | .bilateral => [``bilateral, ``Dovetail.Examples.UseCases.BilateralTrade.buyerMoney,
+      ``Dovetail.Examples.UseCases.BilateralTrade.sellerMoney,
+      ``Dovetail.Examples.UseCases.BilateralTrade.buyerItem,
+      ``Dovetail.Examples.UseCases.BilateralTrade.sellerItem]
+  | .postedPrice => [``postedPrice, ``Dovetail.Examples.PostedPrice.utility]
+
+/-- Every function through which the executable computes a mechanism result: the
+entry points of the compiled-code audit. -/
 def executedFunctions : List Lean.Name :=
-  [``sealedRun, ``sealedReports, ``sealedWinner, ``sealedPrice,
-   ``vickrey, ``procurement, ``Dovetail.Examples.UseCases.Procurement.buyer,
-   ``Dovetail.Examples.UseCases.Procurement.supplier,
-   ``sponsored, ``sponsoredGsp, ``Dovetail.Examples.UseCases.SponsoredSearch.wallet,
-   ``Dovetail.Examples.UseCases.SponsoredSearch.platform,
-   ``bandwidth, ``Dovetail.Examples.UseCases.BandwidthMarket.share,
-   ``Dovetail.Examples.UseCases.BandwidthMarket.wallet,
-   ``Dovetail.Examples.UseCases.BandwidthMarket.demand,
-   ``Dovetail.Examples.UseCases.BandwidthMarket.payoff,
-   ``publicProject, ``Dovetail.Examples.UseCases.PublicProject.residents,
-   ``Dovetail.Examples.UseCases.PublicProject.subsidy,
-   ``Dovetail.Examples.UseCases.PublicProject.sponsor,
-   ``Dovetail.Examples.UseCases.PublicProject.operator,
-   ``bilateral, ``Dovetail.Examples.UseCases.BilateralTrade.buyerMoney,
-   ``Dovetail.Examples.UseCases.BilateralTrade.sellerMoney,
-   ``Dovetail.Examples.UseCases.BilateralTrade.buyerItem,
-   ``Dovetail.Examples.UseCases.BilateralTrade.sellerItem,
-   ``postedPrice, ``Dovetail.Examples.PostedPrice.utility,
-   ``combinatorial, ``combinatorialWelfare, ``Dovetail.Mechanisms.Combinatorial.bundle,
-   ``costSharing, ``resourcesOfNat,
-   ``Dovetail.Mechanisms.Combinatorial.Scenarios.reports,
-   ``Dovetail.Mechanisms.Combinatorial.Scenarios.menu,
-   ``Dovetail.Mechanisms.CostSharing.Scenarios.infrastructure,
-   ``Dovetail.Mechanisms.CostSharing.Scenarios.reports,
-   ``Dovetail.Mechanisms.CostSharing.Scenarios.subscription]
+  MechanismId.all.flatMap executedFunctionsOf
 
 end Core
 end DovetailAuctions

@@ -48,13 +48,17 @@ lake build             # builds the program and runs the guarantee audit
 .lake/build/bin/dovetail-auctions --version
 ```
 
-`lake build` also runs `AuditGuarantees`. The build fails in either case:
+Building the program (`lake build`, or `lake build dovetail-auctions` alone) always
+runs the audit `AuditGuarantees` first. The build fails in any of these cases:
 - a theorem the program cites uses `sorry` or an axiom other than `propext`,
-  `Classical.choice` and `Quot.sound`;
-- the compiled program reaches code implemented outside Lean's core libraries.
+  `Classical.choice` and `Quot.sound`, or the code the program runs does;
+- a cited theorem is not a statement about code its mechanism runs;
+- the compiled program reaches code implemented outside Lean's core libraries,
+  or a module named as part of Lean's core does not come from the Lean toolchain;
+- the program reaches Dovetail code other than through its verified core.
 
-The official signed build is `lake build verified`. It and the release checks are
-described in `docs/VERIFICATION.md`, which is added with the verified build.
+A signed official build (`lake build verified`) and the release checks are planned;
+they will be described in `docs/VERIFICATION.md`.
 
 **Desktop launcher.** To start the program by double-clicking:
 1. Put the binary on your `PATH`, for example in `~/.local/bin`.

@@ -452,3 +452,54 @@ every page, in the code comments, and in a new user guide section.
   - The first error screenshot showed no result: the browser's own `max`
     validation silently blocked the form. Fixed with `novalidate`.
 - No Lean code changed.
+
+## Audit fixes: the build audit cannot be skipped, and checks more
+
+**What.** The pipeline audit found no core issue. It found three gaps in the build
+audit, closed here.
+- **The audit could be skipped.** `lakefile.lean`: both executables now `need` the
+  `AuditGuarantees` library, so `lake build dovetail-auctions` (or
+  `verify-artifacts`) runs the audit first. Before, only the default `lake build`
+  ran it.
+  - The audit can no longer import `Main`, because that would be a build cycle. It
+    now follows the program from `DovetailAuctions.Cli.main`: 2414 functions,
+    previously 2415 counting `main` itself.
+  - It pins the two root files, `Main.lean` and `VerifyMain.lean`, verbatim
+    (check 8). They are one-line wrappers.
+  - Lake tracks both files as `input_file` targets of the audit library, so
+    editing either reruns the audit.
+- **Theorem-to-code linkage was not checked in the build.**
+  - `DovetailAuctions/Core.lean`: `executedFunctionsOf : MechanismId → List Name`
+    lists the executed functions per mechanism. `executedFunctions` is their
+    concatenation, the same 39 names.
+  - New check 5: each of the 92 citations must be a statement about code its
+    mechanism executes. Concretely, after unfolding reducible definitions (such
+    as `abbrev mechanism`), its statement must mention a function in the
+    definitional closure of that mechanism's executed functions.
+- **Axioms of the executed code were not checked**, only those of the cited
+  theorems. New check 6: the 39 executed definitions, `Cli.main` and `cliMain`
+  depend only on the three standard axioms, and `sorryAx` is unreachable in their
+  compiled code.
+- **The Lean core was trusted by module name only.** New check 7: each of the 1553
+  imported `Init`/`Std`/`Lean` modules must resolve, through Lean's own search path,
+  to the running toolchain's library directory. A dependency can no longer provide
+  a module named `Std.*` whose external code would be accepted.
+- `docs/USER_GUIDE.md`: the build section lists what the audit checks and says that
+  `lake build dovetail-auctions` runs it.
+
+**Validation.**
+- `lake build dovetail-auctions` alone runs the audit, and all checks pass.
+- Negative tests (scratch file, not committed):
+  - citing `PublicProject.no_excess_tax` or `Nat.add_comm` under `vickrey` is
+    rejected;
+  - a definition using `sorry` is rejected;
+  - a search-path directory providing `Std/Data/HashMap.olean` is rejected, and so
+    is an empty search path;
+  - a modified `Main.lean` is rejected;
+  - adding a definition to `Main.lean` makes `lake build dovetail-auctions` fail.
+- Tests on the tree after the three commits of this round, all passing:
+  - `lake build`;
+  - `tests/test_user_guide.py`: 37 examples, plus interactive mode;
+  - `tests/test_verify_artifacts.py --real`: 27 checks;
+  - `tests/test_webapp.py`.
+- The executable changes, because `Core` changed.
