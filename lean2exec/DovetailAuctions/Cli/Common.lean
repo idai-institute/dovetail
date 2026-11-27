@@ -104,11 +104,14 @@ def exactly (len : Nat) (j : Json) (what : String) : Parse (Array Json) := do
     throw s!"{what}: expected exactly {len} entries, got {a.size}"
   pure a
 
-/-- A function on `Fin len` read from a list of exactly `len` entries. -/
+/-- A function on `Fin len` read from a list of exactly `len` entries. `label i`
+names entry `i` in error messages (for example "bid of bidder 0"); by default it is
+the JSON path `what[i]`. -/
 def vector {α : Type} [Inhabited α] (len : Nat) (j : Json) (what : String)
-    (entry : Json → String → Parse α) : Parse (Fin len → α) := do
+    (entry : Json → String → Parse α) (label : Nat → String := fun i => s!"{what}[{i}]") :
+    Parse (Fin len → α) := do
   let a ← exactly len j what
-  let values ← a.mapIdxM fun i x => entry x s!"{what}[{i}]"
+  let values ← a.mapIdxM fun i x => entry x (label i)
   pure fun i => values[i.val]!
 
 /-! ## Writing values -/

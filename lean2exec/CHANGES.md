@@ -376,3 +376,36 @@ an executed function gains an external implementation.
 - Note: `verify-artifacts` links only its three own objects, but it is 122 MB,
   because Lean's JSON parser brings in the Lean runtime libraries. Its dynamic
   dependencies are glibc only.
+
+## Fix: input lists and error messages (interface only)
+
+**Why.** A user typed bids as `[2,3,0,0]` and was rejected with
+`bids[0]: expected a whole number, got "[2"`. The `bids[0]` notation even
+suggested brackets. Also, on the command line, a list with unquoted spaces
+(`--bids 2, 3, 0, 0`) or without its option name (`run sealed 2,3,0,0`) failed with
+only `unexpected argument`.
+
+**What.** Only unproved interface code changed (`Cli/Output.lean`,
+`Cli/Common.lean`, `Cli/Mechanisms.lean`, `Cli/App.lean`); the core and the
+theorems are unchanged.
+- Lists may be wrapped in brackets, with or without spaces: `[2, 3, -, 0]`. This
+  works in interactive mode and as a (quoted) command-line value.
+- Errors in a list entry name the participant, for example `bid of bidder 0`,
+  `cost of supplier 1` or `cost of resource 0`, instead of `bids[0]`. Paths inside
+  `--input` JSON files keep the JSON notation, for example `rounds[0].actions[1]`.
+- An unexpected argument that looks like a list gets a hint: give it after its
+  option name, and quote it if it contains spaces.
+- `docs/USER_GUIDE.md` documents the accepted forms and has two new tested
+  examples (brackets, and the hint). The out-of-range example shows the new
+  message.
+
+**Validation (under the limiter).**
+- `lake build`: the audit passes. The whole program now has 2,415 reachable
+  functions; Dovetail is reached only through the core.
+- Hand tests: brackets on the command line and in interactive mode, unquoted
+  spaces, a missing option name, and out-of-range or non-numeric entries for
+  vickrey, procurement and cost-sharing.
+- `tests/test_user_guide.py`: 37 examples and interactive mode pass.
+- `tests/AuditRegressions.lean` and `tests/test_verify_artifacts.py` (24 synthetic
+  checks) pass.
+- The executable changes, as expected for an interface change.

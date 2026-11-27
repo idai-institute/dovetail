@@ -81,7 +81,7 @@ def sealedSchedule (ins : Inputs) : Parse SealedSchedule := do
       parsed[k.val]?.getD ([], fun _ => .silence)
     pure (fun k => (at3 k).1, fun k => (at3 k).2)
   | none =>
-    let bids ← vector 4 (← required ins "bids") "bids" fun j w =>
+    let bids ← vector 4 (← required ins "bids") "bids" (label := fun i => s!"bid of bidder {i}") fun j w =>
       match j with
       | .null => pure Action.abstain
       | _ => do pure (Action.submit 0 (← finUpTo 3 j w))
@@ -120,7 +120,7 @@ end Sealed
 
 def runVickrey (ins : Inputs) : Parse Report := do
   ins.only ["bids"]
-  let bids ← vector 4 (← required ins "bids") "bids" (finUpTo 3)
+  let bids ← vector 4 (← required ins "bids") "bids" (finUpTo 3) (label := fun i => s!"bid of bidder {i}")
   let (winner, price) := vickrey bids
   pure {
     lines := [s!"Bids: {showList (listOf bids)}",
@@ -135,7 +135,7 @@ open Dovetail.Examples.UseCases.Procurement
 
 def runProcurement (ins : Inputs) : Parse Report := do
   ins.only ["costs"]
-  let costs ← vector 3 (← required ins "costs") "costs" (optFinUpTo 4)
+  let costs ← vector 3 (← required ins "costs") "costs" (optFinUpTo 4) (label := fun i => s!"cost of supplier {i}")
   let out := procurement costs
   let suppliers := listOf (supplier out)
   let total := buyer out + suppliers.sum
@@ -164,7 +164,7 @@ def slotName : Nat → String
 
 def runSponsored (ins : Inputs) : Parse Report := do
   ins.only ["values", "compare-gsp"]
-  let values ← vector 3 (← required ins "values") "values" (optFinUpTo 4)
+  let values ← vector 3 (← required ins "values") "values" (optFinUpTo 4) (label := fun i => s!"value of advertiser {i}")
   let compare ← match ins.get? "compare-gsp" with
     | some b => getBool b "compare-gsp"
     | none => pure false
@@ -194,7 +194,7 @@ open Dovetail.Examples.UseCases.BandwidthMarket
 
 def runBandwidth (ins : Inputs) : Parse Report := do
   ins.only ["bids"]
-  let bids ← vector 2 (← required ins "bids") "bids" (optFinUpTo 2)
+  let bids ← vector 2 (← required ins "bids") "bids" (optFinUpTo 2) (label := fun i => s!"bid of client {i}")
   let out := bandwidth bids
   let wallets := listOf (wallet out)
   let total := wallets.sum + demand out
@@ -218,7 +218,7 @@ open Dovetail.Examples.UseCases.PublicProject
 
 def runPublicProject (ins : Inputs) : Parse Report := do
   ins.only ["values"]
-  let values ← vector 3 (← required ins "values") "values" (optFinUpTo 4)
+  let values ← vector 3 (← required ins "values") "values" (optFinUpTo 4) (label := fun i => s!"value of resident {i}")
   let out := publicProject values
   let charges := listOf (fun i => (out.2 i).val)
   let res := listOf (residents out)
@@ -361,7 +361,7 @@ def runCombinatorial (ins : Inputs) : Parse Report := do
   let bound ← getNat (← required ins "bound") "bound"
   unless (n + 1) ^ m ≤ assignmentCap do
     throw s!"{n} bidders and {m} items give {(n + 1) ^ m} possible assignments; this program examines at most {assignmentCap} (a run-time limit, not a proof limit)"
-  let bids ← vector n (← required ins "bids") "bids" (parseBundleBid m bound)
+  let bids ← vector n (← required ins "bids") "bids" (parseBundleBid m bound) (label := fun i => s!"bid of bidder {i}")
   let allowedList ← match ins.get? "allowed" with
     | none | some .null => pure none
     | some l => do
@@ -404,7 +404,7 @@ def bidsOr {n : Nat} (bound : Nat) (ins : Inputs) (default : Submitted n bound) 
     Parse (Submitted n bound) :=
   match ins.get? "bids" with
   | none => pure default
-  | some j => vector n j "bids" (optFinUpTo bound)
+  | some j => vector n j "bids" (optFinUpTo bound) (label := fun i => s!"bid of participant {i}")
 
 def runCostSharing (ins : Inputs) : Parse Report := do
   ins.only ["preset", "participants", "resources", "needs", "costs", "bound", "bids"]
@@ -424,9 +424,9 @@ def runCostSharing (ins : Inputs) : Parse Report := do
   unless n ≤ maxParticipants && m ≤ maxResources do
     throw s!"at most {maxParticipants} participants and {maxResources} resources (a run-time limit, not a proof limit)"
   let bound ← getNat (← required ins "bound") "bound"
-  let needs ← vector n (← required ins "needs") "needs" fun j w => itemSet m j w
-  let costs ← vector m (← required ins "costs") "costs" fun j w => getNat j w
-  let r ← vector n (← required ins "bids") "bids" (optFinUpTo bound)
+  let needs ← vector n (← required ins "needs") "needs" (label := fun i => s!"needs of participant {i}") fun j w => itemSet m j w
+  let costs ← vector m (← required ins "costs") "costs" (label := fun i => s!"cost of resource {i}") fun j w => getNat j w
+  let r ← vector n (← required ins "bids") "bids" (optFinUpTo bound) (label := fun i => s!"bid of participant {i}")
   pure (costSharingReport (resourcesOfNat (fun i res => decide (res ∈ needs i)) costs) r)
 
 end CostSharing

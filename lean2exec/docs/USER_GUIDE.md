@@ -112,7 +112,10 @@ posted-price    accept or reject a posted price
 `guarantees` prints the guarantees of every mechanism.
 
 **Writing inputs.**
-- Lists are comma-separated: `--bids 3,2,0,0`.
+- Lists are comma-separated: `--bids 3,2,0,0`. Spaces after the commas and
+  surrounding brackets are also accepted: `[3, 2, 0, 0]`. On the command line, a
+  list with spaces or brackets must be quoted, so that it stays one argument:
+  `--bids "3, 2, 0, 0"`. In interactive mode, type the list as it is.
 - `-` means the participant abstains, where the mechanism allows it.
 - Every value is checked against the range the theorems cover. A value outside it is
   rejected; it is never clamped.
@@ -155,8 +158,26 @@ numbers against a proved fact, such as a money total. It should never fail; if i
 does, please report it.
 
 ```console
+$ dovetail-auctions run vickrey --bids "[2, 3, 0, 0]"
+Vickrey auction (4 bidders, bids 0–3) · offline
+Bids: 2, 3, 0, 0
+Winner: bidder 1 · price 2 (critical price)
+...
+```
+
+Error messages name the participant whose input is wrong. A list split by
+unquoted spaces gets a hint:
+
+```console
+$ dovetail-auctions run vickrey --bids 2, 3, 0, 0 2>&1
+error: unexpected argument '3,'
+hint: each input is one argument after its option name, for example --bids 2,3,0,0; a list with spaces must be quoted: --bids "2, 3, 0, 0" (see dovetail-auctions info vickrey)
+[exit status 2]
+```
+
+```console
 $ dovetail-auctions run vickrey --bids 4,0,0,0 2>&1
-error: bids[0]: 4 is out of range (allowed: 0 to 3)
+error: bid of bidder 0: 4 is out of range (allowed: 0 to 3)
 [exit status 2]
 ```
 

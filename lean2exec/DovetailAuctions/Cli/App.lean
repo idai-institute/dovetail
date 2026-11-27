@@ -133,7 +133,13 @@ def cmdRun (m : MechanismId) (a : Args) : IO UInt32 := do
   unless mode == "offline" || mode == "online" do
     return ← usageError s!"--mode must be offline or online, got '{mode}'"
   if a.positional.size > 2 then
-    return ← usageError s!"unexpected argument '{a.positional[2]!}'"
+    let arg := a.positional[2]!
+    let listLike := !arg.isEmpty && arg.all fun c => c.isDigit || c ∈ [',', '-', '[', ']', ' ', '+', ';']
+    let hint := if listLike then
+        s!"\nhint: each input is one argument after its option name, for example --bids 2,3,0,0; \
+        a list with spaces must be quoted: --bids \"2, 3, 0, 0\" (see dovetail-auctions info {m.key})"
+      else ""
+    return ← usageError s!"unexpected argument '{arg}'{hint}"
   if mode == "online" then
     IO.eprintln "online mode is not available in this version; running offline"
   let fromFile ← match a.get? "input" with

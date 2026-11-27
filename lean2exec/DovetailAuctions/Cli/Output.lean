@@ -14,9 +14,12 @@ def listElement (s : String) : Json :=
     | some n => toJson n
     | none => .str t
 
-/-- `3,2,0,-` → `[3, 2, 0, null]`. -/
+/-- `3,2,0,-` → `[3, 2, 0, null]`. Spaces are allowed, and so are surrounding
+brackets: `[3, 2, 0, -]`. -/
 def listValue (s : String) : Json :=
-  .arr ((s.splitOn ",").map listElement).toArray
+  let t := s.trimAscii.toString
+  let t := if t.startsWith "[" && t.endsWith "]" then ((t.drop 1).dropEnd 1).toString else t
+  .arr ((t.splitOn ",").map listElement).toArray
 
 /-- `0+1;1;-` → `[[0, 1], [1], []]` (resources needed by each participant). -/
 def groupsValue (s : String) : Json :=
