@@ -178,6 +178,7 @@ lean2exec/
     release.sh                maintainer: manifest, signature, upload (dry run by default)
   docs/USER_GUIDE.md  docs/VERIFICATION.md  docs/RELEASING.md
   tests/run_tests.sh  tests/golden/       (no keys and no signed manifests committed)
+  tests/determinism.sh        fresh second build must give a byte-identical artifact manifest (step 6)
   packaging/dovetail-auctions.desktop
 ```
 

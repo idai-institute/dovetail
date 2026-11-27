@@ -253,3 +253,66 @@ an executed function gains an external implementation.
   line; running it with a wrong binary also fails.
 - I checked by hand that the guide's claims hold: the GSP and VCG utilities, the
   combinatorial payments, and the dependencies (`ldd`: glibc only).
+
+## Step 6: artifact manifest and determinism check
+
+**What.**
+- `scripts/closure.lean` lists the import closure of `Main` using Lean's own module
+  headers and search path, not Lake.
+  - It reads only each `.olean` header: 2.4 s, 580 MiB peak, 4,686 modules.
+  - A first version imported the whole closure as an environment and peaked at
+    1.83 GiB, too close to the 2 GiB budget. The module set is identical either
+    way.
+  - A second attempt freed each file after reading it and segfaulted, because the
+    import names point into the freed file. The files are therefore left mapped.
+- `scripts/c_manifest.py` writes a deterministic JSON artifact manifest of the
+  build, with no absolute paths, timestamps or machine names:
+  - `lean_githash`, and the hashes of both `lean-toolchain`, `lake-manifest.json`
+    and lakefile files;
+  - `c_files` (3,134 files, `<package>/<module path>.c`) and `c_aggregate_sha256`
+    (SHA-256 of the sorted `path<NUL>sha256<LF>` lines);
+  - `compile_command`, taken from Lake's trace of each object. The script requires
+    that all 3,134 objects used the same command, so one template is recorded
+    instead of the planned `compile_commands` list;
+  - `link_command`, `link_args` and `link_order`, from Lake's link trace and
+    response file. Paths are replaced by `$LEAN_PREFIX`, `$OUT`, `$SRC` and `$RSP`;
+  - `toolchain_libs`: the 23 toolchain files the linker actually read, found by
+    relinking with `-Wl,--trace`;
+    - The relinked binary must equal the built one, so the recorded link command
+      is checked to reproduce the executable.
+    - Archives the linker searched but took nothing from (`libssl`, `libcrypto`,
+      `libLake`) are not listed; they do not affect the output.
+  - `dependency_artifacts`: 9,174 `.olean`, `.olean.server` and `.olean.private`
+    files of the prebuilt dependency modules in the closure;
+  - `executable_sha256`.
+- `c_manifest.py` fails unless the closure from `closure.lean` and the objects
+  Lake linked are exactly the same set.
+- `tests/determinism.sh WORKDIR`:
+  1. Builds a fresh tree at another path: `git archive HEAD`, the working-tree
+     `lean2exec/scripts` and `tests`, and a copy of the dependency packages with
+     every compiled object deleted.
+  2. Rebuilds everything, generates the manifest, and requires it to be
+     byte-identical to the reference.
+- `PLAN.md` layout: added `tests/determinism.sh`.
+
+**Validation (under the limiter).**
+- `c_manifest.py` on the current build: 7 s, 673 MiB peak, executable `79ceda1a…`.
+  It contains no home path or user name. Running it again with the saved closure
+  gives a byte-identical file.
+- Negative tests: a closure missing one module (`Mathlib.Order.Basic`), and a
+  closure with an extra module, are both rejected, with the offending object
+  named.
+- `tests/determinism.sh /var/tmp`:
+  - The fresh build recompiled all 3,134 objects and rebuilt Dovetail and lean2exec
+    from source, in 1,112 s. The audit passed again in the fresh tree.
+  - Manifests are byte-identical: manifest SHA-256 `2721a81b…8cae`, C aggregate
+    `75cf0660…26de`, executable `79ceda1a…6a06`.
+- Memory:
+  - The run's cgroup `memory.peak` read exactly 2 GiB.
+  - Separate probes under the limiter showed that this is page cache from copying
+    the 8 GB of packages, which the kernel reclaims. Copying 606 MB added about
+    629 MB of file cache and almost no process memory. Reading all 8 GB into page
+    cache gave 0 OOM events.
+  - The build itself succeeded.
+  - The script now prints the cgroup's OOM-kill count. That diagnostic was tested
+    on its own (it prints 0); the 20-minute run was not repeated for it.
