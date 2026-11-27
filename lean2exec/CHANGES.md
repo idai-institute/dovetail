@@ -526,3 +526,37 @@ audit, closed here.
 
 **Validation.** As for the previous entry, on the same tree. The executable changes,
 because the `provenance` text changed. No guide example output changes.
+
+## Web interface: refuse requests from other web pages
+
+**What.** The pipeline audit showed that the local server accepted two kinds of
+request from other pages open in the browser:
+- cross-site `text/plain` POSTs, which could trigger runs;
+- requests with any `Host` header, so a DNS-rebinding page could read the API,
+  including the executable's path, which contains the home directory.
+
+`webapp/server.py` now does the following.
+- It answers only requests whose `Host` is `127.0.0.1:PORT` or `localhost:PORT`.
+  Otherwise it returns 403.
+- It refuses a run whose `Origin` is another site (403).
+- It accepts a run only with `Content-Type: application/json`, which a cross-site
+  page cannot send without a CORS check that this server never grants. Otherwise it
+  returns 415.
+
+Documentation:
+- `webapp/README.md` replaces "safe to run locally" with its actual security
+  limits.
+- It gains a "What can be forged" section: the server and page could change
+  anything shown, including the hash and the "executable's own output" panel. To
+  check a result independently, run the command line shown with it in a terminal.
+- The user guide's web section says the same.
+
+**Validation.**
+- `tests/test_webapp.py`: 26 checks, all passing. The 7 new ones cover:
+  - a `text/plain` run is refused;
+  - a foreign `Origin` is refused;
+  - a foreign `Host` is refused, for `GET /api/meta` and for a run;
+  - a request without `Host` is refused;
+  - same-origin runs through `127.0.0.1` and `localhost` are accepted.
+- The page itself is unchanged: it already sent `application/json` from its own
+  origin.

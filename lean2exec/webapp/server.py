@@ -13,6 +13,10 @@ Usage (from lean2exec/):
 The server listens on 127.0.0.1 only. It uses the Python standard library only.
 The executable is run with an argument list (never through a shell), with a
 timeout, and only with the commands and option names the program documents.
+Other web pages open in the browser cannot use it: it answers only requests whose
+Host is this server's own address (which blocks DNS rebinding), refuses runs from
+another Origin, and accepts runs only as application/json, which a cross-site
+page cannot send without the browser's permission check.
 """
 import argparse
 import hashlib
@@ -116,6 +120,18 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         sys.stderr.write('webapp: ' + fmt % args + '\n')
 
+    def own_hosts(self):
+        port = self.server.server_port
+        hosts = {f'127.0.0.1:{port}', f'localhost:{port}'}
+        return hosts | ({'127.0.0.1', 'localhost'} if port == 80 else set())
+
+    def foreign_host(self):
+        """Refuses requests addressed to another host name (DNS rebinding)."""
+        if self.headers.get('Host', '') in self.own_hosts():
+            return False
+        self.send_json(403, {'error': 'request refused: unexpected Host header'})
+        return True
+
     def send(self, code, body, content_type):
         data = body if isinstance(body, bytes) else body.encode()
         self.send_response(code)
@@ -130,6 +146,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send(code, json.dumps(obj), 'application/json')
 
     def do_GET(self):
+        if self.foreign_host():
+            return
         url = urlparse(self.path)
         try:
             if url.path in STATIC:
@@ -146,8 +164,15 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(400, {'error': str(e)})
 
     def do_POST(self):
+        if self.foreign_host():
+            return
         if urlparse(self.path).path != '/api/run':
             return self.send(404, 'not found', 'text/plain')
+        origin = self.headers.get('Origin')
+        if origin is not None and origin not in {f'http://{h}' for h in self.own_hosts()}:
+            return self.send_json(403, {'error': 'request refused: run requested by another web page'})
+        if self.headers.get('Content-Type', '').split(';')[0].strip().lower() != 'application/json':
+            return self.send_json(415, {'error': 'request refused: the body must be application/json'})
         length = int(self.headers.get('Content-Length', 0))
         if length > MAX_BODY:
             return self.send_json(413, {'error': 'request too large'})

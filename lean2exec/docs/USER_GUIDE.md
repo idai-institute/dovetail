@@ -770,7 +770,10 @@ python3 webapp/server.py      # from lean2exec/; opens http://127.0.0.1:8765/
 to this executable and display what it returns. Every result is computed by the
 executable, and the executable's own text output is shown next to each result so
 that you can compare. The page and the server are not proved and are not covered
-by any guarantee. See `webapp/README.md`.
+by any guarantee. Everything shown, including that output panel and the hash in
+the header, passes through them, so a modified server could show anything: to
+check a result independently, run the command line shown with it in a terminal.
+See `webapp/README.md`.
 
 ## Checking which program you have
 

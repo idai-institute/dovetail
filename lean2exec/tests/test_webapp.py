@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Tests of the (unverified) web interface's server: it must pass inputs to the
 executable unchanged, return the executable's output, and refuse anything that is
-not a documented mechanism, option or flag.
+not a documented mechanism, option or flag, or a request from another web page.
 
 Usage: python3 tests/test_webapp.py
 """
+import http.client
 import json
 import socket
 import subprocess
@@ -40,6 +41,22 @@ def post(base, body):
             return r.status, json.loads(r.read())
     except urllib.error.HTTPError as e:
         return e.code, json.loads(e.read())
+
+
+def raw(port, method, path, headers, body=None):
+    """A request with exactly the given headers (as another web page would send)."""
+    conn = http.client.HTTPConnection('127.0.0.1', port, timeout=60)
+    conn.putrequest(method, path, skip_host=True, skip_accept_encoding=True)
+    for k, v in headers.items():
+        conn.putheader(k, v)
+    data = body.encode() if body is not None else None
+    if data is not None:
+        conn.putheader('Content-Length', str(len(data)))
+    conn.endheaders(data)
+    r = conn.getresponse()
+    out = r.status, r.read()
+    conn.close()
+    return out
 
 
 def ok(cond, what):
@@ -90,6 +107,25 @@ def main():
                            ({'mechanism': 'vickrey', 'mode': 'fast'}, 'mode must be')]:
             code, r = post(base, body)
             ok(code == 400 and what in r['error'], what)
+
+        # Requests another web page in the browser could make are refused.
+        run = json.dumps({'mechanism': 'vickrey', 'options': {'bids': '3,2,0,0'}})
+        host = f'127.0.0.1:{port}'
+        code, _ = raw(port, 'POST', '/api/run', {'Host': host, 'Content-Type': 'text/plain'}, run)
+        ok(code == 415, 'text/plain run (cross-site simple request) refused')
+        code, _ = raw(port, 'POST', '/api/run', {'Host': host, 'Content-Type': 'application/json',
+                                                 'Origin': 'https://evil.example'}, run)
+        ok(code == 403, 'run from a foreign Origin refused')
+        code, body = raw(port, 'GET', '/api/meta', {'Host': f'evil.example:{port}'})
+        ok(code == 403 and b'dovetail-auctions' not in body, 'foreign Host (DNS rebinding) refused')
+        code, _ = raw(port, 'POST', '/api/run', {'Host': f'evil.example:{port}', 'Content-Type': 'application/json'}, run)
+        ok(code == 403, 'run with a foreign Host refused')
+        code, _ = raw(port, 'GET', '/api/meta', {})
+        ok(code == 403, 'request without Host refused')
+        for h in (host, f'localhost:{port}'):
+            code, body = raw(port, 'POST', '/api/run', {'Host': h, 'Content-Type': 'application/json; charset=utf-8',
+                                                         'Origin': f'http://{h}'}, run)
+            ok(code == 200 and json.loads(body)['json']['result']['winner'] == 0, f'same-origin run via {h} accepted')
     finally:
         server.terminate()
         server.wait(timeout=10)

@@ -36,13 +36,21 @@ a browser.
   - the command line it ran;
   - the executable's own text output and its JSON.
 - Shows in the header the executable's version and the SHA-256 of the file. The
-  server computes that hash; compare it with the published hash yourself if it
-  matters.
+  server computes that hash, so a modified server could show any hash: run
+  `sha256sum` on the file yourself if it matters.
 
-## How it is built (and why it is safe to run locally)
+## How it is built, and its security limits
 
 - **`server.py`**:
   - It listens on `127.0.0.1` only, and uses only the Python standard library.
+  - Other web pages open in your browser cannot use it:
+    - it answers only requests addressed to `127.0.0.1:PORT` or `localhost:PORT`
+      (the `Host` header), which blocks DNS-rebinding pages;
+    - it refuses runs whose `Origin` is another site;
+    - it accepts runs only as `application/json`, which a cross-site page cannot
+      send without the browser's CORS check, and the server allows no other site.
+  - Any program running on your computer as any user can still reach it, like
+    any local port. It runs only the executable, on inputs, with no other effect.
   - It runs the executable with an argument list, never through a shell, with a
     120 s timeout.
   - It accepts only the mechanism names the executable lists and the option names
@@ -55,5 +63,18 @@ a browser.
 - **The executable is the only validator.** The page does not range-check inputs,
   so every error message you see comes from the executable.
 
+## What can be forged
+
+Everything you see passes through `server.py` and the page, and neither is
+verified. A modified server could run a different binary (`--binary`), change the
+arguments or rewrite the output, and the header hash and the "executable's own
+output" panel come through the same server. The panel protects against rendering
+mistakes, not against a modified server or page. To check a result independently,
+copy the command line shown with it (`dovetail-auctions run ...`) and run it in a
+terminal against a binary whose hash you checked yourself.
+
+## Tests
+
 `tests/test_webapp.py` starts the server and checks its API: the static files,
-running mechanisms, rejected inputs, and refused options.
+running mechanisms, rejected inputs, refused options, and refused cross-site
+requests (foreign Host, foreign Origin, non-JSON bodies).
