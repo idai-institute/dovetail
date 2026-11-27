@@ -560,3 +560,87 @@ Documentation:
   - same-origin runs through `127.0.0.1` and `localhost` are accepted.
 - The page itself is unchanged: it already sent `application/json` from its own
   origin.
+
+## Step 8: release manifest, signing and authentication
+
+**What.**
+- `scripts/release_manifest.py` produces the release manifest (schema 1), the
+  document the maintainer signs. It contains:
+  - `release`, `dovetail_commit`, `toolchain`, `lean_githash`, and `entry_point`
+    (the executable, the lakefile, the root module and its file);
+  - `source_files`: every file of the commit, with its SHA-256, hashed from the
+    `git archive` stream. This is what a user extracting the commit sees. It covers
+    the implementation, the proofs, the lakefiles, the lock files, the build
+    scripts, the verifier and the audit. Also `executable_source_files`;
+  - the summary digests from `writing-block.md`: `lean_source_sha256`,
+    `dependency_lock_sha256`, `build_configuration_sha256`, `generated_c_sha256`
+    and `executable_sha256`. Every aggregate uses the encoding of
+    `c_aggregate_sha256`;
+  - `artifacts`: the step-6 artifact manifest, unchanged.
+
+  It refuses to run in these cases:
+  - the working tree is not clean, including untracked files;
+  - `lake build` fails;
+  - the executable reports a different release name. The name `unreleased` is
+    allowed only with `--allow-unreleased`, for tests;
+  - the build used configuration files that differ from the commit's;
+  - the two `lean-toolchain` files differ.
+- `scripts/authenticate_manifest.py` authenticates a signed manifest.
+  - **Trust anchor:** the user's own OpenSSH `allowed_signers` file. A file inside
+    the repository is refused.
+  - **Retrieval:**
+    - online: `curl` fetches `BASE/RELEASE/release-manifest.json` and its `.sig`.
+      The default BASE is the repository's GitHub release assets. The URL always
+      names one release, never "latest". HTTPS is required, and plain HTTP is
+      accepted only on a loopback address, for the tests. HTTPS alone is not
+      trusted;
+    - offline: the user supplies both files.
+  - **Signature:** `ssh-keygen -Y verify` with the principal and the namespace
+    `dovetail-auctions-release`. The manifest bytes are read once; those same bytes
+    are verified, parsed and written out.
+  - **Content:**
+    - valid JSON with no duplicate keys, which closes the parser difference the
+      audit noted;
+    - `schema_version` 1;
+    - `release` equal to the expected release, so there is no rollback.
+  - **Exit codes:** 0 authenticated, 1 rejected, 2 usage or retrieval error. The
+    message for a network failure points to offline mode.
+- `scripts/release.sh` is the maintainer workflow:
+  - it generates the manifest;
+  - it signs it with the maintainer's key, which must be outside the repository;
+  - it re-checks the signature with `authenticate_manifest.py`, as users will;
+  - it copies the executable and checks it against the manifest;
+  - it prints the upload commands without running them.
+
+  There is no signing service and no key in the repository.
+- `tests/test_release_manifest.py` generates throwaway keys at test time.
+
+**Not in this step.** The manifest is produced from the maintainer's
+working-tree build. Step 9 (`lake build verified`) adds the build from a fresh
+`git archive` tree that checks everything against an authenticated manifest. Step
+10 adds `docs/VERIFICATION.md` and `docs/RELEASING.md`.
+
+**Validation.**
+- `tests/test_release_manifest.py`: 25 synthetic checks, all passing.
+  - Accepted: offline; online from a local server laid out like GitHub release
+    assets.
+  - Rejected:
+    - a tampered manifest;
+    - a manifest signed by another key;
+    - the wrong namespace;
+    - the wrong principal;
+    - an older release (rollback);
+    - an empty signature;
+    - schema 2;
+    - duplicate keys;
+    - non-JSON content;
+    - a compromised server serving a modified manifest, or one signed by an
+      attacker.
+  - Refused:
+    - a trust anchor inside the repository;
+    - the release names `latest`, `../v1.2.0`, `v1/2`, empty and `.hidden`;
+    - plain HTTP to a remote host;
+    - an existing output file;
+    - a missing signature file.
+  - Network unavailable: online mode fails and points to offline mode; offline
+    with the same files passes.

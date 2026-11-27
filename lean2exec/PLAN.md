@@ -178,11 +178,16 @@ lean2exec/
     c_manifest.py             deterministic artifact manifest
     build_verified.sh         staged, verified build (section 7)
     verify_release.sh         independent verification: git, sha256sum, ssh-keygen only
-    release.sh                maintainer: manifest, signature, upload (dry run by default)
+    release.sh                maintainer: manifest, signature, self-check; prints the upload
+                              command, never uploads (step 8)
+    release_manifest.py       the release manifest: commit files + artifact manifest (step 8)
+    authenticate_manifest.py  online/offline retrieval, ssh-keygen -Y verify, release pin (step 8)
   docs/USER_GUIDE.md  docs/VERIFICATION.md  docs/RELEASING.md
   tests/run_tests.sh  tests/golden/       (no keys and no signed manifests committed)
   tests/determinism.sh        fresh second build must give a byte-identical artifact manifest (step 6)
   tests/test_verify_artifacts.py  verifier tests; --real checks the current build's C files (step 7)
+  tests/test_release_manifest.py  signing and authentication tests with test-time keys; --real
+                              runs release.sh on this checkout (step 8)
   packaging/dovetail-auctions.desktop
   webapp/                     local web interface: UNVERIFIED plumbing (server.py runs the
                               executable; static/ renders its output); added on request after step 7
