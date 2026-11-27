@@ -783,3 +783,29 @@ build must not change the checked sources.
 
 **What.** Stage 2 now runs with `python3 -I -B`, and turns bytecode writing off
 before the import.
+
+## Step 9: validation of the full verified build
+
+`tests/test_build_verified.py --full`, run under the limiter on commit dba82d6:
+45 checks, all passing (29 early-failure checks and 16 on the full build).
+- `release.sh` signed a real manifest of the commit with a test key: 988 source
+  files and 3,134 C files.
+- The verified build, run offline in a clone, passed all nine steps:
+  - the signature; the toolchain (githash `5045d005…`); the 988 sources;
+  - the 9,174 imported prebuilt artifacts (44,594 outputs hard-linked);
+  - the from-source build, with all eight audit checks true;
+  - `leanchecker` on 76 modules;
+  - the `verify-artifacts` re-checks of the sources, the dependencies and the
+    githash;
+  - the 3,134 staged C files and the 23 toolchain libraries;
+  - compiling 3,134 files one at a time (890 s) and linking them, with the
+    linker's inputs exactly the checked set;
+  - `executable_sha256`.
+- `dist/dovetail-auctions` has the signed hash `08e4e39a…`. It is byte-identical
+  to the working-tree build and passes the user guide's 37 examples and the
+  interactive check.
+- A manifest signed with a wrong hash for one Mathlib artifact then failed at
+  step 5 and emptied `dist/`.
+- Time: about 25 minutes for the verified build on this laptop under the 2 GiB
+  limiter. The C compilation (about 15 min) dominates, then the Lean build and
+  `leanchecker`.
