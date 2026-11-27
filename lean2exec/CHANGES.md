@@ -53,3 +53,52 @@ from unchanged `main` and is refreshed by the scheduled full validation.
 - `tests/test_source_fingerprint.py` (14 tests), `tests/test_source_manifest.py`
   (2), `tests/test_library.py` (10), `scripts/library.py --check`: pass.
 - `scripts/source_manifest.py --check`: pass. The dependency checkouts are unchanged.
+
+## Step 2: verified core, guarantees and audit
+
+**What.**
+- `DovetailAuctions/Core.lean`: the only place results are computed. Each entry
+  point calls the Dovetail functions the theorems are about, or composes them
+  briefly. No new algorithm. It also defines `MechanismId` (the ten mechanisms and
+  their command-line keys) and `executedFunctions` (39 entry points).
+  Bridge theorems, proved here, state that the cited theorems apply to exactly what
+  is run:
+  - `sealedRun_auction`: the state read after faults, a crash and recovery equals
+    three fault-free rounds.
+  - `sealedRun_conservation`: the printed ledger totals 12.
+  - `vickrey_spec`: the fast fold equals the specification.
+  - `allowed_empty`: the empty assignment is always allowed, which
+    `allocation_feasible` assumes; the menu falls back to it, so a user list
+    without it would otherwise void the theorem.
+  - `costSharing_balance`: the printed payments add up to the printed total cost.
+- `DovetailAuctions/Guarantees.lean`: every displayed sentence paired with checked
+  theorem-name literals (92 distinct theorems). Proved limits (counterexamples) are
+  marked `limit`. A scope note says what is not proved.
+- `DovetailAuctions.lean`: library root.
+- `AuditGuarantees.lean`: a default build target, so a plain `lake build` runs it.
+  - Every cited name must be a theorem whose axioms are only `propext`,
+    `Classical.choice` and `Quot.sound`.
+  - It walks the compiled IR call graph from every entry point. It fails on any
+    reachable `@[extern]`, `implemented_by` replacement or `unsafe` definition
+    outside the Lean core (`Init`, `Std`, `Lean`).
+  - This is the precise form of the step 0e audit.
+- `tests/AuditRegressions.lean`: negative tests. The audit must reject a `sorry`
+  theorem, an extra axiom, a non-theorem, a missing name, an `implemented_by`
+  replacement, an `@[extern]` and an entry point without compiled code. It must
+  accept a sound theorem and safe code.
+- `lakefile.lean`: adds `lean_lib DovetailAuctions` and `lean_lib AuditGuarantees`
+  (default target).
+
+**Why.** Plan step 2 and section 5. Placing the audit in the build means
+`lake build` fails if a cited theorem is weakened to `sorry` or a new axiom, or if
+an executed function gains an external implementation.
+
+**Validation (under the limiter).**
+- `lake build` in `lean2exec/`: 3,147 jobs, 22 s, peak 1.0 GiB, no warnings from
+  the new modules.
+- Audit output: 92 cited theorems pass. 441 reachable compiled functions
+  (Dovetail 280, Mathlib 34, Lean `Init` 97, DovetailAuctions 30). 30 Lean core
+  runtime primitives. No function without compiled code. No failures.
+- `lake env lean tests/AuditRegressions.lean`: all 7 rejections and both
+  acceptances behave as expected.
+- `lake build DovetailAuctions` builds the library on its own.
