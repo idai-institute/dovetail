@@ -3,12 +3,16 @@
 `dovetail-auctions` is a terminal program for Linux x86-64. It runs ten auction and
 market mechanisms whose rules are proved in Lean, in the Dovetail library.
 
-**What is proved, and what is not.** Every result the program prints is computed by
-the Lean functions that the Dovetail theorems are about. After each result, the
-program lists the guarantees with the names of the theorems that prove them.
+**What is proved, and what is not.** Every mechanism result the program prints
+(winners, allocations, prices, payments, balances, choices) is computed by the Lean
+functions that the Dovetail theorems are about. After each result, the program
+lists the guarantees with the names of the theorems that prove them.
 
 The following parts are not proved:
-- the menus, input parsing and printing of this program;
+- the menus, input parsing and printing of this program, including a few values it
+  derives from the proved results for display: sums such as "(total 12)", the
+  "Trade / No trade" line of `posted-price`, and the consistency check printed
+  after each result;
 - the Lean-to-C compiler and the C compiler;
 - the Lean runtime;
 - the operating system.
@@ -26,9 +30,10 @@ Contents:
 
 ## Getting the program
 
-**Download (Linux x86-64).** Each release publishes the binary
-`dovetail-auctions` and its SHA-256 hash in a signed release manifest. After
-downloading, check the hash yourself:
+**Download (Linux x86-64).** No release is published yet: until then, build the
+program yourself (below). Each release will publish the binary `dovetail-auctions`
+and its SHA-256 hash in a signed release manifest. After downloading, check the hash
+yourself:
 
 ```sh
 sha256sum dovetail-auctions        # must equal the published hash
@@ -775,8 +780,9 @@ by any guarantee. See `webapp/README.md`.
 - the target, and the path and SHA-256 of the running file.
 
 This self-check is a convenience, not a security check. A modified program can print
-anything. To verify a download, run `sha256sum` yourself and compare with the hash in
-the signed release manifest, as described in `docs/VERIFICATION.md`.
+anything. To verify a download, run `sha256sum` yourself and compare with a hash you
+trust: the one in the release's signed manifest (once releases are published), or
+the one from your own build of the same commit, since the build is reproducible.
 
 ## Limits
 

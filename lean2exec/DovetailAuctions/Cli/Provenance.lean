@@ -8,8 +8,8 @@ executable. The hash is computed by the system's `sha256sum`, called by absolute
 path on the file reported by `IO.appPath` (the running executable).
 
 This is a convenience, not a security check: a modified binary can print anything.
-The trustworthy check is `sha256sum` run by the user against the hash in the signed
-release manifest (see `docs/VERIFICATION.md`). -/
+The trustworthy check is `sha256sum` run by the user against a hash they trust: the
+one in a release's signed manifest, or one from their own reproducible build. -/
 
 namespace DovetailAuctions.Cli
 open Lean (Json toJson)
@@ -26,8 +26,8 @@ def selfHash : IO (Option String × String) := do
 
 def provenanceNote : String :=
   "This self-check is a convenience, not a security check: a modified program can print any hash. " ++
-  "To verify, run `sha256sum` on the file yourself and compare with the hash in the signed release manifest " ++
-  "(see docs/VERIFICATION.md)."
+  "To verify, run `sha256sum` on the file yourself and compare with a hash you trust: the one in the " ++
+  "signed release manifest of a release, or one from your own build of the same commit (the build is reproducible)."
 
 def cmdProvenance (json : Bool) : IO UInt32 := do
   let (hash, path) ← selfHash

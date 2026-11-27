@@ -503,3 +503,26 @@ audit, closed here.
   - `tests/test_verify_artifacts.py --real`: 27 checks;
   - `tests/test_webapp.py`.
 - The executable changes, because `Core` changed.
+
+## Documentation: values derived by the interface, and unpublished releases
+
+**What.** Wording fixes found by the pipeline audit.
+- **Derived display values.** The user guide said that every printed result is
+  computed by the proved functions. That is true of the mechanism results, but the
+  unproved interface derives a few display values from them:
+  - sums such as "(total 12)";
+  - the "Trade / No trade" line of `posted-price`;
+  - the consistency checks.
+
+  The guide now lists them as not proved.
+- **References to things that do not exist yet.** The guide and the `provenance`
+  note referred to a published signed release manifest and to
+  `docs/VERIFICATION.md`; neither exists yet.
+  - The download section says that no release is published yet.
+  - `provenance` and the guide now say to compare the hash with a hash you trust:
+    one from a release's signed manifest, or one from your own build of the same
+    commit (the build is reproducible).
+  - `docs/VERIFICATION.md` and `docs/RELEASING.md` are marked as planned.
+
+**Validation.** As for the previous entry, on the same tree. The executable changes,
+because the `provenance` text changed. No guide example output changes.
