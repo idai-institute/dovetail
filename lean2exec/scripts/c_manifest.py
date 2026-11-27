@@ -19,8 +19,10 @@ any difference is an error. The output contains no absolute paths, timestamps or
 machine names, so two builds of the same sources give byte-identical manifests.
 
 Usage (from anywhere; runs Lean, so use the resource limiter on shared hosts):
-    python3 lean2exec/scripts/c_manifest.py [--out FILE] [--closure FILE]
+    python3 lean2exec/scripts/c_manifest.py [--out FILE] [--closure FILE] [--stage DIR]
 --closure reuses a saved output of closure.lean instead of running it.
+--stage copies every C file to DIR/<path in c_files> (DIR must not exist), so that
+`sha256sum` run inside DIR prints the manifest's paths.
 """
 import argparse
 import hashlib
@@ -28,6 +30,7 @@ import json
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -174,7 +177,7 @@ def toolchain_libs(command, rsp_path, prefix, objects, executable):
     return libs
 
 
-def build_manifest(saved_closure=None):
+def build_manifest(saved_closure=None, stage=None):
     prefix = lean_prefix()
     githash = subprocess.check_output([str(prefix / 'bin/lean'), '--githash'], text=True).strip()
     objects, toolchain_modules = classify(closure(saved_closure), prefix)
@@ -191,6 +194,12 @@ def build_manifest(saved_closure=None):
     c_files, templates = {}, {}
     for obj, (logical, c_path, package, name, olean) in objects.items():
         c_files[logical] = sha256(c_path)
+        if stage:
+            target = Path(stage) / logical
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(c_path, target)
+            if sha256(target) != c_files[logical]:
+                raise ManifestError(f'staged copy differs from its source: {logical}')
         templates.setdefault(json.dumps(compile_command(obj, c_path, prefix)), []).append(logical)
     if len(templates) != 1:
         raise ManifestError('modules were compiled with different commands: '
@@ -235,9 +244,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--out', help='write the manifest here (default: standard output)')
     parser.add_argument('--closure', help='saved output of closure.lean')
+    parser.add_argument('--stage', help='copy the C files to this new directory')
     args = parser.parse_args()
+    if args.stage and os.path.exists(args.stage):
+        parser.error(f'--stage directory already exists: {args.stage}')
     try:
-        manifest = build_manifest(args.closure)
+        manifest = build_manifest(args.closure, args.stage)
     except (ManifestError, subprocess.CalledProcessError, OSError) as e:
         print(f'c_manifest: error: {e}', file=sys.stderr)
         sys.exit(1)

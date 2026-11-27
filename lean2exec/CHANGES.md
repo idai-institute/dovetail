@@ -316,3 +316,63 @@ an executed function gains an external implementation.
   - The build itself succeeded.
   - The script now prints the cgroup's OOM-kill count. That diagnostic was tested
     on its own (it prints 0); the 20-minute run was not repeated for it.
+
+## Step 7: verify-artifacts and its proofs
+
+**What.**
+- `DovetailAuctions/Verify/Manifest.lean` is the pure comparison. It uses Lean
+  core only: no Mathlib and no Dovetail.
+  - `check expected actual` sorts both lists of (path, SHA-256) entries by path and
+    reports every problem: an invalid digest, a path listed twice, a missing file,
+    an extra file, or a different digest.
+  - Theorems:
+    - `check_sound`: no problem implies that both lists hold exactly the same
+      entries, no path repeats in either, and every digest is 64 lowercase hex
+      characters.
+    - `accepted_same_paths`: the same set of paths.
+    - `accepted_digest`: every present file has the digest expected for its path.
+    - `check_complete`: the converse. Lists with the same entries in any order,
+      unique paths and valid digests are always accepted, so a correct build is
+      never rejected.
+  - Uniqueness is checked as strict increase of adjacent paths after sorting; the
+    proofs use core's `String.lt_trans` and `List.mergeSort` lemmas.
+- `DovetailAuctions/Verify/Cli.lean` is the command line, which is not proved.
+  - `verify-artifacts files MANIFEST FIELD SUMS` compares a manifest field with
+    `sha256sum` output. The field can be an object of digests or a list of
+    `{path, sha256}`, at a dotted path; `-` reads standard input.
+  - `verify-artifacts value MANIFEST FIELD VALUE` compares one string field.
+  - Exit status: 0 accepted, 1 rejected (every problem listed), 2 input error.
+    Escaped `sha256sum` names are refused.
+- `VerifyMain.lean` is the executable's root, and `lean_exe «verify-artifacts»` is
+  a default target. The plan named `Verify/Main.lean`; it is a separate root
+  instead, because `AuditGuarantees` imports the verifier and both roots define
+  `main`. The plan layout is updated.
+- The `AuditGuarantees` audit now also checks the verifier:
+  - its four theorems use only the standard axioms;
+  - its compiled code, followed from `cliMain` (409 functions), reaches no
+    external implementation outside the Lean core and no Dovetail or Mathlib code.
+- `scripts/c_manifest.py --stage DIR` copies every C file to `DIR/<manifest path>`
+  and checks each copy, so `sha256sum` run in `DIR` prints the manifest's paths.
+  The verified build (step 9) needs this too.
+- `tests/test_verify_artifacts.py`:
+  - 24 synthetic checks:
+    - acceptance in both manifest shapes, from standard input, and with `./` and
+      binary-mode lines;
+    - each rejection: changed, extra, missing, duplicated in the output, empty
+      output, invalid or duplicated digest in the manifest;
+    - each input error, and the `value` mode.
+  - `--real` adds three checks on the current build:
+    - the 3,134 staged C files are accepted;
+    - the executable hash is accepted;
+    - one appended comment in a Dovetail C file is rejected with that file named.
+
+**Validation (under the limiter).**
+- `lake build`: 6,294 jobs, peak 701 MiB. The audit passes for the program and
+  the verifier.
+- The `dovetail-auctions` executable is unchanged (`79ceda1a…`).
+- `tests/test_verify_artifacts.py --real`: 27 checks pass, in 9 s, peak 947 MiB.
+- `tests/AuditRegressions.lean` and `tests/test_user_guide.py` (35 examples and
+  interactive mode) pass.
+- Note: `verify-artifacts` links only its three own objects, but it is 122 MB,
+  because Lean's JSON parser brings in the Lean runtime libraries. Its dynamic
+  dependencies are glibc only.

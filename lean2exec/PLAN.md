@@ -168,7 +168,10 @@ lean2exec/
     Guarantees.lean           section 5
     Cli/*.lean                interface (unverified)
     Verify/Manifest.lean      pure manifest comparison and its proofs
-    Verify/Main.lean          `verify-artifacts` executable
+    Verify/Cli.lean           `verify-artifacts` command line (`cliMain`)
+  VerifyMain.lean             root of the `verify-artifacts` executable (step 7: a separate
+                              root, because the audit imports both executables' code and
+                              each root defines `main`)
   AuditGuarantees.lean
   scripts/
     closure.lean              lists the import closure of the executable (used by the manifest)
@@ -179,6 +182,7 @@ lean2exec/
   docs/USER_GUIDE.md  docs/VERIFICATION.md  docs/RELEASING.md
   tests/run_tests.sh  tests/golden/       (no keys and no signed manifests committed)
   tests/determinism.sh        fresh second build must give a byte-identical artifact manifest (step 6)
+  tests/test_verify_artifacts.py  verifier tests; --real checks the current build's C files (step 7)
   packaging/dovetail-auctions.desktop
 ```
 

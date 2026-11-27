@@ -14,12 +14,13 @@ package dovetailAuctions where
 
 require dovetail from ".."
 
-/-- The verified core facade, the guarantee table and the interface. `Main` (the
-executable's root) is a module of this library so that Lake builds and traces it
-like any other module: `AuditGuarantees` imports it, and without this Lake could
-not order that import or rebuild the audit when the interface changes. -/
+/-- The verified core facade, the guarantee table, the interface and the artifact
+verifier. The executables' roots (`Main`, `VerifyMain`) are modules of this library
+so that Lake builds and traces them like any other module: `AuditGuarantees`
+imports `Main`, and without this Lake could not order that import or rebuild the
+audit when the interface changes. -/
 lean_lib DovetailAuctions where
-  roots := #[`DovetailAuctions, `Main]
+  roots := #[`DovetailAuctions, `Main, `VerifyMain]
 
 /-- Building this library runs the guarantee and compiled-code audit; it fails the
 build if a cited theorem uses a non-standard axiom or if the executed code reaches
@@ -31,3 +32,9 @@ lean_lib AuditGuarantees where
 @[default_target]
 lean_exe «dovetail-auctions» where
   root := `Main
+
+/-- Compares a release manifest with `sha256sum` output; the comparison is proved
+(`DovetailAuctions.Verify.Manifest`). Lean core only. -/
+@[default_target]
+lean_exe «verify-artifacts» where
+  root := `VerifyMain

@@ -1,5 +1,6 @@
 import DovetailAuctions.Guarantees
 import Main
+import DovetailAuctions.Verify.Cli
 import Lean.Compiler.IR.EmitUtil
 
 /-! # Audit of the guarantees and of the compiled code
@@ -19,6 +20,10 @@ Building this module runs two checks; the build fails if either fails.
 3. Every Dovetail function reachable from `main` must also be reachable from the
    core entry points: the interface reaches the proved code only through
    `DovetailAuctions.Core`.
+4. The artifact verifier (`verify-artifacts`): its theorems use only the standard
+   axioms, and its compiled code, followed from `DovetailAuctions.Verify.cliMain`,
+   reaches no external implementation outside the Lean core and no Dovetail or
+   Mathlib code.
 
 What this does not show: it checks declarations in the environment, not the bytes of
 the generated C files (that is the job of the C manifest, plan section 7), and it
@@ -102,6 +107,11 @@ def checkCode (env : Environment) (entryPoints : List Name) : CodeReport := Id.r
 
 end DovetailAuctions.Audit
 
+/-- The verifier's theorems. -/
+def verifierTheorems : List Name :=
+  [``DovetailAuctions.Verify.check_sound, ``DovetailAuctions.Verify.accepted_same_paths,
+   ``DovetailAuctions.Verify.accepted_digest, ``DovetailAuctions.Verify.check_complete]
+
 open DovetailAuctions.Audit in
 run_cmd do
   let env ← getEnv
@@ -116,8 +126,14 @@ run_cmd do
   let bypass := program.visited.toList.filter fun n =>
     ((moduleOf env n).map (·.getRoot == `Dovetail) |>.getD false) && !covered n
   let roots := code.byRoot.toList.map (fun (r, c) => s!"{r}: {c}") |>.mergeSort (· ≤ ·)
+  let verifierFailures ← liftCoreM (checkTheorems env verifierTheorems)
+  let verifier := checkCode env [``DovetailAuctions.Verify.cliMain]
+  let verifierForeign := verifier.visited.toList.filter fun n =>
+    ((moduleOf env n).map (fun m => m.getRoot == `Dovetail || m.getRoot == `Mathlib) |>.getD false)
   let failures := theoremFailures ++ code.failures ++ program.failures ++
-    (bypass.map fun n => s!"{n}: Dovetail function reached from main but not through the core entry points").toArray
+    (bypass.map fun n => s!"{n}: Dovetail function reached from main but not through the core entry points").toArray ++
+    verifierFailures ++ verifier.failures ++
+    (verifierForeign.map fun n => s!"{n}: reached from verify-artifacts, which must use Lean core only").toArray
   logInfo m!"Guarantee audit: {DovetailAuctions.citedTheorems.length} cited theorems checked \
     (axioms allowed: propext, Classical.choice, Quot.sound).\n\
     Compiled-code audit: {code.reachable} reachable functions from \
@@ -125,6 +141,8 @@ run_cmd do
     {code.coreExterns} Lean core runtime primitives; by library: {roots}.\n\
     Without compiled code (not callable at run time): {code.noIR.size}.\n\
     Whole program from main: {program.reachable} reachable functions; \
-    Dovetail reached only through the core: {bypass.isEmpty}."
+    Dovetail reached only through the core: {bypass.isEmpty}.\n\
+    Artifact verifier: {verifierTheorems.length} theorems checked; {verifier.reachable} reachable \
+    functions from cliMain, Lean core only: {verifierForeign.isEmpty && verifier.failures.isEmpty}."
   unless failures.isEmpty do
     throwError m!"Audit failed:\n{"\n".intercalate failures.toList}"
