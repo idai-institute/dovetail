@@ -916,3 +916,68 @@ interactive mode).
   signed hash `08e4e39a…`, the same as the working-tree build and the step-9
   verified build.
 - No build directory was left behind.
+
+## Step 11: tamper test suite and release dry run
+
+**Why.** The plan's section 10 lists 14 tamper cases. Most of them fail before any
+build, and steps 8–10 already test them. Still missing were:
+- the cases that fail only after the build has started: a forged C file or a forged
+  `.olean` in the dependency cache, and a wrong executable hash;
+- a fake toolchain on `PATH`, and the network being unavailable;
+- a release done from start to finish, as the documents describe it.
+
+**What.**
+- **`tests/run_tests.sh`** runs the whole suite:
+  - by default (about a minute on a built tree), `lake build` plus every test that
+    needs no further build;
+  - with `--full`, also the real-build variants, the tamper suite and the dry run.
+
+  Its header maps each of the 14 cases to the tests that cover it.
+- **`tests/test_tamper.py`** (about 50 minutes) uses a real signed release and a
+  private dependency cache: a hard-link farm of `.lake/packages`. A file is forged by
+  replacing the farm's link with a new file, so the real cache is never written; the
+  test checks that at the end. Its cases:
+  - a forged Mathlib `.olean`: `lake build verified` fails at step 5, and
+    `verify_release.sh --build` fails at its dependency check;
+  - a forged Mathlib C file in the cache, plus a manifest re-signed with one C file
+    dropped and one added: the build fails at step 7, after the Lean build and
+    `leanchecker`, and reports all three files;
+  - a manifest re-signed with a wrong executable hash: the build compiles and links,
+    then fails at step 9.
+
+  Each case also checks that `dist/` was emptied.
+- **`tests/test_dry_run.py`** (about 75 minutes) is a release named `v0.0.0-dryrun`
+  with a test key:
+  - The maintainer side runs in a clone: release commit, `lake build`, then
+    `release.sh`, which writes 16 files.
+  - A loopback HTTP server publishes the files.
+  - The user side downloads them and runs the verification commands extracted from
+    the text `docs/RELEASING.md` says to publish. Forged build outputs are planted in
+    the user's clone and must be ignored.
+  - `lake build verified` then runs online and must produce the signed executable.
+    That executable must report the release and pass the user guide's examples.
+  - `verify_release.sh --checkout --build` must rebuild the same executable.
+  - The same signed files served as a newer release must be rejected by both tools.
+- **Cheap cases added to the fast suites:**
+  - `test_build_verified.py`:
+    - a fake `elan` and `lean` first on `PATH` fails at step 3;
+    - a fake `lean` alone is ignored, because the toolchain is resolved through elan;
+    - online retrieval with no network fails at step 2;
+    - a changed `lean-toolchain` fails at step 4.
+  - `test_verify_release.py`:
+    - `--checkout` of a clone with a tampered build script or verifier fails, using
+      the published script;
+    - a changed `lean-toolchain` and a changed lock file fail.
+- `docs/RELEASING.md` asks for `run_tests.sh --full` on the release commit before
+  publishing.
+
+**Validation so far.** `run_tests.sh` (fast), under the limiter: every suite passes.
+- the audit regressions;
+- `verify-artifacts`: 24 checks;
+- the release manifest: 25;
+- the verified build: 37;
+- the independent verifier: 110;
+- the user guide: 37 examples;
+- the web interface: 26.
+
+The tamper and dry-run results follow in the next entry.

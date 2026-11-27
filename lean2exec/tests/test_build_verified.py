@@ -9,10 +9,13 @@ Each checks the failing step, the exit status, and that a stale lean2exec/dist/
 left from an earlier build is removed:
 - missing configuration (exit 2);
 - invalid signature, untrusted key, and an older release (step 2);
-- a toolchain whose githash differs from the manifest (step 3);
+- a toolchain whose githash differs from the manifest, and a fake `elan` and `lean`
+  first on PATH (step 3); a fake `lean` alone on PATH is ignored;
+- network unavailable in online mode (step 2);
 - a commit that is not in the repository (step 4);
 - the signed sources differ from the commit: a changed implementation, a changed
-  proof, a changed build script, a changed lock file, a missing and an extra file,
+  proof, a changed build script, a changed lock file, a changed lean-toolchain, a
+  missing and an extra file,
   and a changed executable bit (step 4).
 
 --full (runs Lean for a long time: use the resource limiter; needs a clean,
@@ -161,6 +164,35 @@ def fast(tmp):
     wrong, wrong_sig = write(tmp, 'githash', dict(good, lean_githash='0' * 40), key)
     expect_failure(build(repo, tmp, wrong, wrong_sig), 1, 'step 3 (pin the toolchain)', 'the manifest requires',
                    repo=repo)
+    # A fake toolchain first on PATH. A fake `lean` alone is ignored: the build
+    # resolves the toolchain through elan's own `lean`, so it passes step 3 here and
+    # stops at step 5 (this synthetic manifest has no build artifacts). A fake
+    # `elan` with its `lean` resolves to a fake toolchain whose githash differs.
+    fake = tmp / 'fake-toolchain'
+    (fake / 'bin').mkdir(parents=True)
+    (fake / 'prefix/bin').mkdir(parents=True)
+    (fake / 'prefix/bin/lean').write_text(f'#!/bin/sh\necho {"0" * 40}\n')
+    (fake / 'bin/lean').write_text(f'#!/bin/sh\necho {fake / "prefix"}\n')
+    (fake / 'bin/elan').write_text('#!/bin/sh\nexit 0\n')
+    for f in ('prefix/bin/lean', 'bin/lean', 'bin/elan'):
+        os.chmod(fake / f, 0o755)
+    lean_only = tmp / 'fake-lean-only'
+    lean_only.mkdir()
+    shutil.copy2(fake / 'bin/lean', lean_only / 'lean')
+    stale_dist(repo)
+    r = build(repo, tmp, m, s, extra={'PATH': f'{lean_only}:{os.environ["PATH"]}'})
+    expect_failure(r, 1, '[4/9]', 'step 5 (copy and check the prebuilt dependencies)', repo=repo)
+    stale_dist(repo)
+    expect_failure(build(repo, tmp, m, s, extra={'PATH': f'{fake / "bin"}:{os.environ["PATH"]}'}), 1,
+                   'step 3 (pin the toolchain)', f'--githash is {"0" * 40!r}', repo=repo)
+
+    # Network unavailable: online retrieval fails (nothing listens on the port);
+    # offline mode with the same files works (the cases above, and --full).
+    stale_dist(repo)
+    expect_failure(build(repo, tmp, m, s, extra={'DOVETAIL_MANIFEST': '', 'DOVETAIL_SIGNATURE': '',
+                                                  'DOVETAIL_RELEASE_URL': 'http://127.0.0.1:9'}),
+                   1, 'step 2 (authenticate the release manifest)', 'online retrieval failed', repo=repo)
+
     absent, absent_sig = write(tmp, 'absent', dict(good, dovetail_commit='f' * 40), key)
     expect_failure(build(repo, tmp, absent, absent_sig), 1, 'step 4', 'is not in this repository', repo=repo)
 
@@ -186,6 +218,7 @@ def fast(tmp):
     changed('script', 'lean2exec/scripts/c_manifest.py', 'digest')
     changed('verifier', 'lean2exec/DovetailAuctions/Verify/Manifest.lean', 'digest')
     changed('lock', 'lake-manifest.json', 'digest')
+    changed('toolchain-file', 'lean-toolchain', 'digest')
     changed('extra', 'lean2exec/Main.lean', 'drop')
     changed('missing', 'lean2exec/DovetailAuctions/Extra.lean', 'add')
     bits, bits_sig = write(tmp, 'bits', dict(good, executable_source_files=[]), key)

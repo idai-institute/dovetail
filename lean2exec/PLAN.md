@@ -188,7 +188,13 @@ lean2exec/
     release_manifest.py       the release manifest: commit files + artifact manifest (step 8)
     authenticate_manifest.py  online/offline retrieval, ssh-keygen -Y verify, release pin (step 8)
   docs/USER_GUIDE.md  docs/VERIFICATION.md  docs/RELEASING.md
-  tests/run_tests.sh  tests/golden/       (no keys and no signed manifests committed)
+  tests/run_tests.sh          the suite: fast by default, --full adds the real builds (step 11);
+                              no keys and no signed manifests committed; the user guide's
+                              examples are the golden outputs (tests/test_user_guide.py)
+  tests/test_tamper.py        tamper cases that need a build: forged cache .olean and C, wrong
+                              executable hash (step 11)
+  tests/test_dry_run.py       a release from start to finish with a test key and a loopback
+                              server, as RELEASING.md and VERIFICATION.md describe it (step 11)
   tests/determinism.sh        fresh second build must give a byte-identical artifact manifest (step 6)
   tests/test_verify_artifacts.py  verifier tests; --real checks the current build's C files (step 7)
   tests/test_release_manifest.py  signing and authentication tests with test-time keys; --real

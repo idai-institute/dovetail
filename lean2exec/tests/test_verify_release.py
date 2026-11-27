@@ -8,7 +8,8 @@ Default (fast, no Lean): releases are built from the clone's real commit (every
 file and digest is real) with placeholder build artifacts, through
 scripts/verification_files.py and a signed SHA256SUMS, as release.sh does. Checks:
 - a good release passes, alone and with --checkout;
-- --checkout rejects a changed tracked file and an extra untracked file;
+- --checkout rejects a changed tracked file (a proof, the build script, the
+  verifier) and an extra untracked file;
 - step 1: a signature by an untrusted key, a wrong namespace, a missing signature;
 - step 2: an asset changed after signing, a missing asset, an unexpected
   SHA256SUMS line, a required file not listed;
@@ -16,8 +17,8 @@ scripts/verification_files.py and a signed SHA256SUMS, as release.sh does. Check
   a malformed release-info.txt;
 - step 4: an executable that differs from the signed hash;
 - step 5: a commit absent from the clone; signed sources that differ from the
-  commit (implementation, proof, verifier, build script, a missing and an extra
-  file) and a wrong executable bit;
+  commit (implementation, proof, verifier, build script, lean-toolchain, lock
+  file, a missing and an extra file) and a wrong executable bit;
 - usage errors (exit 2): "latest", a trust anchor inside the repository.
 
 --full (runs Lean for a long time: use the resource limiter; needs a clean,
@@ -172,6 +173,12 @@ def fast(tmp, keys):
     fails(verify('v9.0.0', signers, g, repo, '--checkout'), 6, 'not in the release: Dovetail/Extra.lean',
           'extra untracked file')
     (repo / 'Dovetail/Extra.lean').unlink()
+    for path in ('lean2exec/scripts/build_verified.py', 'lean2exec/DovetailAuctions/Verify/Manifest.lean'):
+        f = repo / path
+        original = f.read_bytes()
+        f.write_bytes(original.replace(b'sha256', b'sha1', 1))
+        fails(verify('v9.0.0', signers, g, repo, '--checkout'), 6, path, f'changed {path} in the checkout')
+        f.write_bytes(original)
     passes(verify('v9.0.0', signers, g, repo, '--checkout'), 'restored checkout')
 
     # Step 1: the signature.
@@ -242,6 +249,8 @@ def fast(tmp, keys):
     changed('Dovetail/Mechanisms/Combinatorial/Allocation.lean', 'digest')
     changed('lean2exec/DovetailAuctions/Verify/Manifest.lean', 'digest')
     changed('lean2exec/scripts/build_verified.py', 'digest')
+    changed('lean-toolchain', 'digest')
+    changed('lake-manifest.json', 'digest')
     changed('lean2exec/Main.lean', 'drop')
     changed('lean2exec/DovetailAuctions/Extra.lean', 'add')
     fails(verify('v9.0.0', signers, make(dict(good, executable_source_files=[])), repo), 5,

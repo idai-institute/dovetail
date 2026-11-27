@@ -85,7 +85,14 @@ It:
 
 It uploads nothing.
 
-Before publishing, also run the slow checks:
+Before publishing, run the whole test suite on the release commit, including a dry run
+of this procedure with a test key (about 2.5 hours):
+
+```sh
+python3 scripts/resource_limited_run.py -- lean2exec/tests/run_tests.sh --full
+```
+
+Then run the slow checks on the real release:
 - **The official build**, offline, from a fresh clone:
 
   ```sh
