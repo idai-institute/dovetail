@@ -176,7 +176,9 @@ lean2exec/
   scripts/
     closure.lean              lists the import closure of the executable (used by the manifest)
     c_manifest.py             deterministic artifact manifest
-    build_verified.sh         staged, verified build (section 7)
+    build_verified.py         staged, verified build (section 7; `lake build verified`). Python
+                              rather than shell: it parses the manifest and needs exact
+                              control of the environment and of each command (step 9)
     verify_release.sh         independent verification: git, sha256sum, ssh-keygen only
     release.sh                maintainer: manifest, signature, self-check; prints the upload
                               command, never uploads (step 8)
@@ -188,6 +190,9 @@ lean2exec/
   tests/test_verify_artifacts.py  verifier tests; --real checks the current build's C files (step 7)
   tests/test_release_manifest.py  signing and authentication tests with test-time keys; --real
                               runs release.sh on this checkout (step 8)
+  tests/test_build_verified.py    verified build: early failures on a clone; --full runs a real
+                              verified build and a wrong-hash failure (step 9)
+  .gitignore                  dist/ (verified build output)
   packaging/dovetail-auctions.desktop
   webapp/                     local web interface: UNVERIFIED plumbing (server.py runs the
                               executable; static/ renders its output); added on request after step 7
@@ -237,7 +242,7 @@ dependency with `source-manifest.sha256` cannot arise.
 - Either way, the signature is checked first.
 
 **`lake build verified`** runs from `lean2exec/` (see section 14, item 16). It is a
-custom Lake target that calls `scripts/build_verified.sh`, which stops at the first
+custom Lake target that calls `scripts/build_verified.py`, which stops at the first
 failure:
 1. Delete `lean2exec/dist/`. A failed build therefore never leaves an executable
    there. Lake's own `.lake/build/bin` outputs are documented as unverified.
@@ -351,7 +356,7 @@ documented. Their versions are printed in the build log.
 7. **Verifier:** `verify-artifacts` and its proofs.
 8. **Release manifest:** schema, signing and verification (keys generated at test
    time), online and offline retrieval.
-9. **`lake build verified`:** `build_verified.sh` (fresh tree, staged sequential
+9. **`lake build verified`:** `build_verified.py` (fresh tree, staged sequential
    compile, `dist/` handling).
 10. **Independent verification and release docs:** `verify_release.sh`,
     `docs/VERIFICATION.md`, `docs/RELEASING.md`.
@@ -391,7 +396,7 @@ documented. Their versions are printed in the build log.
 | 2 | Changed mechanism implementation | fail at the file-list check |
 | 3 | Changed theorem or proof file | fail at the file-list check |
 | 4 | Changed generated C, in the staging copy and in the cache | fail at the C check |
-| 5 | Changed `build_verified.sh` or the verifier | the untouched published commands, run against the tampered tree, detect it |
+| 5 | Changed `build_verified.py` or the verifier | the untouched published commands, run against the tampered tree, detect it |
 | 6 | Wrong toolchain: edited `lean-toolchain`, or a fake `lean` first on `PATH` | fail at the `--githash` check |
 | 7 | Changed `lake-manifest.json` | fail |
 | 8 | Wrong reference hash (re-signed with a wrong value) | fail at the C or executable comparison |

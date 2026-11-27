@@ -50,3 +50,18 @@ lean_exe «dovetail-auctions» where
 lean_exe «verify-artifacts» where
   root := `VerifyMain
   needs := #[AuditGuarantees]
+
+/-- `lake build verified`: the official verified build (`scripts/build_verified.py`).
+It authenticates a signed release manifest (configured by the `DOVETAIL_*`
+environment variables), rebuilds from a fresh copy of the signed commit, checks
+every input and output against the manifest, and only then publishes
+`dist/dovetail-auctions`. It is never cached: each invocation runs every check. Not
+a default target. -/
+target verified pkg : Unit := Job.async do
+  let program := pkg.dir / "scripts" / "build_verified.py"
+  let child ← IO.Process.spawn {
+    cmd := "python3", args := #["-I", program.toString],
+    stdin := .null, stdout := .inherit, stderr := .inherit }
+  let code ← child.wait
+  if code != 0 then
+    error s!"the verified build failed (exit {code}); lean2exec/dist/ holds no executable"

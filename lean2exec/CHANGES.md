@@ -659,3 +659,77 @@ working-tree build. Step 9 (`lake build verified`) adds the build from a fresh
 - Root checks: `source_manifest.py --check`, `test_source_manifest.py`,
   `test_source_fingerprint.py`, `test_library.py` and `library.py --check` pass.
   The existing suites pass too: `test_verify_artifacts.py` and `test_webapp.py`.
+
+## Step 9: `lake build verified`
+
+**What.**
+- `lakefile.lean`: a custom target `verified`. `lake build verified` runs
+  `scripts/build_verified.py` and fails if it fails. It is not a default target,
+  and it is never cached: every run repeats every check. It is configured through
+  environment variables:
+  - `DOVETAIL_RELEASE`, `DOVETAIL_ALLOWED_SIGNERS`, `DOVETAIL_PRINCIPAL`;
+  - for offline mode, `DOVETAIL_MANIFEST` and `DOVETAIL_SIGNATURE`; for online
+    mode, `DOVETAIL_RELEASE_URL`;
+  - optional: `DOVETAIL_PACKAGES`, `DOVETAIL_WORK_PARENT`, `DOVETAIL_JOBS`,
+    `DOVETAIL_KEEP_WORK`, `DOVETAIL_LEAN_PREFIX`.
+- `scripts/build_verified.py` stops at the first failure, with the step named.
+  - Step 1 deletes `dist/` (and any partly published copy) first, so a failed or
+    interrupted build never leaves an executable there.
+  - Step 2 authenticates the manifest with step 8's script.
+  - Step 3 resolves the manifest's toolchain through elan (`lean +TOOLCHAIN`), not
+    through `PATH`, and checks its `--githash`. From then on it runs only that
+    toolchain's binaries, with an environment reduced to a whitelist.
+  - Step 4 runs `git archive` on the signed commit into a new private directory
+    (mode 0700). It checks every file against `source_files` in both directions,
+    and the executable bits. The working tree is never used.
+  - **From step 5 on, the build re-executes the copy of the script in that checked
+    tree**, so everything after the source check runs authenticated code.
+  - Step 5 copies the prebuilt dependency checkout and checks the 9,174 imported
+    prebuilt artifacts.
+  - Step 6:
+    - builds Dovetail and lean2exec from source, which kernel-checks the proofs
+      and runs `AuditGuarantees`; its report is printed;
+    - runs `leanchecker` on the 76 Dovetail and lean2exec modules in the
+      executable's closure: about 9 min, 1.09 GiB peak, measured;
+    - rechecks with `verify-artifacts`, built from the checked sources, the
+      sources (the build must not change them), the exact set of imported
+      dependency artifacts, and `lean_githash`.
+  - Step 7 computes the closure, copies every C file into a read-only staging
+    directory, and checks them with `verify-artifacts` in both directions.
+  - Step 8:
+    - checks the toolchain libraries;
+    - compiles only the staged copies with the manifest's compile command and
+      the pinned `clang`, one at a time by default, because of the 2 GiB budget;
+    - links with the manifest's link command and `-Wl,--trace`. The linker's
+      inputs must be exactly the compiled objects and the authenticated
+      toolchain libraries.
+  - Step 9 checks `executable_sha256`, then publishes `dist/dovetail-auctions` and
+    the authenticated manifest. It assembles them in a temporary directory beside
+    `dist/` and moves that into place with one atomic rename.
+  - The private build directory (about 9 GB) is removed at the end, whatever the
+    result.
+- `.gitignore`: `dist/`.
+- The plan names the script `build_verified.py` instead of `.sh`, because it
+  parses the manifest and needs exact control of the environment and of each
+  command.
+- `tests/test_build_verified.py` runs on clones of the repository, never on the
+  working tree, with keys generated at test time.
+
+**Trust limit, as planned.** `lake build verified` runs this repository's lakefile
+and the first steps of its own script. If an attacker changed those, it proves
+nothing. The independent workflow comes in step 10.
+
+**Validation.**
+- `lake build verified` without configuration: exit 2, and no `dist/`.
+- `tests/test_build_verified.py`: 29 checks, all passing. Each case also checks
+  that a stale `dist/` is removed and that no build directory is left behind.
+  - Exit 2: missing configuration.
+  - Step 2: a forged signature, a tampered manifest, an older release.
+  - Step 3: a wrong `lean_githash`.
+  - Step 4:
+    - a commit that is not in the repository;
+    - signed sources differing from the commit: the implementation
+      (`ProcurementCore.lean`), a proof file (`Allocation.lean`), a build script
+      (`c_manifest.py`), the verifier (`Manifest.lean`), the lock file
+      (`lake-manifest.json`), an extra file (`Main.lean`), a missing file, and an
+      executable bit.
