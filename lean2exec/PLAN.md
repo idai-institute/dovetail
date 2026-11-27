@@ -184,6 +184,8 @@ lean2exec/
   tests/determinism.sh        fresh second build must give a byte-identical artifact manifest (step 6)
   tests/test_verify_artifacts.py  verifier tests; --real checks the current build's C files (step 7)
   packaging/dovetail-auctions.desktop
+  webapp/                     local web interface: UNVERIFIED plumbing (server.py runs the
+                              executable; static/ renders its output); added on request after step 7
 ```
 
 ## 7. Verified build and release

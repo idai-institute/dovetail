@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dovetail Auctions</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<!-- UNVERIFIED PLUMBING: this page and webapp/server.py are not verified. They pass
+     inputs to the dovetail-auctions executable and display its output. -->
+<header class="top">
+  <div class="brand">
+    <span class="logo">◆</span>
+    <div>
+      <h1>Dovetail Auctions</h1>
+      <p class="sub">Auction and market mechanisms whose rules are proved in Lean</p>
+    </div>
+  </div>
+  <div class="meta">
+    <span class="pill warn" title="This page and its Python server are not verified">UI: unverified plumbing</span>
+    <span class="pill" id="version">…</span>
+    <span class="pill mono" id="hash" title="SHA-256 of the executable, computed by the web server">…</span>
+  </div>
+</header>
+
+<div class="banner">
+  <strong>What is verified here:</strong> every result is computed by the
+  <code>dovetail-auctions</code> executable, which runs the proved Lean code.
+  <strong>What is not:</strong> this web page and the Python server that calls the
+  executable are plumbing. They are not proved and may display something wrongly.
+  The executable's own text output is shown with every result, so you can compare.
+</div>
+
+<div class="layout">
+  <nav class="sidebar" id="mechanisms" aria-label="Mechanisms"></nav>
+  <main id="main">
+    <p class="muted">Loading…</p>
+  </main>
+</div>
+
+<footer class="foot">
+  Results come from the executable shown above. The guarantees are theorems about the
+  Lean functions it calls; this interface, the compilers, the runtime and the operating
+  system are not proved. See <code>docs/USER_GUIDE.md</code>.
+</footer>
+<script src="/app.js"></script>
+</body>
+</html>

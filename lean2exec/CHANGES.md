@@ -409,3 +409,46 @@ theorems are unchanged.
 - `tests/AuditRegressions.lean` and `tests/test_verify_artifacts.py` (24 synthetic
   checks) pass.
 - The executable changes, as expected for an interface change.
+
+## Web interface (unverified plumbing), on request
+
+**What.** `webapp/` is a local web interface with the same ten mechanisms. It is
+**unverified plumbing**: it computes nothing and only shows what the executable
+returns. This is stated in `webapp/README.md`, in a banner and a header badge on
+every page, in the code comments, and in a new user guide section.
+- `webapp/server.py`:
+  - Python standard library only; listens on 127.0.0.1.
+  - Runs `dovetail-auctions` with an argument list (no shell) and a 120 s timeout.
+  - Accepts only the mechanism names the executable lists and its documented
+    option and flag names. In particular, it refuses `--input` with a path;
+    JSON inputs go through a temporary file.
+  - Returns the executable's JSON, its text output and its standard error.
+- `webapp/static/` (`index.html`, `app.js`, `style.css`), with no external
+  resources:
+  - a sidebar of mechanisms, with rules and the input reference printed by
+    `dovetail-auctions info`;
+  - forms with one box per participant and an abstain option where allowed, plus
+    a JSON panel in the `--input` format, pre-filled with the guide's examples;
+  - a result table, the run-time check, the guarantees and proved limits with
+    theorem names, the command it ran, and the executable's own text and JSON
+    output;
+  - light and dark themes.
+  - Output is inserted as text, never as HTML.
+  - The form has browser validation turned off, so every error message comes
+    from the executable.
+
+**Validation.**
+- `tests/test_webapp.py` starts the server and passes 19 checks:
+  - static files; the meta hash equals `sha256sum` of the executable;
+  - runs with brackets, flags, online mode and JSON input;
+  - the page's text output is identical to running the executable directly;
+  - a label with shell characters is passed literally;
+  - executable errors are passed through;
+  - invalid JSON, an unknown mechanism, option, flag or mode are refused.
+- All ten result views were checked in Node against real executable output,
+  including edge cases: nobody bids, nobody served, no trade, no supplier.
+- Headless Firefox screenshots of sealed, sponsored (with the GSP comparison) and
+  a rejected input confirmed the layout.
+  - The first error screenshot showed no result: the browser's own `max`
+    validation silently blocked the form. Fixed with `novalidate`.
+- No Lean code changed.

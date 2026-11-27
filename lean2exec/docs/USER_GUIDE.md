@@ -20,6 +20,7 @@ Contents:
 - [Getting the program](#getting-the-program)
 - [Using the program](#using-the-program)
 - [The mechanisms](#the-mechanisms)
+- [Web interface (unverified)](#web-interface-unverified)
 - [Checking which program you have](#checking-which-program-you-have)
 - [Limits](#limits)
 
@@ -747,6 +748,20 @@ Proved limits:
       Dovetail.Examples.PostedPrice.gains_from_trade_missed
 Proved for the Lean functions this program calls. Not proved: this interface, the Lean-to-C compiler, the C compiler, the Lean runtime and the operating system.
 ```
+
+## Web interface (unverified)
+
+`webapp/` holds a local web interface that shows the same mechanisms in a browser:
+
+```sh
+python3 webapp/server.py      # from lean2exec/; opens http://127.0.0.1:8765/
+```
+
+**It is unverified plumbing.** The page and its Python server only pass your inputs
+to this executable and display what it returns. Every result is computed by the
+executable, and the executable's own text output is shown next to each result so
+that you can compare. The page and the server are not proved and are not covered
+by any guarantee. See `webapp/README.md`.
 
 ## Checking which program you have
 
