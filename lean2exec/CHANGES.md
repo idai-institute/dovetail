@@ -684,8 +684,11 @@ working-tree build. Step 9 (`lake build verified`) adds the build from a fresh
     and the executable bits. The working tree is never used.
   - **From step 5 on, the build re-executes the copy of the script in that checked
     tree**, so everything after the source check runs authenticated code.
-  - Step 5 copies the prebuilt dependency checkout and checks the 9,174 imported
-    prebuilt artifacts.
+  - Step 5 sets up the prebuilt dependency checkout and checks the 9,174 imported
+    prebuilt artifacts. The immutable build outputs (`.olean`, `.olean.server`,
+    `.olean.private`, `.ilean`, `.c`) are hard-linked; everything else is copied,
+    including Lake's trace and hash files and the package checkouts. See the next
+    entry for why.
   - Step 6:
     - builds Dovetail and lean2exec from source, which kernel-checks the proofs
       and runs `AuditGuarantees`; its report is printed;
@@ -706,7 +709,7 @@ working-tree build. Step 9 (`lake build verified`) adds the build from a fresh
   - Step 9 checks `executable_sha256`, then publishes `dist/dovetail-auctions` and
     the authenticated manifest. It assembles them in a temporary directory beside
     `dist/` and moves that into place with one atomic rename.
-  - The private build directory (about 9 GB) is removed at the end, whatever the
+  - The private build directory (about 1 GB) is removed at the end, whatever the
     result.
 - `.gitignore`: `dist/`.
 - The plan names the script `build_verified.py` instead of `.sh`, because it
@@ -733,3 +736,31 @@ nothing. The independent workflow comes in step 10.
       (`c_manifest.py`), the verifier (`Manifest.lean`), the lock file
       (`lake-manifest.json`), an extra file (`Main.lean`), a missing file, and an
       executable bit.
+
+## Step 9: hard-link the prebuilt dependency outputs
+
+**Why.** The first full test run copied the 8 GB dependency checkout. The copies
+were new files, so every page Lean and `leanchecker` read from them was charged to
+the build's own 2 GiB budget. The checkout did not fit, and the build became
+disk-bound: `leanchecker` ran for 49 minutes with 55 seconds of CPU time and 3.35
+million major page faults, against 9 minutes on the original files. The run was
+stopped on request.
+
+**What.** In step 5:
+- the build outputs that Lake never rewrites in place are hard links to the cache's
+  own files: `.olean`, `.olean.server`, `.olean.private`, `.ilean` and `.c`;
+- everything else is copied with its metadata, including Lake's trace and hash
+  files and the package checkouts;
+- if the cache and the build directory are on different file systems, the build
+  stops with a clear message.
+
+**Safety.**
+- Lake deletes a module's output files before rebuilding or unpacking it
+  (`Module.clearOutputArtifacts` in Lake 4.34). A rebuild inside the fresh tree
+  therefore creates new files and cannot write through a hard link into the
+  cache.
+- The imported artifacts are still checked before the build (step 5) and after it
+  (step 6, with `verify-artifacts`).
+- What this script cannot prevent: another process running as the same user
+  changing the cache while the build runs. The check after the build would
+  detect it.

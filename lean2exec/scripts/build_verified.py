@@ -19,9 +19,19 @@ the first failure, and then lean2exec/dist/ holds no executable.
     file, no stale build output.
     From here on, the build continues with the copy of this script in the checked
     tree, so the remaining steps run authenticated code.
- 5. Copy the prebuilt dependencies (Mathlib and the others) into the fresh tree and
+ 5. Set up the prebuilt dependencies (Mathlib and the others) in the fresh tree and
     check every prebuilt artifact the executable imports against
     `dependency_artifacts`. They are authenticated by hash, not rebuilt.
+    The build outputs Lake never rewrites (`.olean`, `.olean.server`,
+    `.olean.private`, `.ilean`, `.c`) are hard-linked, everything else (Lake's
+    trace and hash files, the package checkouts) is copied. Hard links keep the
+    build inside the 2 GiB budget of shared hosts: copies would be new files whose
+    pages, read again and again by Lean and leanchecker, must all be charged to the
+    build's own memory budget, which made leanchecker disk-bound (49 minutes
+    instead of 9). The cost: the linked files are the dependency cache's own
+    files. They are checked before the build and again after it (step 6), so a
+    change made during the build is detected, but this script cannot prevent
+    another process running as you from changing them meanwhile.
  6. Build Dovetail and lean2exec from source in the fresh tree. This kernel-checks
     every proof, and runs `AuditGuarantees` and `leanchecker` (which replays the
     declarations of every Dovetail and lean2exec module in the executable's import
@@ -51,7 +61,8 @@ arguments):
   DOVETAIL_PACKAGES         the prebuilt dependency checkout to copy (default: the
                             repository's .lake/packages, filled by `lake exe cache get`)
   DOVETAIL_WORK_PARENT      where the private build directory is created (default
-                            lean2exec/.lake; about 9 GB, removed at the end)
+                            lean2exec/.lake; about 1 GB, removed at the end). It must be on
+                            the same file system as DOVETAIL_PACKAGES (hard links, step 5)
   DOVETAIL_JOBS             parallel C compilations (default 1: under the 2 GiB limit of
                             shared hosts, parallel clang processes could run out of memory)
   DOVETAIL_KEEP_WORK=1      keep the build directory (tests, debugging)
@@ -342,6 +353,39 @@ def closure_objects(src_pkg, env, prefix, work):
     return objects
 
 
+LINKED_SUFFIXES = ('.olean', '.olean.server', '.olean.private', '.ilean', '.c')
+
+
+def link_packages(source, target):
+    """Recreates the dependency checkout: build outputs that Lake never rewrites are
+    hard-linked (same file, no new page cache); every other file is copied with its
+    metadata, so that Lake's own trace files are private to this build."""
+    linked = copied = 0
+    if os.stat(source).st_dev != os.stat(target.parent).st_dev:
+        raise Failure(f'{source} and the build directory are on different file systems, so the prebuilt '
+                      'outputs cannot be hard-linked: set DOVETAIL_WORK_PARENT to a directory on the same one')
+    for d, dirs, files in os.walk(source):
+        rel = Path(d).relative_to(source)
+        out = target / rel
+        out.mkdir(parents=True, exist_ok=True)
+        in_build = '.lake' in rel.parts and 'build' in rel.parts
+        for name in dirs:
+            if (Path(d) / name).is_symlink():
+                os.symlink(os.readlink(Path(d) / name), out / name)
+        dirs[:] = [x for x in dirs if not (Path(d) / x).is_symlink()]
+        for name in files:
+            f = Path(d) / name
+            if f.is_symlink():
+                os.symlink(os.readlink(f), out / name)
+            elif in_build and name.endswith(LINKED_SUFFIXES):
+                os.link(f, out / name)
+                linked += 1
+            else:
+                shutil.copy2(f, out / name)
+                copied += 1
+    return linked, copied
+
+
 def stage2(work):
     state = json.loads((work / 'state.json').read_text())
     origin, prefix = Path(state['origin']), Path(state['prefix'])
@@ -361,7 +405,8 @@ def stage2(work):
         if not packages.is_dir():
             raise Failure(f'no prebuilt dependencies at {packages}: run `lake exe cache get` in the repository')
         (src / '.lake').mkdir()
-        run(['cp', '-a', '--', packages, src / '.lake/packages'], env=env, what='copying the dependencies')
+        linked, copied = link_packages(packages, src / '.lake/packages')
+        info(f'{linked} prebuilt outputs hard-linked, {copied} other files copied from {packages}')
         deps = field(manifest, 'artifacts', 'dependency_artifacts')
         bad = []
         for logical, digest in sorted(deps.items()):
