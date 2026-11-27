@@ -812,3 +812,85 @@ before the import.
   - `leanchecker`: about 9 min;
   - the Lean build from source: about 4 min. No Lake artifact cache exists on this
     machine, so every module was rebuilt, not restored.
+
+## Step 10: independent verification and release docs
+
+**Why.** `lake build verified` trusts the repository it runs in: its lakefile, its
+scripts and its verifier. If an attacker controls the repository, that check proves
+nothing. Users therefore need a check that takes nothing from the repository, built
+from tools they already have, and documentation of what every check means.
+
+**What.**
+- **`scripts/verify_release.sh`**, the independent verifier.
+  - It uses bash, git, `sha256sum`, `ssh-keygen` and coreutils. It runs no Python and
+    no Lake target, and uses no verifier from the repository.
+  - It stops at the first failure: exit 1 for a failed check, 2 for a usage error.
+  - Its checks:
+    1. the signature of `SHA256SUMS`, on a private copy of the release files;
+    2. every release file against `SHA256SUMS`;
+    3. the expected release name (no rollback), and that `release-manifest.json` is
+       the manifest the text files came from;
+    4. the executable against `executable_sha256`;
+    5. the signed commit, extracted with `git archive`, against `sources.sha256` in
+       both directions, including the executable bits;
+    6. with `--checkout`, the user's working tree against the same list;
+    7. with `--build`:
+       - the toolchain's githash and the 9,174 prebuilt dependency artifacts;
+       - a from-source build (the proofs, the audit, then `leanchecker`);
+       - that the sources and dependencies are unchanged after the build;
+       - the 3,134 generated C files and the 23 toolchain libraries;
+       - compiling and linking the C itself with the signed commands, without Lake;
+       - that the result has the signed hash.
+  - It refuses an `allowed_signers` file inside the repository, and the release name
+    "latest".
+- **`scripts/verification_files.py`** writes the manifest's lists as plain
+  `sha256sum`-style text files, so the verifier needs no JSON parser.
+  `release-info.txt` records the manifest's own SHA-256, which binds the text files to
+  the JSON manifest.
+- **`scripts/release.sh`** now also:
+  - writes the verification files and copies `verify_release.sh` into the release;
+  - writes `SHA256SUMS` over all 14 release files and signs it, in the same namespace;
+  - runs `verify_release.sh --checkout` on its own output before moving it into place.
+
+  This differs from the plan's sketch, which verified the manifest's signature
+  directly. A signed `SHA256SUMS` covers the manifest, the executable, the text files
+  and the verifier script with one standard check (`ssh-keygen -Y verify`, then
+  `sha256sum -c`). The manifest's own signature remains, and `lake build verified`
+  uses it.
+- **`docs/VERIFICATION.md`** covers everything the spec's phase 10 asks for:
+  - the architecture, and how the proofs relate to the executable (the audit's checks
+    and `leanchecker`);
+  - how the C is generated, and why sources and C are authenticated separately;
+  - what exactly is hashed, and how the hashes are authenticated;
+  - checking a download, the official build, the independent verification (by
+    script and by hand), and offline use;
+  - what failures mean;
+  - the trusted computing base. The pipeline proves artifact identity and checks the
+    proofs; it does not verify the Lean-to-C compiler, clang or the linker.
+- **`docs/RELEASING.md`**: the key (creating it, protecting it, rotating it);
+  preparing the commit; `release.sh` and the slow pre-publication checks; publishing,
+  including the text to publish outside the repository; and the checks after
+  publishing.
+- The user guide and `Release.lean` now point to the two documents instead of calling
+  them planned. The executable is unchanged (`08e4e39a…`).
+
+**Tests.** `tests/test_verify_release.py`:
+- **Fast (no Lean):** 94 checks, all passing. They use synthetic releases of a
+  clone's real commit, signed with test-time keys outside the repository:
+  - good releases, with and without `--checkout`;
+  - `--checkout` with a changed tracked file and an extra untracked file;
+  - an untrusted key, a wrong namespace, and a missing signature;
+  - a file changed after signing, a missing file, an unexpected file name, and a
+    required file not listed;
+  - an older release, an unbound manifest, and a duplicate `release-info` key;
+  - a changed executable, and an absent commit;
+  - changed sources (implementation, proof, verifier, build script), a missing and an
+    extra file, and wrong executable bits;
+  - "latest", and an anchor inside the repository.
+- **`--full`:** `release.sh` makes a real release, then `verify_release.sh --checkout
+  --build` must reproduce the signed executable. The results are recorded in the next
+  entry.
+
+The other fast suites still pass: the release manifest (25 checks) and the verified
+build (29). The user-guide examples pass on the rebuilt executable (37 examples,
+interactive mode).

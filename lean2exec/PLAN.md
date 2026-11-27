@@ -179,7 +179,10 @@ lean2exec/
     build_verified.py         staged, verified build (section 7; `lake build verified`). Python
                               rather than shell: it parses the manifest and needs exact
                               control of the environment and of each command (step 9)
-    verify_release.sh         independent verification: git, sha256sum, ssh-keygen only
+    verify_release.sh         independent verification: bash, git, sha256sum, ssh-keygen,
+                              coreutils; --build rebuilds the executable (step 10)
+    verification_files.py     the manifest as plain sha256sum-style text files, signed with
+                              the other release files in SHA256SUMS (step 10)
     release.sh                maintainer: manifest, signature, self-check; prints the upload
                               command, never uploads (step 8)
     release_manifest.py       the release manifest: commit files + artifact manifest (step 8)
@@ -192,6 +195,8 @@ lean2exec/
                               runs release.sh on this checkout (step 8)
   tests/test_build_verified.py    verified build: early failures on a clone; --full runs a real
                               verified build and a wrong-hash failure (step 9)
+  tests/test_verify_release.py    independent verifier: failures on synthetic signed releases;
+                              --full runs release.sh and verify_release.sh --build (step 10)
   .gitignore                  dist/ (verified build output)
   packaging/dovetail-auctions.desktop
   webapp/                     local web interface: UNVERIFIED plumbing (server.py runs the

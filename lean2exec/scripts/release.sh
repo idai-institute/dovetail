@@ -15,13 +15,22 @@
 #     release-manifest.json      (scripts/release_manifest.py)
 #     release-manifest.json.sig  (ssh-keygen -Y sign -n dovetail-auctions-release)
 #     dovetail-auctions          (the executable the manifest describes)
+#     release-info.txt, sources.sha256, executable-files.txt, dependencies.sha256,
+#     c-files.sha256, toolchain-libs.sha256, compile-command.txt, link-command.txt,
+#     link-args.txt, link-order.txt
+#                                (the manifest as plain text, for the independent
+#                                 workflow; scripts/verification_files.py)
+#     verify_release.sh          (the independent verifier, docs/VERIFICATION.md)
+#     SHA256SUMS                 (sha256sum of every file above)
+#     SHA256SUMS.sig             (ssh-keygen -Y sign -n dovetail-auctions-release)
+#   The release is then checked with verify_release.sh, as users will check it.
 #
 # Nothing is uploaded: the script prints the upload command for the maintainer to
 # run. There is no signing service and no key in the repository.
 set -euo pipefail
 
 if [ $# -lt 5 ] || [ $# -gt 6 ] || { [ $# -eq 6 ] && [ "$6" != --allow-unreleased ]; }; then
-  sed -n '2,22p' "$0" >&2
+  sed -n '2,31p' "$0" >&2
   exit 2
 fi
 RELEASE=$1 KEY=$2 SIGNERS=$3 PRINCIPAL=$4 OUTDIR=$5
@@ -68,6 +77,18 @@ if actual != expected:
 print(f'executable sha256 {actual}')
 EOF
 
+echo "== verification files"
+python3 -I "$SCRIPTS/verification_files.py" "$WORK/release-manifest.json" "$WORK"
+cp "$SCRIPTS/verify_release.sh" "$WORK/verify_release.sh"
+chmod 755 "$WORK/verify_release.sh"
+
+echo "== SHA256SUMS"
+(cd "$WORK" && LC_ALL=C ls | grep -vxE 'SHA256SUMS(\.sig)?' | LC_ALL=C sort | xargs sha256sum > SHA256SUMS)
+ssh-keygen -Y sign -f "$KEY" -n "$NAMESPACE" "$WORK/SHA256SUMS"
+
+echo "== check the release as users will (verify_release.sh)"
+bash "$WORK/verify_release.sh" "$RELEASE" "$SIGNERS" "$PRINCIPAL" "$WORK" "$ROOT" --checkout
+
 mv "$WORK" "$DEST"
 trap - EXIT
 echo "== done: $DEST"
@@ -76,7 +97,8 @@ cat <<EOF
 
 To publish (not run by this script), from a checkout of the release commit:
   git tag -s $RELEASE && git push origin $RELEASE
-  gh release create $RELEASE $DEST/release-manifest.json $DEST/release-manifest.json.sig $DEST/dovetail-auctions
-Publish the signing key's fingerprint and the allowed_signers line on the website and
-in the release notes, outside the repository.
+  gh release create $RELEASE $DEST/*
+Publish the signing key's fingerprint, the allowed_signers line and the verification
+commands (docs/RELEASING.md) on the website and in the release notes, outside the
+repository.
 EOF

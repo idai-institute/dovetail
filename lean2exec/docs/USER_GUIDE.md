@@ -32,11 +32,10 @@ Contents:
 
 **Download (Linux x86-64).** No release is published yet: until then, build the
 program yourself (below). Each release will publish the binary `dovetail-auctions`
-and its SHA-256 hash in a signed release manifest. After downloading, check the hash
-yourself:
+with a signed list of hashes. After downloading, check the signature and the hash as
+described in `docs/VERIFICATION.md` (section "Checking a downloaded executable"), then:
 
 ```sh
-sha256sum dovetail-auctions        # must equal the published hash
 chmod +x dovetail-auctions
 ```
 
@@ -62,8 +61,9 @@ runs the audit `AuditGuarantees` first. The build fails in any of these cases:
   or a module named as part of Lean's core does not come from the Lean toolchain;
 - the program reaches Dovetail code other than through its verified core.
 
-A signed official build (`lake build verified`) and the release checks are planned;
-they will be described in `docs/VERIFICATION.md`.
+The official verified build (`lake build verified`) rebuilds a signed release from
+source and checks every stage against its signed manifest. It and the independent
+release check (`scripts/verify_release.sh`) are described in `docs/VERIFICATION.md`.
 
 **Desktop launcher.** To start the program by double-clicking:
 1. Put the binary on your `PATH`, for example in `~/.local/bin`.
@@ -784,8 +784,9 @@ See `webapp/README.md`.
 
 This self-check is a convenience, not a security check. A modified program can print
 anything. To verify a download, run `sha256sum` yourself and compare with a hash you
-trust: the one in the release's signed manifest (once releases are published), or
-the one from your own build of the same commit, since the build is reproducible.
+trust: the one in the release's signed files (once releases are published; see
+`docs/VERIFICATION.md`), or the one from your own build of the same commit, since the
+build is reproducible.
 
 ## Limits
 
