@@ -1,0 +1,38 @@
+{
+  "schema": "dovetail-verification-v1",
+  "module": "Dovetail.Examples.MarketMaker",
+  "bundle": "Dovetail.Examples.MarketMaker.bundle",
+  "certificate": "Dovetail.Examples.MarketMaker.certificate",
+  "assumptions": [
+    "A constant-product market maker as a component: a pool of two tokens that prices a swap so that the product of its reserves does not fall, with a proportional fee that stays in the pool, and shares issued against deposits. The interface has swaps with a stated minimum output, quotes, deposits, withdrawals and a read of the reserves.",
+    "The state holds the pool and every account's balances and shares. A client sees only replies. Every call is atomic and names the account it acts for; authentication of that account is an assumption on the port. Reentrancy and partial execution are outside the model.",
+    "Arithmetic is exact and rational. Deployed pools use integers and round; rounding direction is a known source of exploits and nothing here covers it.",
+    "Safety results hold after every client program over the interface, however adaptive or randomised: conservation of both tokens, accounting of shares, a valid pool, no negative balance, and a product per share squared that does not fall. The last share cannot be withdrawn.",
+    "Where a result mentions an external price, the price is a parameter. Nothing models how it forms or whether it can itself be manipulated. The aligned-price result bounds the accounts together, because one client program may act for any of them; it says nothing about value moving between accounts.",
+    "In the ordering results one player chooses which of its own swaps run before and after a trader's fixed call. Its swaps carry no minimum, and deposits and withdrawals are not among its moves. How a real system assigns ordering power, and at what cost, is not modelled. Doing nothing is an equilibrium only up to the trader's tolerance: the trader's own price impact always leaves something to trade against afterwards.",
+    "In the composition results a lender shares the ledger with the pool and lends a fixed fraction of the collateral's value according to its oracle. Strategies are finite sequences of swaps and loans by the borrower; the service is deterministic, so an adaptive program reduces to such a sequence. The condition for the incentive result is that the oracle never values the collateral token above the external price in any pool state.",
+    "One pool, two tokens, one fee. No routing, concentrated liquidity, fee tiers or time-averaged oracles. Nothing here is a verified implementation of an existing protocol."
+  ],
+  "requirement_notes": {
+    "incentive/no-trade-pays-at-an-aligned-price-for-every-client-program": {
+      "kind": "Bound on every strategy",
+      "scope": "Every client program, every fee between zero and one, every ledger whose pool is aligned with the external price. Shares are valued at the pool's claim per share."
+    },
+    "ordering/doing-nothing-is-an-equilibrium-up-to-the-tolerance": {
+      "kind": "Approximate equilibrium",
+      "scope": "Every strategy of the ordering player made of its own swaps before and after the trader's call. The bound is the gap between the value the trader sells at the external price and its stated minimum."
+    },
+    "ordering/sandwich-pays-when-the-minimum-is-slack": {
+      "kind": "Exhibited profitable deviation",
+      "scope": "One concrete market: pool of 1000 of each token, fee of three parts in a thousand, trader sells 100 with no minimum."
+    },
+    "composition/conservative-oracle-leaves-no-profitable-sequence": {
+      "kind": "Conditional composition result",
+      "scope": "Sufficient condition, not shown necessary. Finite sequences of swaps and loans by one borrower against one lender."
+    },
+    "boundary/spot-price-oracle-is-exploitable": {
+      "kind": "Checked counterexample",
+      "scope": "One concrete instance: the borrower moves the pool price, borrows at four fifths of the collateral's value at that price, and moves it back."
+    }
+  }
+}
