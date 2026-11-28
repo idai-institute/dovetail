@@ -1069,3 +1069,21 @@ Follow-up: the test's local server no longer prints a line per request. The hand
 
 `PLAN.md` section 6 now lists the README. Documentation only: no code, test or
 executable changes.
+
+## README: the hashes of the executable we built
+
+The README has a new section, "The executable we built, and how to check yours". The
+executable is not published, so the section lets anyone build it and compare.
+- **The executable:** `dovetail-auctions`, release `unreleased`, 145,512,600 bytes.
+  It was built from commit `2cf72b8` with Lean 4.34.1.
+- **Its hashes:** SHA-256 `08e4e39a…8b78`, SHA-512 `6dd863c1…f711` and SHA3-512
+  `9367b280…fe49`. The section gives them in full.
+- **The check:** clone, check out that commit, `lake exe cache get`, `lake build`, then
+  three commands that print `OK` or `FAILED`.
+- **What the check does not cover:** the hashes are unsigned, so they are only as
+  trustworthy as the repository.
+
+The SHA-256 is the one every fresh-clone build on this machine produced: the verified
+builds, the tamper tests and the dry run. The three check commands were run as written:
+they print `OK` for this executable and `FAILED` for a copy with one byte added.
+Documentation only.

@@ -16,6 +16,7 @@ in `PLAN.md`. The record of every change is in `CHANGES.md`.
 
 Contents:
 - [Status](#status)
+- [The executable we built, and how to check yours](#the-executable-we-built-and-how-to-check-yours)
 - [What we have](#what-we-have)
 - [Quick start](#quick-start)
 - [Tests](#tests)
@@ -29,9 +30,77 @@ Contents:
 | --- | --- |
 | Plan | All 11 steps of `PLAN.md` are done (branch `x86-emanuele`). |
 | Tests | The fast suite passes. The long tests passed when run separately: the tamper suite (27 checks) and the dry-run release (23 checks). `run_tests.sh --full` has not yet run start to finish in one go. Each of the 14 tamper cases in `PLAN.md` section 10 has a test. |
-| Release | **None published yet.** No release key exists. The program reports release `unreleased`. |
+| Release | **None published yet.** No release key exists. The program reports release `unreleased`. The hashes of the executable we built are below. |
 | Reproducibility | Byte-identical rebuilds on one machine, at different paths and from scratch. Not yet checked on a second machine. |
 | Platform | Linux x86-64 only. The executable depends only on glibc. |
+
+## The executable we built, and how to check yours
+
+The executable is not published yet, so build it yourself and compare its hashes
+with these. The build is reproducible, so the same commit and toolchain should give
+the same file, byte for byte.
+
+These are the hashes of the `dovetail-auctions` we built. It was built from commit
+`2cf72b83951ee2fdc424fe1a3dd0bc909f2a4ab4` (branch `x86-emanuele`), with Lean 4.34.1
+(toolchain commit `5045d0056413266e57c625dcd7c365b10e377c52`). It is 145,512,600 bytes
+and reports release `unreleased`.
+
+```text
+SHA-256   08e4e39a347b9f9685597bb2d34aefedd951595fd2fd4beecfc401f75de38b78
+SHA-512   6dd863c132b7c703122054ea307eeb83dfe4c8b0f0c2511d34040028a85949412d3b91bde72d56a2f4c644f011c4039aeccbc07da6e0514aefd620442862f711
+SHA3-512  9367b280826da05975121cc1914ba7c242296e0a5d8c3b3939af9ef4920c1c05f01eb284c4af5f1aeb09edda7cdb89bf1cdaff535def245a49ede6916210fe49
+```
+
+SHA-512 and SHA3-512 come from two different designs, so a forged file would have to
+break both.
+
+**To check.** You need Linux x86-64, git, coreutils, OpenSSL and
+[elan](https://github.com/leanprover/elan). elan installs the Lean version that
+`lean-toolchain` names. The build takes about 30 minutes and about 2 GiB of memory.
+
+1. Get the exact commit:
+
+   ```sh
+   git clone https://github.com/idai-institute/dovetail.git
+   cd dovetail
+   git checkout 2cf72b83951ee2fdc424fe1a3dd0bc909f2a4ab4
+   ```
+
+2. Download Mathlib's prebuilt files, then build:
+
+   ```sh
+   lake exe cache get
+   cd lean2exec
+   lake build
+   ```
+
+3. Compare. Each command must print `OK`:
+
+   ```sh
+   cd .lake/build/bin
+   echo "08e4e39a347b9f9685597bb2d34aefedd951595fd2fd4beecfc401f75de38b78  dovetail-auctions" | sha256sum -c --strict
+   echo "6dd863c132b7c703122054ea307eeb83dfe4c8b0f0c2511d34040028a85949412d3b91bde72d56a2f4c644f011c4039aeccbc07da6e0514aefd620442862f711  dovetail-auctions" | sha512sum -c --strict
+   openssl dgst -sha3-512 dovetail-auctions | grep -q '= 9367b280826da05975121cc1914ba7c242296e0a5d8c3b3939af9ef4920c1c05f01eb284c4af5f1aeb09edda7cdb89bf1cdaff535def245a49ede6916210fe49$' && echo 'SHA3-512: OK' || echo 'SHA3-512: FAILED'
+   ```
+
+If the hashes match, your executable is exactly the one we built. If they don't:
+- check that you are on the commit above;
+- check that `lean --version` reports 4.34.1;
+- check that the build used Mathlib's downloaded files;
+- if all three are right, please open an issue. The build has been reproduced only on
+  our machine so far, so a mismatch on another machine is worth knowing about.
+
+`dovetail-auctions provenance` also prints the SHA-256. That is only a convenience,
+because a modified program can print any hash. Always hash the file yourself.
+
+**What this check does not cover.**
+- **Where the hashes come from.** They are as trustworthy as this repository: anyone
+  who can change the repository can change the hashes. Signed releases (see
+  `docs/RELEASING.md`) will remove that weakness.
+- **Whether your source is genuine.** A match shows that your executable was built
+  from the commit above. It doesn't prove that commit is genuine.
+- **What "verified" covers.** The executable runs the proved Lean functions only as far
+  as described in [Known limits](#known-limits).
 
 ## What we have
 
