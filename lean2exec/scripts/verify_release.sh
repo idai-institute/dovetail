@@ -73,7 +73,10 @@ for tool in git sha256sum ssh-keygen sort comm cut find cp mktemp tar; do
   command -v "$tool" >/dev/null || { echo "verify_release: $tool not found" >&2; exit 2; }
 done
 case $RELEASE in latest|''|.*|*/*|*..*) echo "verify_release: name one specific release" >&2; exit 2 ;; esac
-[ -f "$SIGNERS" ] && [ -d "$ASSETS" ] && [ -d "$REPO/.git" ] || { echo "verify_release: missing input" >&2; exit 2; }
+if [ ! -f "$SIGNERS" ] || [ ! -d "$ASSETS" ] || [ ! -e "$REPO/.git" ]; then
+  echo "verify_release: missing input" >&2
+  exit 2
+fi
 REPO=$(cd "$REPO" && pwd -P)
 case "$(realpath "$SIGNERS")" in "$REPO"/*)
   echo "verify_release: the allowed signers file is inside the repository; it is not an independent trust anchor" >&2
