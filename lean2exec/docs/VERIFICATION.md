@@ -95,7 +95,7 @@ fails the build unless all of the following hold:
 7. **The entry points are the expected wrappers.** `Main.lean` and `VerifyMain.lean` are
    exactly the expected text.
 
-The verified build adds `leanchecker`. It replays every declaration of the 76 Dovetail and
+The verified build adds `leanchecker`. It replays every declaration of all Dovetail and
 `lean2exec` modules in the executable's closure through the kernel again, independently of
 the elaborator.
 
