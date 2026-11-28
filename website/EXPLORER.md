@@ -12,27 +12,11 @@ python3 website/serve.py --port 8765
 ```
 
 Open `http://127.0.0.1:8765`. The server binds to loopback by default and only
-serves the site assets and allowlisted repository source files. When accessing
-from a desktop, forward desktop port 8765 to this host's loopback port 8765.
-For example, from the desktop:
+serves the site assets and allowlisted repository source files. From another
+machine, forward the port over SSH (`ssh -N -L 8765:127.0.0.1:8765 <host>`).
 
-```sh
-ssh -N -L 8765:127.0.0.1:8765 sam@vps
-```
-
-For the current preview, forwarding is already active over the private Tailscale
-network. From the desktop PC, open **http://vps.taile8ac7a.ts.net:8765**
-(or http://100.70.60.26:8765). Tailscale forwards port 8765 to the site's loopback
-listener; desktop SSH is not needed. The forwarded endpoint was checked from
-the development host. No public Funnel or hosted Site was created.
-
-A running preview started for this task uses the user service
-`dovetail-proof-explorer.service`. Stop that preview with:
-
-```sh
-systemctl --user stop dovetail-proof-explorer
-tailscale serve --tcp=8765 off
-```
+The team server also hosts a static copy at `http://docs.idai.internal/explorer/`,
+built by `website/build_site.py` with the same allowlist.
 
 The experiments are illustrative JavaScript calculations. They are not Lean
 checking in the browser or a deployment attestation. The auction requirement

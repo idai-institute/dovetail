@@ -127,8 +127,8 @@ as maintained regressions before removing their old audit copies.
 Developers section, beside user-facing pages in `website/content/`. When you add a
 page here, list it in the `nav` of `mkdocs.yml`; `mkdocs build --strict` fails on
 pages missing from navigation, broken relative links and missing anchors. The site
-toolchain is the only pip dependency and does not invoke Lean. See
-[`website/README.md`](../website/README.md).
+toolchain is the only pip dependency and does not invoke Lean. Build it with
+`python3 website/build_site.py`; see [`website/README.md`](../website/README.md).
 
 ## Source checksums
 
