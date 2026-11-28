@@ -144,12 +144,13 @@ def test_compile_runs_lake_build_through_limiter(kit, ws, monkeypatch):
     assert "Built" in result.diagnostics
 
 
-def test_compile_flags_sorry_and_missing_file(kit, ws, monkeypatch):
+@pytest.mark.parametrize("quoted", ["'sorry'", "`sorry`"])
+def test_compile_flags_sorry_and_missing_file(kit, ws, monkeypatch, quoted):
     module = candidate_module("bob", NEG, 1)
     assert not kit.compile(module).ok
     (ws / module_path(module)).parent.mkdir(parents=True)
     (ws / module_path(module)).write_text("theorem t : False := sorry\n")
-    out = f"⚠ [1/1] Built {module}\nwarning: ././{module_path(module)}:1:8: declaration uses 'sorry'\n"
+    out = f"⚠ [1/1] Built {module}\nwarning: ././{module_path(module)}:1:8: declaration uses {quoted}\n"
     monkeypatch.setattr(toolkit_module, "run", Recorder([Completed([], 0, out, "", 1.0)]))
     result = kit.compile(module)
     assert not result.ok and "sorry" in result.diagnostics

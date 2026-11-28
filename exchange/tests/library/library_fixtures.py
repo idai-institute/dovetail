@@ -3,9 +3,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 PROJECT = Path(__file__).resolve().parents[2]
-DOVETAIL = PROJECT / "dovetail"
+DOVETAIL = PROJECT.parent
 CATALOG_DIR = PROJECT / "library" / "catalog"
-COPIED = ("docs/RANKED_PROPERTIES_PROOFS_PRIMITIVES.md", "Dovetail/Properties/Trace.lean",
+COPIED = ("docs/theory/RANKED_PROPERTIES_PROOFS_PRIMITIVES.md", "Dovetail/Properties/Trace.lean",
           "Dovetail/Temporal.lean", "lean-toolchain")
 
 

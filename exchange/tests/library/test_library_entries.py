@@ -32,8 +32,8 @@ def test_seed_parses_20_10_10_with_lean_names(seeds):
 
     safety = next(e for e in seeds if e.id == "safety-and-invariant-preservation")
     names = {d.name: d.module for d in safety.lean}
-    assert names["Dovetail.Properties.Safety"] == "Dovetail/Properties/Trace.lean"
-    assert names["Dovetail.Verification.Model.Safety"] == "Dovetail/Protocol/Verification.lean"
+    assert names["Dovetail.Properties.StateInvariant"] == "Dovetail/Properties/Trace.lean"
+    assert names["Dovetail.Verification.Model.StateInvariant"] == "Dovetail/Protocol/Verification.lean"
 
     proof = next(e for e in seeds if e.kind == "proof" and e.rank == 1)
     assert [d.name for d in proof.lean] == ["Dovetail.Consensus.ReliableBroadcast.cross_time_agreement"]
@@ -106,7 +106,7 @@ def test_store_round_trip_and_doc(tmp_path: Path, seeds):
     store.save(reviewed)
     store.write_doc()
     doc = (tmp_path / "docs/LIBRARY.md").read_text()
-    assert "[`Dovetail.Properties.Safety`](../Dovetail/Properties/Trace.lean)" in doc
+    assert "[`Dovetail.Properties.StateInvariant`](../Dovetail/Properties/Trace.lean)" in doc
     assert doc.count("Not machine-checked — not human reviewed") == len(seeds) - 1
     assert "Human reviewed (by Ada); not machine-checked" in doc and "quantifiers ok" in doc
 

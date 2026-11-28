@@ -16,7 +16,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-from pxc.core.config import PROJECT_ROOT, dovetail_source
+from pxc.core.config import PROJECT_ROOT, dovetail_source, library_commit
 
 BRANCH = "library/proposals"
 _thread_lock = threading.RLock()
@@ -49,7 +49,10 @@ class LibraryRepo:
         return (self.worktree / ".git").exists()
 
     def pinned_sha(self) -> str:
-        return git(self.source, "rev-parse", "HEAD")
+        try:
+            return library_commit(self.source)
+        except RuntimeError as error:
+            raise GitError(str(error)) from error
 
     def ensure(self) -> Path:
         """Create the worktree (idempotent). Re-uses the branch if it already exists."""
@@ -71,7 +74,7 @@ class LibraryRepo:
         return git(self.worktree, "rev-parse", "HEAD")
 
     def base_commit(self) -> str:
-        """The Dovetail commit the branch started from (merge base with the submodule HEAD)."""
+        """The Dovetail commit the branch started from (merge base with the pinned library commit)."""
         return git(self.worktree, "merge-base", "HEAD", self.pinned_sha(), check=False) or self.head()
 
     @contextmanager

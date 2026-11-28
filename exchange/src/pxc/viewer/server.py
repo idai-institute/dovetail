@@ -86,7 +86,7 @@ def library_module(viewer: Viewer, name: str) -> dict[str, Any]:
     lib = viewer.library
     roots = ([(lib.root, "library branch library/proposals")] if lib.root else []) + \
         [(PROJECT_ROOT / "lean", "pxc library module"), (PROJECT_ROOT / "work" / "dovetail", "shared checking tree"),
-         (PROJECT_ROOT / "dovetail", "Dovetail (pinned submodule)")]
+         (PROJECT_ROOT.parent, "Dovetail (repository root)")]
     for root, origin in roots:
         if (root / rel).is_file():
             return {"name": name, "path": str(root / rel), "origin": origin, "text": (root / rel).read_text()}

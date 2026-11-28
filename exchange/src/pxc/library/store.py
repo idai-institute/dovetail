@@ -5,7 +5,7 @@ The library lives inside a Dovetail checkout (the `library/proposals` worktree):
     library/entries/{properties,proofs,primitives,templates}/<id>.json
     docs/LIBRARY.md                                  generated, ranked-doc style
 
-Entry kinds are the three sections of Dovetail's `docs/RANKED_PROPERTIES_PROOFS_PRIMITIVES.md`
+Entry kinds are the three sections of Dovetail's `docs/theory/RANKED_PROPERTIES_PROOFS_PRIMITIVES.md`
 (`property`, `proof`, `primitive`) plus `template`, a request template from `library/catalog`
 kept verbatim under `template` so instantiation digests do not change.
 

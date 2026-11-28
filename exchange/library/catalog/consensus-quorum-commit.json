@@ -5,7 +5,7 @@
   "family": "consensus",
   "english": "Dovetail's certified quorum-commit use case (protocols/use-cases/quorum-commit.json, 11 requirements): four authenticated validators at height 7, at most one of which may equivocate; a certificate needs three distinct signers on an ideal public vote board. Certified: cross-time agreement on every execution of the actual arena, for every command sequence, and against every arbitrary-memory fault coalition of at most one validator; rejection of duplicate signers and stale certificates; decision finality; termination when honest votes on a common value are delivered. Counterexamples are certified too: two Byzantine validators can fork, and split honest votes can stall. This is quorum finality, not full asynchronous consensus. It has no requester-owned specification, so v1 accepts it only through the library-trust rule; the authoritative claim is the manifest's exact requirement list.",
   "properties": [
-    "Dovetail.Verification.Model.Safety",
+    "Dovetail.Verification.Model.StateInvariant",
     "Dovetail.Properties.Agreement",
     "Dovetail.Properties.Finality",
     "Dovetail.Properties.ByzantineResistance"

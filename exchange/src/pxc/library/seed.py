@@ -1,9 +1,9 @@
 """Seed entries from Dovetail's ranked doc and from the request-template catalog.
 
-`docs/RANKED_PROPERTIES_PROOFS_PRIMITIVES.md` has three sections ("Top 20 general properties",
+`docs/theory/RANKED_PROPERTIES_PROOFS_PRIMITIVES.md` has three sections ("Top 20 general properties",
 "Top 10 individual proofs", "Top 10 reusable primitives") of `### N. Title` entries. For each we
 keep the title, rank, the meaning (markdown with TeX), the boundary (proofs) and the Lean names.
-Lean names come from the backtick link texts (`[`Properties.Safety`](../Dovetail/Properties/Trace.lean)`)
+Lean names come from the backtick link texts (`[`Properties.StateInvariant`](../../Dovetail/Properties/Trace.lean)`)
 and the `**Theorem:**` links; modules come from the link targets. Short names are resolved to full
 names with a static index of the target file (`leanindex`); a bare backtick name elsewhere in the
 entry is added when it resolves in one of the entry's linked files. Seeds start
@@ -18,11 +18,11 @@ from .catalog import load_catalog
 from .leanindex import LeanIndex, index_file, module_name
 from .store import Entry, LeanDecl, from_catalog
 
-RANKED_DOC = "docs/RANKED_PROPERTIES_PROOFS_PRIMITIVES.md"
+RANKED_DOC = "docs/theory/RANKED_PROPERTIES_PROOFS_PRIMITIVES.md"
 SECTION_KINDS = (("general properties", "property"), ("individual proofs", "proof"),
                  ("reusable primitives", "primitive"))
 HEADING = re.compile(r"^### (\d+)\. (.+?)\s*$")
-LINK = re.compile(r"\[([^\]]*)\]\((?:\.\./)?(Dovetail/[^)\s]+\.lean)\)")
+LINK = re.compile(r"\[([^\]]*)\]\((?:\.\./)*(Dovetail/[^)\s]+\.lean)\)")
 BACKTICK = re.compile(r"`([^`\s]+)`")
 LABEL = re.compile(r"^\*\*(Meaning|Theorem|Boundary)[.:]?\*\*:?\s*", re.MULTILINE)
 SLUG_DROP = re.compile(r"[^a-z0-9]+")

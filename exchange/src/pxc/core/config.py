@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import subprocess
 import tomllib
 from pathlib import Path
 from typing import Any, Literal
@@ -35,8 +36,19 @@ def load_env(path: str | Path | None = None) -> dict[str, str]:
 
 
 def dovetail_source() -> Path:
-    """The pinned submodule (read-only reference)."""
-    return Path(os.environ.get("PXC_DOVETAIL_SOURCE", PROJECT_ROOT / "dovetail"))
+    """The Dovetail library: the repository root, one level above `exchange/` (read-only reference)."""
+    return Path(os.environ.get("PXC_DOVETAIL_SOURCE", PROJECT_ROOT.parent))
+
+
+def library_commit(source: Path) -> str:
+    """The pinned library commit: the last one that changed anything outside `exchange/`.
+
+    Commits that only touch the exchange keep the same pin, so `work/dovetail` stays valid."""
+    done = subprocess.run(["git", "-C", str(source), "log", "-1", "--format=%H", "--", ".", ":(exclude)exchange"],
+                          text=True, capture_output=True)
+    if done.returncode or not done.stdout.strip():
+        raise RuntimeError(f"cannot find the library commit of {source}: {done.stderr.strip()}")
+    return done.stdout.strip()
 
 
 def dovetail_workspace() -> Path:

@@ -162,7 +162,7 @@ def test_leaky_candidate_rejected(kit, fixture_seal):
     package = as_candidate("Leaky", "ng_00000000b001")
     kit.materialize(PROVIDER, "Candidates", package.files)
     compiled = kit.compile(package.manifest["module"])
-    assert not compiled.ok and "declaration uses 'sorry'" in compiled.diagnostics
+    assert not compiled.ok and "declaration uses `sorry`" in compiled.diagnostics
     assert "build failed" not in compiled.diagnostics
     receipt = kit.check_request(package, digest(package), fixture_seal, "fixture")
     assert not receipt.ok and not receipt.request_satisfied

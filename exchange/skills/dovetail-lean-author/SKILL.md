@@ -102,7 +102,7 @@ service. Worked example: `dovetail/Dovetail/Exchange/DataAccess.lean`.
 
 **Property vocabulary.** Precise definitions and quantifier scopes are in
 `dovetail/docs/PROPERTY_REFERENCE.md`. `library_properties` lists the reviewed names.
-- Model adapters: `Model.Safety`, `HonestTrace`, `Byzantine`, `Confidentiality`, `ConfidentialUntil`,
+- Model adapters: `Model.StateInvariant`, `HonestTrace`, `Byzantine`, `Confidentiality`, `ConfidentialUntil`,
   `Incentive`, `FiniteProbability`, `ResourceBound`.
 - Trace properties: `Properties.Agreement`, `Finality`, `LeadsTo`, `Within`.
 - Privacy: `Properties.PerfectPrivacy`, and `Privacy.Adjacency` with `DifferentialPrivacy`.

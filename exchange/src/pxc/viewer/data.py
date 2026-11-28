@@ -195,7 +195,7 @@ def _module_roots(run: Path) -> list[tuple[Path, str]]:
     roots = [(run / "fake-dovetail", "shared tree (this run)"),
              (PROJECT_ROOT / "lean", "pxc library module (shared tree, not in any package digest)"),
              (dovetail_workspace(), "shared checking tree"),
-             (dovetail_source(), "Dovetail library (pinned submodule)")]
+             (dovetail_source(), "Dovetail library (repository root)")]
     return [(root, origin) for root, origin in roots if root.is_dir()]
 
 

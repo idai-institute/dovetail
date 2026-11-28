@@ -12,7 +12,7 @@ Today, when one agent needs something from another (data, a computation, a commi
 
 - The **client** states what it wants as a formal requirement in Lean, for example "I receive each department's headcount and mean salary, and nothing else about the table".
 - The **provider** answers with code and a proof that the code meets the requirement.
-- Each side **checks the proof itself** with [Dovetail](dovetail/), our Lean library of verified protocol properties. A deterministic gateway, not the model, decides whether a proposal may be sent or accepted.
+- Each side **checks the proof itself** with [Dovetail](../README.md), our Lean library of verified protocol properties. A deterministic gateway, not the model, decides whether a proposal may be sent or accepted.
 - After acceptance the code runs on an executor **as often as agreed, with no model in the loop**.
 
 The humans on each side read the requirement (the "want"), not the code. The models write the code and the proof, and the proof checker is what both sides trust. If a model's code does not meet the requirement, whether by mistake or because the model was compromised, the check fails and no agreement is made.
@@ -92,7 +92,7 @@ Negotiations are durable and can last days: every state has a deadline, and agen
 |---|---|
 | `src/pxc/` | The Python implementation, one package per area above |
 | `lean/Dovetail/Exchange/` | Our Lean definitions and proofs: data access, capabilities, release ceiling, differential privacy |
-| `dovetail/` | The Dovetail library, as a git submodule pinned to one commit |
+| `../` | The Dovetail library: this directory lives inside its repository; the exchange pins the last library commit (see [`docs/lean.md`](docs/lean.md)) |
 | `library/catalog/` | Request templates with reference packages |
 | `demo/scenarios/` | The nine scripted scenarios |
 | `eval/` | The evaluation: `pxbench` (pxc against A2A baselines), the attack harnesses, `converse`, and `results/` |
@@ -104,11 +104,11 @@ Negotiations are durable and can last days: every state has a deadline, and agen
 
 ## Quick start
 
-Prerequisites: Linux with systemd user scopes (Lean runs under a 2 GiB memory limit by default; `PXC_LEAN_MEMORY_MIB`, `PXC_LEAN_CPU_PERCENT` and `PXC_LEAN_THREADS` raise it, see [`docs/lean.md`](docs/lean.md#resource-rules-from-dovetailagentsmd)), Python 3.13 with [`uv`](https://docs.astral.sh/uv/), Lean through [`elan`](https://github.com/leanprover/elan), and read access to the `dovetail` submodule (clone with `git clone --recurse-submodules`). Setting up Lean is fastest next to an already built Dovetail checkout at `../dovetail`; without one, the first build is slow. The scripted scenarios with `--lean fake` need no Lean at all. Real models need a key in `.env`.
+Prerequisites: Linux with systemd user scopes (Lean runs under a 2 GiB memory limit by default; `PXC_LEAN_MEMORY_MIB`, `PXC_LEAN_CPU_PERCENT` and `PXC_LEAN_THREADS` raise it, see [`docs/lean.md`](docs/lean.md#resource-rules-from-dovetailagentsmd)), Python 3.13 with [`uv`](https://docs.astral.sh/uv/), Lean through [`elan`](https://github.com/leanprover/elan). Setting up Lean is fastest after `lake build` at the repository root; without that `.lake`, the first build is slow. The scripted scenarios with `--lean fake` need no Lean at all. Real models need a key in `.env`.
 
 ```sh
 env -u UV_PROJECT_ENVIRONMENT uv sync --all-extras
-.venv/bin/pxc setup-dovetail                 # ~80 s from the sibling ../dovetail build; see docs/lean.md
+.venv/bin/pxc setup-dovetail                 # ~80 s from the root's built .lake (`lake build` at ../); see docs/lean.md
                                              # rerun after every pull that changes lean/: the tree in work/ is a copy
 
 # Every scenario end to end, scripted agents, fake Lean (~1.5 min):
@@ -323,13 +323,12 @@ The `pxc host demo` driver also accepts `--backend codex|claude`; it plays the h
 PXC_LIVE=1 .venv/bin/python -m pytest -m live              # real model APIs
 ```
 
-The lint is part of the test run (`tests/test_lint.py`) and can be run alone:
+The lint is the repository's (`../scripts/lint.py`, rules in [`../AGENTS.md`](../AGENTS.md#coding-rules)); `tests/test_lint.py` runs it on the exchange:
 
 ```sh
-.venv/bin/python tools/lint.py                 # exit 1 if a mandatory check fails; lists the warnings
-.venv/bin/python tools/lint.py --fix-comments  # delete every comment the rule refuses
+python3 ../scripts/lint.py                     # every language; exit 1 on any finding
+python3 ../scripts/lint.py --strip-comments    # delete every comment the rule refuses
 ```
 
-- **Mandatory on the core** (`src/`, the code this README describes): ruff's bug rules (pyflakes, syntax errors, pylint errors, bugbear; configured in `pyproject.toml`) and the comment rule.
-- **Comment rule.** No comments, except tool directives (`noqa`, `type: ignore`, ...), an owned `TODO(name): ...`, and a load-bearing comment marked `# keep: ...` (a security reason, an invariant, a license; for a block, on its first line). Explanations belong in docstrings.
-- **Warnings only** for `tests/`, `eval/` and `tools/` (the same two checks), and for the advisory ruff rules everywhere (`[tool.pxc.lint] advisory`: style, imports, modernisation). `eval/sats/mechanisms/` is exempt from the comment rule: their comments are part of the experiment.
+- **ruff** with the bug rules in `pyproject.toml` (pyflakes, syntax errors, pylint errors, bugbear), on all of `src/`, `tests/`, `eval/` and `tools/`.
+- **Comment rule.** No comments, except tool directives (`noqa`, `type: ignore`, ...), an owned `TODO(name): ...`, and a design note marked `# keep: ...` (a security reason, an invariant, a license; for a block, on its first line). Explanations belong in docstrings. `eval/sats/mechanisms/`, `eval/sats/r2/` and `eval/sats/x6/` are exempt: they are recorded benchmark programs.

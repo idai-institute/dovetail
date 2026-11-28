@@ -12,9 +12,9 @@ def register(subparsers: argparse._SubParsersAction) -> None:
     parser.add_argument("--workspace", type=Path, default=None,
                         help="checking tree (default: $PXC_DOVETAIL_WORKSPACE or work/dovetail)")
     parser.add_argument("--source", type=Path, default=None,
-                        help="pinned Dovetail checkout to clone (default: the dovetail submodule)")
+                        help="Dovetail checkout to clone at its library commit (default: the repository root)")
     parser.add_argument("--lake-from", type=Path, default=None,
-                        help="Dovetail checkout whose built .lake is copied (default: ../dovetail)")
+                        help="Dovetail checkout whose built .lake is copied (default: the repository root)")
     parser.add_argument("--no-build", action="store_true", help="clone, copy and sync only")
     parser.add_argument("--sync-only", action="store_true",
                         help="only mirror lean/Dovetail/Exchange into an existing workspace")

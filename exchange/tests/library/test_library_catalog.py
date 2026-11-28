@@ -11,7 +11,7 @@ from pxc.library.render import instantiate
 
 ROOT = Path(__file__).resolve().parents[2]
 CATALOG = ROOT / "library" / "catalog"
-DOVETAIL = ROOT / "dovetail"
+DOVETAIL = ROOT.parent
 NEG = "ng_00000000abcd"
 OURS = {"survey/randomized-response", "auction/sealed", "broadcast/reliable",
         "consensus/quorum-commit", "aggregate/private-selection", "bitcoin/consensus",

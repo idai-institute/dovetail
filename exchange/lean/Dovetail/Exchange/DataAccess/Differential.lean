@@ -43,17 +43,17 @@ variable {α β : Type}
 
 theorem of_one_le {c : ℝ≥0∞} (hc : 1 ≤ c) (p : PMF α) : RatioLE c p p := fun x => by
   calc p x = 1 * p x := (one_mul _).symm
-    _ ≤ c * p x := mul_le_mul_right' hc _
+    _ ≤ c * p x := mul_le_mul_left hc _
 
 theorem refl (p : PMF α) : RatioLE 1 p p := of_one_le le_rfl p
 
 theorem mono {a b : ℝ≥0∞} {p q : PMF α} (h : RatioLE a p q) (hab : a ≤ b) : RatioLE b p q :=
-  fun x => (h x).trans (mul_le_mul_right' hab _)
+  fun x => (h x).trans (mul_le_mul_left hab _)
 
 theorem trans {a b : ℝ≥0∞} {p q r : PMF α} (h₁ : RatioLE a p q) (h₂ : RatioLE b q r) :
     RatioLE (a * b) p r := fun x => by
   calc p x ≤ a * q x := h₁ x
-    _ ≤ a * (b * r x) := mul_le_mul_left' (h₂ x) _
+    _ ≤ a * (b * r x) := mul_le_mul_right (h₂ x) _
     _ = a * b * r x := (mul_assoc _ _ _).symm
 
 /-- Ratios multiply through an adaptive step. -/
@@ -116,7 +116,7 @@ theorem LearnsPrivately.mono {I : Interface} {Data : Type} {ε ε' : ℝ} {δ δ
       ≤ ENNReal.ofReal (Real.exp ε) * (view svc client D').toOuterMeasure B + δ :=
         (h X client).2 D D' (hadj D D' near) B
     _ ≤ ENNReal.ofReal (Real.exp ε') * (view svc client D').toOuterMeasure B + δ' :=
-        add_le_add (mul_le_mul_right' (ENNReal.ofReal_le_ofReal (Real.exp_le_exp.mpr hε)) _) hδ
+        add_le_add (mul_le_mul_left (ENNReal.ofReal_le_ofReal (Real.exp_le_exp.mpr hε)) _) hδ
 
 /-- An exact guarantee is a perfect differential guarantee for every adjacency that the entitlement
 cannot see. -/
@@ -194,7 +194,8 @@ theorem learnsPrivately_budgeted (adjacent : Dataset → Dataset → Prop) (budg
   have atoms : ∀ q, RatioLE (ENNReal.ofReal (Real.exp (cost q))) (code D q) (code D' q) :=
     fun q => ratioLE_of_differentialPrivacy (h q) near
   have run := (budgeted_eval budget cost code D D' atoms client.traced budget).map Prod.snd
-  simpa only [view, Program.run, budgeted, PMF.pure_bind] using run
+  simp only [view, Program.run, budgeted, PMF.pure_bind]
+  exact run
 
 /-! ## The geometric mechanism (discrete Laplace) -/
 

@@ -82,9 +82,9 @@ src/pxc/host/      integration: provider host app, demo        (written last, by
 
 ## Library (`/library/mcp` MCP, `/library/api` REST; reading open, submitting needs a token)
 
-Dovetail is the data library. Entries live as one JSON file each in a worktree of the Dovetail
-submodule on the LOCAL branch `library/proposals` (`work/library-dovetail`, created by
-`pxc library init`, never pushed; the submodule checkout is not touched):
+Dovetail is the data library. Entries live as one JSON file each in a worktree of the repository
+(started from the pinned library commit) on the LOCAL branch `library/proposals` (`work/library-dovetail`,
+created by `pxc library init`, never pushed; the repository checkout is not touched):
 `library/entries/{properties,proofs,primitives,templates}/<id>.json` plus the generated
 `docs/LIBRARY.md` (ranked-doc style, regenerated on every commit). Each write is one local commit
 with the user's git identity. Without an initialised worktree the library serves the templates in

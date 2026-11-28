@@ -9,7 +9,7 @@ Decisions (see docs/lean.md):
 - `compile` runs `lake build <module>`, not `lake env lean <file>`: dependents (the candidate,
   `check-request`, `specification.py`, executor entrypoints) import the module's `.olean`, and a
   module may import the party's own helper modules, which `lake env lean` would not build.
-  Output mentioning `declaration uses 'sorry'` counts as a failed compile.
+  Output mentioning `declaration uses 'sorry'` (Lean 4.34: backquoted) counts as a failed compile.
 - `check_request` writes the package files itself (they must lie under some
   `Dovetail/Exchange/Candidates/<agent>/`), requires the manifest module to be one of the
   package files, and binds the receipt to `digest(package)`, the seal file digest, and the
@@ -49,7 +49,7 @@ MANIFEST_SCHEMAS = ("dovetail-verification-v1", "dovetail-verification-v2", "dov
 IMPORT = re.compile(r"^\s*import\s+([A-Za-z_][A-Za-z_0-9.]*)\s*$", re.MULTILINE)
 CANDIDATES = "Dovetail/Exchange/Candidates/"
 BANNER = re.compile(r"^Build limits: .*LEAN_NUM_THREADS=1\n", re.MULTILINE)
-SORRY = "declaration uses 'sorry'"
+SORRY = re.compile(r"declaration uses ['`]sorry['`]")
 STATUS_LINE = re.compile(r"^(?:✔|⚠|✖|ℹ)\s*\[\d+/\d+\]\s+\S+\s+(\S+)")
 
 
@@ -179,7 +179,7 @@ class LeanToolkit:
         diagnostics = filter_build_output(done.output)
         if done.timed_out:
             diagnostics += f"\nerror: compile timed out after {timeout_s}s"
-        ok = done.ok and SORRY not in done.output
+        ok = done.ok and not SORRY.search(done.output)
         if done.ok and not ok:
             diagnostics += "\nerror: the module (or a local import) uses sorry"
         return CompileResult(ok=ok, module=module, diagnostics=diagnostics.strip(),
@@ -321,7 +321,7 @@ class LeanToolkit:
             output = BANNER.sub("", done.output).replace(scratch_rel, "<check>")
         if done.timed_out:
             output += f"\nerror: timed out after {timeout_s}s"
-        ok = done.ok and SORRY not in output
+        ok = done.ok and not SORRY.search(output)
         duration = time.monotonic() - started
         return CompileResult(ok=ok, module=label, diagnostics=output.strip(), log_path=done.log_path,
                              duration_s=round(duration, 3))

@@ -1,9 +1,9 @@
 """Create and maintain the shared checking tree `work/dovetail` (`pxc setup-dovetail`).
 
 Steps (each idempotent):
-1. clone the pinned submodule commit into `work/dovetail` (`git clone --shared`, detached HEAD);
-   the submodule checkout itself is never touched;
-2. populate `.lake` by a plain recursive copy of a sibling Dovetail checkout's `.lake` whose
+1. clone the pinned library commit (`library_commit`) of the repository into `work/dovetail`
+   (`git clone --shared`, detached HEAD); the repository checkout itself is never touched;
+2. populate `.lake` by a plain recursive copy of the repository root's `.lake` whose
    Lake pins (lake-manifest.json, lean-toolchain, lakefile.lean) are byte-identical; otherwise
    fall back to `lake exe cache get` (mathlib oleans only, much slower to finish);
 3. sync our `lean/Dovetail/Exchange/**` into the tree (never deleting party areas
@@ -22,7 +22,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from pxc.core.config import PROJECT_ROOT, dovetail_source, dovetail_workspace
+from pxc.core.config import PROJECT_ROOT, dovetail_source, dovetail_workspace, library_commit
 
 from .lock import workspace_lock
 from .runner import Completed, limited, run
@@ -63,8 +63,8 @@ BASE_TARGETS = ("dovetail-audit", "Dovetail.Protocol.Verification")
 
 
 def lake_source() -> Path:
-    """A sibling Dovetail checkout whose built `.lake` we copy (read-only; never modified)."""
-    return Path(os.environ.get("PXC_DOVETAIL_LAKE_SOURCE", PROJECT_ROOT.parent / "dovetail"))
+    """The Dovetail checkout whose built `.lake` we copy: the repository root (read-only; never modified)."""
+    return Path(os.environ.get("PXC_DOVETAIL_LAKE_SOURCE", PROJECT_ROOT.parent))
 
 
 def receipts_root(workspace: Path | None = None) -> Path:
@@ -108,7 +108,10 @@ def _git(*args: str, cwd: Path | None = None) -> str:
 
 
 def pinned_commit(source: Path) -> str:
-    return _git("-C", str(source), "rev-parse", "HEAD")
+    try:
+        return library_commit(source)
+    except RuntimeError as error:
+        raise SetupError(str(error)) from error
 
 
 def clone(source: Path, workspace: Path, commit: str) -> str:

@@ -16,7 +16,7 @@ def valueText : Json → String
   | j => j.compress
 
 def rowOfJson : Json → Except String Row
-  | .obj fields => pure (fields.fold (fun acc key value => acc ++ [(key, valueText value)]) [])
+  | .obj fields => pure (fields.foldl (fun acc key value => acc ++ [(key, valueText value)]) [])
   | _ => throw "each dataset row must be a JSON object"
 
 def rowToJson (row : Row) : Json :=

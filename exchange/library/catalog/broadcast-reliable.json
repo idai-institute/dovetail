@@ -5,7 +5,7 @@
   "family": "broadcast",
   "english": "Dovetail's certified Bracha reliable broadcast (protocols/reliable-broadcast.json, 24 requirements). The symbolic protocol covers arbitrary n and decidable payload types with at most f static Byzantine identities and n > 3f; the representative arena has four participants and a faulty designated sender, over ideal authenticated asynchronous links. Certified: cross-time agreement on every execution without any fairness assumption; integrity (an honest source's value is the one delivered, nothing is fabricated); finality of accepted values; rejection of stale sessions and forged honest identities; idempotent replay; no false equivocation blame; quadratic honest transmission cost. Totality and honest-source validity hold under explicit eventual-delivery and fair-processing premises. This is reliable dissemination, not consensus or total ordering: a silent malicious source may cause fair non-termination, fairness gives no finite deadline, and more than f faults can fork. It has no requester-owned specification, so v1 accepts it only through the library-trust rule; the authoritative claim is the manifest's exact requirement list.",
   "properties": [
-    "Dovetail.Verification.Model.Safety",
+    "Dovetail.Verification.Model.StateInvariant",
     "Dovetail.Properties.Agreement",
     "Dovetail.Properties.Finality",
     "Dovetail.Properties.Authentication",
