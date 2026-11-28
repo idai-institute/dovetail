@@ -152,8 +152,10 @@ def main():
         ok(signed['release'] == RELEASE and signed['dovetail_commit'] == commit, 'the manifest names the release commit')
 
         # 4. Publish on a loopback server.
-        handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(published))
-        handler.log_message = lambda *a: None
+        class Quiet(http.server.SimpleHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+        handler = functools.partial(Quiet, directory=str(published))
         server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         base = f'http://127.0.0.1:{server.server_address[1]}'

@@ -1011,3 +1011,43 @@ them.
 
 The time estimates are corrected from these runs: the tamper suite takes about 70
 minutes, the dry run about 90, and `run_tests.sh --full` about 3 hours.
+
+## Step 11: dry-run result
+
+`tests/test_dry_run.py` was run under the limiter on commit ccf9eee. All 23 checks
+passed, in about 83 minutes of running time: 22:34–23:14, then 08:18–09:01. The
+laptop was suspended from 23:14 to 08:18, during the official build, and the run
+simply resumed.
+- **Maintainer.** The checks run in a clone:
+  - The dependency objects in the clone were checked to be copies, not links into the
+    real cache, and then deleted.
+  - The release commit `v0.0.0-dryrun` was made, then `lake build`, which compiled the
+    objects again.
+  - `release.sh` wrote 16 files and passed its own `verify_release.sh --checkout`. The
+    manifest names the release commit.
+- **Publishing and download.** A loopback HTTP server served the files. The test user
+  downloaded them all. All five verification commands taken from `docs/RELEASING.md`
+  passed, including `release v0.0.0-dryrun`. The downloaded executable has the signed
+  hash.
+- **Official build.** Forged build outputs were planted in the user's clone: a
+  Dovetail `.olean`, a generated C file and an executable. `lake build verified` then
+  ran online from the local server and succeeded.
+  - The executable in `dist/` has the signed hash.
+  - It reports release `v0.0.0-dryrun`.
+  - It passes the user guide's examples.
+- **Independent rebuild.** `verify_release.sh --checkout --build`, run from the
+  downloaded files, rebuilt the same executable.
+- **Rollback.** The same signed files were served as release `v0.0.1`.
+  - `lake build verified` rejected them at step 2 and emptied `dist/`.
+  - `verify_release.sh` rejected them at check 3.
+- No build directory was left behind.
+
+Follow-up: the test's local server no longer prints a line per request. The handler's
+`log_message` is now overridden in a subclass; the old code set it on the
+`functools.partial` object, which had no effect.
+
+**Step 11 result.** The plan's 14 tamper cases each have a test (see the map in
+`tests/run_tests.sh`):
+- the fast suite passes;
+- the tamper suite: 27 checks;
+- the dry run: 23 checks.
