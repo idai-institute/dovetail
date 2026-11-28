@@ -264,6 +264,11 @@ import Dovetail.Mechanisms.MultiUnit.RangeBarrier
 import Dovetail.Mechanisms.MultiUnit.Bundled
 import Dovetail.Mechanisms.MultiUnit.AsymptoticBarrier
 import Dovetail.Mechanisms.MultiUnit.Normalization
+import Dovetail.Mechanisms.TransactionFee.BaseFee
+import Dovetail.Mechanisms.TransactionFee.Boundaries
+import Dovetail.Mechanisms.TransactionFee.Dominant
+import Dovetail.Mechanisms.TransactionFee.Arena
+import Dovetail.Mechanisms.TransactionFee.Nash
 import Dovetail.Institutions.ParticipatoryBudgeting.Model
 import Dovetail.Institutions.ParticipatoryBudgeting.ResidualPayments
 import Dovetail.Institutions.ParticipatoryBudgeting.ResidualBudget
@@ -329,6 +334,12 @@ import Dovetail.Finance.MarketMaker.Aligned
 import Dovetail.Finance.MarketMaker.Ordering
 import Dovetail.Finance.MarketMaker.Oracle
 import Dovetail.Examples.MarketMaker
+import Dovetail.Consensus.CommitReveal
+import Dovetail.Consensus.CommitRevealConsumer
+import Dovetail.Consensus.CommitRevealService
+import Dovetail.Examples.CommitReveal
+import Dovetail.Examples.CommitRevealCertificate
+import Dovetail.Examples.TransactionFee
 import Dovetail.Examples.AuditExtensions.Retry
 import Dovetail.Examples.AuditExtensions.Ports
 import Dovetail.Examples.AuditExtensions.Adaptive

@@ -1,0 +1,53 @@
+{
+  "schema": "dovetail-verification-v1",
+  "module": "Dovetail.Examples.CommitRevealCertificate",
+  "bundle": "Dovetail.Examples.CommitReveal.bundle",
+  "certificate": "Dovetail.Examples.CommitReveal.certificate",
+  "assumptions": [
+    "A commit-and-reveal randomness beacon: every participant commits to a value in a finite commutative group and then reveals it, and the output is the sum of the revealed values. The last revealer sees every other value before deciding whether to reveal its own.",
+    "Commitments are hiding and binding: nobody learns a value before it is revealed and nobody can change one after committing. No commitment scheme is modelled and no computational claim is made.",
+    "A withheld value is left out of the output. Other rules, such as substituting a default value or restarting the round, give the last revealer different options and are not covered.",
+    "One honest value is uniform and independent of everything else. The other participants' committed values are arbitrary; the results hold whatever they are. Only the last revealer is strategic.",
+    "Withholding forfeits a deposit. That the deposit is actually collected, and that the last position is fixed and known, are assumptions about the surrounding system.",
+    "The bias results count the sums at which the output lands in a set of outcomes; with a uniform honest value these counts, divided by the size of the group, are probabilities. One withholding option at most doubles the probability of any event.",
+    "The incentive condition is on the consumer of the beacon: if no two outcomes differ in value to the last revealer by more than the deposit, always revealing is a Nash profile of the arena's game, randomised strategies included, and the consumer's outcome then has the law a uniform source would give.",
+    "With no reliance on the deposit, every event on a consumer's outcome is at most twice as likely as with a uniform source, and the total of any non-negative function of the output is at most doubled. These bounds are for one round with one participant in the last position.",
+    "The election consumer takes the output as the name of the leader. The statement about the existing four-coin election assumes a bijection between the group and the sixteen outcomes of four coins; that election's own modules are unchanged.",
+    "As a component, the beacon is a service with one call per round. The last revealer's committed value and rule may differ from round to round but are fixed in advance and do not depend on earlier outputs. Under revealing, every client program has the same law of results as against an ideal uniform source.",
+    "Incentives are analysed for one round and one participant in the last position. Collusion among several late revealers, incentives across several rounds, bias carried from one round to the next, and other beacon designs are outside the certificate. The existing beacon and leader-election examples are separate and unchanged."
+  ],
+  "requirement_notes": {
+    "bias/one-withholding-option-at-most-doubles-any-event": {
+      "kind": "Parametric bound",
+      "scope": "Every finite commutative group, every committed value, every withholding rule and every set of outcomes."
+    },
+    "incentive/no-deterministic-rule-beats-revealing": {
+      "kind": "Bound on deterministic strategies",
+      "scope": "Every setting in which the largest payoff difference between two outputs is at most the deposit. Superseded by the Nash requirement, which also covers randomised strategies; kept as the exact-payoff form."
+    },
+    "incentive/revealing-not-nash-when-a-prize-exceeds-the-deposit": {
+      "kind": "Exhibited profitable deviation",
+      "scope": "Every finite commutative group and setting with a prize for one output above the deposit, and a nonzero committed value. The arena's own strategic game at horizon one."
+    },
+    "bias/target-probability-doubles-in-the-arena": {
+      "kind": "Exact payoff",
+      "scope": "A prize of one for a single target and no deposit, so that the payoff is the probability of hitting the target."
+    },
+    "incentive/revealing-is-nash-when-the-deposit-covers-the-stake": {
+      "kind": "Equilibrium",
+      "scope": "Every finite commutative group and every setting in which the largest payoff difference between two outputs is at most the deposit. Every strategy of the last revealer, randomised included. The arena's own strategic game at horizon one."
+    },
+    "consumer/every-event-on-the-outcome-at-most-doubles": {
+      "kind": "Parametric bound",
+      "scope": "Every finite commutative group, committed value, withholding rule, consumer and event on its outcome. Needs no deposit. The sum of the other values is uniform."
+    },
+    "election/existing-four-coin-election-keeps-its-law": {
+      "kind": "Conditional on a bijection",
+      "scope": "Any group in bijection with the sixteen outcomes of four coins, with the last value revealed."
+    },
+    "component/revealing-beacon-is-an-ideal-source-for-every-client": {
+      "kind": "Refinement",
+      "scope": "Every client program over the one-call interface, with any number of calls, and every sequence of committed values fixed in advance."
+    }
+  }
+}
