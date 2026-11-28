@@ -1,0 +1,60 @@
+name: lean2exec
+# Builds the downstream lean2exec package (dovetail-auctions) whenever the library it
+# imports, or the package itself, changes. `lake build` runs the guarantee and
+# compiled-code audit (AuditGuarantees.lean), so a renamed or weakened cited theorem,
+# or new executed code that reaches an external implementation, fails here instead of
+# silently. The root `core` job does not see lean2exec: scripts/dovetail.py excludes it.
+on:
+  pull_request:
+    paths:
+      - 'Dovetail/**'
+      - 'Dovetail.lean'
+      - 'lakefile.lean'
+      - 'lake-manifest.json'
+      - 'lean-toolchain'
+      - 'lean2exec/**'
+      - '.github/workflows/lean2exec.yml'
+      - '.github/actions/lean-setup/**'
+  push:
+    branches: [main]
+    paths:
+      - 'Dovetail/**'
+      - 'Dovetail.lean'
+      - 'lakefile.lean'
+      - 'lake-manifest.json'
+      - 'lean-toolchain'
+      - 'lean2exec/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: lean2exec-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  lean2exec:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      LEAN_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v7
+      # Root toolchain, pinned dependencies, Mathlib cache, restored Dovetail .oleans.
+      - uses: ./.github/actions/lean-setup
+      - name: Same toolchain as the library
+        run: cmp lean-toolchain lean2exec/lean-toolchain
+      # Fast suite: `lake build` (with the audit), the audit's negative tests, and the
+      # verifier, manifest, verified-build, release-verification, user-guide and web tests.
+      - name: Build and fast tests
+        run: lean2exec/tests/run_tests.sh
+      # The import closure must equal what Lake linked (about 40 s on a built tree).
+      - name: C manifest against the real build
+        working-directory: lean2exec
+        run: python3 tests/test_verify_artifacts.py --real
+      # Informational: a library change that alters executed code changes these, and
+      # lean2exec/README.md must then be updated at the next release.
+      - name: Executable hashes
+        working-directory: lean2exec/.lake/build/bin
+        run: |
+          ls -l dovetail-auctions verify-artifacts
+          sha256sum dovetail-auctions verify-artifacts
+          grep -o '[0-9a-f]\{64\}' ../../../README.md | head -1 | sed 's/^/README SHA-256: /'

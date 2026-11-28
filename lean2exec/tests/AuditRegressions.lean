@@ -23,6 +23,9 @@ def callsExternal (n : Nat) : Nat := external n
 
 def safe (n : Nat) : Nat := n + 1
 
+/-- Mentions only the input type of `vickrey`, not anything it computes. -/
+theorem vacuousVickrey (b : Dovetail.Examples.Vickrey.Bids) : b = b := rfl
+
 end AuditRegressions
 
 /-- Fails unless `failures` is nonempty and mentions `fragment`. -/
@@ -44,4 +47,12 @@ run_cmd do
   expectFailure "no compiled code" "no compiled code" (checkCode env [``AuditRegressions.fine]).failures
   unless (checkCode env [``AuditRegressions.safe]).failures.isEmpty do
     throwError "audit regression: safe code was rejected"
+  -- Check 5: a statement linked to `vickrey` only through its input type is rejected,
+  -- also when cited next to the real bridges; the real table is accepted.
+  let withVacuous (m : DovetailAuctions.MechanismId) : List Name :=
+    (DovetailAuctions.guarantees m).flatMap (·.theorems) ++
+      (if m = .vickrey then [``AuditRegressions.vacuousVickrey] else [])
+  expectFailure "linkage: input type only" "vacuousVickrey" (checkLinkage env withVacuous).2
+  unless (checkLinkage env).2.isEmpty do
+    throwError m!"audit regression: the guarantee table fails check 5: {(checkLinkage env).2}"
   logInfo "audit regressions: all checks reject their bad inputs and accept the good ones"

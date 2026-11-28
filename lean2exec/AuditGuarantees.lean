@@ -27,9 +27,14 @@ runs the audit.
    reaches no external implementation outside the Lean core and no Dovetail or
    Mathlib code.
 5. Every theorem cited for a mechanism is a statement about code that mechanism
-   executes: its statement, after unfolding reducible definitions (such as
-   `abbrev mechanism`), mentions a function in the definitional closure of
-   `DovetailAuctions.Core.executedFunctionsOf` for that mechanism.
+   executes: its statement, after unfolding Dovetail definitions, mentions a
+   *computed function* (not a type, a predicate, an instance or a projection) that
+   is linked to the mechanism. Linked are the computed functions in the
+   definitional closure of `DovetailAuctions.Core.executedFunctionsOf`, and then,
+   until nothing changes, those on one side of a cited equation or `↔` whose other
+   side mentions a linked one (bridges such as `Core.vickrey_spec`). Types do not
+   count, because every statement about a mechanism's inputs mentions them. Theorems
+   in `comparisonTheorems`, about a rule the mechanism does not run, are exempt.
 6. The executed definitions, the program's entry point and the verifier's `cliMain`
    depend on no axiom other than the three standard ones (in particular, not on
    `sorryAx`), and `sorryAx` is not reachable in their compiled code.
@@ -179,6 +184,34 @@ partial def unfoldClosure (env : Environment) (reducibleOnly : Bool) :
       | _ => []
     unfoldClosure env reducibleOnly (next ++ rest) acc
 
+/-- A definition that computes something: not a type or type family (such as
+`abbrev Bids := Fin 4 → Bid`), not a predicate, not an instance and not a
+structure projection. -/
+def isComputedFunction (env : Environment) (n : Name) : Bool :=
+  let type? := match env.find? n with
+    | some (.defnInfo d) => some d.type
+    | some (.opaqueInfo d) => some d.type
+    | _ => none
+  match type? with
+  | none => false
+  | some type => !type.getForallBody.isSort && !Meta.isInstanceCore env n && !env.isProjectionFn n
+
+/-- The computed Dovetail functions that the given names unfold to. -/
+def computedClosure (env : Environment) (names : List Name) : List Name :=
+  (unfoldClosure env false names {}).toList.filter (isComputedFunction env)
+
+/-- The two sides of a statement `∀ …, a = b` or `∀ …, a ↔ b`. -/
+def equationSides? (statement : Expr) : Option (Expr × Expr) :=
+  let body := statement.getForallBody
+  match body.eq? with
+  | some (_, lhs, rhs) => some (lhs, rhs)
+  | none => body.iff?
+
+/-- Cited, as stated limits, for comparison with a rule the mechanism does not run.
+Check 5 does not apply to them; check 1 does. -/
+def comparisonTheorems : List Name :=
+  [``Dovetail.Examples.UseCases.BilateralTrade.midpoint_manipulable]
+
 /-- Check 5: every cited theorem is about code its mechanism executes. -/
 def checkLinkage (env : Environment)
     (cited : MechanismId → List Name := fun m => (guarantees m).flatMap (·.theorems)) :
@@ -186,14 +219,30 @@ def checkLinkage (env : Environment)
   let mut count := 0
   let mut failures := #[]
   for m in MechanismId.all do
-    let executed := unfoldClosure env false (Core.executedFunctionsOf m) {}
+    -- (theorem, computed functions of its statement, of each side if it is an equation)
+    let statements := (cited m).filterMap fun t => (env.find? t).map fun info =>
+      let fns (e : Expr) := computedClosure env e.getUsedConstants.toList
+      (t, fns info.type, (equationSides? info.type).map fun (l, r) => (fns l, fns r))
+    let mut linked : NameSet := (computedClosure env (Core.executedFunctionsOf m)).foldl (·.insert ·) {}
+    let mut changed := true
+    while changed do
+      changed := false
+      for (_, _, sides) in statements do
+        let some (lhs, rhs) := sides | continue
+        for (known, other) in [(lhs, rhs), (rhs, lhs)] do
+          if known.any linked.contains then
+            for f in other do
+              unless linked.contains f do
+                linked := linked.insert f
+                changed := true
     for t in cited m do
       count := count + 1
-      let some info := env.find? t | continue  -- reported by `checkTheorems`
-      let statement := unfoldClosure env true info.type.getUsedConstants.toList {}
-      unless statement.toList.any executed.contains do
+      if comparisonTheorems.contains t then continue
+      let some (_, fns, _) := statements.find? (·.1 == t) | continue  -- reported by `checkTheorems`
+      unless fns.any linked.contains do
         failures := failures.push
-          s!"{t}: cited for {m.key}, but its statement mentions no function that {m.key} executes"
+          s!"{t}: cited for {m.key}, but its statement mentions no function that {m.key} executes \
+            or that a cited equation links to it (types do not count)"
   return (count, failures)
 
 /-- Check 7: core-named modules come from the running toolchain. Returns the number
@@ -266,7 +315,7 @@ run_cmd do
     Artifact verifier: {verifierTheorems.length} theorems checked; {verifier.reachable} reachable \
     functions from cliMain, Lean core only: {verifierForeign.isEmpty && verifier.failures.isEmpty}.\n\
     Theorem-to-code linkage: {linked} citations, each about code its mechanism executes: \
-    {linkFailures.isEmpty}.\n\
+    {linkFailures.isEmpty} ({comparisonTheorems.length} cited for comparison, exempt).\n\
     Executed definitions, Cli.main and cliMain: standard axioms only: {codeAxiomFailures.isEmpty}; \
     sorryAx unreachable: {sorryFailures.isEmpty}.\n\
     Core origin: {coreModules} Init/Std/Lean modules, all from the toolchain library: \
