@@ -43,6 +43,9 @@ runs:
       with:
         path: |
           .lake/build/lib/lean
-        # A new namespace prevents restoring the old, much larger native cache.
-        key: ${{ runner.os }}-dovetail-lean-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.sha }}
-        restore-keys: ${{ runner.os }}-dovetail-lean-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+          .lake/build/ir/**/*.c
+          .lake/build/ir/**/*.c.hash
+        # keep: Lake requires generated C alongside .oleans to reuse elaboration.
+        # Native objects and executables stay out of this cache.
+        key: ${{ runner.os }}-${{ runner.arch }}-dovetail-lean-v3-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.sha }}
+        restore-keys: ${{ runner.os }}-${{ runner.arch }}-dovetail-lean-v3-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
