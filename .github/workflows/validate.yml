@@ -65,4 +65,6 @@ jobs:
         with:
           path: |
             .lake/build/lib/lean
+            .lake/build/ir/**/*.c
+            .lake/build/ir/**/*.c.hash
           key: ${{ steps.setup.outputs.cache-primary-key }}
