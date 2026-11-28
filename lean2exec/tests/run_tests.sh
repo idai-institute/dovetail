@@ -65,6 +65,8 @@ run() {
 }
 run lake build
 run lake env lean tests/AuditRegressions.lean
+run python3 tests/test_closure.py
+run python3 tests/test_c_manifest.py
 run python3 tests/test_verify_artifacts.py
 run python3 tests/test_release_manifest.py
 run python3 tests/test_build_verified.py
