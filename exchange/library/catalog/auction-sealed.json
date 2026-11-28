@@ -1,0 +1,50 @@
+{
+  "entry_id": "auction/sealed",
+  "kind": "certified",
+  "title": "Sealed-bid second-price auction with escrow (certified)",
+  "family": "auction",
+  "english": "Dovetail's certified sealed-bid second-price auction (protocols/sealed-auction.json, 33 requirements). The operational fixture has four authenticated bidders with bids and values 0..3 and three escrow units each, served by a trusted reference server with a durable append-only log and crash recovery. Certified: escrow conservation on every behavioural and arbitrary-memory Byzantine execution; bid privacy against adaptive coalitions until the close-time winner/price release; settlement within three enabled rounds, and finality; truthful bidding as an exact Nash equilibrium against arbitrary private-memory deviations, and truthful dominance for any number of bidders; ex-post individual rationality at zero participation cost; highest-bid allocation with second-price payment and no deficit; server refinement, crash atomicity and durability, and commit idempotence. It also certifies counterexamples: profitable collusion, and failed participation under positive fees. It has no requester-owned specification, so v1 accepts it only through the library-trust rule; the authoritative claim is the manifest's exact requirement list.",
+  "properties": [
+    "Dovetail.Verification.Model.Safety",
+    "Dovetail.Verification.Model.Byzantine",
+    "Dovetail.Verification.Model.ConfidentialUntil",
+    "Dovetail.Verification.Model.ViewIncentive",
+    "Dovetail.Verification.Model.Incentive",
+    "Dovetail.StrategicGame.Dominant",
+    "Dovetail.StrategicGame.IndividuallyRational",
+    "Dovetail.Protocol.ServiceRefinement"
+  ],
+  "cost": "minutes",
+  "validated": false,
+  "params_schema": {
+    "type": "object",
+    "properties": {},
+    "required": [],
+    "additionalProperties": false
+  },
+  "spec": {
+    "files": {
+      "@@spec_path@@": "import Dovetail.Examples.AuctionAssumptions\n\n/-! Library entry `auction/sealed` (certified), recorded for client `@@client@@`, negotiation\n`@@neg@@`, spec version @@version@@. Documentation only: this entry has no requester-owned\nspecification and is accepted only through the library-trust rule.\n\nDovetail manifest: `protocols/sealed-auction.json` (dovetail-verification-v3)\nBundle: `Dovetail.Examples.Auction.Complete.bundle`\nCertificate: `Dovetail.Examples.Auction.Complete.certificate` -/\n"
+    },
+    "module": "@@spec_module@@"
+  },
+  "reference": {
+    "files": {},
+    "manifest": {
+      "schema": "dovetail-verification-v3",
+      "module": "Dovetail.Examples.AuctionAssumptions",
+      "bundle": "Dovetail.Examples.Auction.Complete.bundle",
+      "certificate": "Dovetail.Examples.Auction.Complete.certificate",
+      "assumptions": [
+        "The operational fixture has four authenticated bidders, bids/values 0..3 and three escrow units each. Symbolic mechanism theorems separately quantify over arbitrary finite bidder counts and natural-number amounts.",
+        "The trusted reference server uses an atomic durable append-only log, volatile prepared requests, materialized escrow balances and crash recovery. A particular storage/authentication/payment deployment must discharge the structured external contracts.",
+        "Each bidder runs a resumable local process. Coalitions may pool views and retain arbitrary private memory. Full-lifetime simulation permits one winner/price disclosure query at close.",
+        "Enabled service calls preserve the original three-round auction. The timed execution layer proves a deadline under bounded successful service windows; permanent outage remains a checked failure case.",
+        "Exact unilateral incentives and ex-post participation concern zero-cost quasi-linear utility. Actual trace fees and capital holding costs have separate bounds; positive costs can invalidate zero-cost participation guarantees.",
+        "The certificate includes a profitable collusion counterexample. Physical delivery, service compromise, identity creation, side channels outside the declared views and a cryptographic server replacement require separate models and proofs."
+      ],
+      "assurance": "Dovetail.Examples.Auction.Complete.assurance",
+      "assumption_audit": "Dovetail.Examples.Auction.Complete.assumptionAudit"
+    }
+  }
+}

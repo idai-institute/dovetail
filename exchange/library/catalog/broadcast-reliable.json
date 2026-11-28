@@ -1,0 +1,48 @@
+{
+  "entry_id": "broadcast/reliable",
+  "kind": "certified",
+  "title": "Bracha reliable broadcast, n > 3f (certified)",
+  "family": "broadcast",
+  "english": "Dovetail's certified Bracha reliable broadcast (protocols/reliable-broadcast.json, 24 requirements). The symbolic protocol covers arbitrary n and decidable payload types with at most f static Byzantine identities and n > 3f; the representative arena has four participants and a faulty designated sender, over ideal authenticated asynchronous links. Certified: cross-time agreement on every execution without any fairness assumption; integrity (an honest source's value is the one delivered, nothing is fabricated); finality of accepted values; rejection of stale sessions and forged honest identities; idempotent replay; no false equivocation blame; quadratic honest transmission cost. Totality and honest-source validity hold under explicit eventual-delivery and fair-processing premises. This is reliable dissemination, not consensus or total ordering: a silent malicious source may cause fair non-termination, fairness gives no finite deadline, and more than f faults can fork. It has no requester-owned specification, so v1 accepts it only through the library-trust rule; the authoritative claim is the manifest's exact requirement list.",
+  "properties": [
+    "Dovetail.Verification.Model.Safety",
+    "Dovetail.Properties.Agreement",
+    "Dovetail.Properties.Finality",
+    "Dovetail.Properties.Authentication",
+    "Dovetail.Properties.ReplayResistance",
+    "Dovetail.Temporal.LeadsTo"
+  ],
+  "cost": "minutes",
+  "validated": false,
+  "params_schema": {
+    "type": "object",
+    "properties": {},
+    "required": [],
+    "additionalProperties": false
+  },
+  "spec": {
+    "files": {
+      "@@spec_path@@": "import Dovetail.Examples.ReliableBroadcastAssumptions\n\n/-! Library entry `broadcast/reliable` (certified), recorded for client `@@client@@`, negotiation\n`@@neg@@`, spec version @@version@@. Documentation only: this entry has no requester-owned\nspecification and is accepted only through the library-trust rule.\n\nDovetail manifest: `protocols/reliable-broadcast.json` (dovetail-verification-v3)\nBundle: `Dovetail.Examples.ReliableBroadcast.bundle`\nCertificate: `Dovetail.Examples.ReliableBroadcast.certificate` -/\n"
+    },
+    "module": "@@spec_module@@"
+  },
+  "reference": {
+    "files": {},
+    "manifest": {
+      "schema": "dovetail-verification-v3",
+      "module": "Dovetail.Examples.ReliableBroadcastAssumptions",
+      "bundle": "Dovetail.Examples.ReliableBroadcast.bundle",
+      "certificate": "Dovetail.Examples.ReliableBroadcast.certificate",
+      "assurance": "Dovetail.Examples.ReliableBroadcast.assurance",
+      "assumption_audit": "Dovetail.Examples.ReliableBroadcast.assumptionAudit",
+      "assumptions": [
+        "The symbolic protocol is validated Bracha reliable broadcast for arbitrary n and decidable payload types, with at most f static Byzantine identities and n > 3f. The representative arena has four participants and a faulty designated sender. This is reliable dissemination, not consensus or total ordering.",
+        "The executable transition model uses a common configuration, globally unique session identifier, ideal authenticated asynchronous links, honest local code, and persistent ECHO, READY and output slots. Byzantine identities may equivocate, replay and withhold arbitrary messages. The full-history scheduler may reorder and delay all actions. Local quorum checks inspect only the recipient's own inbox and count distinct identities.",
+        "Safety needs no fairness. Honest-source validity and faulty-source totality require eventual honest-to-honest delivery and fair honest local processing, separately registered as typed premises. Neither fairness premise assumes a decision or a quorum. The source-honesty premise is unnecessary for totality.",
+        "The certificate is a closed proof of model and conditional theorems. Its empty external dependency list does not certify a physical deployment. Select broadcast/agreement, broadcast/totality or broadcast/honest-source-validity to audit the exact premise policy for a raw observed execution, including conformance to the authenticated persistent transition rules.",
+        "The validation predicate is deterministic, common and state-independent. Session replay rejection concerns different session identifiers; membership changes, session garbage collection, adaptive corruption, cryptographic channel implementations, resource exhaustion and cross-session composition are outside this model. Payloads are public. Honest transmission counts exclude Byzantine traffic and network retries.",
+        "Fair schedules exist. A malicious silent source may cause fair nontermination, and fair delivery gives no uniform finite deadline. Concrete Lean-checked traces demonstrate recovery after equivocation, duplicate-flood rejection, a fork beyond the fault bound, and failure after removing READY amplification."
+      ]
+    }
+  }
+}

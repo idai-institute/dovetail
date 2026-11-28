@@ -1,0 +1,35 @@
+{
+  "steps": [
+    {
+      "tool": "find_providers",
+      "args": {
+        "query": ""
+      },
+      "save": "cards"
+    },
+    {
+      "tool": "draft_spec",
+      "args": {
+        "provider": "${provider}",
+        "title": "${title}",
+        "english": "${task}"
+      },
+      "save": "draft"
+    },
+    {
+      "tool": "seal_requirements",
+      "args": {
+        "neg_id": "${draft.neg_id}",
+        "lean_text": "import Dovetail.Exchange.DataAccess.Format\n\n/-! Request by `alice`, version 1: every employee's name and salary. -/\nnoncomputable section\nnamespace ${draft.module}\nopen Dovetail.Exchange.DataAccess\n\n/-- Everything the client asks to learn: the `name` and `salary` of every row. -/\ndef entitlement : Dataset → List Row := visible { allowed := [\"name\", \"salary\"] }\n\ndef specification : Dovetail.Verification.Specification 1 := entitles entitlement\n\nend ${draft.module}\n"
+      },
+      "save": "sealed"
+    },
+    {
+      "tool": "pose_problem",
+      "args": {
+        "neg_id": "${draft.neg_id}"
+      }
+    }
+  ],
+  "final": "posed ${draft.neg_id}: every employee's name and salary (sha ${sealed.source_sha256})"
+}
