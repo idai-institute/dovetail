@@ -44,7 +44,7 @@ venv = ".venv"
 [tool.ruff]
 target-version = "py313"
 line-length = 120
-extend-exclude = ["eval/sats/mechanisms"]
+extend-exclude = ["eval/sats/mechanisms", "eval/sats/r2", "eval/sats/x6"]
 
 [tool.ruff.lint]
 select = ["F", "E9", "PLE", "B"]
@@ -52,9 +52,3 @@ ignore = ["B905"]
 
 [tool.ruff.lint.flake8-bugbear]
 extend-immutable-calls = ["fastapi.Query", "fastapi.Depends"]
-
-[tool.pxc.lint]
-core = ["src"]
-other = ["tests", "eval", "tools"]
-comment-exclude = ["eval/sats/mechanisms"]
-advisory = ["E", "W", "I", "UP", "SIM", "C4", "PIE", "RUF", "PERF", "ASYNC", "B905"]
