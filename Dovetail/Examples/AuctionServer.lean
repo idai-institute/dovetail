@@ -77,6 +77,7 @@ theorem replay_append (log : List Request) (request : Request) :
     replay (log ++ [request]) = applyRecord (replay log) request := by
   simp [replay_eq_fold, List.foldl_append]
 
+/-- The ledger rebuilt by replaying any durable log is consistent. -/
 theorem replay_consistent (log : List Request) : Consistent (replay log) := by
   induction log using List.reverseRecOn with
   | nil => exact genesis_consistent
@@ -108,7 +109,9 @@ def commit (s : State) : State :=
 def crash (s : State) : State := ⟨s.durable, none, none, false⟩
 def recover (s : State) : State := ⟨s.durable, none, some (replay s.durable), true⟩
 
+/-- A crash does not change the projected auction state. -/
 theorem crash_preserves (s : State) : project (crash s) = project s := rfl
+/-- Recovery does not change the projected auction state. -/
 theorem recover_preserves (s : State) : project (recover s) = project s := rfl
 theorem prepare_preserves (s : State) (request : Request) : project (prepare s request) = project s := by
   simp only [prepare]; split <;> rfl
@@ -134,10 +137,14 @@ theorem execute_projects (s : State) (request : Request) :
     project (execute s request) = transition (project s) request.1 request.2 := by
   simp [execute, commit, prepare, recover, project, replay_append, applyRecord]
 
+/-- A committed request survives a crash: executing it, crashing and recovering gives the auction
+state after that request. -/
 theorem committed_survives_crash (s : State) (request : Request) :
     project (recover (crash (execute s request))) = transition (project s) request.1 request.2 :=
   execute_projects s request
 
+/-- Money is conserved: in the ledger rebuilt from the durable log, the seller's and bidders'
+balances total 12. -/
 theorem ledger_conservation (s : State) :
     (replay s.durable).ledger.seller + ∑ i, (replay s.durable).ledger.bidder i = 12 := by
   have safe := replay_consistent s.durable

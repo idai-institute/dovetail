@@ -58,11 +58,13 @@ abbrev Valuation (m : ℕ) := Finset (Fin m) → ℚ
 
 def values (v : Fin n → Valuation m) : Reports n (Assignment n m) := fun i a => v i (bundle a i)
 
+/-- If the empty assignment is allowed, the allocation chosen from the full menu is allowed. -/
 theorem allocation_feasible (allowed : Assignment n m → Bool)
     (empty_ok : allowed (emptyAssignment n m) = true) (v : Fin n → Valuation m) :
     allowed (allocate (fullMenu n m allowed) (values v)) = true :=
   fullMenu_sound allowed empty_ok _ (feasible _ _)
 
+/-- The allocation chosen from the full menu maximises total value among all allowed assignments. -/
 theorem allocation_efficient (allowed : Assignment n m → Bool) (v : Fin n → Valuation m)
     (a : Assignment n m) (ha : allowed a = true) :
     (∑ i, v i (bundle a i)) ≤ ∑ i, v i (bundle (allocate (fullMenu n m allowed) (values v)) i) :=

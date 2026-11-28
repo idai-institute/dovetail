@@ -17,6 +17,7 @@ def others (r : Reports) (i : Player) : ℕ := ∑ j, if j = i then 0 else ((r j
 def build (r : Reports) : Bool := decide (4 ≤ total r)
 def charge (r : Reports) (i : Player) : ℕ := if build r then 4 - others r i else 0
 
+/-- Every resident's charge is below 5. -/
 theorem charge_bounded (r : Reports) (i : Player) : charge r i < 5 := by
   unfold charge
   split <;> omega
@@ -31,14 +32,19 @@ abbrev mechanism : Sealed 3 :=
 set_option maxRecDepth 32768
 set_option maxHeartbeats 0
 
+/-- Reporting one's true value is a dominant strategy: no alternative report, including abstaining,
+gives a resident a higher payoff. -/
 theorem report_dominance : ∀ (value : Value) (r : Reports) (i : Player) (d : Option Value),
     payoff value (settle (Function.update r i d)) i ≤
       payoff value (settle (Function.update r i (some value))) i := by
   intro value r i d
   fin_cases value <;> fin_cases i <;> revert r d <;> decide +kernel
 
+/-- The public-project mechanism is dominant-strategy truthful. -/
 theorem dominant : mechanism.Dominant := fun values r i d => report_dominance (values i) r i d
 
+/-- The public-project mechanism is individually rational: truthful residents never end with
+negative utility. -/
 theorem participation : mechanism.IndividuallyRational := by
   change ∀ (values : Player → Value) (i : Player),
     0 ≤ payoff (values i) (settle (fun j => some (values j))) i
@@ -47,6 +53,7 @@ theorem participation : mechanism.IndividuallyRational := by
 def welfare (values : Player → Value) (selected : Bool) : ℤ :=
   if selected then (∑ i, ((values i).val : ℤ)) - 4 else 0
 
+/-- Building on truthful reports maximises total welfare: no other build decision gives more. -/
 theorem efficient : ∀ (values : Player → Value) (alternative : Bool),
     welfare values alternative ≤ welfare values (build (fun i => some (values i))) := by decide +kernel
 
@@ -55,9 +62,11 @@ def subsidy (out : Outcome) : ℕ := if out.1 then 4 - ∑ i, (out.2 i).val else
 def sponsor (out : Outcome) : ℕ := 4 - subsidy out
 def operator (out : Outcome) : ℕ := if out.1 then 4 else 0
 
+/-- Money is conserved: residents, sponsor and operator always hold 16 in total. -/
 theorem funded_accounting_identity : ∀ r : Reports,
     (∑ i, residents (settle r) i) + sponsor (settle r) + operator (settle r) = 16 := by decide +kernel
 
+/-- Residents never pay more than the project cost of 4 in total. -/
 theorem no_excess_tax : ∀ r : Reports, (∑ i, ((settle r).2 i).val) ≤ 4 := by decide +kernel
 
 theorem local_bound : ∀ value payment : Value, |(value.val : ℚ) - payment.val| ≤ 4 := by decide +kernel

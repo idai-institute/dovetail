@@ -33,9 +33,13 @@ def seller (s : State) : ℕ :=
 
 def ledgerTotal (s : State) : ℕ := seller s + ∑ i, wallet s i
 
+/-- Once a bid is admitted, no later action changes it: admission is idempotent under retries and
+resubmissions. -/
 theorem admission_replay (id : RequestId) (bid : Bid) (a : Action) :
     admit (some (id, bid)) a = some (id, bid) := by cases a <;> rfl
 
+/-- After settlement (clock at least 3) the auction state is final: no service step or action
+changes it. -/
 theorem settlement_final (s : State) (h : 3 ≤ s.clock) (service : Bool) (a : Player → Action) :
     transition s service a = s := by simp [transition, h]
 

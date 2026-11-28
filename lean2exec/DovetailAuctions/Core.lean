@@ -112,6 +112,7 @@ section Fixed
 def vickrey (b : Dovetail.Examples.Vickrey.Bids) : Fin 4 × ℕ :=
   (Dovetail.Examples.Vickrey.foldWinner b, Dovetail.Examples.Vickrey.foldPrice b)
 
+/-- The executed Vickrey function returns exactly the specified winner and critical price. -/
 theorem vickrey_spec (b : Dovetail.Examples.Vickrey.Bids) :
     vickrey b = (Dovetail.Examples.Vickrey.winner b, Dovetail.Examples.Vickrey.price b) := by
   simp [vickrey, Dovetail.Examples.Vickrey.winner_eq_fold, Dovetail.Examples.Vickrey.price_eq_fold]
@@ -162,6 +163,7 @@ def allowed {n m : ℕ} (allowedList : Option (List (Assignment n m))) (a : Assi
   | none => true
   | some list => decide (a = emptyAssignment n m) || list.any (fun b => decide (a = b))
 
+/-- The empty assignment is always allowed, whatever list of allowed assignments is supplied. -/
 theorem allowed_empty {n m : ℕ} (allowedList : Option (List (Assignment n m))) :
     allowed allowedList (emptyAssignment n m) = true := by
   cases allowedList <;> simp [allowed]

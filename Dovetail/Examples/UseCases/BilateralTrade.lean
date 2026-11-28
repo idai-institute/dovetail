@@ -27,12 +27,17 @@ abbrev mechanism : Sealed 2 :=
 set_option maxRecDepth 32768
 set_option maxHeartbeats 0
 
+/-- Reporting one's true value is a dominant strategy for buyer and seller: no alternative report,
+including abstaining, gives more. -/
 theorem local_dominance : ∀ (value : Value) (r : Reports) (i : Player) (d : Option Value),
     payoff value (trade (Function.update r i d)) i ≤
       payoff value (trade (Function.update r i (some value))) i := by decide +kernel
 
+/-- The bilateral-trade mechanism is dominant-strategy truthful. -/
 theorem dominant : mechanism.Dominant := fun values r i d => local_dominance (values i) r i d
 
+/-- The bilateral-trade mechanism is individually rational: truthful traders never end with
+negative utility. -/
 theorem participation : mechanism.IndividuallyRational := by
   change ∀ (values : Player → Value) (i : Player),
     0 ≤ payoff (values i) (trade (fun j => some (values j))) i
@@ -43,18 +48,24 @@ def sellerMoney (out : Bool) : ℕ := if out then 2 else 0
 def buyerItem (out : Bool) : ℕ := if out then 1 else 0
 def sellerItem (out : Bool) : ℕ := if out then 0 else 1
 
+/-- Money (4) and the item (1) are conserved between buyer and seller. -/
 theorem accounting_identity : ∀ out : Bool,
     buyerMoney out + sellerMoney out = 4 ∧ buyerItem out + sellerItem out = 1 := by decide +kernel
 
+/-- Trade happens only if both submit, the buyer bids at least 2 and the seller asks at most 2. -/
 theorem voluntary : ∀ r : Reports, trade r = true →
     ∃ bid ask, r 0 = some bid ∧ r 1 = some ask ∧ ask.val ≤ 2 ∧ 2 ≤ bid.val := by decide +kernel
 
 def midpointBuyer (value bid ask : Value) : ℚ :=
   if ask ≤ bid then (value.val : ℚ) - ((bid.val : ℚ) + ask.val) / 2 else 0
 
+/-- A midpoint-price rule, which this mechanism does not use, would be manipulable: a buyer with
+value 4 gains by bidding 1 instead of 4. -/
 theorem midpoint_manipulable : midpointBuyer 4 1 0 > midpointBuyer 4 4 0 := by decide +kernel
 
 def missedGains : Player → Value := ![1, 0]
+/-- Some mutually beneficial trades are missed: on `missedGains` the buyer values the item above
+the seller, yet no trade happens. -/
 theorem inefficient : trade (fun i => some (missedGains i)) = false ∧
     (missedGains 1).val < (missedGains 0).val := by decide +kernel
 

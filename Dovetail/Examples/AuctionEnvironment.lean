@@ -49,6 +49,8 @@ theorem interruption_preserves (s : State) (fault : Interruption) :
   | recover => rfl
   | delay => rfl
 
+/-- Running any list of interruptions (crashes, aborted preparations, delays) leaves the projected
+auction state unchanged. -/
 theorem interruptions_preserve (s : State) (faults : List Interruption) :
     project (run s (faults.map Interruption.command)) = project s := by
   induction faults generalizing s with
@@ -74,6 +76,8 @@ theorem window_length (faults : List Interruption) (actions : Player → Action)
 def session (faults : Fin 3 → List Interruption) (actions : Fin 3 → Player → Action) : List Command :=
   window (faults 0) (actions 0) ++ window (faults 1) (actions 1) ++ window (faults 2) (actions 2)
 
+/-- Whatever interruptions occur, the server state after a full session projects to three
+fault-free auction rounds over the same actions. -/
 theorem session_projects (faults : Fin 3 → List Interruption) (actions : Fin 3 → Player → Action) :
     project (run initial (session faults actions)) =
       transition (transition (transition Auction.initial true (actions 0)) true (actions 1)) true (actions 2) := by
