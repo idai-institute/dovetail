@@ -1,11 +1,12 @@
+Kernel replay: 1 parallel jobs (requested)
 Passed kernel replay 1/324: Dovetail.Core: 88 roots, 88 dependency declarations
 Passed kernel replay 2/324: Dovetail.Channels: 79 roots, 79 dependency declarations
 Passed kernel replay 3/324: Dovetail.Temporal: 23 roots, 23 dependency declarations
-Passed kernel replay 4/324: Dovetail.GameTheory: 84 roots, 84 dependency declarations
+Passed kernel replay 4/324: Dovetail.GameTheory: 89 roots, 89 dependency declarations
 Passed kernel replay 5/324: Dovetail.Probability: 33 roots, 67 dependency declarations
 Passed kernel replay 6/324: Dovetail.Bellman: 43 roots, 43 dependency declarations
 Passed kernel replay 7/324: Dovetail.Refinement: 40 roots, 49 dependency declarations
-Passed kernel replay 8/324: Dovetail.Properties.Trace: 85 roots, 95 dependency declarations
+Passed kernel replay 8/324: Dovetail.Properties.Trace: 89 roots, 99 dependency declarations
 Passed kernel replay 9/324: Dovetail.Properties.Histories: 57 roots, 57 dependency declarations
 Passed kernel replay 10/324: Dovetail.Properties.Privacy: 30 roots, 31 dependency declarations
 Passed kernel replay 11/324: Dovetail.Properties.Protocol: 24 roots, 67 dependency declarations
@@ -41,7 +42,7 @@ Passed kernel replay 40/324: Dovetail.Examples.TLSRecords: 5 roots, 90 dependenc
 Passed kernel replay 41/324: Dovetail.Examples.TokenRing: 5 roots, 83 dependency declarations
 Passed kernel replay 42/324: Dovetail.Examples.TwoPC: 5 roots, 83 dependency declarations
 Passed kernel replay 43/324: Dovetail.Examples.TwoPCTimeout: 4 roots, 35 dependency declarations
-Passed kernel replay 44/324: Dovetail.Examples.Vickrey: 69 roots, 86 dependency declarations
+Passed kernel replay 44/324: Dovetail.Examples.Vickrey: 79 roots, 101 dependency declarations
 Passed kernel replay 45/324: Dovetail.Finite: 34 roots, 77 dependency declarations
 Passed kernel replay 46/324: Dovetail.FiniteGame: 27 roots, 34 dependency declarations
 Passed kernel replay 47/324: Dovetail.InfiniteBridge: 36 roots, 78 dependency declarations
@@ -53,7 +54,7 @@ Passed kernel replay 52/324: Dovetail.Primitives.AtomicStore: 31 roots, 31 depen
 Passed kernel replay 53/324: Dovetail.Primitives.Emulation: 45 roots, 45 dependency declarations
 Passed kernel replay 54/324: Dovetail.Primitives.Hardware: 31 roots, 37 dependency declarations
 Passed kernel replay 55/324: Dovetail.Primitives.Interface: 64 roots, 76 dependency declarations
-Passed kernel replay 56/324: Dovetail.Principals: 45 roots, 49 dependency declarations
+Passed kernel replay 56/324: Dovetail.Principals: 49 roots, 56 dependency declarations
 Passed kernel replay 57/324: Dovetail.Progress: 5 roots, 12 dependency declarations
 Passed kernel replay 58/324: Dovetail.Resources: 317 roots, 317 dependency declarations
 Passed kernel replay 59/324: Dovetail.Sampling: 10 roots, 10 dependency declarations
@@ -92,11 +93,11 @@ Passed kernel replay 91/324: Dovetail.Protocol.Refinement: 28 roots, 54 dependen
 Passed kernel replay 92/324: Dovetail.Protocol.Verification: 91 roots, 178 dependency declarations
 Passed kernel replay 93/324: Dovetail.Sequential: 67 roots, 70 dependency declarations
 Passed kernel replay 94/324: Dovetail.StrategyUpdate: 2 roots, 7 dependency declarations
-Passed kernel replay 95/324: Dovetail.Examples.AuctionAssurance: 104 roots, 765 dependency declarations
-Passed kernel replay 96/324: Dovetail.Examples.AuctionComplete: 16 roots, 640 dependency declarations
+Passed kernel replay 95/324: Dovetail.Examples.AuctionAssurance: 104 roots, 819 dependency declarations
+Passed kernel replay 96/324: Dovetail.Examples.AuctionComplete: 16 roots, 694 dependency declarations
 Passed kernel replay 97/324: Dovetail.Examples.AuctionCosts: 31 roots, 190 dependency declarations
 Passed kernel replay 98/324: Dovetail.Examples.AuctionDisclosure: 76 roots, 167 dependency declarations
-Passed kernel replay 99/324: Dovetail.Examples.AuctionEnvironment: 108 roots, 205 dependency declarations
+Passed kernel replay 99/324: Dovetail.Examples.AuctionEnvironment: 175 roots, 280 dependency declarations
 Passed kernel replay 100/324: Dovetail.Examples.AuctionMechanism: 28 roots, 28 dependency declarations
 Passed kernel replay 101/324: Dovetail.Examples.AuctionMechanismBridge: 13 roots, 34 dependency declarations
 Passed kernel replay 102/324: Dovetail.Examples.AuctionProcesses: 17 roots, 189 dependency declarations
@@ -130,7 +131,7 @@ Passed kernel replay 129/324: Dovetail.Mechanisms.Equilibrium: 4 roots, 145 depe
 Passed kernel replay 130/324: Dovetail.Mechanisms.Execution: 7 roots, 87 dependency declarations
 Passed kernel replay 131/324: Dovetail.Mechanisms.FiniteReports: 4 roots, 4 dependency declarations
 Passed kernel replay 132/324: Dovetail.Mechanisms.Privacy: 36 roots, 253 dependency declarations
-Passed kernel replay 133/324: Dovetail.Mechanisms.Sealed: 242 roots, 376 dependency declarations
+Passed kernel replay 133/324: Dovetail.Mechanisms.Sealed: 244 roots, 378 dependency declarations
 Passed kernel replay 134/324: Dovetail.Mechanisms.Supported: 3 roots, 141 dependency declarations
 Passed kernel replay 135/324: Dovetail.Protocol.Script: 15 roots, 38 dependency declarations
 Passed kernel replay 136/324: Dovetail.Examples.UseCases.CommitteeHandoverTrace: 325 roots, 372 dependency declarations
@@ -140,7 +141,7 @@ Passed kernel replay 139/324: Dovetail.Consensus.QuorumCoalitions: 5 roots, 104 
 Passed kernel replay 140/324: Dovetail.Protocol.CoalitionSafety: 4 roots, 51 dependency declarations
 Passed kernel replay 141/324: Dovetail.Protocol.Assumptions: 69 roots, 144 dependency declarations
 Passed kernel replay 142/324: Dovetail.Protocol.AssumptionContracts: 8 roots, 8 dependency declarations
-Passed kernel replay 143/324: Dovetail.Examples.AuctionAssumptions: 18 roots, 748 dependency declarations
+Passed kernel replay 143/324: Dovetail.Examples.AuctionAssumptions: 18 roots, 802 dependency declarations
 Passed kernel replay 144/324: Dovetail.ApproximateComposition: 18 roots, 20 dependency declarations
 Passed kernel replay 145/324: Dovetail.Consensus.GeneralQuorum: 135 roots, 197 dependency declarations
 Passed kernel replay 146/324: Dovetail.Examples.ConcurrentMailbox: 95 roots, 228 dependency declarations
@@ -262,17 +263,17 @@ Passed kernel replay 261/324: Dovetail.Institutions.ParticipatoryBudgeting.Resid
 Passed kernel replay 262/324: Dovetail.Institutions.ParticipatoryBudgeting.Allocation: 77 roots, 193 dependency declarations
 Passed kernel replay 263/324: Dovetail.Institutions.ParticipatoryBudgeting.SearchCost: 41 roots, 113 dependency declarations
 Passed kernel replay 264/324: Dovetail.Protocol.Invariant: 15 roots, 40 dependency declarations
-Passed kernel replay 265/324: Dovetail.Institutions.ParticipatoryBudgeting.Protocol: 104 roots, 281 dependency declarations
+Passed kernel replay 265/324: Dovetail.Institutions.ParticipatoryBudgeting.Protocol: 188 roots, 365 dependency declarations
 Passed kernel replay 266/324: Dovetail.Institutions.ParticipatoryBudgeting.Progress: 31 roots, 247 dependency declarations
 Passed kernel replay 267/324: Dovetail.Institutions.ParticipatoryBudgeting.Scenarios: 22 roots, 176 dependency declarations
-Passed kernel replay 268/324: Dovetail.Examples.ParticipatoryBudgeting: 19 roots, 360 dependency declarations
-Passed kernel replay 269/324: Dovetail.Examples.ParticipatoryBudgetingAssumptions: 42 roots, 429 dependency declarations
+Passed kernel replay 268/324: Dovetail.Examples.ParticipatoryBudgeting: 19 roots, 392 dependency declarations
+Passed kernel replay 269/324: Dovetail.Examples.ParticipatoryBudgetingAssumptions: 42 roots, 461 dependency declarations
 Passed kernel replay 270/324: Dovetail.Finance.Stablecoin.Terra: 132 roots, 132 dependency declarations
 Passed kernel replay 271/324: Dovetail.Finance.Stablecoin.Run: 56 roots, 114 dependency declarations
 Passed kernel replay 272/324: Dovetail.Finance.Stablecoin.Reserve: 165 roots, 190 dependency declarations
-Passed kernel replay 273/324: Dovetail.Finance.Stablecoin.Collateral: 45 roots, 45 dependency declarations
+Passed kernel replay 273/324: Dovetail.Finance.Stablecoin.Collateral: 65 roots, 72 dependency declarations
 Passed kernel replay 274/324: Dovetail.Finance.Stablecoin.Endogenous: 113 roots, 141 dependency declarations
-Passed kernel replay 275/324: Dovetail.Examples.Stablecoin: 15 roots, 270 dependency declarations
+Passed kernel replay 275/324: Dovetail.Examples.Stablecoin: 21 roots, 288 dependency declarations
 Passed kernel replay 276/324: Dovetail.Finance.EconomicRisk.EPay: 36 roots, 36 dependency declarations
 Passed kernel replay 277/324: Dovetail.Finance.EconomicRisk.StableBase: 20 roots, 20 dependency declarations
 Passed kernel replay 278/324: Dovetail.Finance.EconomicRisk.JuiceDollar: 36 roots, 36 dependency declarations
@@ -283,7 +284,7 @@ Passed kernel replay 282/324: Dovetail.Finance.EconomicRisk.Fraxlend: 46 roots, 
 Passed kernel replay 283/324: Dovetail.Finance.EconomicRisk.Vesu: 20 roots, 20 dependency declarations
 Passed kernel replay 284/324: Dovetail.Finance.EconomicRisk.Huma: 21 roots, 21 dependency declarations
 Passed kernel replay 285/324: Dovetail.Finance.EconomicRisk.Midas: 12 roots, 14 dependency declarations
-Passed kernel replay 286/324: Dovetail.Finance.EconomicRisk.MapleMorpho: 70 roots, 70 dependency declarations
+Passed kernel replay 286/324: Dovetail.Finance.EconomicRisk.MapleMorpho: 72 roots, 72 dependency declarations
 Passed kernel replay 287/324: Dovetail.Finance.EconomicRisk.Usd3PendleMorpho: 91 roots, 91 dependency declarations
 Passed kernel replay 288/324: Dovetail.Finance.EconomicRisk.FxsavePendleMorpho: 52 roots, 52 dependency declarations
 Passed kernel replay 289/324: Dovetail.Finance.EconomicRisk.AguaMorpho: 49 roots, 49 dependency declarations
@@ -291,7 +292,7 @@ Passed kernel replay 290/324: Dovetail.Finance.EconomicRisk.MoriniMorpho: 41 roo
 Passed kernel replay 291/324: Dovetail.Finance.EconomicRisk.EutblMorpho: 62 roots, 62 dependency declarations
 Passed kernel replay 292/324: Dovetail.Finance.EconomicRisk.YnrwaxEuler: 56 roots, 56 dependency declarations
 Passed kernel replay 293/324: Dovetail.Finance.EconomicRisk.SusdvMorpho: 50 roots, 50 dependency declarations
-Passed kernel replay 294/324: Dovetail.Examples.EconomicRisks: 107 roots, 574 dependency declarations
+Passed kernel replay 294/324: Dovetail.Examples.EconomicRisks: 107 roots, 555 dependency declarations
 Passed kernel replay 295/324: Dovetail.PerfectInformation: 40 roots, 47 dependency declarations
 Passed kernel replay 296/324: Dovetail.ThreatContext: 70 roots, 155 dependency declarations
 Passed kernel replay 297/324: Dovetail.Protocol.AdaptiveThreat: 180 roots, 184 dependency declarations
@@ -314,7 +315,7 @@ Passed kernel replay 313/324: Dovetail.Refinement.FairService: 15 roots, 29 depe
 Passed kernel replay 314/324: Dovetail.Requests.BinarySurvey: 10 roots, 135 dependency declarations
 Passed kernel replay 315/324: Dovetail.CoalitionCoverage: 6 roots, 17 dependency declarations
 Passed kernel replay 316/324: Dovetail.Participation: 7 roots, 39 dependency declarations
-Passed kernel replay 317/324: Dovetail.Properties.Transactions: 60 roots, 69 dependency declarations
+Passed kernel replay 317/324: Dovetail.Properties.Transactions: 69 roots, 79 dependency declarations
 Passed kernel replay 318/324: Dovetail.Protocol.AdaptiveHistory: 36 roots, 99 dependency declarations
 Passed kernel replay 319/324: Dovetail.ControllerLift: 27 roots, 74 dependency declarations
 Passed kernel replay 320/324: Dovetail.Examples.AssuranceCoverage: 12 roots, 118 dependency declarations
@@ -322,4 +323,4 @@ Passed kernel replay 321/324: Dovetail.Protocol.PrivacyScope: 4 roots, 127 depen
 Passed kernel replay 322/324: Dovetail.Examples.LeaderElectionCertificate: 30 roots, 128 dependency declarations
 Passed kernel replay 323/324: Dovetail.Examples.AuditRepairs.AdaptiveAgreement: 28 roots, 104 dependency declarations
 Passed kernel replay 324/324: Dovetail.Examples.AuditRepairs.RetainedCoin: 26 roots, 108 dependency declarations
-{"declaration_entries": 15934, "dependency_checks_with_overlap": 48375, "duplicate_declaration_entries": 101, "modules": 324, "status": "verified", "unique_declaration_names": 15833}
+{"declaration_entries": 16147, "dependency_checks_with_overlap": 48831, "duplicate_declaration_entries": 103, "modules": 324, "status": "verified", "unique_declaration_names": 16044}

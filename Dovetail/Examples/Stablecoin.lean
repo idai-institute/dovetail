@@ -95,6 +95,18 @@ def requirements : List (Requirement model) := [
     s.claims = 1 ∧ ¬ Endogenous.Covered s ∧ (Endogenous.handle (.redeem 1 1) s).2 = false⟩,
   ⟨"boundary/arbitrary-collateral-loss", ∀ liabilities collateral : ℝ, 0 < liabilities → 0 ≤ collateral →
     ¬ Collateral.RobustlyCovered liabilities collateral 0 0⟩,
+  ⟨"collateral/pool-derived-sharp-minimum", ∀ s : Terra.Pool, s.Valid →
+    ∀ liabilities sold support : ℝ, 0 ≤ sold →
+    (Collateral.PoolCovered s liabilities sold support ↔
+      Collateral.minimumCollateral liabilities (Collateral.poolRetention s sold) support ≤
+        s.spot * sold)⟩,
+  ⟨"collateral/constant-retention-valid-range", ∀ s : Terra.Pool, s.Valid →
+    ∀ r sold : ℝ, 0 ≤ sold →
+    (r ≤ Collateral.poolRetention s sold ↔ r * sold ≤ (1 - r) * s.tokens)⟩,
+  ⟨"boundary/constant-retention-overstates-pool-liquidation",
+    Collateral.poolRetention Collateral.stressPool 50 = 2 / 3 ∧
+    Collateral.RobustlyCovered 40 (Collateral.stressPool.spot * 50) (9 / 10) 0 ∧
+    ¬ Collateral.PoolCovered Collateral.stressPool 40 50 0⟩,
   ⟨"price/band-rearrangement", ∀ price cost : ℝ, Collateral.PriceBand price cost →
     1 - cost ≤ price ∧ price ≤ 1 + cost⟩]
 
@@ -117,6 +129,9 @@ theorem certificate : Certificate bundle := by
   apply certify_cons Endogenous.conditional_no_default
   apply certify_cons Endogenous.zero_demand_breaks_guarantee
   apply certify_cons (fun _ _ => Collateral.arbitrary_loss_impossible)
+  apply certify_cons (fun s h _ _ _ hs => Collateral.pool_sharp_minimum s h hs)
+  apply certify_cons (fun s h _ _ hs => Collateral.constant_retention_valid_iff s h hs)
+  apply certify_cons Collateral.linear_frontier_fails_under_run
   apply certify_cons (fun _ _ => Collateral.peg_band)
   exact certify_nil
 

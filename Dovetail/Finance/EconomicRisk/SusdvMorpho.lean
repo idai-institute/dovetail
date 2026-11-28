@@ -23,6 +23,9 @@ def Position.shortfall (p : Position) : ℝ := p.debt - p.recoveryValue
 def Position.shortfallAfterDraw (p : Position) (draw : ℝ) : ℝ :=
   p.debt + draw - p.recoveryValue
 
+/-- Holds by unfolding `Position.oracleValue`, which does not read
+`recoveryPrice`. It records the modelling choice made in the definition and is
+not a certified requirement. -/
 theorem reported_price_is_recovery_invariant
     (p : Position) (r₁ r₂ : ℝ) :
     ({p with recoveryPrice := r₁} : Position).oracleValue =
