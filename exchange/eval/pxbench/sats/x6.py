@@ -440,7 +440,6 @@ def evaluate(args) -> None:
     out = Path(args.out)
     path = out / "evaluation.json"
     res = json.loads(path.read_text()) if path.is_file() else {}
-    kit = None
     for line in (out / "episodes.jsonl").read_text().splitlines():
         e = json.loads(line)
         if not e["accepted"] or e["tag"] in res:

@@ -12,13 +12,13 @@ namespace DovetailPropertySemanticsAudit
 open Dovetail
 open scoped Classical
 
--- Persistence alone does not exclude two different final values for one key.
+-- keep: Persistence alone does not exclude two different final values for one key.
 theorem finality_allows_conflict :
     Properties.Finality (fun (_ : Unit) (_ : Unit) (_ : Bool) => True) (fun _ => ()) := by
   intro t u _ k v _
   trivial
 
--- The atomicity predicate is a statewise invariant, not stable resolution.
+-- keep: The atomicity predicate is a statewise invariant, not stable resolution.
 theorem atomicity_allows_reversal :
     Properties.Atomicity (fun _ : Unit => (Set.univ : Set Unit))
       (fun s _ _ => s = true) (fun _ s => s = true) (fun _ s => s = false)
@@ -38,7 +38,7 @@ theorem atomicity_allows_reversal :
 theorem reversal_really_aborts_then_commits :
     decide (0 < (0 : Nat)) = false ∧ decide (0 < (1 : Nat)) = true := by decide
 
--- Every numbered update reaches both replicas, but the views stay one apart.
+-- keep: Every numbered update reaches both replicas, but the views stay one apart.
 def laggedView (time : Nat) (replica : Bool) : Nat := if replica then time else time + 1
 
 theorem every_update_delivered (update : Nat) :
@@ -53,7 +53,7 @@ theorem eventual_consistency_rejects_lagged_delivery :
   have impossible := h time le_rfl true (Set.mem_univ _) false (Set.mem_univ _)
   simp [laggedView] at impossible
 
--- Two uniformly selected rows have equal single-coordinate laws, but the pair
+-- keep: Two uniformly selected rows have equal single-coordinate laws, but the pair
 -- reveals the secret. This is the finite table used in the privacy finding.
 def leakedTranscript (secret random : Bool) : Bool × Bool := (random, xor random secret)
 
@@ -67,7 +67,7 @@ theorem transcript_recovers_secret (secret random : Bool) :
     xor (leakedTranscript secret random).1 (leakedTranscript secret random).2 = secret := by
   cases secret <;> cases random <;> rfl
 
--- The chosen coalition interface need not contain an ordinary unilateral move.
+-- keep: The chosen coalition interface need not contain an ordinary unilateral move.
 def profitableGame : StrategicGame Unit where
   Strategy _ := Bool
   payoff profile _ := if profile () then 1 else 0
@@ -87,13 +87,13 @@ theorem nevertheless_not_nash : ¬ profitableGame.Nash (fun _ => false) := by
   simp [profitableGame, StrategicGame.change] at bad
   norm_num at bad
 
--- Subject-independent certificates can be extracted without deployment facts.
+-- keep: Subject-independent certificates can be extracted without deployment facts.
 theorem assurance_implies_closed_certificate {n : Nat} {B : Verification.Bundle n}
     (a : Verification.Assurance B) : Verification.Certificate B := by
   obtain ⟨subject, valid⟩ := a.inhabited
   exact a.certify subject (fun p hp _ => valid p hp)
 
--- Zero-normalized IR alone does not compare participation with abstention.
+-- keep: Zero-normalized IR alone does not compare participation with abstention.
 def paidAbstention : Mechanisms.Sealed 1 where
   Private := Unit
   Report := Unit
@@ -114,14 +114,14 @@ theorem abstention_strictly_better :
     (if (none : Option Unit) = none then 1 else 0)
   simp
 
--- A price-band premise, not a connection to a mint/redeem execution.
+-- keep: A price-band premise, not a connection to a mint/redeem execution.
 theorem no_arbitrage_iff_price_band (price friction : Real) :
     Finance.Stablecoin.Collateral.NoArbitrage price friction ↔
       1 - friction ≤ price ∧ price ≤ 1 + friction := by
   unfold Finance.Stablecoin.Collateral.NoArbitrage
   constructor <;> rintro ⟨h1, h2⟩ <;> constructor <;> linarith
 
--- Exact blame from traces requires counterfactual repairs to be trace-invariant.
+-- keep: Exact blame from traces requires counterfactual repairs to be trace-invariant.
 theorem accountability_requires_identifiability {Player S : Type}
     (M : Properties.RepairModel Player S) (blamed : Trace S → Set (Finset Player))
     (h : Properties.CounterfactualAccountability M blamed)
@@ -129,7 +129,7 @@ theorem accountability_requires_identifiability {Player S : Type}
     (C : Finset Player) : M.MinimalRepair actual C ↔ M.MinimalRepair other C := by
   rw [← h.2 actual C, ← h.2 other C, same]
 
--- Equality of initial observable laws automatically gives equality at time zero.
+-- keep: Equality of initial observable laws automatically gives equality at time zero.
 theorem initial_law_determines_time_zero {n : Nat}
     (M : Protocol.Adaptive.Machine n) (R : M.Request)
     {Memory : Type} (attack : M.Policy Memory) (environment : M.Environment)

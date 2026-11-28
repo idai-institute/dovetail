@@ -17,7 +17,7 @@ import subprocess
 import time
 
 WORD_LIMIT = 2 ** 64
-# Arity of each effect this broker realizes; other effect codes are answered with fault 8.
+# keep: Arity of each effect this broker realizes; other effect codes are answered with fault 8.
 BROKER_ARITY = {4: 2, 5: 1, 6: 2, 7: 1, 8: 1, 14: 1}
 
 
@@ -81,7 +81,7 @@ class Environment:
             raise ValueError('invalid or duplicate request')
         request = message.get('request')
         if not well_formed(request):
-            # Malformed effect: the requesting task observes invalid-instruction fault 2.
+            # keep: Malformed effect: the requesting task observes invalid-instruction fault 2.
             self.events.append({'kind': 'rejected', 'node': node, 'task': task, 'sequence': sequence})
             self.reply(key, error=2)
             return
@@ -123,7 +123,7 @@ class Environment:
                     self.events.append({'kind': 'emitted', 'node': node, 'value': args[0]})
                     self.reply(key, value=0); changed = True
                 else:
-                    # No unmodeled filesystem, payment or application service.
+                    # keep: No unmodeled filesystem, payment or application service.
                     self.reply(key, error=8); changed = True
 
 

@@ -1,4 +1,4 @@
-// Illustrative finite calculations, not a replacement for the Lean checker.
+// keep: Illustrative finite calculations, not a replacement for the Lean checker.
 export function ledger(price = 2, swap = false) {
   const expected = [3 - price, 3, 3, 3];
   const actual = [...expected];
@@ -15,7 +15,7 @@ export function participation(benchmark = 'zero') {
   const recommended = 0, abstention = 1, outside = benchmark === 'zero' ? 0 : abstention;
   return {recommended, abstention, outside, passes:outside <= recommended};
 }
-// All-zero truthful auction values give utility zero; only the reservation
+// keep: All-zero truthful auction values give utility zero; only the reservation
 // benchmark changes. The incentive proof is linked separately in the UI.
 export function auctionParticipation(outside = 0) {
   return {recommended:0, outside, passes:outside <= 0};

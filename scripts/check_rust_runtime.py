@@ -14,7 +14,7 @@ from rust_machine import ROOT, TOOLCHAIN, digest, run
 
 SUPPORT = ROOT / 'rust/verification'
 LEAN = 'leanprover/lean4:v4.31.0'
-# Installed Linux x86_64 executable hashes (not compressed release-archive hashes).
+# keep: Installed Linux x86_64 executable hashes (not compressed release-archive hashes).
 BINARY_HASHES = {
     'hax': 'a6bb1b865cc0bd35da50e0b3f8842e8a3288b412379680ff16b3d74d2378f6ad',
     'charon': '60ac6a5c4bf9151f0d6db961009268b91ea445e3a5c93bdb8dbfe5b48da36ebc',
@@ -56,7 +56,7 @@ def check(tools, out):
     (crate / 'src/lib.rs').write_text('pub mod runtime;\npub mod arithmetic;\n'
         'pub fn execute_one(code: &[runtime::Instruction], mut state: runtime::State, '
         'input: runtime::Input) -> runtime::State { runtime::step(code, &mut state, input); state }\n')
-    # Preserve exact dependency pins, with a library-only crate for selected extraction.
+    # keep: Preserve exact dependency pins, with a library-only crate for selected extraction.
     cargo = (ROOT / 'rust/Cargo.toml').read_text().split('[[bin]]', 1)[0]
     (crate / 'Cargo.toml').write_text(cargo.replace('dovetail-machine', 'dovetail-runtime'))
     (crate / 'Cargo.lock').write_text((ROOT / 'rust/Cargo.lock').read_text().replace(

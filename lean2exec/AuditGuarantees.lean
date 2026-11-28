@@ -90,7 +90,6 @@ structure CodeReport where
 
 /-- Walks the IR call graph from the given entry points. -/
 def checkCode (env : Environment) (entryPoints : List Name) : CodeReport := Id.run do
-  -- implemented_by targets: replacement name ↦ original declaration
   let replacements : NameMap Name := env.constants.fold (init := {}) fun acc n _ =>
     match Compiler.getImplementedBy? env n with
     | some target => acc.insert target n
@@ -219,7 +218,6 @@ def checkLinkage (env : Environment)
   let mut count := 0
   let mut failures := #[]
   for m in MechanismId.all do
-    -- (theorem, computed functions of its statement, of each side if it is an equation)
     let statements := (cited m).filterMap fun t => (env.find? t).map fun info =>
       let fns (e : Expr) := computedClosure env e.getUsedConstants.toList
       (t, fns info.type, (equationSides? info.type).map fun (l, r) => (fns l, fns r))
@@ -238,7 +236,7 @@ def checkLinkage (env : Environment)
     for t in cited m do
       count := count + 1
       if comparisonTheorems.contains t then continue
-      let some (_, fns, _) := statements.find? (·.1 == t) | continue  -- reported by `checkTheorems`
+      let some (_, fns, _) := statements.find? (·.1 == t) | continue  -- keep: reported by `checkTheorems`
       unless fns.any linked.contains do
         failures := failures.push
           s!"{t}: cited for {m.key}, but its statement mentions no function that {m.key} executes \
@@ -277,10 +275,10 @@ run_cmd do
   let env ← getEnv
   let theoremFailures ← liftCoreM (checkTheorems env DovetailAuctions.citedTheorems)
   let code := checkCode env DovetailAuctions.Core.executedFunctions
-  -- The whole program, from `main`: the interface must not reach external code
+  -- keep: The whole program, from `main`: the interface must not reach external code
   -- either, and must reach Dovetail only through the core entry points.
   let program := checkCode env [``DovetailAuctions.Cli.main]
-  -- `f._boxed` is the compiler's boxed calling-convention wrapper of `f`.
+  -- keep: `f._boxed` is the compiler's boxed calling-convention wrapper of `f`.
   let covered (n : Name) : Bool := code.visited.contains n ||
     (match n with | .str p "_boxed" => code.visited.contains p | _ => false)
   let bypass := program.visited.toList.filter fun n =>

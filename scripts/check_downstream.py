@@ -28,7 +28,7 @@ def main():
     if args.local:
         if (TEMPLATE / 'lean-toolchain').read_bytes() != (ROOT / 'lean-toolchain').read_bytes():
             parser.error('update the consumer toolchain to match the candidate')
-        # Local overrides keep the candidate check independent of remote fetches.
+        # keep: Local overrides keep the candidate check independent of remote fetches.
         manifest = json.loads((ROOT / 'lake-manifest.json').read_text())
         for package in manifest['packages']:
             path = (ROOT / '.lake/packages' / package['name']).resolve()
@@ -42,7 +42,7 @@ def main():
                               'type': 'path', 'dir': str(path), 'inherited': True,
                               'configFile': package['configFile'],
                               'manifestFile': package['manifestFile']})
-        # Preserve the public template's other package and target settings.
+        # keep: Preserve the public template's other package and target settings.
         config = '\n'.join(line for line in config.splitlines()
                            if not line.startswith(('git = ', 'rev = ')))
         config = config.replace('name = "dovetail"',

@@ -11,11 +11,8 @@ from __future__ import annotations
 
 import json
 from fractions import Fraction
-from pathlib import Path
 
 from .gt import HERE, HELDOUT_G, TRAIN_G, bids, request, run_many
-from .mechanisms import client_view
-from .vcg import vcg
 from .x6 import _summ
 
 SRC = (HERE.parents[1] / "sats" / "r2" / "calibration" / "groveskit.py").read_text()

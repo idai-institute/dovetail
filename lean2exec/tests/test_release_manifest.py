@@ -36,7 +36,6 @@ VERIFY = PACKAGE / '.lake/build/bin/verify-artifacts'
 NAMESPACE = 'dovetail-auctions-release'
 checks = 0
 
-
 def expect(result, code, *needles):
     global checks
     out = result.stdout + result.stderr
@@ -45,11 +44,9 @@ def expect(result, code, *needles):
         assert n in out, f'{n!r} not in output:\n{out}'
     checks += 1
 
-
 def keygen(path, comment):
     subprocess.run(['ssh-keygen', '-q', '-t', 'ed25519', '-N', '', '-C', comment, '-f', str(path)], check=True)
     return Path(str(path) + '.pub').read_text().split()[:2]
-
 
 def sign(key, file, namespace=NAMESPACE):
     sig = Path(str(file) + '.sig')
@@ -57,7 +54,6 @@ def sign(key, file, namespace=NAMESPACE):
     subprocess.run(['ssh-keygen', '-q', '-Y', 'sign', '-f', str(key), '-n', namespace, str(file)],
                    check=True, capture_output=True)
     return sig
-
 
 def auth(tmp, release, *mode, principal='maintainer@test', signers=None):
     out = Path(tempfile.mkdtemp(dir=tmp)) / 'authenticated.json'
@@ -68,17 +64,14 @@ def auth(tmp, release, *mode, principal='maintainer@test', signers=None):
     result.out = out
     return result
 
-
 def free_port():
     with socket.socket() as s:
         s.bind(('127.0.0.1', 0))
         return s.getsockname()[1]
 
-
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *args):
         pass
-
 
 def serve(directory):
     handler = functools.partial(QuietHandler, directory=str(directory))
@@ -86,11 +79,9 @@ def serve(directory):
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server
 
-
 def manifest_bytes(release, **extra):
     return (json.dumps({'schema_version': 1, 'release': release, 'dovetail_commit': '0' * 40, **extra},
                        indent=1, sort_keys=True) + '\n').encode()
-
 
 def synthetic(tmp):
     key = tmp / 'maintainer'
@@ -150,7 +141,6 @@ def synthetic(tmp):
                         str(good), str(good_sig), '--out', str(existing)], capture_output=True, text=True)
     expect(r, 2, '--out already exists')
 
-    # Online: a release server laid out like GitHub release assets (BASE/RELEASE/FILE).
     site = tmp / 'site'
     (site / 'v1.2.0').mkdir(parents=True)
     shutil.copyfile(good, site / 'v1.2.0/release-manifest.json')
@@ -162,7 +152,7 @@ def synthetic(tmp):
         expect(r, 0, 'authenticated: release v1.2.0', f'{base}/v1.2.0/release-manifest.json')
         assert r.out.read_bytes() == good.read_bytes()
         expect(auth(tmp, 'v1.3.0', '--online', '--base-url', base), 2, 'online retrieval failed')
-        # A compromised server serves a modified manifest with the old signature,
+        # keep: A compromised server serves a modified manifest with the old signature,
         # then an attacker-signed one: both are rejected.
         (site / 'v1.2.0/release-manifest.json').write_bytes(tampered.read_bytes())
         expect(auth(tmp, 'v1.2.0', '--online', '--base-url', base), 1, 'signature verification failed')
@@ -172,11 +162,10 @@ def synthetic(tmp):
     finally:
         server.shutdown()
         server.server_close()
-    # Network unavailable: online fails, offline with the downloaded files passes.
+    # keep: Network unavailable: online fails, offline with the downloaded files passes.
     expect(auth(tmp, 'v1.2.0', '--online', '--base-url', f'http://127.0.0.1:{free_port()}'), 2,
            'online retrieval failed', 'use --offline')
     expect(auth(tmp, 'v1.2.0', '--offline', good, good_sig), 0, 'authenticated')
-
 
 def real(tmp):
     key = tmp / 'release-key'
@@ -194,7 +183,6 @@ def real(tmp):
     commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     assert manifest['dovetail_commit'] == commit
 
-    # The commit's files, extracted with git archive, against source_files.
     tree = tmp / 'tree'
     tree.mkdir()
     archive = subprocess.run(['git', 'archive', '--format=tar', commit], cwd=ROOT, capture_output=True, check=True)
@@ -208,7 +196,6 @@ def real(tmp):
     sums2 = subprocess.run(['sha256sum', '--', *files], cwd=tree, capture_output=True, text=True, check=True).stdout
     expect(verify('files', r.out, 'source_files', '-', stdin=sums2), 1, 'different: lean2exec/DovetailAuctions/Core.lean')
 
-    # The generated C files and the executable.
     stage = tmp / 'stage'
     subprocess.run([sys.executable, str(PACKAGE / 'scripts/c_manifest.py'), '--stage', str(stage),
                     '--out', str(tmp / 'artifacts.json')], check=True, capture_output=True)
@@ -222,7 +209,6 @@ def real(tmp):
     print(f'release manifest: commit {commit[:12]}, {len(files)} source files, {len(c_files)} C files, '
           f'executable {exe}', file=sys.stderr)
 
-
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--real', action='store_true')
@@ -232,7 +218,6 @@ def main():
         if args.real:
             real(Path(tmp))
     print(f'Passed: {checks} release manifest checks.')
-
 
 if __name__ == '__main__':
     main()

@@ -1,11 +1,10 @@
-// Dovetail Auctions web interface. UNVERIFIED PLUMBING.
+// keep: Dovetail Auctions web interface. UNVERIFIED PLUMBING.
 // This script only builds the inputs, sends them to the local server (which runs
 // the dovetail-auctions executable) and displays what the executable returns.
 // It never computes a result. The executable's own text output is shown with
 // every result for comparison.
 'use strict';
 
-/* ---------- tiny DOM helper (text only, never innerHTML) ---------- */
 function h(tag, attrs, ...children) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
@@ -22,7 +21,6 @@ function h(tag, attrs, ...children) {
   return el;
 }
 
-/* ---------- example inputs (same as docs/examples) ---------- */
 const SEALED_ROUNDS = `{
   "rounds": [
     {
@@ -65,7 +63,6 @@ const COST_SHARING = `{
   "bids": [7, 6, 5, 1]
 }`;
 
-/* ---------- forms: the program's inputs, with its ranges ---------- */
 const slots = (key, label, who, n, max, abstain, def, help) =>
   ({ type: 'slots', key, label, who, n, max, abstain, def, help });
 const FORMS = {
@@ -109,7 +106,6 @@ const FORMS = {
     slots('cost', "Seller's cost", 'Seller', 1, 4, false, [1], '0–4.')] },
 };
 
-/* ---------- state ---------- */
 let META = null;
 let current = null;
 const formState = {};
@@ -122,7 +118,6 @@ async function api(path, body) {
   return data;
 }
 
-/* ---------- sidebar ---------- */
 function renderSidebar() {
   const nav = document.getElementById('mechanisms');
   nav.replaceChildren(...META.mechanisms.map(m => h('button', {
@@ -163,11 +158,10 @@ async function select(key) {
     h('div', { id: 'result' }));
 }
 
-/* ---------- form ---------- */
 function buildForm(key) {
   const spec = FORMS[key];
   const st = formState[key] || (formState[key] = initialState(spec));
-  // novalidate: the executable is the only validator, so its error message is always shown.
+  // keep: novalidate: the executable is the only validator, so its error message is always shown.
   const form = h('form', { novalidate: true, onsubmit: e => { e.preventDefault(); run(key); } });
   const redraw = () => document.getElementById('formcard').replaceChildren(buildForm(key));
 
@@ -203,7 +197,7 @@ function buildForm(key) {
   return form;
 }
 
-// Fields shown only under a condition get their own slot ('bids@2'), because
+// keep: Fields shown only under a condition get their own slot ('bids@2'), because
 // cost-sharing has a preset 'bids' field and a custom 'bids' field.
 const fieldId = (fields, f) => f.showIf ? f.key + '@' + fields.indexOf(f) : f.key;
 
@@ -270,7 +264,6 @@ function collect(key) {
   return { mechanism: key, mode: st.mode, name: st.name, options, flags, input_json: json ? st.json : '' };
 }
 
-/* ---------- run and render ---------- */
 async function run(key) {
   const btn = document.getElementById('runbtn');
   const out = document.getElementById('result');
@@ -291,7 +284,7 @@ const bid = v => v === null ? 'abstained' : String(v);
 const sum = xs => xs.reduce((a, b) => a + b, 0);
 const ordinal = n => ['no slot', 'second slot (1 click)', 'top slot (2 clicks)'][n] ?? `${n} clicks`;
 
-// Each view returns { headline, columns, rows: [{ hl, cells }], facts: [[label, value]] }.
+// keep: Each view returns { headline, columns, rows: [{ hl, cells }], facts: [[label, value]] }.
 const VIEWS = {
   'sealed': r => ({
     headline: r.winner === null || r.admitted_bids.every(b => b === null) ? 'No admitted bids: nothing is sold'
@@ -390,7 +383,6 @@ function renderResult(key, res) {
       h('details', {}, h('summary', {}, 'JSON output'), h('pre', { class: 'out' }, JSON.stringify(j, null, 2)))));
 }
 
-/* ---------- start ---------- */
 (async function start() {
   try {
     META = await api('/api/meta');

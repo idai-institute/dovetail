@@ -15,7 +15,7 @@ SOURCE = ROOT / 'presentations/dovetail-introduction.typ'
 PDF = SOURCE.with_suffix('.pdf')
 VERSION = '0.15.1'
 PAGES = 29
-TIMESTAMP = '1789948800'  # 2026-09-21 00:00:00 UTC
+TIMESTAMP = '1789948800'  # keep: 2026-09-21 00:00:00 UTC
 
 
 def command(args, diagnostics=False):

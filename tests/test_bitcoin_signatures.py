@@ -32,7 +32,7 @@ for row in schnorr:
          'public_key': row['public key'].lower(), 'signature': row['signature'].lower()},
         row['verification result'] == 'TRUE', 'BIP340 '+row['index']+' '+row['comment'])
 
-# Frozen signatures were generated and checked independently with OpenSSL.
+# keep: Frozen signatures were generated and checked independently with OpenSSL.
 # Reading these fixtures needs only Python's standard library.
 for case in json.loads((FIXTURES/'ecdsa-openssl.json').read_text())['cases']:
     case = dict(case)

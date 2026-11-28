@@ -20,7 +20,7 @@ struct Instruction { op: String, dst: usize, args: Vec<Value>, yes: usize, no: u
 struct Function { name: String, entry: usize, registers: usize, parameters: Vec<usize>, body: Vec<Command>, controls: Vec<Control>, code: Vec<Instruction> }
 #[derive(Serialize)]
 struct Program { schema: &'static str, functions: Vec<Function> }
-// Structured syntax is exported independently of its subsequent CFG lowering.
+// keep: Structured syntax is exported independently of its subsequent CFG lowering.
 #[derive(Clone, Serialize, PartialEq, Eq, PartialOrd, Ord)]
 struct Command { op: String, dst: usize, args: Vec<Value>, yes: Vec<Command>, no: Vec<Command>, line: usize }
 #[derive(Clone, Serialize, PartialEq, Eq, PartialOrd, Ord)]
@@ -51,7 +51,7 @@ fn label(control: Control, controls: &mut Vec<Control>, labels: &mut BTreeMap<Co
 }
 fn lower(body: &[Command]) -> Result<(Vec<Instruction>, Vec<Control>)> {
     fn count(body: &[Command]) -> usize { body.iter().map(|c| 1 + count(&c.yes) + count(&c.no)).sum() }
-    // ponytail: explicit continuations duplicate tails; intern them before lifting this proof-artifact limit.
+    // keep: ponytail: explicit continuations duplicate tails; intern them before lifting this proof-artifact limit.
     if count(body) > 512 { return Err("unsupported: function exceeds 512 structured commands".into()); }
     let mut controls = Vec::new(); let mut labels = BTreeMap::new(); let mut code = Vec::new();
     label(prepend(body, Control::Done), &mut controls, &mut labels);
@@ -255,7 +255,7 @@ impl Builder<'_> {
     }
     fn values(&self, expr: &Expr, expected: &Shape) -> Result<Vec<Value>> {
         if *expected == Shape::Scalar { return Ok(vec![self.value(expr)?]); }
-        // A local's spelling cannot turn it into a variant constructor.
+        // keep: A local's spelling cannot turn it into a variant constructor.
         if let Ok(place) = self.place(expr) {
             if place.shape != *expected { return Err(error(expr.span(), "aggregate shape mismatch")); }
             return Ok((place.base..place.base + expected.width()).map(|register| Value::Register { register }).collect());
@@ -323,7 +323,7 @@ impl Builder<'_> {
         }
         let mut values = self.values(expr, &target.shape)?;
         let mut body = Vec::new();
-        // Rust evaluates a whole aggregate before overwriting an aliased destination.
+        // keep: Rust evaluates a whole aggregate before overwriting an aliased destination.
         if simultaneous {
             for value in &mut values {
                 let temporary = self.register();
@@ -363,7 +363,7 @@ impl Builder<'_> {
             Pat::Wild(_) => Ok(yes),
             Pat::Ident(p) if p.by_ref.is_none() && p.subpat.is_none() => {
                 let name = p.ident.to_string();
-                // syn represents `None` as an identifier too. rustc distinguishes
+                // keep: syn represents `None` as an identifier too. rustc distinguishes
                 // constructor patterns from bindings; ignoring this makes None a wildcard.
                 let binding = self.typed.ok_or_else(|| error(p.span(), "patterns require rustc evidence"))?
                     .type_at(p.ident.span(), "binding");
@@ -468,7 +468,7 @@ impl Builder<'_> {
         self.registers += scrutinee.shape.width();
         let mut body = self.assign(&e.expr, &scrutinee, false)?;
         let outer = self.locals.clone();
-        // The rustc exhaustiveness check makes this invalid register unreachable.
+        // keep: The rustc exhaustiveness check makes this invalid register unreachable.
         let mut arms = self.command("set", 65536, vec![Value::Constant { value: 0 }], vec![], vec![], e.span());
         for arm in e.arms.iter().rev() {
             self.locals = outer.clone();
@@ -590,7 +590,7 @@ impl Builder<'_> {
                         };
                         let temporary = Place { base: self.registers, shape: *element };
                         self.registers += temporary.shape.width();
-                        // Rust assignment evaluates its right side before the place.
+                        // keep: Rust assignment evaluates its right side before the place.
                         let mut body = self.assign(&e.right, &temporary, false)?;
                         body.extend(self.indexed(index, &temporary, true)?);
                         return Ok(body);

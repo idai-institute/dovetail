@@ -44,7 +44,7 @@ def command(args, log=None, check=None):
 
 
 def validate():
-    # Every production module must be reachable by the audited umbrella.
+    # keep: Every production module must be reachable by the audited umbrella.
     imports = set((ROOT/'Dovetail.lean').read_text().splitlines())
     modules = {'import ' + str(p.relative_to(ROOT).with_suffix('')).replace('/', '.')
                for p in (ROOT/'Dovetail').rglob('*.lean')}
@@ -142,7 +142,7 @@ def validate():
     command([sys.executable, 'tests/test_bitcoin_concrete.py'])
     if RECORDER:
         RECORDER.passed('regressions')
-    # Recheck every production proof body once. Manifest inspection below is then
+    # keep: Recheck every production proof body once. Manifest inspection below is then
     # joined to this source-identical library result instead of repeating large
     # dependency closures for every certificate.
     dovetail_spec = importlib.util.spec_from_file_location('dovetail_cli', ROOT/'scripts/dovetail.py')
@@ -153,14 +153,14 @@ def validate():
     try:
         library_replay = json.loads(kernel_output.strip().splitlines()[-1])
     except (IndexError, json.JSONDecodeError) as error:
-        raise SystemExit(f'Invalid whole-library kernel-replay report: {error}')
+        raise SystemExit(f'Invalid whole-library kernel-replay report: {error}') from error
     if library_replay.get('status') != 'verified':
         raise SystemExit(f'Whole-library kernel replay failed: {library_replay}')
     if dovetail_cli.input_digest() != replay_source_digest:
         raise SystemExit('Source changed during whole-library kernel replay.')
     if RECORDER:
         RECORDER.passed('kernel_replay', library_replay)
-    # Discover every checked protocol, not just the original auction fixture.
+    # keep: Discover every checked protocol, not just the original auction fixture.
     protocols = sorted((ROOT/'protocols').rglob('*.json'))
     if not protocols:
         raise SystemExit('No protocol manifests found.')

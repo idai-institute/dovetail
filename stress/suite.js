@@ -25,7 +25,7 @@ function stressHelpers() {
 
 function strategicExamples(H) {
   const {range,tuples,assert,sum,eq}=H, out=[];
-  // 1. Sequential four-party assurance: explicit wallet and escrow ledger.
+  // keep: 1. Sequential four-party assurance: explicit wallet and escrow ledger.
   const flags=tuples(4,2), payoff=p=>p.every(Boolean)?6:0;
   const ne=flags.filter(p=>range(4).every(i=>{const d=[...p];d[i]^=1;return payoff(d)<=payoff(p);}));
   const spe=flags.filter(p=>range(4).every(k=>range(4).every(i=>{
@@ -49,7 +49,7 @@ function strategicExamples(H) {
   out.push({id:1,name:"Sequential assurance",profiles:16,NE:ne.length,SPE:spe.length,ledgerChecks,coalitionChecks,
     boundary:"Multiple Nash equilibria; unique pure subgame-perfect profile in this reduced game; termination counted in enabled decisions."});
 
-  // 2. Vickrey auction, lowest-index tie-break.
+  // keep: 2. Vickrey auction, lowest-index tie-break.
   function auction(v,b) {let w=0;for(let i=1;i<4;i++)if(b[i]>b[w])w=i;
     const p=Math.max(...b.filter((_,i)=>i!==w));
     return {w,p,u:v.map((x,i)=>i===w?x-p:0)};}
@@ -64,7 +64,7 @@ function strategicExamples(H) {
   out.push({id:2,name:"Vickrey auction",DSICChecks:dsic,truthfulProfiles:ir,
     coalition:{values:[3,2,1,0],deviation:[3,0,1,0],before:honest.u,after:collude.u}});
 
-  // 3. Fixed-price bilateral trade. Strategies accept/reject.
+  // keep: 3. Fixed-price bilateral trade. Strategies accept/reject.
   let checks=0,efficiencyGap=null;
   for(let v=0;v<=4;v++)for(let c=0;c<=4;c++){
     const honest=[+(v>=2),+(c<=2)], u=a=>a.every(Boolean)?[v-2,2-c]:[0,0];
@@ -77,7 +77,7 @@ function strategicExamples(H) {
   }
   out.push({id:3,name:"Posted-price bilateral trade",DSICChecks:checks,valueCostPairs:25,efficiencyGap});
 
-  // 4. XOR commit-reveal; last revealer may cause a default-zero abort.
+  // keep: 4. XOR commit-reveal; last revealer may cause a default-zero abort.
   const bits=tuples(4,2), xors=bits.map(b=>b.reduce((a,x)=>a^x,0));
   const penalties=[0,2,3], maxima=penalties.map(()=>-Infinity), optimizers=penalties.map(()=>0);
   for(let strategy=0;strategy<65536;strategy++){
@@ -93,7 +93,7 @@ function strategicExamples(H) {
     honestExpectedUtility:1,penalties,bestExpectedUtilities:maxima.map(x=>x/16),optimalPolicyCounts:optimizers,
     counterexample:"Without penalty, reveal iff XOR=0 and otherwise abort: output is always zero."});
 
-  // 5. Four selfish routers: latency A=#A, latency B=3.
+  // keep: 5. Four selfish routers: latency A=#A, latency B=3.
   const cost=p=>{const a=p.filter(x=>x===0).length;return p.map(x=>x===0?a:3);};
   const potential=p=>{const a=p.filter(x=>x===0).length;return a*(a+1)/2+3*(4-a);};
   let edges=0;const equilibria=[];
@@ -112,7 +112,7 @@ function strategicExamples(H) {
 
 function distributedExamples(H) {
   const {range,tuples,assert,sum,eq,clone,permutations,explore}=H, out=[];
-  // 6. Four-node ring, actual token/critical-section bits and pending requests.
+  // keep: 6. Four-node ring, actual token/critical-section bits and pending requests.
   const ringInitial={token:[1,0,0,0],inside:[0,0,0,0],done:[0,0,0,0]};
   function ringStep(s,i){const t=clone(s);if(!t.token[i])return t;
     if(t.inside[i]){t.inside[i]=0;t.done[i]=1;}
@@ -134,7 +134,7 @@ function distributedExamples(H) {
     periodicRoundRobinSchedules:24,worstCompletionSteps:worst,
     counterexamples:["Schedule node 1 forever: node 0 remains pending.","Two initial tokens permit two simultaneous critical sections."]});
 
-  // 7. Compare-and-swap fetch-and-increment versus separate read/write.
+  // keep: 7. Compare-and-swap fetch-and-increment versus separate read/write.
   function increments(atomic){
     return explore({mem:0,pc:[0,0],read:[-1,-1],ret:[-1,-1]},s=>range(2).flatMap(i=>{
       if(s.pc[i]===2)return [];const t=clone(s);
@@ -149,7 +149,7 @@ function distributedExamples(H) {
   out.push({id:7,name:"Concurrent fetch-and-increment",CASStates:cas.states,CASSteps:cas.edges,
     unsafeStates:naive.states,lostUpdate:naive.witness});
 
-  // 8. Atomic commit agreement; a crashed coordinator cannot issue further deliveries.
+  // keep: 8. Atomic commit agreement; a crashed coordinator cannot issue further deliveries.
   function twoPC(timeouts){
     return explore({p:[0,0],decision:"",crashed:false},s=>{
       const out=[];
@@ -175,7 +175,7 @@ function distributedExamples(H) {
     blockingTrace:blocked.path,unsafeTimeout:timeout.witness,
     scope:"Decision agreement, not an instantaneous visibility claim; permanent crash is allowed."});
 
-  // 9. Two logical requests with durable atomic deduplication and effects.
+  // keep: 9. Two logical requests with durable atomic deduplication and effects.
   function rpc(atomic){
     return explore({seen:[0,0],effects:[0,0],pending:-1},s=>{
       if(s.effects.some(x=>x>1))return [];
@@ -191,7 +191,7 @@ function distributedExamples(H) {
   out.push({id:9,name:"Idempotent RPC",atomicStates:atomic.states,atomicEdges:atomic.edges,
     splitWriteCounterexample:split.witness});
 
-  // 10. State-based G-counter, two replicas with one local increment each.
+  // keep: 10. State-based G-counter, two replicas with one local increment each.
   const join=(a,b)=>a.map((x,i)=>Math.max(x,b[i]));
   const vs=tuples(2,3);let laws=0;
   for(const a of vs){assert(eq(join(a,a),a),"idempotence");laws++;
@@ -216,7 +216,7 @@ function distributedExamples(H) {
 
 function trustAndNetworkExamples(H) {
   const {range,tuples,assert,eq,clone,permutations,explore}=H, out=[];
-  // 11. Operations are authenticated once, binding their entire predecessor prefix.
+  // keep: 11. Operations are authenticated once, binding their entire predecessor prefix.
   const ops=["a","b","c","d"], parent={a:[],b:[],c:["a"],d:["b"]};
   const logs=[[]];for(let mask=1;mask<16;mask++)logs.push(...permutations(ops.filter((_,i)=>mask&(1<<i))));
   const valid=xs=>xs.every((x,i)=>eq(parent[x],xs.slice(0,i)));
@@ -229,7 +229,7 @@ function trustAndNetworkExamples(H) {
     validLogPairs:goodLogs.length**2,unboundOperationCounterexample:unbound,
     boundary:"Divergent signed heads are detectable when compared; neither forced convergence nor eventual comparison is guaranteed."});
 
-  // 12. Four independent fair coins; exactly one head elects a leader.
+  // keep: 12. Four independent fair coins; exactly one head elects a leader.
   const outcomes=tuples(4,2), weights=[0,0,0,0,0];
   for(const bits of outcomes){const ids=range(4).filter(i=>bits[i]);weights[ids.length===1?ids[0]+1:0]++;}
   assert(eq(weights,[12,1,1,1,1]),"leader probability");
@@ -242,13 +242,13 @@ function trustAndNetworkExamples(H) {
     failureAfter20:"3486784401/1099511627776",expectedRounds:4,
     counterexample:"All-zero coin outcomes forever is a support-compatible, probability-zero nonterminating path."});
 
-  // 13. f=1 synchronous authenticated broadcast for a four-validator blockchain.
+  // keep: 13. f=1 synchronous authenticated broadcast for a four-validator blockchain.
   const decide=m=>m===1?"A":m===2?"B":"empty";
   function byzLeader(first,late,checkRound=true,dropRelays=false){
     const seen=[...first];
     for(let sender=0;sender<3;sender++)for(let receiver=0;receiver<3;receiver++)
       if(!dropRelays||receiver===sender)seen[receiver]|=first[sender];
-    // Late messages have only the proposer's signature, so are invalid in round 2.
+    // keep: Late messages have only the proposer's signature, so are invalid in round 2.
     if(!checkRound)for(let i=0;i<3;i++)seen[i]|=late[i];
     return seen.map(decide);
   }
@@ -259,7 +259,7 @@ function trustAndNetworkExamples(H) {
     const mutant=byzLeader(first,late,false);
     if(!mutant.every(x=>x===mutant[0])&&!lateWitness)lateWitness={first,late,outcomes:mutant};
   }
-  // Honest proposer signs one value; all honest recipients receive it in round 1.
+  // keep: Honest proposer signs one value; all honest recipients receive it in round 1.
   let honestValidity=0;
   for(const value of [1,2])for(const byzantineRelay of tuples(3,4)){
     const seen=[value,value,value].map((x,i)=>x|(byzantineRelay[i]&value));
@@ -288,11 +288,11 @@ function trustAndNetworkExamples(H) {
     orderingCoalition:{coalition:[0,1],honestUtilities:[1,1,1,1],deviatingUtilities:[4,3,1,1]},
     scope:"Two proposal values plus an empty default, two synchronous rounds, ideal signatures, static fault bound 1; not HotStuff."});
 
-  // 14. A deliberately small, ideal-cryptography TLS-style handshake and record layer.
+  // keep: 14. A deliberately small, ideal-cryptography TLS-style handshake and record layer.
   const certs=[{name:"bank",key:"B",trusted:true},{name:"evil",key:"E",trusted:true},
     {name:"bank",key:"E",trusted:false}];
   const tokens=[];
-  for(const nonce of [0,1])tokens.push({key:"B",nonce,alpn:0}); // actual honest server runs
+  for(const nonce of [0,1])tokens.push({key:"B",nonce,alpn:0}); // keep: actual honest server runs
   for(const nonce of [0,1])for(const alpn of [0,1])tokens.push({key:"E",nonce,alpn});
   tokens.push(null);
   const matches=(t,c,n,a)=>t&&t.key===c.key&&t.nonce===n&&t.alpn===a;
@@ -319,7 +319,7 @@ function trustAndNetworkExamples(H) {
     recordStates:rec.states,recordEdges:rec.edges,missingHostnameCheck:identityWitness,
     scope:"Two sessions, two records, ideal authentication tokens; no actual TLS cryptographic security or parser proof."});
 
-  // 15. One early-data request replayed to two server instances.
+  // keep: 15. One early-data request replayed to two server instances.
   function early(global){
     return explore({seen:[0,0],effects:0},s=>[0,1].map(i=>{
       const t=clone(s);if(!(global?t.seen.some(Boolean):t.seen[i])){t.seen[i]=1;t.effects++;}
@@ -336,7 +336,7 @@ function trustAndNetworkExamples(H) {
 
 function privacyHardwareExamples(H) {
   const {range,tuples,assert,eq,clone,explore}=H, out=[];
-  // 16. Two-bit one-time pad, including plausible alternate key openings.
+  // keep: 16. Two-bit one-time pad, including plausible alternate key openings.
   const hist=m=>{const h=[0,0,0,0];for(const k of range(4))h[m^k]++;return h;};
   let privacy=0,openings=0;
   for(const m of range(4)){
@@ -355,7 +355,7 @@ function privacyHardwareExamples(H) {
     independentPadPairLaws:16,reusedPadStatisticalDistance:1,
     boundary:"Plausible alternate openings concern ciphertext-only views; neither authentication nor general coercion resistance follows."});
 
-  // 17. 2-of-3 Shamir sharing over F_5: y=s+a*x.
+  // keep: 17. 2-of-3 Shamir sharing over F_5: y=s+a*x.
   const mod=x=>(x%5+5)%5, inv=x=>range(5).find(y=>mod(x*y)===1);
   let oneShareLaws=0,reconstructions=0;
   for(let x=1;x<=3;x++)for(const s of range(5)){
@@ -370,7 +370,7 @@ function privacyHardwareExamples(H) {
     reconstructionCases:reconstructions,privacyThreshold:1,reconstructionThreshold:2,
     boundary:"Two colluding share holders learn the secret; reconstruction alone does not authenticate malicious shares."});
 
-  // 18. Randomized response with exact weights 3:1; enumerate every output event.
+  // keep: 18. Randomized response with exact weights 3:1; enumerate every output event.
   let eventChecks=0,firstCompositionFailure=null;
   const maxRatios=[];
   for(let k=1;k<=3;k++){
@@ -388,7 +388,7 @@ function privacyHardwareExamples(H) {
     releaseCounts:[1,2,3],tightLikelihoodRatios:maxRatios,
     originalBudgetFailure:firstCompositionFailure,epsilonPerRelease:"log(3)",delta:0});
 
-  // 19. Trusted code and authenticated sealing; optional atomic external version/digest register.
+  // keep: 19. Trusted code and authenticated sealing; optional atomic external version/digest register.
   function wallet(protectedStore){
     return explore({balance:1,version:0,external:0,receipts:0},s=>{
       if(s.receipts>1)return [];
@@ -402,7 +402,7 @@ function privacyHardwareExamples(H) {
   }
   const rollback=wallet(false),guarded=wallet(true);
   assert(rollback.witness&&!guarded.witness,"TEE rollback");
-  // A separate check and increment permits two clones to pass at version 0.
+  // keep: A separate check and increment permits two clones to pass at version 0.
   const cloneChecks=[0,0];let external=0,receipts=0;
   for(const checkedVersion of cloneChecks){assert(checkedVersion===0,"both checks preceded writes");external++;receipts++;}
   assert(receipts===2,"non-atomic counter race");
@@ -411,7 +411,7 @@ function privacyHardwareExamples(H) {
     nonAtomicCounterCounterexample:["clone A checks version 0","clone B checks version 0","A pays and increments","B pays and increments"],
     repair:"A globally scoped linearizable compare-and-advance bound to the authenticated state, with safe receipt release; host may still deny service."});
 
-  // 20. Two economic principals may create 1..4 protocol identities.
+  // keep: 20. Two economic principals may create 1..4 protocol identities.
   const scale=840, utility=(a,b,c=1)=>12*a*(scale/(a+b))-c*(a-1)*scale;
   const profiles=tuples(2,4).map(p=>p.map(x=>x+1));
   for(const [a,b] of profiles)assert(12*a*(scale/(a+b))+12*b*(scale/(a+b))===12*scale,"subsidy budget");
@@ -426,7 +426,7 @@ function privacyHardwareExamples(H) {
 
 function compositionChecks(H) {
  const {range,tuples,assert,eq,clone,explore}=H;
- // Check the causal provenance that justifies the broadcast model's message abstraction.
+ // keep: Check the causal provenance that justifies the broadcast model's message abstraction.
  // Signatures are ideal registry entries; a second honest signature exists only after
  // its issuer received the proposer's signature in round 1.
  let chainChecks=0;
@@ -450,7 +450,7 @@ function compositionChecks(H) {
      if(valid)assert((seen[receiver]&(1<<message.value))!==0,"any final-round accepted value already reached every honest receiver");
    }
  }
- // The profitable block choice is feasible in the protocol; utilities are attached to outcomes.
+ // keep: The profitable block choice is feasible in the protocol; utilities are attached to outcomes.
  const broadcast=value=>[value,value,value],utility=block=>block==="B"?[4,3,1,1]:[1,1,1,1];
  const honest=broadcast("A"),deviating=broadcast("B");
  assert(honest.every(x=>x===honest[0])&&deviating.every(x=>x===deviating[0]),"both block choices preserve agreement");

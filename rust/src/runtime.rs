@@ -9,7 +9,7 @@ use std::{collections::VecDeque, io::{self, BufRead, Read, Write}, net::TcpStrea
 #[repr(u8)]
 pub enum Binary { Add, Sub, Mul, Div, Rem, Eq, Ne, Lt, Le, Gt, Ge, And, Or }
 impl Binary {
-    // Keep the discriminant read in Binary's namespace for pinned Aeneas.
+    // keep: Keep the discriminant read in Binary's namespace for pinned Aeneas.
     fn code(self) -> u8 { self as u8 }
 }
 
@@ -76,7 +76,7 @@ fn eval_arguments(expressions: &[Expr], registers: &[u64]) -> Option<Vec<u64>> {
     }
     Some(values)
 }
-// The scalar return scopes operand borrowing for the pinned extractor.
+// keep: The scalar return scopes operand borrowing for the pinned extractor.
 fn first_operand(values: &[u64]) -> u64 {
     match values.get(0) { Some(value) => *value, None => 0 }
 }
@@ -134,7 +134,7 @@ fn line(writer: &mut dyn Write, value: serde_json::Value) -> io::Result<()> {
     serde_json::to_writer(&mut *writer, &value)?; writer.write_all(b"\n")?; writer.flush()
 }
 fn ready(tasks: &mut [Task], queue: &mut VecDeque<usize>, id: usize, input: Input) {
-    // Reply/cancel races are resolved in this single owner of task state.
+    // keep: Reply/cancel races are resolved in this single owner of task state.
     let was_running = tasks[id].state.status == Status::Running;
     step(&[], &mut tasks[id].state, input);
     tasks[id].issued = false;
@@ -149,7 +149,7 @@ pub fn execute(program: Program, function: usize, arguments: &[u64], node: u64,
         let mut reader = reader;
         loop {
             let mut bytes = Vec::new();
-            // Bounded frame reads, including a peer that never sends a newline.
+            // keep: Bounded frame reads, including a peer that never sends a newline.
             let result = (&mut reader).take(65537).read_until(b'\n', &mut bytes);
             let message = match result {
                 Ok(0) => Err(io::Error::new(io::ErrorKind::UnexpectedEof, "environment disconnected")),
@@ -168,7 +168,7 @@ pub fn execute(program: Program, function: usize, arguments: &[u64], node: u64,
         while let Ok(response) = rx.try_recv() { apply_response(&mut tasks, &mut queue, response?)?; }
         if let Some(id) = queue.pop_front() {
             if tasks[id].state.status != Status::Running { continue; }
-            // Cooperative semantics: no task switch within local computation.
+            // keep: Cooperative semantics: no task switch within local computation.
             while tasks[id].state.status == Status::Running {
                 let f = tasks[id].function;
                 step(&program.functions[f].code, &mut tasks[id].state, Input::Tick);
@@ -233,7 +233,7 @@ pub fn execute(program: Program, function: usize, arguments: &[u64], node: u64,
 }
 fn apply_response(tasks: &mut [Task], queue: &mut VecDeque<usize>, reply: Response) -> io::Result<()> {
     let task = tasks.get(reply.task).ok_or_else(|| io::Error::other("reply for unknown task"))?;
-    // A completed/cancelled request can race with a transport reply. It cannot
+    // keep: A completed/cancelled request can race with a transport reply. It cannot
     // resume a later operation or reverse cancellation.
     if !task.issued || task.sequence != reply.sequence { return Ok(()); }
     let input = match (reply.value, reply.error) {
@@ -275,7 +275,6 @@ mod tests {
     fn lit(n: u64) -> Expr { Expr::Constant { value: n } }
     #[test]
     fn malformed_operands_do_not_execute() {
-        // Cover rejected local shapes and a decoded effect with invalid arity.
         for (opcode, args) in [(0, vec![]), (1, vec![lit(0), lit(1)]),
             (2, vec![lit(1)]), (3, vec![]), (4, vec![lit(7)])] {
             let mut state = State { pc: 0, registers: vec![9], status: Status::Running, cancel_requested: false };
@@ -287,7 +286,6 @@ mod tests {
     }
     #[test]
     fn arithmetic_waiting_and_cancellation() {
-        // Exercise the object-name mapping as well as the extracted kernel.
         for (op, a, b, expected) in [
             ("add", 7, 3, Some(10)), ("sub", 7, 3, Some(4)),
             ("mul", 7, 3, Some(21)), ("div", 7, 3, Some(2)), ("rem", 7, 3, Some(1)),

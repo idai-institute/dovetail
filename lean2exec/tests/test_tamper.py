@@ -30,7 +30,6 @@ Usage: python3 tests/test_tamper.py
 import hashlib
 import json
 import os
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -131,7 +130,7 @@ def main():
         work = tmp / 'work'
         work.mkdir()
 
-        # a. Forged prebuilt artifact in the dependency cache.
+        # keep: a. Forged prebuilt artifact in the dependency cache.
         victim = sorted(k for k in signed['artifacts']['dependency_artifacts'] if k.startswith('mathlib/')
                         and k.endswith('.olean'))[0]
         package, rel = victim.split('/', 1)
@@ -147,7 +146,7 @@ def main():
         restore(farm, olean)
         print('case a (forged .olean) done', file=sys.stderr)
 
-        # b. Generated C: forged in the cache, one dropped from and one added to the
+        # keep: b. Generated C: forged in the cache, one dropped from and one added to the
         # signed list. The aggregate is recomputed, so only the files differ.
         mathlib_c = sorted(e['path'] for e in signed['artifacts']['c_files'] if e['path'].startswith('mathlib/'))
         forged_c, dropped_c = mathlib_c[0], mathlib_c[1]
@@ -167,7 +166,7 @@ def main():
         restore(farm, c_rel)
         print('case b (generated C) done', file=sys.stderr)
 
-        # c. Wrong executable hash: everything else is as signed.
+        # keep: c. Wrong executable hash: everything else is as signed.
         m, s = sign(key, keys / 'bad-exe.json', dict(signed, executable_sha256='0' * 64))
         stale_dist(repo)
         r = build(repo, work, signers, m, s, farm)

@@ -197,7 +197,7 @@ abbrev assurance : Verification.Assurance bundle where
   unique_arguments := by decide
   disjoint_names := by decide
   inhabited := ⟨referenceDeployment, premises_satisfiable⟩
-  -- The model certificate is unconditional: its deployment guarantees themselves
+  -- keep: The model certificate is unconditional: its deployment guarantees themselves
   -- quantify over the necessary contracts. No physical installation is certified.
   certificateDependencies := []
   known_dependencies := by simp

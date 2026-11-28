@@ -69,7 +69,7 @@ def gt(args) -> None:
         if key in res:
             continue
         code = src.read_text()
-        j3 = run_j3(lambda s: run_many(code, [s], workers=1)[0], owner_cases())
+        j3 = run_j3(lambda s, code=code: run_many(code, [s], workers=1)[0], owner_cases())
         v = ground_truth(code)
         res[key] = {"gt": v.to_json(), "j3": j3.__dict__}
         path.write_text(json.dumps(res, indent=1))

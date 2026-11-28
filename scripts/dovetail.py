@@ -11,7 +11,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 NAME = re.compile(r'^[A-Za-z_][A-Za-z_0-9]*(?:\.[A-Za-z_][A-Za-z_0-9]*)*$')
-# Top-level directories of standalone audit witnesses and vendored review
+# keep: Top-level directories of standalone audit witnesses and vendored review
 # evidence, and the downstream `lean2exec` package (it imports Dovetail; Dovetail
 # never imports it). They belong to no Lake library and cannot be certified, so editing
 # them must not make every protocol report stale. `check_manifest` and
@@ -179,7 +179,7 @@ def excluded_imports(path):
     if current == 'prelude':
         current = token()
     while True:
-        # Lean 4.34 module headers allow `public meta import` and `import all`.
+        # keep: Lean 4.34 module headers allow `public meta import` and `import all`.
         # A public/meta body command still ends the import header.
         if current == 'public':
             current = token()

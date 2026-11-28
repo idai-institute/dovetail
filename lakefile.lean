@@ -7,11 +7,11 @@ package dovetail where
 
 require mathlib from git
   "https://github.com/leanprover-community/mathlib4.git" @
-  "d13f23b723b8a846827a245b89c10fc7d3f11612" -- v4.34.1
+  "d13f23b723b8a846827a245b89c10fc7d3f11612" -- keep: v4.34.1
 
 require Duper from git
   "https://github.com/leanprover-community/duper.git" @
-  "9e09cd05fd541d6cef4c485882b7978d32c7e0a3" -- v4.34.1
+  "9e09cd05fd541d6cef4c485882b7978d32c7e0a3" -- keep: v4.34.1
 
 @[default_target]
 lean_lib Dovetail

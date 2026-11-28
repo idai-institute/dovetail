@@ -108,7 +108,7 @@ def _search(code: str, profiles: list[tuple[str, list[list[int]]]], lies, worker
     v = Verdict(profiles=len(profiles), checked=len(reqs))
     honest: dict[str, Fraction | None] = {}
     bad_t: set[str] = set()
-    for (name, b, lname, lie), out in zip(index, outs):
+    for (name, b, lname, _lie), out in zip(index, outs):
         u = utility(b[0], out)
         if u is None:
             v.errors += 1

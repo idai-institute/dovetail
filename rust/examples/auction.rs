@@ -1,4 +1,4 @@
-// Four one-shot bidders, values and bids 0..3, fixed lower-index tie breaking.
+// keep: Four one-shot bidders, values and bids 0..3, fixed lower-index tie breaking.
 // Settlement here is an in-memory calculation, not a payment adapter.
 pub async fn bidder(id: u64, value: u64) -> u64 {
     dovetail_machine::send(id, value).await;

@@ -10,12 +10,10 @@ import xml.etree.ElementTree as ET
 
 from build_presentation import ROOT, command, compiler
 
-
 SOURCE = ROOT / 'presentations/dovetail-illustrated-guide.typ'
 PDF = SOURCE.with_suffix('.pdf')
 PAGES = 40
-TIMESTAMP = '1790640000'  # 2026-09-29 00:00:00 UTC
-
+TIMESTAMP = '1790640000'  # keep: 2026-09-29 00:00:00 UTC
 
 def check_sources():
     """Check the repository paths used by source links, without network access."""
@@ -28,7 +26,6 @@ def check_sources():
     if missing:
         raise SystemExit('Missing source link targets: ' + ', '.join(missing))
     print(f'Source links: all {len(paths)} repository targets exist.')
-
 
 def check_pdf(path, directory):
     info = command(['pdfinfo', path])
@@ -57,13 +54,12 @@ def check_pdf(path, directory):
     if not fonts:
         raise SystemExit('PDF has no fonts; expected selectable text')
     for font in fonts:
-        # Final columns are: emb sub uni object-ID generation.
+        # keep: Final columns are: emb sub uni object-ID generation.
         fields = font.split()
         if fields[-5] != 'yes' or fields[-3] != 'yes':
             raise SystemExit('Font lacks embedding or Unicode mapping: ' + font)
     print(f'PDF checks passed: {PAGES} A4 pages, safe text bounds, '
           f'{len(fonts)} embedded Unicode font faces.')
-
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -72,7 +68,7 @@ def main():
     parser.add_argument('--render', type=Path,
                         help='Render all pages as PNGs into this directory')
     args = parser.parse_args()
-    typst = compiler()  # Pinned version and fonts, shared with the existing guides.
+    typst = compiler()
     for utility in ('pdfinfo', 'pdftotext', 'pdffonts') + (('pdftoppm',) if args.render else ()):
         if not shutil.which(utility):
             raise SystemExit(f'Install Poppler utilities; missing {utility}.')
@@ -96,7 +92,6 @@ def main():
             destination.mkdir(parents=True, exist_ok=True)
             command(['pdftoppm', '-scale-to', '1100', '-png', output, destination / 'page'])
             print(f'Rendered {PAGES} pages to {destination}')
-
 
 if __name__ == '__main__':
     main()

@@ -21,7 +21,7 @@ export interface Run {
   path: string; evidence: Obj; host: Obj;
   exchanges: { exchange_id: string; negotiations: Negotiation[]; providers: Obj[] }[];
   parties: Party[]; executor: { runs: Obj[]; reports: Obj[] };
-  bench?: Obj | null;  // pxbench record (result.json) when the world is a benchmark episode
+  bench?: Obj | null;  // keep: pxbench record (result.json) when the world is a benchmark episode
 }
 
 /** One negotiation with the exchange it lives on. */

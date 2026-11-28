@@ -109,27 +109,21 @@ STEPS = {
 }
 KEPT_ENV = ('HOME', 'USER', 'LOGNAME', 'LANG', 'LC_ALL', 'TERM', 'LEAN_NUM_THREADS')
 
-
 class Failure(Exception):
     pass
-
 
 class ConfigError(Exception):
     pass
 
-
 step_started = [0.0]
-
 
 def step(n):
     step_started[0] = time.time()
     print(f'[{n}/9] {STEPS[n]}', flush=True)
     return n
 
-
 def info(msg):
     print(f'      {msg}', flush=True)
-
 
 def sha256(path):
     h = hashlib.sha256()
@@ -137,7 +131,6 @@ def sha256(path):
         for chunk in iter(lambda: f.read(1 << 20), b''):
             h.update(chunk)
     return h.hexdigest()
-
 
 def run(cmd, *, env, cwd=None, log=None, input=None, what=None):
     """Runs a command; on failure raises Failure with the end of its output."""
@@ -156,17 +149,14 @@ def run(cmd, *, env, cwd=None, log=None, input=None, what=None):
         raise Failure(f'{what or cmd[0]} failed (exit {result.returncode}):\n{out}')
     return result
 
-
 def clean_env(prefix, work):
     env = {k: os.environ[k] for k in KEPT_ENV if k in os.environ}
     env['PATH'] = f'{prefix}/bin:/usr/bin:/bin'
     env['TMPDIR'] = str(work / 'tmp')
     return env
 
-
 def load_manifest(work):
     return json.loads((work / 'release-manifest.json').read_text())
-
 
 def field(manifest, *keys):
     value = manifest
@@ -176,7 +166,6 @@ def field(manifest, *keys):
         value = value[k]
     return value
 
-
 def verify(work, env, *args, stdin=None):
     """The proved comparator, built in step 6 from the checked sources."""
     tool = work / 'src/lean2exec/.lake/build/bin/verify-artifacts'
@@ -185,7 +174,6 @@ def verify(work, env, *args, stdin=None):
     if result.returncode != 0:
         raise Failure(f'verify-artifacts {args[0]} {args[2]}: {out[-3000:]}')
     info(f'{args[2]}: {out.splitlines()[-1] if out else "accepted"}')
-
 
 def sums_lines(pairs):
     """`sha256sum` output lines for (displayed path, file) pairs, computed by sha256sum itself."""
@@ -205,9 +193,6 @@ def sums_lines(pairs):
         result.append(f'{digest}  {shown}\n')
     return ''.join(result)
 
-
-# ---------------------------------------------------------------- stage 1
-
 def resolve_prefix(toolchain):
     override = os.environ.get('DOVETAIL_LEAN_PREFIX')
     if override:
@@ -224,7 +209,6 @@ def resolve_prefix(toolchain):
         raise Failure(f'cannot resolve the toolchain {toolchain} with elan: {out.stderr.strip()}')
     return Path(out.stdout.strip()).resolve()
 
-
 def check_githash(prefix, manifest):
     lean = prefix / 'bin/lean'
     if not lean.is_file():
@@ -235,7 +219,6 @@ def check_githash(prefix, manifest):
     if githash != expected:
         raise Failure(f'{lean} --githash is {githash!r}; the manifest requires {expected!r}')
     return githash
-
 
 def check_sources(src, manifest):
     expected = {e['path']: e['sha256'] for e in field(manifest, 'source_files')}
@@ -256,7 +239,6 @@ def check_sources(src, manifest):
     if problems:
         raise Failure(f'{len(problems)} source problems:\n  ' + '\n  '.join(problems[:30]))
     return len(actual)
-
 
 def stage1(args):
     origin = ROOT
@@ -282,7 +264,7 @@ def stage1(args):
         try:
             jobs = max(1, int(os.environ.get('DOVETAIL_JOBS') or 1))
         except ValueError:
-            raise ConfigError('DOVETAIL_JOBS must be a number')
+            raise ConfigError('DOVETAIL_JOBS must be a number') from None
         config = {'origin': str(origin), 'jobs': jobs, 'keep': os.environ.get('DOVETAIL_KEEP_WORK') == '1',
                   'packages': str(Path(os.environ.get('DOVETAIL_PACKAGES') or origin / '.lake/packages').resolve())}
         parent = Path(os.environ.get('DOVETAIL_WORK_PARENT') or PACKAGE / '.lake')
@@ -334,18 +316,15 @@ def stage1(args):
         raise Failure(f'step {n} ({STEPS[n]}): {e}', work) from e
     except ConfigError as e:
         raise ConfigError(str(e), work) from e
-    # Continue with the authenticated copy of this script.
+    # keep: Continue with the authenticated copy of this script.
     checked = work / 'src/lean2exec/scripts/build_verified.py'
-    # -B: no __pycache__ in the checked tree (step 6 rechecks that it is unchanged).
+    # keep: -B: no __pycache__ in the checked tree (step 6 rechecks that it is unchanged).
     os.execve(sys.executable, [sys.executable, '-I', '-B', str(checked), '--continue', str(work)], dict(os.environ))
-
-
-# ---------------------------------------------------------------- stage 2
 
 def closure_objects(src_pkg, env, prefix, work):
     """Import closure of Main in the fresh tree, classified as by c_manifest.py:
     {object: (logical C path, C path, package, module, .olean path)}."""
-    sys.dont_write_bytecode = True     # nothing may be written into the checked tree
+    sys.dont_write_bytecode = True     # keep: nothing may be written into the checked tree
     sys.path.insert(0, str(SCRIPTS))
     import c_manifest
     saved = work / 'closure.tsv'
@@ -354,9 +333,7 @@ def closure_objects(src_pkg, env, prefix, work):
     objects, _ = c_manifest.classify(c_manifest.closure(str(saved)), prefix)
     return objects
 
-
 LINKED_SUFFIXES = ('.olean', '.olean.server', '.olean.private', '.ilean', '.c')
-
 
 def link_packages(source, target):
     """Recreates the dependency checkout: build outputs that Lake never rewrites are
@@ -386,7 +363,6 @@ def link_packages(source, target):
                 shutil.copy2(f, out / name)
                 copied += 1
     return linked, copied
-
 
 def stage2(work):
     state = json.loads((work / 'state.json').read_text())
@@ -439,14 +415,14 @@ def stage2(work):
         run(['lake', 'env', 'leanchecker', *ours], env=env, cwd=src_pkg, log=logs / 'leanchecker.log',
             what='leanchecker')
         info(f'leanchecker: {len(ours)} Dovetail and lean2exec modules replayed through the kernel')
-        # The proved comparator, now built from the checked sources, rechecks the
+        # keep: The proved comparator, now built from the checked sources, rechecks the
         # sources (the build must not have changed them) and the dependency artifacts
         # the executable imports (exactly the signed set).
         source_pairs = sorted((p.relative_to(src).as_posix(), p) for p in src.rglob('*')
                               if p.is_file() and '.lake' not in p.relative_to(src).parts)
         verify(work, env, 'files', work / 'release-manifest.json', 'source_files', '-', stdin=sums_lines(source_pairs))
         dep_pairs = []
-        for logical, c_path, package, name, olean in objects.values():
+        for _logical, _c_path, package, name, olean in objects.values():
             if package in ('dovetail', 'dovetailAuctions'):
                 continue
             rel = Path(*name.split('.')).with_suffix('.olean').as_posix()
@@ -462,7 +438,7 @@ def stage2(work):
         n = step(7)
         stage = work / 'stage'
         staged = {}
-        for logical, c_path, package, name, olean in objects.values():
+        for logical, c_path, _package, _name, _olean in objects.values():
             target = stage / logical
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(c_path, target)
@@ -558,26 +534,23 @@ def stage2(work):
           f'  executable: {origin / "lean2exec/dist" / EXE}\n  sha256:     {digest}')
     return work
 
-
 def keep_work(work):
     try:
         return json.loads((work / 'state.json').read_text()).get('keep', False)
     except (OSError, ValueError):
         return os.environ.get('DOVETAIL_KEEP_WORK') == '1'
 
-
 def cleanup(work):
     if work is None or keep_work(work):
         if work is not None:
             print(f'kept the build directory: {work}')
         return
-    for d, dirs, _ in os.walk(work):         # staged files and directories are read-only
+    for d, dirs, _ in os.walk(work):         # keep: staged files and directories are read-only
         for x in dirs:
             p = Path(d) / x
             if not p.is_symlink():
                 os.chmod(p, stat.S_IRWXU)
     shutil.rmtree(work, ignore_errors=True)
-
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -589,7 +562,7 @@ def main():
             work = Path(args.work)
             stage2(work)
         else:
-            stage1(args)               # replaces this process with stage 2
+            stage1(args)
     except ConfigError as e:
         work = e.args[1] if len(e.args) > 1 else work
         print(f'VERIFIED BUILD NOT STARTED: {e.args[0]}', file=sys.stderr)
@@ -601,7 +574,6 @@ def main():
         cleanup(work)
         sys.exit(1)
     cleanup(work)
-
 
 if __name__ == '__main__':
     main()

@@ -7,7 +7,7 @@ noncomputable section
 namespace Dovetail.Examples.AuditExtensions.Adaptive
 open Protocol.Adaptive
 
--- Participant zero knows a private bit. Participant one must guess its action.
+-- keep: Participant zero knows a private bit. Participant one must guess its action.
 abbrev guessing : Machine 2 where
   Input := Bool
   State := Bool × Bool

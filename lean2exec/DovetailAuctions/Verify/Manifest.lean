@@ -258,7 +258,7 @@ theorem check_complete {expected actual : List Entry} (hperm : expected.Perm act
       rw [(sortByPath_perm expected).mem_iff, (sortByPath_perm actual).mem_iff, hperm.mem_iff]
   have hva : ∀ x ∈ sortByPath actual, validDigest x.digest = true := by
     rw [← heq]; exact fun x hx => hv x ((sortByPath_perm expected).mem_iff.1 hx)
-  -- rewriting with `heq` first turns both sides into `sortByPath actual`
+  -- keep: rewriting with `heq` first turns both sides into `sortByPath actual`
   simp only [check, heq, invalidDigests_nil hva, duplicates_nil_of_pairwise ha, compareSorted_self,
     List.append_nil]
 

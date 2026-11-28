@@ -108,7 +108,7 @@ def update(binary, text):
             status_line = [l for l in expected if EXIT.match(l)]
             prefix = '...' in expected
             actual, code = run(binary, command)
-            # An excerpt keeps as many lines as it shows; a new one keeps the result,
+            # keep: An excerpt keeps as many lines as it shows; a new one keeps the result,
             # the lines before the first blank line.
             shown = [l for l in expected if l != '...' and not EXIT.match(l)]
             keep = len(shown) if shown else (actual.index('') if '' in actual else len(actual))

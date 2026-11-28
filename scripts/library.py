@@ -86,7 +86,7 @@ def load_entries(root=ROOT):
                 if not isinstance(files, dict) or any(not isinstance(s, str) for s in files.values()):
                     raise ValueError(f'{identity}: invalid template source files')
                 for source in files.values():
-                    # Check literal repository imports in these source skeletons.
+                    # keep: Check literal repository imports in these source skeletons.
                     # Placeholder imports are resolved only when instantiating a template.
                     for module in re.findall(r'(?m)^\s*(?:public\s+)?(?:meta\s+)?import\s+'
                                              r'(?:all\s+)?(Dovetail(?:\.[A-Za-z_]\w*)+)\b', source):

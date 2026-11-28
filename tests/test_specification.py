@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/'scripts'))
 import specification as request_tools
 
-# An orphan compiled local library is not promoted to a trusted dependency merely
+# keep: An orphan compiled local library is not promoted to a trusted dependency merely
 # because its source is absent or its namespace is outside Dovetail.
 try:
     request_tools.checked_local_modules({'module_files': [
@@ -55,7 +55,7 @@ end Dovetail.RequestSpecFixture
 ''')
     with tempfile.TemporaryDirectory() as directory:
         request = Path(directory)/'request.json'
-        # Seal before the candidate even exists; candidate changes are deliberately
+        # keep: Seal before the candidate even exists; candidate changes are deliberately
         # outside this closure. The source of target horizon is included transitively.
         run([sys.executable, 'scripts/specification.py', 'Dovetail.RequestSpecFixture',
              'Dovetail.RequestSpecFixture.request', str(request)])
@@ -130,7 +130,7 @@ end Dovetail
         support.write_text(original.replace(':= 2', ':= 3'))
         check('good', False, 'specification source changed')
         support.write_text(original)
-        # Proof-only changes are permitted: the candidate is not sealed.
+        # keep: Proof-only changes are permitted: the candidate is not sealed.
         candidate.write_text(candidate.read_text() + '\n-- Candidate revision\n')
         check('good', True)
 finally:

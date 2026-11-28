@@ -22,7 +22,7 @@ class SDKArithmetic(unittest.TestCase):
         self.assertEqual(t.trunc_div(-5, 2), -2)
 
     def test_quote_two_stage_rounding(self):
-        # A quotient just above the half-even tie is first truncated by SDK
+        # keep: A quotient just above the half-even tie is first truncated by SDK
         # Quo, then rounds DOWN. One rational round-to-nearest would round up.
         a, b = t.SCALE + 1, 2 * t.SCALE * t.SCALE + 1
         self.assertEqual(t.quo(a, b), 0)

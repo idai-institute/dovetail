@@ -25,7 +25,7 @@ from pxc.lean import LeanToolkit
 
 from . import ledger
 from .cases import owner_cases, run_j3
-from .e2 import CONDITION, REQUIREMENT, SYSTEM, Model, case_table, parse_decision, tokens
+from .e2 import CONDITION, REQUIREMENT, SYSTEM, Model, parse_decision, tokens
 from .gt import HELDOUT, TRAIN, bids, request, run_many
 
 HERE = Path(__file__).resolve().parent
@@ -282,7 +282,7 @@ def checks(args) -> None:
         adq = kit.check_adequacy(smod, sdecl, STD, variants=True)
         r["j2"] = {"ok": adq.ok, "diagnostics": "" if adq.ok else adq.diagnostics[-800:]}
 
-        def lean_run(stdin: dict) -> dict:
+        def lean_run(stdin: dict, pkg=pkg) -> dict:
             d = kit.run_entrypoint(pkg.entrypoint, json.dumps(stdin))
             return json.loads(d.stdout.strip().splitlines()[-1]) if d.ok else {"error": d.stderr[-300:]}
         r["j3"] = run_j3(lean_run, owner_cases()).__dict__

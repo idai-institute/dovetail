@@ -18,7 +18,7 @@ base = {key: value for key, value in packaged.items() if key != 'assumption_audi
 base['schema'] = 'dovetail-verification-v2'
 checks = 0
 
-# A claim cannot hide the certificate's dependencies by reusing its report key.
+# keep: A claim cannot hide the certificate's dependencies by reusing its report key.
 from types import SimpleNamespace
 collision = {'external_contracts': [{'name': 'required'}],
              'conditional_arguments': [{'name': 'model-certificate', 'dependencies': []}],
@@ -89,7 +89,7 @@ with tempfile.TemporaryDirectory() as directory:
                     'atomic-durable-storage', 'bounded-service-windows']
         checks += 1
 
-    # One small, genuine certificate exercises the public proof-body replay path.
+    # keep: One small, genuine certificate exercises the public proof-body replay path.
     check(plurality, True, command='check', auction=False)
     check(base, True)
     check(packaged, False, 'Assumption policy rejected', flags=['--strict-assumptions'])
@@ -108,7 +108,7 @@ with tempfile.TemporaryDirectory() as directory:
     legacy['schema'] = 'dovetail-verification-v1'
     check(legacy, True)
     fixture = ROOT/'Dovetail/CliRejectionFixture.lean'
-    # Exclusive creation protects an unrelated file if the name is already occupied.
+    # keep: Exclusive creation protects an unrelated file if the name is already occupied.
     with fixture.open('x') as handle:
         handle.write(r'''import Dovetail.Examples.AuctionAssumptions
 import Dovetail.Examples.TheoreticalAssumptions
@@ -158,7 +158,7 @@ end Dovetail.CliRejectionFixture
                                   ('unfinishedAudit', 'sorryAx'), ('wrong', 'type mismatch')]:
             check({**packaged, 'module': 'Dovetail.CliRejectionFixture',
                    'assumption_audit': f'Dovetail.CliRejectionFixture.{audit}'}, False, diagnostic)
-        # Policy metadata must come from typed constructors decoded by the
+        # keep: Policy metadata must come from typed constructors decoded by the
         # precompiled backend.  The unexpander and command macros above both
         # made older source-generated verifiers accept this banned claim.
         check({**theoretical, 'module': 'Dovetail.CliRejectionFixture'}, False,
@@ -168,7 +168,7 @@ end Dovetail.CliRejectionFixture
     finally:
         fixture.unlink()
 
-    # A malformed helper with no added axiom must be rejected when the public
+    # keep: A malformed helper with no added axiom must be rejected when the public
     # command replays a dependent certificate.
     fixture = ROOT/'Dovetail/KernelReplayRejectionFixture.lean'
     with fixture.open('x') as handle:

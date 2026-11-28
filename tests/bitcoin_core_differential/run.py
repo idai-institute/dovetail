@@ -63,7 +63,7 @@ def main():
     for path in [*(source/name for name in SOURCES), HERE/'oracle.cpp']:
         obj = build/(path.parent.name + '-' + path.name + '.o')
         objects.append(obj)
-        # Recompile every object: header/source changes must never reuse stale code.
+        # keep: Recompile every object: header/source changes must never reuse stale code.
         run(['c++', '-std=c++20', '-O1', '-ffunction-sections', '-fdata-sections',
              '-I', source, '-I', secp/'include', '-c', path, '-o', obj])
     oracle = build/'oracle'

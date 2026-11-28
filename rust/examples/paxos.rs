@@ -1,4 +1,4 @@
-// Single-decree demonstration, one proposer, three non-Byzantine acceptors.
+// keep: Single-decree demonstration, one proposer, three non-Byzantine acceptors.
 // Each inbound FIFO has one writer. The test driver has no crash recovery.
 pub async fn acceptor(id: u64) -> u64 {
     let mut promised = 0;

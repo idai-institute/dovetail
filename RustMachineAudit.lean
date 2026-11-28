@@ -1,7 +1,7 @@
 import Dovetail.Protocol.AuditBackend
 import Lean
 
-/- Isolated, compiled certificate audit. Generated/user extensions are disabled. -/
+/- keep: Isolated, compiled certificate audit. Generated/user extensions are disabled. -/
 open Lean Meta
 
 private def validate (functions : List String) (directions : List Char) : MetaM (Array Name) := do

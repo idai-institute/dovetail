@@ -1,4 +1,4 @@
-// Run after build_auction_site.py: node tests/test_auction_wasm.mjs SITE_DIRECTORY
+// keep: Run after build_auction_site.py: node tests/test_auction_wasm.mjs SITE_DIRECTORY
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
@@ -40,7 +40,7 @@ assert.deepEqual(run([3, 2, 2, 0], [1, 3, 2, 0]).settlement.utilities, [-1, 0, 0
 assert.ok(run([5, 0, 0, 0], [0, 0, 0, 0]).error);
 assert.ok(run([0, 0, 0, 0], [4, 0, 0, 0]).error);
 
-// Exercise the actual browser transport adapter, including lazy loading and
+// keep: Exercise the actual browser transport adapter, including lazy loading and
 // validation, without requiring a browser or substituting auction arithmetic.
 let fetches = 0;
 globalThis.fetch = async url => {

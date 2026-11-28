@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Deterministic audit cases; invoke through run.py under the resource limiter."""
-import argparse,hashlib,json,random,re,subprocess,sys,tempfile
+import argparse,json,random,re,subprocess,sys,tempfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2];sys.path.insert(0,str(ROOT/'tests'))
 parser=argparse.ArgumentParser(description='Compare generated Script cases with actual Bitcoin Core VerifyScript.')
@@ -9,7 +9,7 @@ parser.add_argument('oracle',type=Path)
 parser.add_argument('output',type=Path)
 options=parser.parse_args()
 oracle=str(options.oracle.resolve())
-from bitcoin_script_fixture_support import push,number,spending_transaction
+from bitcoin_script_fixture_support import number,spending_transaction
 rng=random.Random(34228092026)
 header=(options.core_source/'src/script/interpreter.h').read_text()
 flagbits={name:1<<int(bit) for name,bit in re.findall(r'SCRIPT_VERIFY_(\w+)\s*=\s*\(1U << (\d+)\)',header)}
@@ -31,7 +31,7 @@ for length in [0,1,31,32,33,64,65,520,521]:
         for flags in [[],['DISCOURAGE_UPGRADABLE_PUBKEYTYPE']]:
             add(f'checksig-key-{length}-sig-{len(signature)}-{flags}',b'\xac',[signature,b'\x02'*length],flags)
 for repeats in [1,2,3,4,5,10,25]:
-    # Duplicate a signature, push an upgrade key, CHECKSIGVERIFY, then return true.
+    # keep: Duplicate a signature, push an upgrade key, CHECKSIGVERIFY, then return true.
     script=(b'\x76\x01\x02\xad'*repeats)+b'\x75\x51'
     add('signature-budget-'+str(repeats),script,[b'\x01'])
 for size in [519,520,521,999,1000,1001]:

@@ -1,4 +1,4 @@
-/-
+/- keep: 
 The declaration replay traversal is adapted from Lean/Replay.lean:
 Copyright (c) 2023 Kim Morrison. All rights reserved.
 Released under Apache 2.0 license; see LICENSES/Lean-Apache-2.0.txt.
@@ -67,7 +67,7 @@ private partial def replayConstant (name : Name) : M Unit := do
   if ← isTodo name then
     let some ci := (← read).newConstants[name]? | unreachable!
     replayConstants ci.getUsedConstantsAsSet
-    -- Check that this name is still pending: a mutual block may have taken care of it.
+    -- keep: Check that this name is still pending: a mutual block may have taken care of it.
     if (← get).pending.contains name then
       match ci with
       | .defnInfo   info =>
@@ -88,7 +88,7 @@ private partial def replayConstant (name : Name) : M Unit := do
         let ctorInfo ← all.mapM fun ci => do
           pure (ci, ← ci.inductiveVal!.ctors.mapM fun n => do
             pure ((← read).newConstants[n]!))
-        -- Make sure we are really finished with the constructors.
+        -- keep: Make sure we are really finished with the constructors.
         for (_, ctors) in ctorInfo do
           for ctor in ctors do
             replayConstants ctor.getUsedConstantsAsSet
@@ -101,16 +101,16 @@ private partial def replayConstant (name : Name) : M Unit := do
           for ctor in ctors do
             unless ((← get).env.find? ctor.name).isSome do
               throw <| IO.userError s!"Kernel did not generate constructor {ctor.name}"
-      -- We postpone checking constructors,
+      -- keep: We postpone checking constructors,
       -- and at the end make sure they are identical
       -- to the constructors generated when we replay the inductives.
       | .ctorInfo info =>
         modify fun s => { s with postponedConstructors := s.postponedConstructors.insert info.name }
-      -- Similarly we postpone checking recursors.
+      -- keep: Similarly we postpone checking recursors.
       | .recInfo info =>
         modify fun s => { s with postponedRecursors := s.postponedRecursors.insert info.name }
       | .quotInfo _ =>
-        -- `Quot.lift` and `Quot.ind` mention `Eq`, which must be present first.
+        -- keep: `Quot.lift` and `Quot.ind` mention `Eq`, which must be present first.
         replayConstant `Eq
         kernelAdd (Declaration.quotDecl)
       modify fun s => { s with pending := s.pending.erase name }
@@ -220,7 +220,7 @@ private def loadSource (imports : Array Import) (preferred : Option Name := none
         if equivalentTheorem previous info then
           if preferred == some moduleName then constants := constants.insert info.name info
         else if let some (kept, other) := sameStatement previous info then
-          -- Keep one proof under the real name; every other proof is still
+          -- keep: Keep one proof under the real name; every other proof is still
           -- kernel-checked under a fresh name after the replay.
           let (keep, extra) := if preferred == some moduleName then (other, kept) else (kept, other)
           constants := constants.insert info.name (.thmInfo keep)
@@ -266,7 +266,7 @@ private def replay (checked : Environment) (source constants : Constants)
       for name in remaining do replayConstant name
       checkPostponedConstructors
       checkPostponedRecursors
-      -- Every alternative stored proof is checked against the same statement.
+      -- keep: Every alternative stored proof is checked against the same statement.
       for h : index in [:alternates.size] do
         let proof := alternates[index]
         let fresh := Name.mkNum (`_dovetail_replay_alternate ++ proof.name) index

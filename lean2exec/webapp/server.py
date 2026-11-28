@@ -36,13 +36,11 @@ DEFAULT_BINARY = HERE.parent / '.lake/build/bin/dovetail-auctions'
 STATIC = {'/': ('index.html', 'text/html; charset=utf-8'),
           '/app.js': ('app.js', 'text/javascript; charset=utf-8'),
           '/style.css': ('style.css', 'text/css; charset=utf-8')}
-# The program's own option names (see `dovetail-auctions --help` and `info`).
 VALUE_OPTIONS = {'bids', 'costs', 'values', 'faults', 'buyer', 'seller', 'value', 'cost',
                  'bound', 'participants', 'resources', 'needs', 'preset'}
 FLAG_OPTIONS = {'compare-gsp'}
 MAX_BODY = 256 * 1024
 TIMEOUT = 120
-
 
 class Program:
     def __init__(self, binary):
@@ -112,7 +110,6 @@ class Program:
         if machine.returncode in (0, 1) and machine.stdout.strip():
             result['json'] = json.loads(machine.stdout)
         return result
-
 
 class Handler(BaseHTTPRequestHandler):
     program = None
@@ -184,7 +181,6 @@ class Handler(BaseHTTPRequestHandler):
         except subprocess.TimeoutExpired:
             self.send_json(504, {'error': f'the program did not finish within {TIMEOUT} s'})
 
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--port', type=int, default=8765)
@@ -203,7 +199,6 @@ def main():
         server.serve_forever()
     except KeyboardInterrupt:
         pass
-
 
 if __name__ == '__main__':
     main()

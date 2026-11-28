@@ -66,7 +66,7 @@ def reuse(args) -> None:
         j2 = kit.check_adequacy(spec.module, spec.declaration, STANDARD)
         t_j2 = time.monotonic() - t
 
-        def lean_run(stdin: dict) -> dict:
+        def lean_run(stdin: dict, pkg=pkg) -> dict:
             d = kit.run_entrypoint(pkg.entrypoint, json.dumps(stdin))
             return json.loads(d.stdout.strip().splitlines()[-1]) if d.ok else {"error": d.stderr[-300:]}
         t = time.monotonic()
@@ -103,7 +103,7 @@ def reuse(args) -> None:
         with path.open("a") as f:
             f.write(json.dumps(rec) + "\n")
         with (out / "calls.jsonl").open("a") as f:
-            for role, a, v in (("pxc-reviewer", ans, None), ("a2a-reviewer", ans2, None)):
+            for role, a, _v in (("pxc-reviewer", ans, None), ("a2a-reviewer", ans2, None)):
                 f.write(json.dumps({"experiment": "x5", "client": client, "role": role,
                                     "tokens": tokens(a.get("usage", {})), "reply": a.get("text", "")}) + "\n")
         print(client, json.dumps({"pxc": rec["pxc"]["seconds"] | {"tok": rec["pxc"]["tokens"], "dec": dec},

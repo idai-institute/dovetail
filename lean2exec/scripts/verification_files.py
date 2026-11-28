@@ -34,26 +34,21 @@ from pathlib import Path
 
 HEX64 = set('0123456789abcdef')
 
-
 def safe(text, what):
     if not text or '\n' in text or '\r' in text or '\\' in text or text != text.strip():
         raise SystemExit(f'verification_files: unsupported {what}: {text!r}')
     return text
-
 
 def digest(d):
     if len(d) != 64 or not set(d) <= HEX64:
         raise SystemExit(f'verification_files: invalid digest {d!r}')
     return d
 
-
 def sums(pairs):
     return ''.join(f'{digest(d)}  {safe(p, "path")}\n' for p, d in sorted(pairs))
 
-
 def lines(items, what):
     return ''.join(f'{safe(x, what)}\n' for x in items)
-
 
 def main():
     if len(sys.argv) != 3:
@@ -90,10 +85,9 @@ def main():
         'link-order.txt': lines(a['link_order'], 'path'),
     }
     for name, text in files.items():
-        with open(out / name, 'x') as f:      # never overwrite
+        with open(out / name, 'x') as f:
             f.write(text)
     print(f'verification files: {len(files)} written to {out}')
-
 
 if __name__ == '__main__':
     main()
