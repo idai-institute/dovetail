@@ -88,8 +88,28 @@ theorem impairment_exceeding_equity_buffer_creates_shortfall
     (mul_pos valid.2.2.2.2.1 (sub_pos.mpr threshold))
     valid.2.2.2.1
 
-/-- At maximum oracle leverage, Morpho's oracle predicate does not identify the
-position as above its borrow limit, while its debt exceeds Maple exit value. -/
+/-- Once impairment exceeds the equity buffer, Maple exit value of the
+collateral is below the oracle borrow limit. -/
+theorem exit_value_below_borrow_limit
+    (s : State) (valid : s.Valid)
+    (threshold : (1 - s.lltv) * s.grossAssets < s.unrealizedLosses) :
+    s.exitCollateralValue < s.borrowLimit := by
+  have positive := impairment_exceeding_equity_buffer_creates_shortfall s valid threshold
+  unfold State.maxLeveredShortfall at positive
+  linarith
+
+/-- Some debt level that Morpho's oracle predicate accepts, `debt ≤ borrowLimit`,
+exceeds Maple exit value of the collateral. The debt is quantified, so the
+oracle-side condition is a constraint on it and not a reflexive comparison. -/
+theorem oracle_accepts_exit_insolvent_debt
+    (s : State) (valid : s.Valid)
+    (threshold : (1 - s.lltv) * s.grossAssets < s.unrealizedLosses) :
+    ∃ debt : ℝ, debt ≤ s.borrowLimit ∧ s.exitCollateralValue < debt :=
+  ⟨s.borrowLimit, le_rfl, exit_value_below_borrow_limit s valid threshold⟩
+
+/-- Earlier form of `oracle_accepts_exit_insolvent_debt` with the debt fixed at
+the borrow limit. Its first conjunct is irreflexivity of `<` and carries no
+content; the second is `exit_value_below_borrow_limit`. -/
 theorem oracle_can_hide_exit_insolvency
     (s : State) (valid : s.Valid)
     (threshold : (1 - s.lltv) * s.grossAssets < s.unrealizedLosses) :
@@ -101,6 +121,9 @@ theorem oracle_can_hide_exit_insolvency
     unfold State.maxLeveredShortfall at positive
     linarith
 
+/-- Holds by unfolding `State.discountAcquisitionProfit`, which is defined as the
+shortfall. It records the modelling choice made in the definition and is not a
+certified requirement. -/
 theorem acquisition_profit_equals_lender_shortfall (s : State) :
     s.discountAcquisitionProfit = s.maxLeveredShortfall := by
   rfl

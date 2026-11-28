@@ -26,13 +26,13 @@ data is not included in this repository, so they are not verified here.
 | Clearpool | A feasible lender withdrawal can move a below-threshold pool exactly to warning. From 85% to 99%, the withdrawal is `14/99` of initial supply and leaves `17/1980` as cash. | Default without five days of failed cure, or borrower insolvency. | **Lender-triggered warning confirmed; forced default is conditional.** |
 | Wildcat | At the exact reserve minimum, every positive funded withdrawal causes a shortfall of `(1-r)x`; depositing that amount cures it exactly. Retained balances earn positive penalty only over a positive penalized interval. | Profit when the borrower cures inside the grace period or later defaults on the accrued fee. | **Delinquency trigger confirmed; extraction is conditional and low severity.** |
 | Maple × Morpho and Euler | The gap between the deployed gross oracle price and impairment-aware exit price is the pro-rata unrealized loss. An impairment above `1-LLTV` makes a maximum-leverage position insolvent at exit value while healthy to the oracle. | That a future Maple loan has a residual impairment of the modeled size or discounted collateral is available in size. | **Cross-protocol price mismatch confirmed in the source models of both lending systems; current activation is conditional.** |
-| USD3 × Pendle × Morpho | Junior protection absorbs the first loss, but a residual senior loss reduces PT redemption value. A time-only PT oracle is invariant to recovery, each stale extra draw increases shortfall one-for-one, and a solvent non-recourse owner drawing to the stale limit captures exactly the displayed-value gap. | That the concentrated private-credit borrower defaults, the recovery amount, or that an owner draws before intervention. | **Persistent PT semantic mismatch and rational max-draw incentive confirmed; activation is conditional.** |
-| sUSDv × Vesper × 3Jane × Morpho | The downstream oracle is invariant to unreported reserve recovery. At the reported limit, lower fee-adjusted recovery creates hidden shortfall, and each stale extra draw adds shortfall one-for-one. | That the 3Jane allocation loses value, the loss-report delay, intervention, msUSD recovery, or permanent reserve loss. | **USD3 propagation path confirmed; downstream activation is conditional.** |
+| USD3 × Pendle × Morpho | Junior protection absorbs the first loss, but a residual senior loss reduces PT redemption value. The PT oracle is modeled as time-only, so it does not respond to recovery (a modelling assumption, not a proved result); each stale extra draw increases shortfall one-for-one, and a solvent non-recourse owner drawing to the stale limit captures exactly the displayed-value gap. | That the concentrated private-credit borrower defaults, the recovery amount, or that an owner draws before intervention. | **Persistent PT semantic mismatch and rational max-draw incentive confirmed; activation is conditional.** |
+| sUSDv × Vesper × 3Jane × Morpho | The modeled downstream oracle does not read unreported reserve recovery (a modelling assumption, not a proved result). At the reported limit, lower fee-adjusted recovery creates hidden shortfall, and each stale extra draw adds shortfall one-for-one. | That the 3Jane allocation loses value, the loss-report delay, intervention, msUSD recovery, or permanent reserve loss. | **USD3 propagation path confirmed; downstream activation is conditional.** |
 | ynRWAx × Euler | ERC-4626 accounting value can hide recovery insolvency, and a 5% oracle discount cannot make liquidation profitable when realizable value is more than 5% below that accounting price. | Final redemption recovery, future secondary-market prices, legal enforcement, and exact liquidation proceeds after price impact. | **Hidden-insolvency and unprofitable-liquidation mechanism confirmed in the model; current exposure is not verified here.** Final lender loss remains recovery-dependent. |
-| fxSAVE × Pendle × Morpho | fxSP NAV falls pro rata with its fxUSD exposure, while the time-only PT feed is invariant. The direct fxSAVE feed follows NAV; the PT feed can leave an insolvent maximum-leverage position healthy. | That fxUSD depegs to the witness price, pool composition remains fixed, or intervention fails. | **Smaller PT semantic mismatch confirmed; activation is conditional.** |
-| Agua × Morpho | The virtual vault price is invariant to external-strategy recovery. Recovery below LLTV can leave a maximum-leverage position insolvent while healthy to the oracle; extra draws add shortfall one-for-one. | That Agua's current strategies are impaired, the recovery amount, or that a borrower draws before assets are restored. | **Persistent loss-insensitivity confirmed; present activation is conditional.** |
-| Morini TRY carry × Morpho | A stored manual answer is invariant to current recovery until an update. Recovery at or above LLTV protects lender principal; recovery below LLTV can be hidden at maximum leverage. | A severe TRY/fund loss, report timing, liquidation execution, or the probability of the modeled shock. | **Stale interval confirmed; conservative LLTV makes material loss a severe scenario.** |
-| Spiko EUTBL and eurSAFO × Morpho | Daily stored NAV can remain unchanged while recovery falls. The proof quantifies the recovery levels below which lender loss exceeds five times borrower capital and models transfer gating that can block collateral seizure. | A fund impairment, exact oracle-report timing, approved-liquidator availability, and deployed pause state during a future event. | **High-leverage stale-NAV and seizure constraints confirmed; activation is conditional.** |
+| fxSAVE × Pendle × Morpho | fxSP NAV falls pro rata with its fxUSD exposure. The PT feed is modeled as time-only and the direct fxSAVE feed as following NAV (modelling assumptions, not proved results); the PT feed can leave an insolvent maximum-leverage position healthy. | That fxUSD depegs to the witness price, pool composition remains fixed, or intervention fails. | **Smaller PT semantic mismatch confirmed; activation is conditional.** |
+| Agua × Morpho | The virtual vault price is modeled without external-strategy recovery (a modelling assumption, not a proved result). Recovery below LLTV can leave a maximum-leverage position insolvent while healthy to the oracle; extra draws add shortfall one-for-one. | That Agua's current strategies are impaired, the recovery amount, or that a borrower draws before assets are restored. | **Persistent loss-insensitivity confirmed; present activation is conditional.** |
+| Morini TRY carry × Morpho | A stored manual answer is modeled as independent of current recovery until an update (a modelling assumption, not a proved result). Recovery at or above LLTV protects lender principal; recovery below LLTV can be hidden at maximum leverage. | A severe TRY/fund loss, report timing, liquidation execution, or the probability of the modeled shock. | **Stale interval confirmed; conservative LLTV makes material loss a severe scenario.** |
+| Spiko EUTBL and eurSAFO × Morpho | Daily stored NAV is modeled as unchanged while recovery falls (a modelling assumption, not a proved result). The proof quantifies the recovery levels below which lender loss exceeds five times borrower capital and models transfer gating that can block collateral seizure. | A fund impairment, exact oracle-report timing, approved-liquidator availability, and deployed pause state during a future event. | **High-leverage stale-NAV and seizure constraints confirmed; activation is conditional.** |
 
 ## E-Pay USD.P
 
@@ -283,8 +283,9 @@ positive once:
 unrealized losses > (1 - LLTV) × gross assets
 ```
 
-`oracle_can_hide_exit_insolvency` then proves that the position is not above its
-displayed borrow limit even though debt exceeds exit collateral value. The 20%
+`oracle_accepts_exit_insolvent_debt` then proves that some debt within the
+displayed borrow limit, which Morpho's oracle accepts, exceeds exit collateral
+value. The 20%
 impairment, 91.5% LLTV witness supports 91.5 debt against collateral realizing
 80, leaving 11.5 of signed shortfall.
 
@@ -311,9 +312,10 @@ proves that the index cancels and PT redemption value is `q`. The cached,
 nondecreasing index fixes quantity but cannot preserve USDC value through
 negative USD3 yield.
 
-The deployed oracle abstraction contains only its time discount.
-`time_only_oracle_is_recovery_invariant` proves that changing recovery does not
-change this price. At maximum displayed leverage, if:
+The deployed oracle abstraction contains only its time discount, so by
+construction changing recovery does not change this price. This is a modelling
+assumption, not a certified result: `time_only_oracle_is_recovery_invariant`
+only restates the definition. At maximum displayed leverage, if:
 
 ```text
 recovery < LLTV × time discount
@@ -358,8 +360,10 @@ recovery value = collateral × recovery price × (1 - exit fee)
 shortfall      = debt - recovery value
 ```
 
-`reported_price_is_recovery_invariant` proves that an upstream loss does not
-change the modeled oracle before it is reported. At maximum reported leverage,
+The modeled oracle reads only the reported price, so by construction an
+upstream loss does not change it before it is reported. This is a modelling
+assumption, not a certified result: `reported_price_is_recovery_invariant` only
+restates the definition. At maximum reported leverage,
 `hidden_shortfall_at_reported_limit` proves positive economic shortfall when
 fee-adjusted recovery falls below the LLTV-scaled oracle value.
 `additional_draw_increases_shortfall_one_for_one` proves the opportunistic
@@ -439,10 +443,11 @@ by exactly:
 F(p₀ - p₁) / S
 ```
 
-`direct_feed_tracks_pool_nav` represents the deployed direct-market control:
-the fxSP-per-fxSAVE ERC-4626 conversion is multiplied by current fxSP NAV. The
-PT feed model contains only time, and `pt_oracle_is_fxusd_price_invariant`
-proves that it does not change with fxUSD price.
+The deployed direct-market control is modeled as the fxSP-per-fxSAVE ERC-4626
+conversion multiplied by current fxSP NAV. The PT feed model contains only time,
+so by construction it does not change with fxUSD price. Both are modelling
+assumptions, not certified results: `direct_feed_tracks_pool_nav` and
+`pt_oracle_is_fxusd_price_invariant` only restate the definitions.
 
 If fxSP fair value falls below `LLTV × time discount`,
 `pt_oracle_can_hide_fxsp_insolvency` proves that a maximum-leverage position is
@@ -459,8 +464,9 @@ Source model: [`AguaMorpho.lean`](../Dovetail/Finance/EconomicRisk/AguaMorpho.le
 Certificate: [`agua-morpho.json`](../protocols/economic-risks/agua-morpho.json)
 
 The virtual share-price model depends on an accrued factor and omits external
-strategy recovery. `virtual_price_is_recovery_invariant` proves that changing
-recovery alone cannot change this oracle input.
+strategy recovery, so by construction changing recovery alone cannot change
+this oracle input. This is a modelling assumption, not a certified result:
+`virtual_price_is_recovery_invariant` only restates the definition.
 
 At the displayed maximum, debt is:
 
@@ -487,8 +493,10 @@ shortfall.
 Source model: [`MoriniMorpho.lean`](../Dovetail/Finance/EconomicRisk/MoriniMorpho.lean)  
 Certificate: [`morini-morpho.json`](../protocols/economic-risks/morini-morpho.json)
 
-`stale_price_is_recovery_invariant` represents the interval between manual
-reports: the stored answer does not change with current fund recovery.
+The model represents the interval between manual reports by a stored answer
+that does not read current fund recovery. This is a modelling assumption, not a
+certified result: `stale_price_is_recovery_invariant` only restates the
+definition.
 `stale_oracle_hides_shortfall_below_lltv` proves that a maximally levered
 position remains within its displayed limit while recovery below LLTV creates
 positive lender shortfall.
@@ -506,9 +514,11 @@ one-for-one once the position is underwater.
 Source model: [`EutblMorpho.lean`](../Dovetail/Finance/EconomicRisk/EutblMorpho.lean)  
 Certificate: [`eutbl-morpho.json`](../protocols/economic-risks/eutbl-morpho.json)
 
-`stored_nav_is_recovery_invariant` represents the interval between daily NAV
-reports: economic recovery can change without changing the answer that the
-market reads. `recovery_below_lltv_creates_hidden_shortfall` proves that a
+The model represents the interval between daily NAV reports by a stored NAV
+that does not read economic recovery, so recovery can change without changing
+the answer that the market reads. This is a modelling assumption, not a
+certified result: `stored_nav_is_recovery_invariant` only restates the
+definition. `recovery_below_lltv_creates_hidden_shortfall` proves that a
 position drawn to its marked limit remains within that limit while recovery
 below LLTV creates positive lender shortfall. The converse
 `lltv_buffer_prevents_shortfall` proves that recovery at least as high as LLTV

@@ -60,9 +60,64 @@ def TransferableCoalitionResistant (k : ℕ) (σ : G.Profile) : Prop :=
   ∀ C : Finset Player, C.card ≤ k → ∀ τ, G.OutsideUnchanged C σ τ →
     (∑ i ∈ C, G.payoff τ i) ≤ ∑ i ∈ C, G.payoff σ i
 
+/-- Sum of the players' payoffs. This is social welfare only when every party
+    whose surplus counts is a `Player` of `G` and payoffs share one transferable
+    unit. If payoffs are net of transfers to a party outside the player set (a
+    seller, a treasury, a fee sink), this sum records each transfer as a loss.
+    State such objectives with `WelfareWith` or `EfficientFor` instead. -/
 def Welfare [Fintype Player] (σ : G.Profile) : ℝ := ∑ i, G.payoff σ i
+
+/-- Optimality of `σ` among `feasible` profiles for an explicitly supplied
+    objective. The objective is part of the claim: allocative value, total
+    surplus including non-player recipients, or any other outcome-level measure. -/
+def EfficientFor (welfare : G.Profile → ℝ) (feasible : Set G.Profile) (σ : G.Profile) : Prop :=
+  σ ∈ feasible ∧ ∀ τ ∈ feasible, welfare τ ≤ welfare σ
+
+/-- Player payoffs plus the surplus `external` of parties outside the player set,
+    for example the revenue received by a non-strategic seller. -/
+def WelfareWith [Fintype Player] (external : G.Profile → ℝ) (σ : G.Profile) : ℝ :=
+  G.Welfare σ + external σ
+
+/-- Optimality for the sum of player payoffs alone. This is an efficiency claim
+    only under the closed-economy reading documented at `Welfare`. With payments
+    to a non-player it prefers profiles that lower those payments, even when the
+    allocation is unchanged (`Examples.Vickrey.payoff_sum_prefers_low_bids`). -/
 def Efficient [Fintype Player] (feasible : Set G.Profile) (σ : G.Profile) : Prop :=
-  σ ∈ feasible ∧ ∀ τ ∈ feasible, G.Welfare τ ≤ G.Welfare σ
+  G.EfficientFor G.Welfare feasible σ
+
+/-- Payoff-sum efficiency means feasibility and maximal player-payoff sum over the feasible set. -/
+theorem efficient_iff [Fintype Player] (feasible : Set G.Profile) (σ : G.Profile) :
+    G.Efficient feasible σ ↔ σ ∈ feasible ∧ ∀ τ ∈ feasible, G.Welfare τ ≤ G.Welfare σ :=
+  Iff.rfl
+
+/-- Efficiency depends on the objective only through its values. -/
+theorem efficientFor_congr {welfare welfare' : G.Profile → ℝ}
+    (same : ∀ σ, welfare σ = welfare' σ) (feasible : Set G.Profile) (σ : G.Profile) :
+    G.EfficientFor welfare feasible σ ↔ G.EfficientFor welfare' feasible σ := by
+  obtain rfl : welfare = welfare' := funext same
+  exact Iff.rfl
+
+/-- If outside surplus is constant on the feasible set, payoff-sum efficiency
+    and efficiency for total surplus agree. This is the closed-economy case. -/
+theorem efficient_iff_efficientFor_welfareWith [Fintype Player]
+    (external : G.Profile → ℝ) (feasible : Set G.Profile) (σ : G.Profile) (c : ℝ)
+    (fixed : ∀ τ ∈ feasible, external τ = c) :
+    G.Efficient feasible σ ↔ G.EfficientFor (G.WelfareWith external) feasible σ := by
+  constructor
+  · rintro ⟨member, best⟩
+    refine ⟨member, fun τ hτ => ?_⟩
+    have bound := best τ hτ
+    have eτ := fixed τ hτ
+    have eσ := fixed σ member
+    unfold WelfareWith
+    linarith
+  · rintro ⟨member, best⟩
+    refine ⟨member, fun τ hτ => ?_⟩
+    have bound := best τ hτ
+    have eτ := fixed τ hτ
+    have eσ := fixed σ member
+    unfold WelfareWith at bound
+    linarith
 
 end StrategicGame
 

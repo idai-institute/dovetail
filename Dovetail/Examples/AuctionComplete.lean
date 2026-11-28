@@ -61,6 +61,12 @@ def extensions : List (Verification.Requirement Auction.bundle.model) := [
     (∀ k, (faults k).length ≤ delayBound) →
     (Server.project (Server.run Server.initial (Server.session faults actions))).clock = 3 ∧
       (Server.session faults actions).length ≤ 3 * (delayBound + 3)⟩,
+  ⟨"availability/any-schedule-with-three-service-windows-settles",
+    ∀ commands : List Server.Command, Server.Serves 3 commands →
+      3 ≤ (Server.project (Server.run Server.initial commands)).clock⟩,
+  ⟨"availability/recurring-service-settles-on-every-fair-schedule",
+    Properties.AvailabilityOn (Set.univ : Set Unit) Server.fairRuns
+      (fun _ s => (Server.project s).clock < 3) (fun _ s => 3 ≤ (Server.project s).clock)⟩,
   ⟨"resources/actual-trace-fee-and-holding-bound", ∀ fee rate commands i (slots : ℕ),
     0 ≤ fee → 0 ≤ rate → commands.length ≤ slots →
     Server.cost fee rate commands i ≤ (fee + 3 * rate) * slots⟩,
@@ -90,7 +96,7 @@ theorem extension_certificate : ∀ r ∈ extensions, r.statement := by
   intro r member
   simp only [extensions, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at member
   rcases member with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact honest_process_execution
   · intro i Memory attack
     exact Protocol.Process.compile_surjective (A := arena) (i := i) .silence attack
@@ -109,6 +115,8 @@ theorem extension_certificate : ∀ r ∈ extensions, r.statement := by
   · exact Server.ledger_conservation
   · exact Server.replay_consistent
   · exact Server.deadline
+  · exact fun _ fair => Server.serves_settles fair
+  · exact Server.fair_availability
   · intro fee rate commands i slots hf hr bound
     exact Server.cost_bound fee rate commands i hf hr slots bound
   · exact Server.permanent_outage

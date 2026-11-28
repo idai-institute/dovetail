@@ -51,6 +51,9 @@ the rate endpoint calculated by the preceding interest update. -/
 def redeposit (s : CurveState) (_assets withdrawn : ℝ) : CurveState × ℝ :=
   (s, withdrawn)
 
+/-- Holds by unfolding `redeposit`, which returns the curve state unchanged. It
+records the modelling choice made in the definition and is not a certified
+requirement. -/
 theorem redeposit_preserves_updated_rate (s : CurveState) (increase assets withdrawn : ℝ) :
     (redeposit (updateRate s increase) assets withdrawn).1.fullUtilizationRate =
       s.fullUtilizationRate + increase := by

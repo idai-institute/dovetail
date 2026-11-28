@@ -12,7 +12,7 @@ abbrev game (v c : Fin 5) : RationalGame (Fin 2) where
   Strategy := fun _ => Bool
   payoff := utility v c
 
-/-- Accepting exactly when trading at the posted price is profitable is a dominant strategy for
+/-- Accepting exactly when trading at the posted price gives nonnegative surplus is a dominant strategy for
 both sides. -/
 theorem dominant : ∀ (v c : Fin 5) (a : Choices) (i : Fin 2) (d : Bool),
     utility v c (Function.update a i d) i ≤

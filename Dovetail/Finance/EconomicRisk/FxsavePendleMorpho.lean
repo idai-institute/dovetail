@@ -34,6 +34,8 @@ def directFxsavePrice
     (fxspPerFxsave : ℝ) (s : Pool) (fxUsdPrice usdcPrice : ℝ) : ℝ :=
   fxspPerFxsave * s.nav fxUsdPrice usdcPrice
 
+/-- Restates the definition of `directFxsavePrice`. It records the modelling
+choice made in the definition and is not a certified requirement. -/
 theorem direct_feed_tracks_pool_nav
     (fxspPerFxsave : ℝ) (s : Pool) (fxUsdPrice usdcPrice : ℝ) :
     directFxsavePrice fxspPerFxsave s fxUsdPrice usdcPrice =
@@ -43,6 +45,8 @@ theorem direct_feed_tracks_pool_nav
 /-- The PT feed is the deterministic time discount alone. -/
 def ptOracleAtFxUsdPrice (timeDiscount _fxUsdPrice : ℝ) : ℝ := timeDiscount
 
+/-- Holds by unfolding `ptOracleAtFxUsdPrice`, which does not read that argument. It records
+the modelling choice made in the definition and is not a certified requirement. -/
 theorem pt_oracle_is_fxusd_price_invariant
     (timeDiscount firstPrice secondPrice : ℝ) :
     ptOracleAtFxUsdPrice timeDiscount firstPrice =
