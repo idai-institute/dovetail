@@ -43,12 +43,18 @@ def Byzantine (faults : ℕ) (active : M.arena.Hist → Bool)
     (property : Finset (Fin n) → Trace M.arena.Hist → Prop) : Prop :=
   M.context.StatefulByzantineCorrect M.honest faults active idle property
 
+/-- Compares, at each time, the coalition's current view and retained memory.
+    Memory changes only on `active` rounds, so the whole view history is covered
+    only when `active` holds at every round. `ThreatContext.BoundedConfidentiality`
+    compares the complete transcript. -/
 def Confidentiality (coalition : Set (Fin n)) (samePublic : M.arena.Types → M.arena.Types → Prop)
     (active : M.arena.Hist → Bool) (idle : (i : coalition) → M.arena.Action i.val) : Prop :=
   M.context.ActiveConfidentiality M.honest coalition samePublic active idle
 
 /-- Release is part of the observer's specified information. A time-limited
-    statement must name its horizon, rather than being called unqualified privacy. -/
+    statement must name its horizon, rather than being called unqualified privacy.
+    Like `Confidentiality`, this compares a current view plus memory, and covers
+    the whole view history only when `active` holds at every round. -/
 def ConfidentialUntil (releaseTime : ℕ) (coalition : Set (Fin n))
     (samePublic : M.arena.Types → M.arena.Types → Prop)
     (active : M.arena.Hist → Bool) (idle : (i : coalition) → M.arena.Action i.val) : Prop :=

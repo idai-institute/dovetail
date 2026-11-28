@@ -3,7 +3,7 @@
   "kind": "property",
   "title": "Individual rationality and participation",
   "rank": 13,
-  "meaning": "Participating truthfully or at the recommended equilibrium gives\neach participant at least its explicit outside option:\n\n\\[\nU_i(\\sigma)\\ge U_i^{\\mathrm{outside}}.\n\\]\n\n`StrategicGame.IndividuallyRational`, Bayesian interim participation, and\nmechanism-specific ex-post IR definitions are in\n[`GameTheory`](../Dovetail/GameTheory.lean) and the mechanism library. Dovetail\ndoes not infer IR from incentive compatibility unless abstention is a real\navailable deviation with the claimed payoff.",
+  "meaning": "Participating truthfully or at the recommended equilibrium gives\neach participant at least its explicit outside option:\n\n\\[\nU_i(\\sigma)\\ge U_i^{\\mathrm{outside}}.\n\\]\n\n`StrategicGame.IndividuallyRational`, Bayesian interim participation, and\nmechanism-specific ex-post IR definitions are in\n[`GameTheory`](../Dovetail/GameTheory.lean) and the mechanism library. Dovetail\ndoes not infer IR from incentive compatibility unless abstention is a real\navailable deviation with the claimed payoff. `Sealed.IndividuallyRational`\ncompares with a literal zero; `Sealed.AbstentionRational` compares with the\nmechanism's own abstention report and follows from `Sealed.Dominant`.",
   "lean": [
     {
       "name": "Dovetail.GameTheory",

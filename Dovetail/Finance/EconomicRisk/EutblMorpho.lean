@@ -13,6 +13,8 @@ namespace Dovetail.Finance.EconomicRisk.EutblMorpho
 /-- Between reports, changing economic recovery does not change the stored NAV. -/
 def storedNavAtRecovery (storedNav _recovery : ℝ) : ℝ := storedNav
 
+/-- Holds by unfolding `storedNavAtRecovery`, which does not read that argument. It records
+the modelling choice made in the definition and is not a certified requirement. -/
 theorem stored_nav_is_recovery_invariant
     (storedNav firstRecovery secondRecovery : ℝ) :
     storedNavAtRecovery storedNav firstRecovery =

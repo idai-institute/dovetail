@@ -58,6 +58,7 @@ def validate():
     command([sys.executable, 'tests/test_source_fingerprint.py'])
     command([sys.executable, 'tests/test_source_manifest.py'])
     command([sys.executable, 'tests/test_validation_evidence.py'])
+    command([sys.executable, 'tests/test_kernel_replay.py'])
 
     spec = importlib.util.spec_from_file_location('catalog_generator', ROOT/'scripts/make_catalog.py')
     generator = importlib.util.module_from_spec(spec)
@@ -92,6 +93,7 @@ def validate():
     command(['lake','env','lean','tests/AuditRegressions.lean'])
     command(['lake','env','lean','tests/FinalAuditRegressions.lean'])
     command(['lake','env','lean','tests/GDocFollowupRegressions.lean'])
+    command(['lake','env','lean','tests/RedAuditRegressions.lean'])
     command(['lake','env','lean','tests/AuditExtensionRegressions.lean'])
     command(['lake','env','lean','tests/BoundaryRegressions.lean'])
     command(['lake','env','lean','tests/Automation.lean'])

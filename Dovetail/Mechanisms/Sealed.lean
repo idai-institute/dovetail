@@ -104,7 +104,23 @@ def Dominant : Prop := ∀ values reports i alternative,
   M.reportUtility values (Function.update reports i alternative) i ≤
     M.reportUtility values (Function.update reports i (M.honestReports values i)) i
 
+/-- Honest utility is at least the normalized zero. Nothing ties zero to what a
+    participant gets by abstaining; `AbstentionRational` compares with the
+    mechanism's own abstention report instead. -/
 def IndividuallyRational : Prop := ∀ values i, 0 ≤ M.reportUtility values (M.honestReports values) i
+
+/-- Participation measured against the in-mechanism abstention report `none`,
+    while everyone else reports honestly. A mechanism that pays abstainers more
+    than participants fails this, even when it is `IndividuallyRational`. An
+    abstainer is still settled by the mechanism; leaving the player set entirely
+    is not modeled. -/
+def AbstentionRational : Prop := ∀ values i,
+  M.reportUtility values (Function.update (M.honestReports values) i none) i ≤
+    M.reportUtility values (M.honestReports values) i
+
+theorem dominant_abstentionRational (h : M.Dominant) : M.AbstentionRational := by
+  intro values i
+  simpa only [Function.update_eq_self] using h values (M.honestReports values) i none
 
 theorem report_binds (report : M.Report) (action : Message M.Report) :
     M.admit (some report) action = some report := rfl

@@ -57,7 +57,10 @@ def Specification.Weak (S : Specification (Outcome := Outcome) G) : Prop :=
   ∃ σ, S.equilibrium σ ∧ S.good (S.outcome σ)
 /-- Equilibria exist and every equilibrium realizes an accepted outcome. This
 implements a goal predicate; it does not assert that every accepted outcome is
-realized, or quantify over strategies absent from the underlying game. -/
+realized, or quantify over strategies absent from the underlying game. It is only
+as strong as `equilibrium`. Pairing it with `CoversNash` proves that every pure
+Nash equilibrium is good, but not that one exists: existence is only for the
+declared predicate. `Specification.nash` makes the two coincide. -/
 def Specification.Full (S : Specification (Outcome := Outcome) G) : Prop :=
   (∃ σ, S.equilibrium σ) ∧ ∀ σ, S.equilibrium σ → S.good (S.outcome σ)
 
@@ -65,6 +68,32 @@ theorem Specification.full_implies_weak {S : Specification (Outcome := Outcome) 
     (h : S.Full) : S.Weak := by
   obtain ⟨σ, hσ⟩ := h.1
   exact ⟨σ, hσ, h.2 σ hσ⟩
+
+/-- The specification whose solution concept is the game's own pure Nash
+    equilibrium, rather than a caller-chosen predicate. -/
+def Specification.nash (outcome : G.Profile → Outcome) (good : Outcome → Prop) :
+    Specification (Outcome := Outcome) G :=
+  ⟨G.Nash, outcome, good⟩
+
+/-- The declared solution concept admits every Nash equilibrium of the game.
+    `Full` alone trusts `equilibrium`: a predicate that only selects preferred
+    profiles makes any goal fully implemented. A refinement of Nash (dominant
+    strategies, subgame perfection) legitimately fails this check and must be
+    justified separately. -/
+def Specification.CoversNash (S : Specification (Outcome := Outcome) G) : Prop :=
+  ∀ σ, G.Nash σ → S.equilibrium σ
+
+theorem Specification.nash_coversNash (outcome : G.Profile → Outcome)
+    (good : Outcome → Prop) : (Specification.nash G outcome good).CoversNash :=
+  fun _ h => h
+
+/-- Full implementation under a concept that covers Nash makes every pure Nash
+    equilibrium of the game good. It does not prove that a pure Nash equilibrium
+    exists; `Full` only supplies an equilibrium of the declared predicate. -/
+theorem Specification.Full.nash_good {S : Specification (Outcome := Outcome) G}
+    (full : S.Full) (covers : S.CoversNash) :
+    ∀ σ, G.Nash σ → S.good (S.outcome σ) :=
+  fun σ h => full.2 σ (covers σ h)
 
 /-- Every concrete equilibrium must be represented, and concrete equilibrium
     existence must be established; honest-profile equivalence alone is insufficient. -/

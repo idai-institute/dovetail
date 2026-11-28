@@ -208,10 +208,6 @@ def fraxlendRequirements : List (Requirement model) := [
       Finance.EconomicRisk.Fraxlend.utilization debt
         (Finance.EconomicRisk.Fraxlend.assetsAfterWithdrawal assets
           (Finance.EconomicRisk.Fraxlend.idleCash assets debt)) = 1⟩,
-  ⟨"fraxlend/redeposit-preserves-updated-rate", ∀ s increase assets withdrawn,
-    (Finance.EconomicRisk.Fraxlend.redeposit
-      (Finance.EconomicRisk.Fraxlend.updateRate s increase) assets withdrawn).1.fullUtilizationRate =
-        s.fullUtilizationRate + increase⟩,
   ⟨"fraxlend/higher-endpoint-increases-borrower-debt",
     ∀ debt oldRate newRate duration : ℝ,
       0 < debt → 0 < duration → oldRate < newRate →
@@ -229,7 +225,6 @@ abbrev fraxlendBundle : Bundle 1 :=
 theorem fraxlendCertificate : Certificate fraxlendBundle := by
   apply certify_cons (fun _ _ _ => Finance.EconomicRisk.Fraxlend.withdrawal_raises_utilization)
   apply certify_cons (fun _ _ => Finance.EconomicRisk.Fraxlend.all_idle_cash_reaches_full_utilization)
-  apply certify_cons Finance.EconomicRisk.Fraxlend.redeposit_preserves_updated_rate
   apply certify_cons (fun _ _ _ _ => Finance.EconomicRisk.Fraxlend.higher_endpoint_increases_borrower_debt)
   apply certify_cons (fun _ _ _ => Finance.EconomicRisk.Fraxlend.retained_lender_captures_extra_interest)
   apply certify_cons Finance.EconomicRisk.Fraxlend.concrete_withdrawal_witness
@@ -250,10 +245,7 @@ def mapleMorphoRequirements : List (Requirement model) := [
   ⟨"maple-morpho/oracle-can-hide-exit-insolvency",
     ∀ s : Finance.EconomicRisk.MapleMorpho.State, s.Valid →
       (1 - s.lltv) * s.grossAssets < s.unrealizedLosses →
-        ¬ s.borrowLimit < s.borrowLimit ∧ s.exitCollateralValue < s.borrowLimit⟩,
-  ⟨"maple-morpho/discount-acquisition-profit-equals-lender-shortfall",
-    ∀ s : Finance.EconomicRisk.MapleMorpho.State,
-      s.discountAcquisitionProfit = s.maxLeveredShortfall⟩,
+        ∃ debt : ℝ, debt ≤ s.borrowLimit ∧ s.exitCollateralValue < debt⟩,
   ⟨"maple-morpho/concrete-20-percent-impairment-witness",
     Finance.EconomicRisk.MapleMorpho.TwentyPercentWitness⟩]
 
@@ -264,8 +256,7 @@ theorem mapleMorphoCertificate : Certificate mapleMorphoBundle := by
   apply certify_cons Finance.EconomicRisk.MapleMorpho.price_gap_eq
   apply certify_cons Finance.EconomicRisk.MapleMorpho.collateral_gap_eq
   apply certify_cons Finance.EconomicRisk.MapleMorpho.impairment_exceeding_equity_buffer_creates_shortfall
-  apply certify_cons Finance.EconomicRisk.MapleMorpho.oracle_can_hide_exit_insolvency
-  apply certify_cons Finance.EconomicRisk.MapleMorpho.acquisition_profit_equals_lender_shortfall
+  apply certify_cons Finance.EconomicRisk.MapleMorpho.oracle_accepts_exit_insolvent_debt
   apply certify_cons Finance.EconomicRisk.MapleMorpho.twenty_percent_witness
   exact certify_nil
 
@@ -290,12 +281,6 @@ def usd3PendleMorphoRequirements : List (Requirement model) := [
     ∀ pyIndex recovery : ℝ, pyIndex ≠ 0 →
       Finance.EconomicRisk.Usd3PendleMorpho.ptRedemptionValue pyIndex recovery =
         recovery⟩,
-  ⟨"usd3-pendle-morpho/time-only-oracle-is-recovery-invariant",
-    ∀ timeDiscount firstRecovery secondRecovery : ℝ,
-      Finance.EconomicRisk.Usd3PendleMorpho.ptOracleAtRecovery
-          timeDiscount firstRecovery =
-        Finance.EconomicRisk.Usd3PendleMorpho.ptOracleAtRecovery
-          timeDiscount secondRecovery⟩,
   ⟨"usd3-pendle-morpho/additional-draw-increases-shortfall-one-for-one",
     ∀ (p : Finance.EconomicRisk.Usd3PendleMorpho.Position) (draw : ℝ),
       (p.afterDraw draw).shortfall - p.shortfall = draw⟩,
@@ -329,7 +314,6 @@ theorem usd3PendleMorphoCertificate : Certificate usd3PendleMorphoBundle := by
   apply certify_cons Finance.EconomicRisk.Usd3PendleMorpho.senior_recovery_between_zero_and_one
   apply certify_cons Finance.EconomicRisk.Usd3PendleMorpho.direct_price_gap_before_report
   apply certify_cons Finance.EconomicRisk.Usd3PendleMorpho.pt_redemption_tracks_usd3_recovery
-  apply certify_cons Finance.EconomicRisk.Usd3PendleMorpho.time_only_oracle_is_recovery_invariant
   apply certify_cons Finance.EconomicRisk.Usd3PendleMorpho.additional_draw_increases_shortfall_one_for_one
   apply certify_cons Finance.EconomicRisk.Usd3PendleMorpho.max_draw_payoff_eq_stale_value_gap
   apply certify_cons Finance.EconomicRisk.Usd3PendleMorpho.pt_oracle_can_hide_redemption_insolvency
@@ -343,18 +327,6 @@ def fxsavePendleMorphoRequirements : List (Requirement model) := [
       0 < s.shares →
       s.nav oldFxUsdPrice usdcPrice - s.nav newFxUsdPrice usdcPrice =
         s.fxUsd * (oldFxUsdPrice - newFxUsdPrice) / s.shares⟩,
-  ⟨"fxsave-pendle-morpho/direct-feed-tracks-fxsp-nav",
-    ∀ (fxspPerFxsave : ℝ) (s : Finance.EconomicRisk.FxsavePendleMorpho.Pool)
-      (fxUsdPrice usdcPrice : ℝ),
-      Finance.EconomicRisk.FxsavePendleMorpho.directFxsavePrice
-          fxspPerFxsave s fxUsdPrice usdcPrice =
-        fxspPerFxsave * s.nav fxUsdPrice usdcPrice⟩,
-  ⟨"fxsave-pendle-morpho/time-only-pt-oracle-is-fxusd-price-invariant",
-    ∀ timeDiscount firstPrice secondPrice : ℝ,
-      Finance.EconomicRisk.FxsavePendleMorpho.ptOracleAtFxUsdPrice
-          timeDiscount firstPrice =
-        Finance.EconomicRisk.FxsavePendleMorpho.ptOracleAtFxUsdPrice
-          timeDiscount secondPrice⟩,
   ⟨"fxsave-pendle-morpho/pt-oracle-can-hide-fxsp-insolvency",
     ∀ collateral lltv timeDiscount : ℝ,
       ∀ (s : Finance.EconomicRisk.FxsavePendleMorpho.Pool)
@@ -383,18 +355,12 @@ abbrev fxsavePendleMorphoBundle : Bundle 1 :=
 
 theorem fxsavePendleMorphoCertificate : Certificate fxsavePendleMorphoBundle := by
   apply certify_cons Finance.EconomicRisk.FxsavePendleMorpho.nav_loss_eq
-  apply certify_cons Finance.EconomicRisk.FxsavePendleMorpho.direct_feed_tracks_pool_nav
-  apply certify_cons Finance.EconomicRisk.FxsavePendleMorpho.pt_oracle_is_fxusd_price_invariant
   apply certify_cons Finance.EconomicRisk.FxsavePendleMorpho.pt_oracle_can_hide_fxsp_insolvency
   apply certify_cons Finance.EconomicRisk.FxsavePendleMorpho.additional_draw_increases_pt_shortfall_one_for_one
   apply certify_cons Finance.EconomicRisk.FxsavePendleMorpho.twenty_percent_fxusd_depeg_witness
   exact certify_nil
 
 def aguaMorphoRequirements : List (Requirement model) := [
-  ⟨"agua-morpho/virtual-price-is-recovery-invariant",
-    ∀ accruedFactor firstRecovery secondRecovery : ℝ,
-      Finance.EconomicRisk.AguaMorpho.virtualPriceAtRecovery accruedFactor firstRecovery =
-        Finance.EconomicRisk.AguaMorpho.virtualPriceAtRecovery accruedFactor secondRecovery⟩,
   ⟨"agua-morpho/additional-draw-increases-shortfall-one-for-one",
     ∀ (p : Finance.EconomicRisk.AguaMorpho.Position) (draw : ℝ),
       (p.afterDraw draw).shortfall - p.shortfall = draw⟩,
@@ -421,7 +387,6 @@ abbrev aguaMorphoBundle : Bundle 1 :=
   ⟨model, aguaMorphoRequirements, by simp [aguaMorphoRequirements], by decide⟩
 
 theorem aguaMorphoCertificate : Certificate aguaMorphoBundle := by
-  apply certify_cons Finance.EconomicRisk.AguaMorpho.virtual_price_is_recovery_invariant
   apply certify_cons Finance.EconomicRisk.AguaMorpho.additional_draw_increases_shortfall_one_for_one
   apply certify_cons Finance.EconomicRisk.AguaMorpho.deterministic_oracle_can_hide_strategy_loss
   apply certify_cons Finance.EconomicRisk.AguaMorpho.recovery_at_or_above_lltv_prevents_shortfall
@@ -430,10 +395,6 @@ theorem aguaMorphoCertificate : Certificate aguaMorphoBundle := by
   exact certify_nil
 
 def moriniMorphoRequirements : List (Requirement model) := [
-  ⟨"morini-morpho/stale-price-is-recovery-invariant",
-    ∀ storedAnswer firstRecovery secondRecovery : ℝ,
-      Finance.EconomicRisk.MoriniMorpho.staleOraclePrice storedAnswer firstRecovery =
-        Finance.EconomicRisk.MoriniMorpho.staleOraclePrice storedAnswer secondRecovery⟩,
   ⟨"morini-morpho/additional-draw-increases-shortfall-one-for-one",
     ∀ (p : Finance.EconomicRisk.MoriniMorpho.Position) (draw : ℝ),
       (p.afterDraw draw).shortfall - p.shortfall = draw⟩,
@@ -454,7 +415,6 @@ abbrev moriniMorphoBundle : Bundle 1 :=
   ⟨model, moriniMorphoRequirements, by simp [moriniMorphoRequirements], by decide⟩
 
 theorem moriniMorphoCertificate : Certificate moriniMorphoBundle := by
-  apply certify_cons Finance.EconomicRisk.MoriniMorpho.stale_price_is_recovery_invariant
   apply certify_cons Finance.EconomicRisk.MoriniMorpho.additional_draw_increases_shortfall_one_for_one
   apply certify_cons Finance.EconomicRisk.MoriniMorpho.stale_oracle_hides_shortfall_below_lltv
   apply certify_cons Finance.EconomicRisk.MoriniMorpho.lltv_buffer_absorbs_loss
@@ -462,10 +422,6 @@ theorem moriniMorphoCertificate : Certificate moriniMorphoBundle := by
   exact certify_nil
 
 def eutblMorphoRequirements : List (Requirement model) := [
-  ⟨"eutbl-morpho/stored-nav-is-recovery-invariant",
-    ∀ storedNav firstRecovery secondRecovery : ℝ,
-      Finance.EconomicRisk.EutblMorpho.storedNavAtRecovery storedNav firstRecovery =
-        Finance.EconomicRisk.EutblMorpho.storedNavAtRecovery storedNav secondRecovery⟩,
   ⟨"eutbl-morpho/recovery-below-lltv-creates-hidden-shortfall",
     ∀ collateral lltv recovery : ℝ,
       0 < collateral → recovery < lltv →
@@ -505,7 +461,6 @@ abbrev eutblMorphoBundle : Bundle 1 :=
   ⟨model, eutblMorphoRequirements, by simp [eutblMorphoRequirements], by decide⟩
 
 theorem eutblMorphoCertificate : Certificate eutblMorphoBundle := by
-  apply certify_cons Finance.EconomicRisk.EutblMorpho.stored_nav_is_recovery_invariant
   apply certify_cons Finance.EconomicRisk.EutblMorpho.recovery_below_lltv_creates_hidden_shortfall
   apply certify_cons Finance.EconomicRisk.EutblMorpho.lltv_buffer_prevents_shortfall
   apply certify_cons Finance.EconomicRisk.EutblMorpho.five_to_one_loss_boundary
@@ -551,10 +506,6 @@ theorem ynrwaxEulerCertificate : Certificate ynrwaxEulerBundle := by
   exact certify_nil
 
 def susdvMorphoRequirements : List (Requirement model) := [
-  ⟨"susdv-morpho/reported-price-is-recovery-invariant",
-    ∀ (p : Finance.EconomicRisk.SusdvMorpho.Position) (r₁ r₂ : ℝ),
-      ({p with recoveryPrice := r₁} : Finance.EconomicRisk.SusdvMorpho.Position).oracleValue =
-        ({p with recoveryPrice := r₂} : Finance.EconomicRisk.SusdvMorpho.Position).oracleValue⟩,
   ⟨"susdv-morpho/hidden-shortfall-at-reported-limit",
     ∀ p : Finance.EconomicRisk.SusdvMorpho.Position,
       p.debt = p.borrowLimit → p.recoveryValue < p.lltv * p.oracleValue →
@@ -569,7 +520,6 @@ abbrev susdvMorphoBundle : Bundle 1 :=
   ⟨model, susdvMorphoRequirements, by simp [susdvMorphoRequirements], by decide⟩
 
 theorem susdvMorphoCertificate : Certificate susdvMorphoBundle := by
-  apply certify_cons Finance.EconomicRisk.SusdvMorpho.reported_price_is_recovery_invariant
   apply certify_cons Finance.EconomicRisk.SusdvMorpho.hidden_shortfall_at_reported_limit
   apply certify_cons Finance.EconomicRisk.SusdvMorpho.additional_draw_increases_shortfall_one_for_one
   apply certify_cons Finance.EconomicRisk.SusdvMorpho.allocation_loss_witness
