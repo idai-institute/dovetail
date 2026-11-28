@@ -22,7 +22,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 
-# Memory model of one replay process, measured on Linux with Lean v4.34.1. Each
+# keep: Memory model of one replay process, measured on Linux with Lean v4.34.1. Each
 # process maps the imported .olean files (about 3 GiB, page cache shared by all
 # replay processes, counted once) and allocates its own kernel state (at most
 # about 1 GiB). Jobs = (available - shared) / per-job, at least one.
@@ -136,31 +136,37 @@ def main():
     all_roots = set()
     declaration_entries = 0
     with ThreadPoolExecutor(max_workers=jobs) as pool:
-        # Submitted in module order; results are consumed in the same order.
         futures = [pool.submit(replay, module) for module in modules]
-        for index, (module, future) in enumerate(zip(modules, futures)):
-            result = future.result()
-            failure, report, roots = None, {}, []
-            if result.returncode:
-                failure = result.stderr + result.stdout
-            else:
-                report = json.loads(result.stdout)
-                roots = report.get('roots')
-                if report.get('status') != 'verified' or report.get('module') != module:
-                    failure = f'Invalid kernel-replay report for {module}: {report}'
-                elif not isinstance(roots, list) or report.get('module_roots') != len(roots):
-                    failure = f'Invalid root list for {module}: {report}'
-            if failure is not None:
-                # Do not start further modules; let running ones finish, then fail.
-                pool.shutdown(wait=True, cancel_futures=True)
-                raise SystemExit(failure)
-            reports.append(report)
-            all_roots.update(roots)
-            declaration_entries += len(roots)
-            print(f"Passed kernel replay {index + 1}/{len(modules)}: {module}: "
-                  f"{len(roots)} roots, "
-                  f"{report['kernel_checked_declarations']} dependency declarations",
-                  flush=True)
+        try:
+            for index, (module, future) in enumerate(zip(modules, futures)):
+                result = future.result()
+                failure, report, roots = None, {}, []
+                if result.returncode:
+                    failure = result.stderr + result.stdout
+                else:
+                    try:
+                        report = json.loads(result.stdout)
+                    except json.JSONDecodeError as error:
+                        raise SystemExit(f'Invalid kernel-replay JSON for {module}: {error}') from error
+                    if not isinstance(report, dict):
+                        raise SystemExit(f'Invalid kernel-replay report for {module}: {report}')
+                    roots = report.get('roots')
+                    if report.get('status') != 'verified' or report.get('module') != module:
+                        failure = f'Invalid kernel-replay report for {module}: {report}'
+                    elif not isinstance(roots, list) or report.get('module_roots') != len(roots):
+                        failure = f'Invalid root list for {module}: {report}'
+                if failure is not None:
+                    raise SystemExit(failure)
+                reports.append(report)
+                all_roots.update(roots)
+                declaration_entries += len(roots)
+                print(f"Passed kernel replay {index + 1}/{len(modules)}: {module}: "
+                      f"{len(roots)} roots, "
+                      f"{report['kernel_checked_declarations']} dependency declarations",
+                      flush=True)
+        except BaseException:
+            pool.shutdown(wait=True, cancel_futures=True)
+            raise
     print(json.dumps({'status': 'verified', 'modules': len(modules),
         'declaration_entries': declaration_entries,
         'unique_declaration_names': len(all_roots),

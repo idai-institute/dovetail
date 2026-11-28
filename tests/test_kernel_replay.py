@@ -19,7 +19,6 @@ SPEC.loader.exec_module(replay)
 
 class ChooseJobsTests(unittest.TestCase):
     def test_limiter_budget_gives_one_job(self):
-        # resource_limited_run.py: 2 GiB scope, 200% CPU quota.
         self.assertEqual(replay.choose_jobs(2, 2048, 324), 1)
 
     def test_unknown_memory_gives_one_job(self):
@@ -34,6 +33,24 @@ class ChooseJobsTests(unittest.TestCase):
 
     def test_never_more_jobs_than_modules(self):
         self.assertEqual(replay.choose_jobs(64, 1024 * 1024, 5), 5)
+
+    def test_parent_cgroup_limits_override_host_capacity(self):
+        inner, parent = Path('/scope'), Path('/parent')
+        values = {
+            Path('/proc/meminfo'): 'MemAvailable: 33554432 kB\n',
+            inner / 'memory.max': 'max',
+            inner / 'memory.current': '0',
+            parent / 'memory.max': str(2048 * 1024 * 1024),
+            parent / 'memory.current': str(256 * 1024 * 1024),
+            inner / 'cpu.max': 'max 100000',
+            parent / 'cpu.max': '200000 100000',
+        }
+        with mock.patch.object(replay, '_cgroup_dirs', return_value=[inner, parent]), \
+             mock.patch.object(replay, '_read', side_effect=values.get), \
+             mock.patch.object(replay.os, 'sched_getaffinity', return_value=set(range(32)), create=True):
+            self.assertEqual(replay.available_memory_mib(), 1792)
+            self.assertEqual(replay.usable_cpus(), 2)
+            self.assertEqual(replay.choose_jobs(replay.usable_cpus(), replay.available_memory_mib(), 324), 1)
 
 
 class ParallelReplayTests(unittest.TestCase):
@@ -70,7 +87,7 @@ class ParallelReplayTests(unittest.TestCase):
 
         def fake(module):
             index = int(module.removeprefix('Dovetail.M'))
-            time.sleep(0.02 * (len(self.modules) - index))  # later modules finish first
+            time.sleep(0.02 * (len(self.modules) - index))
             with lock:
                 finished.append(module)
             return self.report(module, [f'{module}.a', f'{module}.b'])
@@ -78,10 +95,10 @@ class ParallelReplayTests(unittest.TestCase):
         sequential = self.run_main(fake, 1)
         finished.clear()
         parallel = self.run_main(fake, 4)
-        self.assertNotEqual(finished, self.modules)  # completion order really differed
+        self.assertNotEqual(finished, self.modules)
         self.assertEqual(sequential[0], 0)
         self.assertEqual(parallel[0], 0)
-        self.assertEqual(parallel[1], sequential[1])  # identical stdout, including the summary
+        self.assertEqual(parallel[1], sequential[1])
         lines = parallel[1].splitlines()
         self.assertEqual(lines[0], 'Passed kernel replay 1/8: Dovetail.M0: 2 roots, 4 dependency declarations')
         summary = json.loads(lines[-1])
@@ -98,6 +115,24 @@ class ParallelReplayTests(unittest.TestCase):
         self.assertEqual(code, 'kernel rejected M3')
         self.assertNotIn('Dovetail.M3:', stdout)
         self.assertNotIn('"status": "verified"', stdout)
+
+    def test_malformed_reports_cancel_queued_replays(self):
+        for output in ('not JSON', '[]'):
+            with self.subTest(output=output):
+                started = []
+
+                def fake(module, started=started, output=output):
+                    started.append(module)
+                    if module == self.modules[0]:
+                        return subprocess.CompletedProcess([], 0, output, '')
+                    time.sleep(0.05)
+                    return self.report(module, [f'{module}.a'])
+
+                code, stdout, _ = self.run_main(fake, 1)
+                self.assertIn('Invalid kernel-replay', code)
+                self.assertIn(self.modules[0], code)
+                self.assertLess(len(started), len(self.modules))
+                self.assertNotIn('"status": "verified"', stdout)
 
     def test_report_for_wrong_module_is_rejected(self):
         def fake(module):
