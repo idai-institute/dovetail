@@ -1,0 +1,47 @@
+name: Exchange
+# The protocol exchange (exchange/) against this repository's library: its test suite with
+# fake Lean, including the catalog, property-name and ranked-document checks that fail when
+# the library renames a declaration the exchange uses.
+on:
+  pull_request:
+    paths:
+      - 'exchange/**'
+      - 'Dovetail/**'
+      - 'protocols/**'
+      - 'docs/theory/**'
+      - 'scripts/lint.py'
+      - 'lean-toolchain'
+      - '.github/workflows/exchange.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'exchange/**'
+      - 'Dovetail/**'
+      - 'protocols/**'
+      - 'docs/theory/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: exchange-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  exchange:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: exchange
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Install pinned uv
+        run: python3 -m pip install --quiet 'uv==0.13.10'
+      - name: Install the exchange and its development tools
+        run: uv sync --all-extras --locked
+      - name: Tests (fake Lean; real Lean and live models are opt-in)
+        run: .venv/bin/python -m pytest -q
