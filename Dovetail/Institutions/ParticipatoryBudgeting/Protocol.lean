@@ -218,8 +218,11 @@ The treasury node keeps the ledger and a one-slot payment journal on durable
 storage. Paying a project takes three separate durable writes: record the intent
 in the journal, apply the payment to the ledger, clear the journal. A crash may
 fall between any two writes; recovery replays the journal entry and clears it.
-Schedules are arbitrary lists of these steps, so every crash point, repeated
-crashes and interrupted recoveries are covered. Each single write is atomic. -/
+Schedules are arbitrary lists of these steps, including repeated crashes.
+`Step.crash` abstracts a crash followed by a completed recovery; the interval
+between replay and journal clear can be represented by `execute` followed by
+another crash. Each ledger or journal write is atomic. Offline time, torn writes
+and eventual delivery of a payment request are not modeled. -/
 
 structure Node (m : ℕ) where
   ledger : State m
@@ -374,8 +377,9 @@ theorem payment_at_most_once (p : Fin m) (s : State m) (steps : List (Step m))
   (E.operate_within p s steps ⟨s, none⟩ sameProject ⟨Or.inl rfl, Or.inl rfl⟩).1
 
 /-- After any such interrupted schedule, one further journal write and ledger
-write leave exactly one application of the payment: retry after a crash at any
-point pays once. -/
+write have the same ledger effect as one payment attempt. A rejected attempt
+leaves the ledger unchanged; successful payment still requires eligibility and
+sufficient funds. -/
 theorem payment_completes (p : Fin m) (s : State m) (steps : List (Step m))
     (sameProject : ∀ c ∈ steps, ∀ q, c = Step.intend q → q = p) :
     (E.operate ⟨s, none⟩ (steps ++ [Step.intend p, Step.execute])).ledger = (E.pay p s).1 := by

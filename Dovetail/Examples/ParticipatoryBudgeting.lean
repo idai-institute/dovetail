@@ -94,7 +94,7 @@ def requirements : List (Requirement model) := [
     (∀ c ∈ steps, ∀ q, c = Step.intend q → q = p) →
     (E.operate ⟨s, none⟩ steps).ledger = s ∨
       (E.operate ⟨s, none⟩ steps).ledger = (E.pay p s).1⟩,
-  ⟨"recovery/retry-after-any-interruption-pays-once", ∀ n m (E : Election n m)
+  ⟨"recovery/retry-matches-single-payment-attempt", ∀ n m (E : Election n m)
     (p : Fin m) (s : State m) (steps : List (Step m)),
     (∀ c ∈ steps, ∀ q, c = Step.intend q → q = p) →
     (E.operate ⟨s, none⟩ (steps ++ [Step.intend p, Step.execute])).ledger = (E.pay p s).1⟩,

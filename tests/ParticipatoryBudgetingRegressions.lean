@@ -16,6 +16,15 @@ theorem payment_before_finalize {n m : ℕ} (E : Election n m) (p : Fin m) :
   apply E.unselected_rejected
   simp [Election.selected, Election.initial]
 
+/-- Retrying a rejected request cannot create a payment. Recovery only promises
+the effect of one attempt, not unconditional transfer of funds. -/
+theorem recovery_before_finalize {n m : ℕ} (E : Election n m) (p : Fin m)
+    (steps : List (Step m))
+    (sameProject : ∀ c ∈ steps, ∀ q, c = Step.intend q → q = p) :
+    (E.operate ⟨E.initial, none⟩ (steps ++ [Step.intend p, Step.execute])).ledger =
+      E.initial := by
+  rw [E.payment_completes p E.initial steps sameProject, payment_before_finalize E p]
+
 /-- Step conformance does not supply the missing initial-balance premise. -/
 def badGenesis : Platform 4 :=
   { reference Scenarios.majority with initial := { Scenarios.majority.initial with cash := 4 } }

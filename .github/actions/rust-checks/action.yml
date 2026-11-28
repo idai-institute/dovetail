@@ -9,6 +9,12 @@ runs:
     - name: Fetch locked compiler dependencies
       shell: bash
       run: cargo +nightly-2026-08-18 fetch --locked --manifest-path rust/Cargo.toml
+    - name: Build Lean dependencies before timed certificate tests
+      shell: bash
+      env:
+        LEAN_NUM_THREADS: '1'
+        UV_USE_IO_URING: '0'
+      run: lake build Dovetail.Protocol.RustSource Dovetail.Examples.RustAuction rust-machine-audit
     - name: Check compiler, native nodes, certificates and WebAssembly
       shell: bash
       env:
