@@ -158,7 +158,7 @@ Not proved: this interface, the Lean-to-C compiler, the C compiler, the Lean run
 
 ```
 lean2exec/
-  writing-block.md  PLAN.md  CHANGES.md
+  README.md  writing-block.md  PLAN.md  CHANGES.md
   lakefile.lean               package `dovetailAuctions`; `require dovetail from ".."`,
                               packagesDir := "../.lake/packages" (shares Mathlib)
   lean-toolchain  lake-manifest.json

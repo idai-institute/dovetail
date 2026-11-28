@@ -1051,3 +1051,21 @@ Follow-up: the test's local server no longer prints a line per request. The hand
 - the fast suite passes;
 - the tamper suite: 27 checks;
 - the dry run: 23 checks.
+
+## README: what we have, and what comes next
+
+`lean2exec/README.md` is new. It is the entry point to the folder:
+- **Status:** all 11 plan steps are done; which tests passed, and that the full suite
+  has not yet run in one go; no release and no key yet; reproducibility checked on
+  one machine only.
+- **What we have:** the program and its ten mechanisms; the guarantee checks on every
+  build; `lake build verified`; the release pipeline; the documentation.
+- **Quick start, tests and layout.**
+- **What we are going to do:** the first real release; reproducibility on a second
+  machine; CI for lean2exec; a computable n-bidder second-price auction; more proofs
+  (the fixed-size mechanisms, command-line parsing); a narrower trusted toolchain;
+  later, online mode and other platforms.
+- **Known limits,** summarised from `docs/VERIFICATION.md`.
+
+`PLAN.md` section 6 now lists the README. Documentation only: no code, test or
+executable changes.
