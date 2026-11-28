@@ -290,6 +290,9 @@ In short:
   re-check it.
 - **The interface is unproved:** menus, input parsing, printing and the few display
   values derived from proved results.
+- **Citation linkage is syntactic:** a shared computed function does not establish
+  the usefulness of a proposition or that the interface enforces its hypotheses.
+  The documented midpoint-rule comparison is exempt from this linkage check.
 - **clang and the linker are not hashed separately.** They are covered by the
   toolchain check.
 - **A fake toolchain that lies about its version** cannot be detected.

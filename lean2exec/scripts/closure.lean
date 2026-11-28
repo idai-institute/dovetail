@@ -42,6 +42,13 @@ def main (args : List String) : IO UInt32 := do
   let [root] := args
     | IO.eprintln "usage: lean --run closure.lean <root module>"; return 2
   initSearchPath (← findSysroot)
+  let localLib ← IO.FS.realPath ".lake/build/lib/lean"
+  let rootFile := localLib / ((root.replace "." "/") ++ ".olean")
+  unless ← rootFile.pathExists do
+    throw (IO.userError s!"root module must be built in this package: {rootFile}")
+  -- keep: Dependencies can also export Main. The manifest must start from the
+  -- executable's own module, regardless of the inherited search-path order.
+  searchPathRef.modify (localLib :: ·)
   let ((), w) ← (visit root.toName).run {}
   for (name, olean) in w.order do
     IO.println s!"{name}\t{olean}"
