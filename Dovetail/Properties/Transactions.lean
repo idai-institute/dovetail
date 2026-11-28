@@ -69,17 +69,45 @@ def StableDecisions (committed aborted : Tx → S → Prop) (ρ : Trace S) : Pro
     (committed tx (ρ t) → committed tx (ρ u)) ∧
     (aborted tx (ρ t) → aborted tx (ρ u))
 
-def ExclusiveDecisionsAcrossTime (committed aborted : Tx → S → Prop) (ρ : Trace S) : Prop :=
-  ∀ tx t u, ¬ (committed tx (ρ t) ∧ aborted tx (ρ u))
-
+/-- Stable decisions lift same-instant exclusivity to the whole run. -/
 theorem stable_exclusive_across_time {committed aborted : Tx → S → Prop} {ρ : Trace S}
     (stable : StableDecisions committed aborted ρ)
-    (exclusive : ExclusiveResolution committed aborted ρ) :
-    ExclusiveDecisionsAcrossTime committed aborted ρ := by
-  intro tx t u h
+    (exclusive : ExclusiveAtEachInstant committed aborted ρ) :
+    ExclusiveResolution committed aborted ρ := by
+  intro t u tx h
   rcases le_total t u with htu | hut
   · exact exclusive u tx ⟨(stable tx t u htu).1 h.1, h.2⟩
   · exact exclusive t tx ⟨h.1, (stable tx u t hut).2 h.2⟩
+
+/-- `Atomicity` with decisions that never change. Effects then persist after a
+commit, never appear after an abort, and the outcome is exclusive over time.
+Staged implementations whose effects lag the decision need a refinement mapping
+instead; see `GlobalAtomicTransaction`. -/
+structure DurableAtomicity (participants : Tx → Set Player)
+    (effect : S → Tx → Player → Prop) (committed aborted : Tx → S → Prop)
+    (ρ : Trace S) : Prop where
+  atomic : Atomicity participants effect committed aborted ρ
+  stable : StableDecisions committed aborted ρ
+
+namespace DurableAtomicity
+variable {participants : Tx → Set Player} {effect : S → Tx → Player → Prop}
+  {committed aborted : Tx → S → Prop} {ρ : Trace S}
+
+theorem effects_persist (h : DurableAtomicity participants effect committed aborted ρ)
+    (tx : Tx) (t u : ℕ) (le : t ≤ u) (commit : committed tx (ρ t)) :
+    ∀ i ∈ participants tx, effect (ρ u) tx i :=
+  h.atomic.2.2.1 u tx ((h.stable tx t u le).1 commit)
+
+theorem no_effect_after_abort (h : DurableAtomicity participants effect committed aborted ρ)
+    (tx : Tx) (t u : ℕ) (le : t ≤ u) (abort : aborted tx (ρ t)) :
+    ∀ i ∈ participants tx, ¬ effect (ρ u) tx i :=
+  (h.atomic.2.2.2 u tx ((h.stable tx t u le).2 abort)).2
+
+theorem exclusive (h : DurableAtomicity participants effect committed aborted ρ) :
+    ExclusiveResolution committed aborted ρ :=
+  stable_exclusive_across_time h.stable fun t tx both =>
+    (h.atomic.2.2.2 t tx both.2).1 both.1
+end DurableAtomicity
 
 /-- `canCommit` must describe a real progress opportunity (for example all
 prepared and failure-free), fixed by the request. It is not selected by the
@@ -101,13 +129,6 @@ structure GlobalAtomicTransaction (participants : Tx → Set Player)
     (started committed aborted canCommit : Tx → S → Prop) (ρ : Trace S) : Prop
     extends GlobalCommitmentContract participants prepared started committed aborted canCommit ρ where
   effects : Atomicity participants effect committed aborted ρ
-
-theorem GlobalCommitmentContract.cross_time {participants : Tx → Set Player}
-    {prepared : S → Tx → Player → Prop}
-    {started committed aborted canCommit : Tx → S → Prop} {ρ : Trace S}
-    (h : GlobalCommitmentContract participants prepared started committed aborted canCommit ρ) :
-    ExclusiveDecisionsAcrossTime committed aborted ρ :=
-  stable_exclusive_across_time h.stable h.exclusive
 
 /-- Protocol-level coverage rules out an impossible advertised commit opportunity. -/
 def GlobalCommitmentOn (transactions : Set Tx) (runs : Set (Trace S))

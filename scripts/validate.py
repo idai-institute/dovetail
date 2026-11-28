@@ -92,6 +92,7 @@ def validate():
     command(['lake','env','lean','tests/AuditRegressions.lean'])
     command(['lake','env','lean','tests/FinalAuditRegressions.lean'])
     command(['lake','env','lean','tests/GDocFollowupRegressions.lean'])
+    command(['lake','env','lean','tests/RedAuditRegressions.lean'])
     command(['lake','env','lean','tests/AuditExtensionRegressions.lean'])
     command(['lake','env','lean','tests/BoundaryRegressions.lean'])
     command(['lake','env','lean','tests/Automation.lean'])

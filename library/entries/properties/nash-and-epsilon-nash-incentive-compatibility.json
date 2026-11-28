@@ -3,7 +3,7 @@
   "kind": "property",
   "title": "Nash and epsilon-Nash incentive compatibility",
   "rank": 11,
-  "meaning": "No unilateral deviation improves utility by more than\n\\(\\varepsilon\\):\n\n\\[\nU_i(\\sigma[i\\leftarrow\\tau_i])\\le U_i(\\sigma)+\\varepsilon.\n\\]\n\n[`StrategicGame.EpsilonNash`](../Dovetail/GameTheory.lean), `Nash`, and\n[`OperationalContext.RobustNash`](../Dovetail/OperationalContext.lean) cover\nstrategic protocols for which dominance is unavailable. `Implementation.Specification.Full`\nseparately requires equilibrium existence and that every equilibrium has the\ndesired outcome.",
+  "meaning": "No unilateral deviation improves utility by more than\n\\(\\varepsilon\\):\n\n\\[\nU_i(\\sigma[i\\leftarrow\\tau_i])\\le U_i(\\sigma)+\\varepsilon.\n\\]\n\n[`StrategicGame.EpsilonNash`](../Dovetail/GameTheory.lean), `Nash`, and\n[`OperationalContext.RobustNash`](../Dovetail/OperationalContext.lean) cover\nstrategic protocols for which dominance is unavailable. `Implementation.Specification.Full`\nseparately requires equilibrium existence and that every equilibrium has the\ndesired outcome. Its `equilibrium` is a declared predicate: build it with\n`Specification.nash`, or prove `Specification.CoversNash`, so a predicate that\nonly selects good profiles cannot pass. `Full` with `CoversNash` makes every pure\nNash equilibrium good but does not prove one exists; with `Specification.nash`\nexistence is of a pure Nash equilibrium.",
   "lean": [
     {
       "name": "Dovetail.StrategicGame.EpsilonNash",
