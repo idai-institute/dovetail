@@ -58,3 +58,7 @@ lean_exe «participatory-budgeting-demo» where
 
 lean_exe «rust-machine-audit» where
   root := `RustMachineAudit
+
+lean_exe «dovetail-node-core» where
+  root := `DovetailNodeCore
+  moreLinkArgs := #["-Wl,--strip-all"]

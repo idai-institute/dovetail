@@ -2,6 +2,7 @@ import DovetailAuctions.Guarantees
 import DovetailAuctions.Cli.App
 import DovetailAuctions.Verify.Cli
 import Lean.Compiler.IR.EmitUtil
+import Dovetail.Protocol.ExecutableAudit
 
 /-! # Audit of the guarantees and of the compiled code
 
@@ -80,53 +81,10 @@ def checkTheorems (env : Environment) (names : List Name) : CoreM (Array String)
     | some _ => failures := failures.push s!"{n}: cited as a theorem but is not a theorem"
   return failures
 
-structure CodeReport where
-  reachable : Nat := 0
-  coreExterns : Nat := 0
-  byRoot : Std.HashMap Name Nat := {}
-  noIR : Array Name := #[]
-  visited : NameSet := {}
-  failures : Array String := #[]
+abbrev CodeReport := Dovetail.Verification.ExecutableAudit.CodeReport
 
-/-- Walks the IR call graph from the given entry points. -/
-def checkCode (env : Environment) (entryPoints : List Name) : CodeReport := Id.run do
-  let replacements : NameMap Name := env.constants.fold (init := {}) fun acc n _ =>
-    match Compiler.getImplementedBy? env n with
-    | some target => acc.insert target n
-    | none => acc
-  let mut report : CodeReport := {}
-  let mut seen : NameSet := {}
-  let mut stack : Array Name := entryPoints.toArray
-  for root in entryPoints do
-    if (IR.findEnvDecl env root).isNone then
-      report := { report with failures := report.failures.push s!"{root}: entry point has no compiled code" }
-  while !stack.isEmpty do
-    let n := stack.back!
-    stack := stack.pop
-    if seen.contains n then continue
-    seen := seen.insert n
-    let module := moduleOf env n
-    let core := module.map isCoreModule |>.getD false
-    let root := (module.getD `«unknown»).getRoot
-    report := { report with reachable := report.reachable + 1,
-                            byRoot := report.byRoot.insert root ((report.byRoot.getD root 0) + 1) }
-    match IR.findEnvDecl env n with
-    | none => report := { report with noIR := report.noIR.push n }
-    | some decl =>
-      match decl with
-      | .extern .. =>
-        if core then report := { report with coreExterns := report.coreExterns + 1 }
-        else report := { report with failures := report.failures.push s!"{n}: @[extern] outside the Lean core ({module})" }
-      | .fdecl .. =>
-        if let some original := replacements.find? n then
-          unless core do
-            report := { report with failures := report.failures.push s!"{n}: implemented_by replacement for {original} outside the Lean core ({module})" }
-        if let some info := env.find? n then
-          if info.isUnsafe && !core then
-            report := { report with failures := report.failures.push s!"{n}: unsafe definition outside the Lean core ({module})" }
-      for m in IR.collectUsedDecls env [decl] do
-        unless seen.contains m do stack := stack.push m
-  return { report with visited := seen }
+/-- Shared compiled-call audit, including non-core replacements targeting Lean core. -/
+abbrev checkCode := Dovetail.Verification.ExecutableAudit.checkCode
 
 /-- Check 8: the executables' root files, verbatim. -/
 def pinnedRoots : List (String × String) :=

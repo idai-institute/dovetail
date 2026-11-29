@@ -56,6 +56,9 @@ class Library:
         self.root = Path(root).resolve() if root is not None else None
         self.store = LibraryStore(self.root) if self.root is not None else None
         self.dovetail_root = Path(dovetail_root or dovetail_source())
+        self._readonly_store = LibraryStore(self.dovetail_root) if root is None and catalog_dir is None else None
+        if self._readonly_store is not None and not self._readonly_store.initialized():
+            self._readonly_store = None
         self._checker = checker
         self.state_dir = Path(state_dir or DEFAULT_STATE)
         self._db_path = db_path
@@ -78,6 +81,8 @@ class Library:
         if self.writable:
             assert self.store is not None
             return self.store.load()
+        if self._readonly_store is not None:
+            return self._readonly_store.load()
         return {e.id: e for e in (from_catalog(c) for c in self.catalog().values())}
 
     def catalog(self) -> dict[str, CatalogEntry]:
@@ -86,6 +91,8 @@ class Library:
         if self.writable:
             assert self.store is not None
             return self.store.catalog()
+        if self._readonly_store is not None:
+            return self._readonly_store.catalog()
         if self._catalog_cache is None:
             self._catalog_cache = load_catalog(self.catalog_dir)
         return self._catalog_cache

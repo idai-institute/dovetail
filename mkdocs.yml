@@ -138,6 +138,7 @@ nav:
       - guide/index.md
       - Installation: guide/installation.md
       - Quickstart: guide/quickstart.md
+      - Agent protocol workflow: developers/AGENT_WORKFLOW.md
       - Core concepts: guide/concepts.md
       - Writing a protocol: guide/writing-a-protocol.md
       - What a result means: guide/trust-and-scope.md

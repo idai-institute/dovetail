@@ -1,0 +1,36 @@
+{
+  "id": "ethereum-unanimous-ballot",
+  "kind": "proof",
+  "title": "Unanimous ballot with Ethereum testnet attestation",
+  "rank": null,
+  "meaning": "Three independently operated nodes certify one public ballot and each registered Ethereum account attests its root and result. The fixed-membership contract finalizes only after all three attest. Lean claims describe the off-chain core; Solidity assertion evidence and EVM regressions are issued separately per build.",
+  "lean": [
+    {
+      "name": "Dovetail.Consensus.UnanimousBallot.unanimous_agreement",
+      "module": "Dovetail/Consensus/UnanimousBallot.lean",
+      "kind": "declaration"
+    }
+  ],
+  "boundary": "Testnets only. No asset transfer. Ethereum finality, RPC integrity, Solidity compiler and SMT solver are explicit assumptions. Contract finalization is distinct from consensus finality.",
+  "tags": [
+    "agreement",
+    "consensus"
+  ],
+  "related": [
+    "agreement"
+  ],
+  "source": "dovetail",
+  "check": {
+    "status": "unchecked",
+    "declarations": [],
+    "lean_toolchain": null,
+    "dovetail_commit": null,
+    "checked_at": null,
+    "duration_s": null,
+    "diagnostics": null
+  },
+  "review": {
+    "human_reviewed": false,
+    "reviewers": []
+  }
+}

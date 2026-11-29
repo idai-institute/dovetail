@@ -21,6 +21,7 @@ import dovetail
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = 'dovetail-validation-evidence-v1'
 GENERATED = frozenset({
+    'source-manifest.sha256',
     'review/build-output.txt', 'review/audit-output.txt', 'review/catalog-output.txt',
     'review/protocol-output.json', 'review/kernel.txt',
     'docs/reference/MODULE_INDEX.md', 'docs/reference/PROTOCOL_CATALOG.md',

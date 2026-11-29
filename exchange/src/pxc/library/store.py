@@ -92,7 +92,7 @@ VERDICT_LABEL = {"good": "looks good", "risks": "some risks", "problems": "clear
 
 class Reviewer(Model):
     name: str
-    at: datetime
+    at: datetime | None = None
     note: str = ""
     verdict: Verdict | None = None
 
@@ -103,6 +103,11 @@ class Review(Model):
     """Binary human review. Machines never set `human_reviewed`."""
     human_reviewed: bool = False
     reviewers: list[Reviewer] = Field(default_factory=list)
+
+    @field_validator("reviewers", mode="before")
+    @classmethod
+    def named_reviewers(cls, values):
+        return [{"name": value} if isinstance(value, str) else value for value in values]
 
     @property
     def verdict(self) -> str | None:
@@ -123,6 +128,7 @@ class Entry(Model):
     related: list[str] = Field(default_factory=list)
     source: str = "dovetail"
     check: CheckRecord = Field(default_factory=CheckRecord)
+    historical_checks: list[CheckRecord] = Field(default_factory=list)
     review: Review = Field(default_factory=Review)
     template: dict[str, Any] | None = None
 
@@ -319,7 +325,8 @@ def _status_line(entry: Entry) -> str:
         for reviewer in entry.review.reviewers:
             note = f": {reviewer.note}" if reviewer.note else ""
             verdict = f" ({VERDICT_LABEL[reviewer.verdict]})" if reviewer.verdict else ""
-            parts.append(f"Reviewed by {reviewer.name} on {reviewer.at.date().isoformat()}{verdict}{note}.")
+            date = f" on {reviewer.at.date().isoformat()}" if reviewer.at else ""
+            parts.append(f"Reviewed by {reviewer.name}{date}{verdict}{note}.")
     check = entry.check
     if check.status != "unchecked" and check.checked_at is not None:
         commit = f" at Dovetail `{check.dovetail_commit[:12]}`" if check.dovetail_commit else ""

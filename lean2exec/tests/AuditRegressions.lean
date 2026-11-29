@@ -16,6 +16,10 @@ theorem fine : 1 = 1 := rfl
 
 unsafe def fastImpl (n : Nat) : Nat := n + 1
 @[implemented_by fastImpl] def replaced (n : Nat) : Nat := n + 1
+
+@[implemented_by Nat.succ] def replacedByCore (n : Nat) : Nat := n
+
+@[noinline] def callsReplacedByCore (n : Nat) : Nat := replacedByCore n
 def callsReplaced (n : Nat) : Nat := replaced n
 
 @[extern "lean_audit_regression_external"] opaque external (n : Nat) : Nat
@@ -43,6 +47,7 @@ run_cmd do
   expectFailure "missing" "not found" (← check [`AuditRegressions.doesNotExist])
   unless (← check [``AuditRegressions.fine]).isEmpty do throwError "audit regression: a sound theorem was rejected"
   expectFailure "implemented_by" "implemented_by" (checkCode env [``AuditRegressions.callsReplaced]).failures
+  expectFailure "implemented_by core target" "implemented_by" (checkCode env [``AuditRegressions.callsReplacedByCore]).failures
   expectFailure "extern" "@[extern]" (checkCode env [``AuditRegressions.callsExternal]).failures
   expectFailure "no compiled code" "no compiled code" (checkCode env [``AuditRegressions.fine]).failures
   unless (checkCode env [``AuditRegressions.safe]).failures.isEmpty do

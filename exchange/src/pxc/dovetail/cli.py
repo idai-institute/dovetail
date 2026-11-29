@@ -1,0 +1,104 @@
+"""Dovetail's JSON tool client. Run `dovetail tools list` to discover the complete interface."""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+from pathlib import Path
+
+from .encoding import decode
+from .errors import DovetailError, require
+from .service import Service
+
+
+def default_home() -> Path:
+    return Path(os.environ.get("DOVETAIL_HOME", Path.home() / ".local/share/dovetail"))
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="dovetail", description=__doc__)
+    parser.add_argument("--home", type=Path, default=default_home(), help="private local Dovetail state directory")
+    parser.add_argument("--identity", default=os.environ.get("DOVETAIL_IDENTITY"), help="identity acting in this local session")
+    parser.add_argument("--pretty", action="store_true", help="indent JSON for human readers")
+    commands = parser.add_subparsers(dest="command", required=True)
+    listing = commands.add_parser("tools", help="discover available agent tools")
+    listing.add_argument("action", choices=["list", "describe"], default="list", nargs="?")
+    listing.add_argument("tool", nargs="?")
+    call = commands.add_parser("call", help="invoke a typed Dovetail tool")
+    call.add_argument("tool")
+    call.add_argument("--json", default="{}", help="JSON arguments; '-' reads standard input")
+    initialize = commands.add_parser("init", help="create a project from its typed JSON specification")
+    initialize.add_argument("--json", default="-", help="project.create arguments; defaults to standard input")
+    state = commands.add_parser("status", help="read project state and guided next actions")
+    state.add_argument("project")
+    commands.add_parser("doctor", help="inspect local verification prerequisites")
+    for operation in ("verify", "build"):
+        submit = commands.add_parser(operation, help=f"start a durable independent {operation} job")
+        submit.add_argument("project")
+        submit.add_argument("--idempotency-key", required=True, help="stable request identity for safe retries")
+    commands.add_parser("mcp", help="serve the same typed tools over MCP standard input/output")
+    server = commands.add_parser("serve", help="run authenticated tools and signed peer transport")
+    server.add_argument("--host", default="127.0.0.1")
+    server.add_argument("--port", type=int, default=8710)
+    server.add_argument("--fd", type=int, help=argparse.SUPPRESS)
+    server.add_argument("--instance", default="foreground", help=argparse.SUPPRESS)
+    args = parser.parse_args(argv)
+    service = None
+    try:
+        service = Service(args.home, args.identity)
+        if args.command in {"serve", "mcp"}:
+            actor = service._actor()
+            repository = service.repository
+            service.close()
+            service = None
+            if args.command == "mcp":
+                import asyncio
+                from .transport import run_mcp
+                asyncio.run(run_mcp(args.home, actor, repository))
+            else:
+                import uvicorn
+                from .node import write_node_state
+                from .transport import create_app
+                from uvicorn.config import LOGGING_CONFIG
+                log_config = LOGGING_CONFIG.copy()
+                if args.fd is not None:
+                    for name in ("node.log", "node.log.1"):
+                        require(not (args.home / name).is_symlink(), "unsafe_home", "Node logs cannot be symbolic links.")
+                    log_config = {"version": 1, "disable_existing_loggers": False,
+                        "handlers": {"bounded": {"class": "logging.handlers.RotatingFileHandler",
+                            "filename": str(args.home / "node.log"), "maxBytes": 1_048_576, "backupCount": 1}},
+                        "loggers": {"uvicorn": {"handlers": ["bounded"], "level": "WARNING", "propagate": False}}}
+                write_node_state(args.home, actor, args.instance, args.host, args.port)
+                uvicorn.run(create_app(args.home, actor, repository=repository, instance=args.instance),
+                            host=args.host, port=args.port, fd=args.fd, access_log=False, log_level="warning",
+                            limit_concurrency=32, timeout_keep_alive=5, log_config=log_config)
+            return 0
+        if args.command == "tools":
+            tool, arguments = "tools." + args.action, {"tool": args.tool} if args.action == "describe" else {}
+        elif args.command == "status":
+            tool, arguments = "project.show", {"project": args.project}
+        elif args.command == "doctor":
+            tool, arguments = "system.doctor", {}
+        elif args.command in {"verify", "build"}:
+            tool, arguments = "candidate." + args.command, {"project": args.project, "idempotency_key": args.idempotency_key}
+        else:
+            raw = sys.stdin.read(4_194_305) if args.json == "-" else args.json
+            if len(raw.encode("utf-8")) > 4_194_304:
+                raise DovetailError("input_limit", "Tool arguments exceed 4 MiB.")
+            arguments = decode(raw)
+            if not isinstance(arguments, dict):
+                raise DovetailError("invalid_arguments", "Tool arguments must be a JSON object.")
+            tool = "project.create" if args.command == "init" else args.tool
+        response = service.invoke(tool, arguments)
+    except DovetailError as error:
+        response = {"schema_version": "dovetail-response-v1", "ok": False, "error": error.payload()}
+    finally:
+        if service:
+            service.close()
+    print(json.dumps(response, ensure_ascii=False, indent=2 if args.pretty else None, allow_nan=False))
+    return 0 if response["ok"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

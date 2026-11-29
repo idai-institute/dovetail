@@ -1,0 +1,56 @@
+{
+  "id": "certified-public-ballot",
+  "kind": "proof",
+  "title": "Three-party certified public ballot",
+  "rank": null,
+  "meaning": "The executable plurality tally returns a maximal-score in-range choice and breaks ties by the least index. Its guard permits only the recorded signing root. Two unanimous certificates agree when one authenticated participant preserves its signing lock.",
+  "lean": [
+    {
+      "name": "Dovetail.Consensus.UnanimousBallot.tally_valid",
+      "module": "Dovetail/Consensus/UnanimousBallot.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.Consensus.UnanimousBallot.tally_tie_break",
+      "module": "Dovetail/Consensus/UnanimousBallot.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.Consensus.UnanimousBallot.locked_trace_unique",
+      "module": "Dovetail/Consensus/UnanimousBallot.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.Consensus.UnanimousBallot.complete_covers",
+      "module": "Dovetail/Consensus/UnanimousBallot.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.Consensus.UnanimousBallot.unanimous_agreement",
+      "module": "Dovetail/Consensus/UnanimousBallot.lean",
+      "kind": "declaration"
+    }
+  ],
+  "boundary": "Public ballots. A withholding participant can block completion. Cryptography, durable I/O, adapters, compiler and local host remain trusted. No remote software attestation is claimed.",
+  "tags": [
+    "agreement",
+    "consensus"
+  ],
+  "related": [
+    "agreement"
+  ],
+  "source": "dovetail",
+  "check": {
+    "status": "unchecked",
+    "declarations": [],
+    "lean_toolchain": null,
+    "dovetail_commit": null,
+    "checked_at": null,
+    "duration_s": null,
+    "diagnostics": null
+  },
+  "review": {
+    "human_reviewed": false,
+    "reviewers": []
+  }
+}

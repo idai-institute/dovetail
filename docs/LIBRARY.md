@@ -19,7 +19,7 @@ See the [contribution and review workflow](LIBRARY_CONTRIBUTIONS.md) and
 Incomplete templates with missing formalization dependencies are preserved under
 [library/proposals](../library/proposals/README.md) and excluded from this catalog.
 
-48 entries; 0 human reviewed.
+51 entries; 0 human reviewed.
 
 ## Properties
 
@@ -692,6 +692,48 @@ crash behavior. Repeated reconfiguration, state transfer, and Byzantine
 equivocation during handover require a larger model.
 
 **Lean references.** [`Dovetail.Examples.UseCases.CommitteeHandover.all_guarded_paths_agree`](../Dovetail/Examples/UseCases/CommitteeHandover.lean) (declaration)
+
+### Three-party certified public ballot
+
+`certified-public-ballot` · source `dovetail`
+
+**Human review.** Not human reviewed.
+
+The executable plurality tally returns a maximal-score in-range choice and breaks ties by the least index. Its guard permits only the recorded signing root. Two unanimous certificates agree when one authenticated participant preserves its signing lock.
+
+**Boundary.** Public ballots. A withholding participant can block completion. Cryptography, durable I/O, adapters, compiler and local host remain trusted. No remote software attestation is claimed.
+
+**Lean references.** [`Dovetail.Consensus.UnanimousBallot.tally_valid`](../Dovetail/Consensus/UnanimousBallot.lean) (declaration), [`Dovetail.Consensus.UnanimousBallot.tally_tie_break`](../Dovetail/Consensus/UnanimousBallot.lean) (declaration), [`Dovetail.Consensus.UnanimousBallot.locked_trace_unique`](../Dovetail/Consensus/UnanimousBallot.lean) (declaration), [`Dovetail.Consensus.UnanimousBallot.complete_covers`](../Dovetail/Consensus/UnanimousBallot.lean) (declaration), [`Dovetail.Consensus.UnanimousBallot.unanimous_agreement`](../Dovetail/Consensus/UnanimousBallot.lean) (declaration)
+
+**Related entries.** `agreement`
+
+### Unanimous ballot with Ethereum testnet attestation
+
+`ethereum-unanimous-ballot` · source `dovetail`
+
+**Human review.** Not human reviewed.
+
+Three independently operated nodes certify one public ballot and each registered Ethereum account attests its root and result. The fixed-membership contract finalizes only after all three attest. Lean claims describe the off-chain core; Solidity assertion evidence and EVM regressions are issued separately per build.
+
+**Boundary.** Testnets only. No asset transfer. Ethereum finality, RPC integrity, Solidity compiler and SMT solver are explicit assumptions. Contract finalization is distinct from consensus finality.
+
+**Lean references.** [`Dovetail.Consensus.UnanimousBallot.unanimous_agreement`](../Dovetail/Consensus/UnanimousBallot.lean) (declaration)
+
+**Related entries.** `agreement`
+
+### Private field projection on a trusted provider
+
+`private-field-projection` · source `dovetail`
+
+**Human review.** Not human reviewed.
+
+The shared executable projection returns exactly requested fields within the approved field set. Every reply factors through the approved view, so datasets with the same visible rows produce identical answers. Asking for all allowed fields delivers that view.
+
+**Boundary.** The provider is a trusted executor and can read all input. Approved values and row counts are disclosed. The theorem covers answer values, not timing, host compromise or differential privacy. Signed responses authenticate the provider; they are not zero-knowledge proofs.
+
+**Lean references.** [`Dovetail.Exchange.DataAccess.answer_factors`](../Dovetail/Runtime/ProjectionProof.lean) (declaration), [`Dovetail.Exchange.DataAccess.answer_noninterference`](../Dovetail/Runtime/ProjectionProof.lean) (declaration), [`Dovetail.Exchange.DataAccess.answer_delivery`](../Dovetail/Runtime/ProjectionProof.lean) (declaration), [`Dovetail.Exchange.DataAccess.answer_field_ceiling`](../Dovetail/Runtime/ProjectionProof.lean) (declaration)
+
+**Related entries.** `confidentiality-and-perfect-statistical-privacy`
 
 ## Primitives
 
