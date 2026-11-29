@@ -12,11 +12,12 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 NAME = re.compile(r'^[A-Za-z_][A-Za-z_0-9]*(?:\.[A-Za-z_][A-Za-z_0-9]*)*$')
 # Top-level directories of standalone audit witnesses and vendored review
-# evidence. They belong to no Lake library and cannot be certified, so editing
+# evidence, and the downstream `lean2exec` package (it imports Dovetail; Dovetail
+# never imports it). They belong to no root Lake library, so editing
 # them must not make every protocol report stale. `check_manifest` and
 # `input_digest` fail closed if a checked module or fingerprinted source could
 # depend on them.
-EXCLUDED_SOURCE_DIRECTORIES = frozenset({'audits', 'experiments'})
+EXCLUDED_SOURCE_DIRECTORIES = frozenset({'audits', 'experiments', 'lean2exec'})
 
 
 def excluded_module(module):

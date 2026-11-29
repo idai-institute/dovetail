@@ -1,0 +1,3 @@
+# Output of the verified build (`lake build verified`); never committed.
+/dist/
+/.dist.tmp-*/
