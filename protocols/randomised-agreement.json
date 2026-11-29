@@ -1,0 +1,56 @@
+{
+  "schema": "dovetail-verification-v1",
+  "module": "Dovetail.Examples.RandomisedAgreement",
+  "bundle": "Dovetail.Examples.RandomisedAgreement.bundle",
+  "certificate": "Dovetail.Examples.RandomisedAgreement.certificate",
+  "assumptions": [
+    "Byzantine agreement on a bit, by the thresholds of Ben-Or's protocol with one coin for all processes in place of a coin for each. There are n processes and a bound f, with n more than three times f. In a round every process reports the bit it holds; proposes the bit that more than (n + f) / 2 processes reported to it, or nothing; and then adopts a bit that at least f + 1 processes proposed to it, or the coin if there is none. A process that receives proposals for one bit from more than (n + f) / 2 processes decides it. A decision is never changed, and the rounds continue after it.",
+    "Rounds are synchronous. Every process sends a message to every process, every message sent is received in the same step, and the receiver knows who sent it. That more than three times f processes suffice depends on this. Delayed or lost messages and processes that take steps at different times are not modelled.",
+    "The coin is ideal. It is one toss for all processes, it is fair, nobody can influence it, and the coin of a round is tossed after the proposals of that round have been sent. Nothing is claimed for a coin that can be predicted or biased, or for processes that each toss their own. How such a coin is produced is not modelled.",
+    "Processes are of two kinds here. Those who follow send the protocol's message, the same to every process. The others may send different bits to different processes, or nothing; this covers sending a wrong bit by accident and on purpose. They may choose their messages from the whole history: every message sent to anyone, every coin tossed and every bit held. They may randomise, each on its own.",
+    "The processes that follow are a fixed set containing all but at most f of the processes. Which processes deviate does not change during an execution.",
+    "The record keeps a bit and a decision for every process. For a process that does not follow, they are what a follower in its place would hold and decide from the messages sent to it; agreement and validity are stated for these too.",
+    "Agreement and validity are certified at every state the execution can reach, after any number of steps, against every strategy of the processes that do not follow.",
+    "Progress is certified for one round only. From every reachable state at which proposals are due, all processes hold the same bit after the step with probability at least a half; and once the followers hold the same bit, they keep it and the next proposals make every process decide. The rounds are not added up: that the protocol ends with probability one, the bound on the chance of running for many rounds, and the expected number of rounds are not certified.",
+    "There are no utilities. Nothing is claimed about processes that prefer one outcome and follow the protocol only when it serves them.",
+    "Processes do not stop. A process that has decided keeps taking part, which is what lets the others decide in the next round."
+  ],
+  "requirement_notes": {
+    "round/a-decision-binds-every-receiver-whatever-the-coin": {
+      "kind": "Safety of one round",
+      "scope": "Every n and f with n more than three times f, every set of followers containing all but at most f processes, every pair of tables in which the followers report their bits and propose what the reports give them. No assumption on what the others send."
+    },
+    "round/some-value-of-the-coin-makes-every-receiver-adopt-the-same-bit": {
+      "kind": "Existence",
+      "scope": "Every n and f, every set of followers containing all but at most f processes, every pair of tables as above. The value of the coin depends on the proposals; this is why the coin must not be known when they are sent."
+    },
+    "agreement/no-two-processes-ever-decide-different-bits": {
+      "kind": "Agreement",
+      "scope": "Every n and f with n more than three times f; every profile in which all but at most f processes follow; every strategy of the others, randomised and dependent on the whole history; every reachable state after any number of steps."
+    },
+    "validity/a-common-input-is-the-only-bit-decided-and-is-decided-in-the-first-round": {
+      "kind": "Validity",
+      "scope": "As for agreement, with the followers starting from the same bit. The first round ends after two steps."
+    },
+    "rounds/reports-and-proposals-alternate-whatever-anyone-does": {
+      "kind": "Structure of the execution",
+      "scope": "Every profile. Proposals are due exactly after an odd number of steps."
+    },
+    "progress/every-round-ends-in-agreement-with-probability-at-least-a-half": {
+      "kind": "Probability bound for one step",
+      "scope": "Every n and f with n more than three times f; every profile in which all but at most f processes follow; every reachable state at which proposals are due. The probability is over the coin and the strategies' own randomness in that step. A bound for one round, not for the execution."
+    },
+    "progress/followers-who-agree-stay-agreed-and-the-next-proposals-decide": {
+      "kind": "Safety after agreement",
+      "scope": "Every reachable state at which the followers hold the same bit, and every step from it."
+    },
+    "instance/four-processes-whichever-one-deviates-decisions-agree": {
+      "kind": "Instance",
+      "scope": "Four processes and a bound of one. Whichever one process deviates, and whatever it does."
+    },
+    "instance/a-round-of-four-processes-agrees-with-probability-a-half-whichever-one-deviates": {
+      "kind": "Instance",
+      "scope": "Four processes and a bound of one, at every reachable state at which proposals are due."
+    }
+  }
+}

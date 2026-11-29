@@ -1,0 +1,56 @@
+{
+  "schema": "dovetail-verification-v1",
+  "module": "Dovetail.Examples.SchellingOracle",
+  "bundle": "Dovetail.Examples.SchellingOracle.bundle",
+  "certificate": "Dovetail.Examples.SchellingOracle.certificate",
+  "assumptions": [
+    "A Schelling-point oracle: a group of voters reports a fact from outside the chain and those who agree with the majority are paid. The certificate covers one vote on a yes-or-no question. The result is yes if strictly more than half the voters vote yes, and no otherwise, so a tie gives no.",
+    "A voter whose vote matches the result receives a reward; a voter whose vote does not match loses a stake, which may be zero. Nothing checks a vote against the true answer, and the true answer appears nowhere in the payoffs.",
+    "Every voter knows the true answer, votes are cast at once and no voter sees another's vote. Voters with noisy or differing information are not modelled. The honest strategy is to vote the answer one knows.",
+    "A voter cares only about what it is paid. A voter who also values a correct result behaves differently when its own vote decides the result; that case is not covered.",
+    "The briber is not a voter. It is a term in the payoffs: a promise, made before the vote, to pay a fixed amount to every voter who votes for its target if the result is not the target, and nothing if the result is the target. That the voters believe the promise and that it is kept are assumptions. A bribe of zero is the oracle with no briber.",
+    "The threshold is the reward plus the stake. The results below the threshold, at or above it, and strictly above it are separate requirements; at exactly the threshold both kinds of unanimous vote are Nash profiles.",
+    "A Nash profile here is one in which no single voter gains by any strategy, randomised or not, in the arena's own game. Coalitions of voters are not treated: a majority that agrees among itself sets the result with or without a briber.",
+    "Voters randomise independently: the votes of the round are one independent draw, one vote from each voter's strategy, and a voter's payoff is its expected pay over that draw. Dominance of the target vote is certified in that game, against every profile of strategies of the others and every alternative strategy of the voter. It is weak dominance.",
+    "Which equilibrium voters settle on is not a theorem. The certificate shows that the truthful and the untruthful unanimous votes are both equilibria below the threshold and pay the same; the argument that the truth is the focal point is a claim about people.",
+    "One round. Schemes that settle one round's rewards by a later round, reports that are numbers with a median, sealed votes, and the question of who may vote are not modelled."
+  ],
+  "requirement_notes": {
+    "incentive/truthful-voting-is-nash-below-the-threshold": {
+      "kind": "Equilibrium",
+      "scope": "Every number of voters, every reward, stake and target, every bribe of at most the reward plus the stake, and either true answer. Every strategy of a single deviating voter, randomised included. The arena's own strategic game at horizon one."
+    },
+    "incentive/untruthful-voting-is-nash-below-the-threshold": {
+      "kind": "Equilibrium",
+      "scope": "As for truthful voting, for the profile in which every voter votes the opposite of the answer it knows."
+    },
+    "attack/voting-for-the-target-is-dominant-at-or-above-the-threshold": {
+      "kind": "Dominant strategies",
+      "scope": "Every number of voters, every bribe of at least the reward plus the stake, and whatever the voters know. Every profile of strategies of the others and every alternative strategy of the voter, randomised included. The arena's own strategic game at horizon one. Weak: a voter whose own vote decides the result earns the reward either way."
+    },
+    "attack/target-vote-is-at-least-as-good-whatever-the-others-vote": {
+      "kind": "Weak dominance over fixed votes",
+      "scope": "Every number of voters and every bribe of at least the reward plus the stake. Two votes of all the voters that differ only in one voter's own vote. Weak: a voter whose own vote decides the result earns the reward either way."
+    },
+    "attack/honest-voting-is-not-nash-above-the-threshold": {
+      "kind": "Exhibited profitable deviation",
+      "scope": "At least three voters, a bribe strictly above the reward plus the stake, and a target that is the wrong answer. The deviation is one voter voting for the target."
+    },
+    "cost/attack-costs-nothing-when-all-vote-for-the-target": {
+      "kind": "Exact outcome",
+      "scope": "Every number of voters and every setting. The profile in which every voter votes for the target, at every final state it reaches."
+    },
+    "cost/briber-pays-at-most-half-the-voters": {
+      "kind": "Bound",
+      "scope": "Every vote of every number of voters. What the briber must be able to pay if the attack fails, as opposed to what it pays when it succeeds."
+    },
+    "stake/raises-the-bribe-promised-and-not-the-bribe-paid": {
+      "kind": "Equilibrium and exact outcome",
+      "scope": "Every stake, with the bribe equal to the reward plus the stake."
+    },
+    "instance/certified-oracle-honest-voting-is-not-nash": {
+      "kind": "Instance",
+      "scope": "Five voters, a reward of one, a stake of one, a true answer of yes, and a briber that wants no and has promised three."
+    }
+  }
+}

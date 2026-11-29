@@ -1,0 +1,39 @@
+{
+  "schema": "dovetail-verification-v1",
+  "module": "Dovetail.Examples.TimelockSwap",
+  "bundle": "Dovetail.Examples.TimelockSwap.bundle",
+  "certificate": "Dovetail.Examples.TimelockSwap.certificate",
+  "assumptions": [
+    "A hashed timelock swap between two parties on two chains. The initiator locks its tokens under the hash of a secret; the participant locks its token under the same hash with an earlier deadline; the initiator takes the participant's token by showing the secret; the participant uses the secret to take the initiator's tokens.",
+    "The chains are ideal: hashes cannot be inverted, transactions confirm before the deadlines, the two clocks agree well enough for the deadlines to be ordered, and there are no fees. Tokens still locked at the end return to their owner; a party that fails to collect a refund is not modelled.",
+    "The model starts once the initiator has locked its tokens and any collateral. Whether to start is not a move in the arena; it is a comparison of the certified expected payoffs with keeping one's tokens.",
+    "The price of the participant's token moves twice, each time up or down by a fixed factor with a fixed probability, independently. Each party sees the price so far before it decides. Nothing is claimed for continuous prices or for more than two moves.",
+    "Each party values the token it wants a fixed fraction above the market, which is what makes the swap worth doing. Both fractions, the agreed rate and the behaviour of the price are common knowledge. There is no discounting, so locked tokens cost nothing while they wait.",
+    "Collateral is deposited by the initiator and goes to the participant if the participant locked and the secret was never shown; otherwise it returns. That it is enforced is an assumption about the contract.",
+    "Safety is for a conforming party against an arbitrary counterparty: an initiator that never shows the secret while the participant has not locked, or a participant that uses the secret whenever it has been shown, never ends with neither token.",
+    "The equilibrium result needs every price path to be in the range: the initiator's premium price at least the rate less the collateral, and the price at most the participant's premium rate. The two failure results need the lowest price to be below the range, or the expected price after a rise to be above the participant's premium rate. For the participant these two conditions leave a gap in which nothing is certified.",
+    "Two parties and one swap. Swaps among more parties, a party running several swaps, collateral from the participant, and swaps intended as options are not covered."
+  ],
+  "requirement_notes": {
+    "safety/conforming-initiator-never-ends-with-neither-token": {
+      "kind": "Safety against an arbitrary counterparty",
+      "scope": "Every setting and every strategy of the participant, randomised included. The initiator's strategy is arbitrary except that it never shows the secret while the participant has not locked."
+    },
+    "incentive/honest-play-is-nash-when-every-path-is-in-the-range": {
+      "kind": "Equilibrium",
+      "scope": "Every setting in which all four price paths are in the range. Every strategy of a single deviating player, randomised included. The arena's own strategic game at horizon three."
+    },
+    "incentive/initiator-walks-away-when-the-lowest-price-is-below-the-range": {
+      "kind": "Exhibited profitable deviation",
+      "scope": "Every setting in which a fall has positive probability and the price after two falls is below the range. The deviation walks away only after two falls."
+    },
+    "incentive/participant-refuses-when-a-rise-makes-its-token-worth-more": {
+      "kind": "Exhibited profitable deviation",
+      "scope": "Every setting in which a rise has positive probability and the expected price after a first rise is above the participant's premium rate. This is a condition in expectation, weaker than the price exceeding that rate on some path."
+    },
+    "instance/certified-swap-honest-play-is-nash": {
+      "kind": "Instance",
+      "scope": "A rate of one hundred, no collateral, premiums of a quarter, a starting price of one hundred and moves of a tenth with equal chance. Final prices lie between 81 and 121, inside the range from 80 to 125."
+    }
+  }
+}

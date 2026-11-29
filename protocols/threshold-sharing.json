@@ -1,0 +1,52 @@
+{
+  "schema": "dovetail-verification-v1",
+  "module": "Dovetail.Examples.ThresholdSharing",
+  "bundle": "Dovetail.Examples.ThresholdSharing.bundle",
+  "certificate": "Dovetail.Examples.ThresholdSharing.certificate",
+  "assumptions": [
+    "Threshold secret sharing by Shamir's construction. A dealer holds a secret, an element of a finite field, draws d coefficients uniformly and independently, and gives each shareholder the value at its point of the polynomial of degree d whose constant term is the secret. Any d + 1 shareholders reconstruct the secret by interpolating at zero; any d learn nothing. In Shamir's notation this is a (d + 1, n) threshold scheme.",
+    "The shareholders' points are distinct and none is zero, which needs fewer shareholders than the field has elements. Nothing else is assumed about the field or the points.",
+    "The dealer is trusted: it knows the secret, draws the coefficients uniformly and gives every shareholder the right share. A dealer that hands out inconsistent shares is not detected by anything here.",
+    "Each share reaches its holder and nobody else. Privacy is for shareholders who look at what they hold: a set of shareholders sees its own shares, and the result is about the law of those shares before anyone announces anything. Reconstruction is public, so afterwards everyone who heard d + 1 shares knows the secret.",
+    "Shareholders are of two kinds here. Those who follow the protocol announce their share. The others may announce any value or nothing, and may pool what they see. Privacy holds against any d shareholders of either kind. Reconstruction from a set of d + 1 or more needs every shareholder of that set to follow; the shareholders outside it may do anything.",
+    "Shareholders have no utilities in this model, so nothing is claimed about shareholders who follow the protocol only when it serves them.",
+    "Reconstruction does not authenticate. Shares carry no proof of their own correctness. The certificate shows that any values on at most d + 1 shareholders are the honest shares of some secret, so with exactly d + 1 a false value cannot be told from a true one. Detecting or outvoting false values needs more than d + 1 announcements and is not covered.",
+    "A linear scheme gives each shareholder a fixed multiple of the secret plus a fixed linear combination of the dealer's random values. A set is qualified if some weights on it recover the secret, and blind if some shift of the random values hides a change of secret from it. That no set is both is certified; that every set is one or the other is not.",
+    "Additive sharing is certified as a second linear scheme, in which all shareholders together are qualified and every set that misses one is blind. It is the sharing behind the dining cryptographers' protocol.",
+    "The secret is one field element and the coefficients are uniform. Longer secrets, biased or reused randomness, a dealer that is not trusted, and changing the shares over time are not modelled."
+  ],
+  "requirement_notes": {
+    "semantics/what-a-coalition-sees-after-dealing-has-the-law-of-the-scheme": {
+      "kind": "Identification of the arena with the scheme",
+      "scope": "Every finite field, number of shareholders, dealing and set of shareholders, under every profile of strategies. The law is taken after dealing and before the round of announcements."
+    },
+    "correctness/honest-announcements-reconstruct-whatever-the-others-do": {
+      "kind": "Safety against arbitrary outsiders",
+      "scope": "Every dealing with distinct points and every set of at least d + 1 shareholders who all announce honestly. Every strategy of the shareholders outside the set, randomised included, at every final state of the round."
+    },
+    "privacy/any-d-shareholders-see-the-same-law-for-every-secret": {
+      "kind": "Perfect privacy",
+      "scope": "Every finite field, distinct non-zero points, degree and set of at most d shareholders. Equality of laws, not a bound."
+    },
+    "privacy/threshold-is-sharp": {
+      "kind": "Boundary",
+      "scope": "Every set of at least d + 1 shareholders and every two different secrets: the laws of what the set sees differ."
+    },
+    "structure/additive-sharing-needs-every-shareholder": {
+      "kind": "Second instance",
+      "scope": "Every commutative ring and every finite set of random values. The shareholders are one for each random value and one more."
+    },
+    "boundary/any-values-on-d-plus-one-shareholders-are-honest-shares": {
+      "kind": "Boundary",
+      "scope": "Every field, distinct points and set of at most d + 1 shareholders. For exactly d this is Shamir's observation that every candidate secret is consistent with the shares seen."
+    },
+    "boundary/one-false-announcement-gives-a-wrong-secret": {
+      "kind": "Exhibited failure",
+      "scope": "Exactly d + 1 shareholders with distinct non-zero points, one of whom adds a non-zero amount to its share while the rest announce honestly. Every final state of the round."
+    },
+    "instance/certified-scheme-two-shareholders-learn-nothing": {
+      "kind": "Instance",
+      "scope": "The field with seven elements, five shareholders at the points one to five, degree two."
+    }
+  }
+}

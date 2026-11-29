@@ -1,0 +1,45 @@
+{
+  "schema": "dovetail-verification-v1",
+  "module": "Dovetail.Examples.AccountableConsensus",
+  "bundle": "Dovetail.Examples.AccountableConsensus.bundle",
+  "certificate": "Dovetail.Examples.AccountableConsensus.certificate",
+  "assumptions": [
+    "Consensus by chained voting, in the manner of Streamlet. Validators vote on blocks in numbered epochs. A block with votes from at least q of the n validators is notarized. A chain is notarized when every block on it other than genesis is. If a notarized chain ends in three blocks with consecutive epochs, the chain below its newest block is final. The three blocks must be blocks other than genesis, which is slightly stricter than Streamlet's rule.",
+    "A block is identified with the chain that ends in it, so a block determines its ancestors, its length and its epoch. This idealises a collision-free hash. A vote is a validator's signature on a block and cannot be forged; it therefore shows the block's epoch and its length.",
+    "The protocol's rule is to vote for at most one block in each epoch, and only for one that extends a longest notarized chain seen so far. Streamlet also has a leader who proposes the block in each epoch. Leaders are left out: they matter for progress, not for safety.",
+    "A validator is slashable when two of its own votes are for different blocks of one epoch, or for a block in an earlier epoch and a strictly shorter block in a later epoch. Both can be checked from the two votes alone. The second condition is a formulation made for this certificate: the Streamlet paper does not discuss accountability, and the course notes that state the result for Streamlet do not give a general condition.",
+    "No bound on the number of misbehaving validators is assumed. Accountable safety says who must have misbehaved when safety fails; ordinary safety is the corollary for fewer than 2q - n deviators. With a quorum of more than two thirds of the validators, 2q - n is more than a third of them.",
+    "Validators are of two kinds here. Those who follow cast the honest vote in each epoch. The others may cast any votes, for any blocks, several in one epoch. No false accusation is certified for a follower against every strategy of the others, at every board the execution can reach after any number of rounds.",
+    "In the arena every validator reads the whole board, and each round is one epoch. The quorum is at least one. Validators who see different parts of the board are not modelled; the argument for no false accusation uses only what the validator itself has seen, but that is not certified here.",
+    "The count 2q - n is attained in a table of votes for four validators with a quorum of three. It is a table, not an execution: on a board that every validator reads, two deviators out of four cannot break safety, because the two followers would have to see different things.",
+    "There are no stakes and no utilities. That a slashable validator loses a stake, that evidence reaches whoever enforces the penalty, and what the penalty does to validators who act in their own interest are not claimed.",
+    "Nothing is claimed about progress: no requirement says that a block ever becomes final. Not every deviation is caught: a validator can break the rule without leaving a slashable pair, and evidence is guaranteed only when two final chains conflict.",
+    "The set of validators is fixed and every validator has one vote. Weighted quorums, validators who join or leave, and votes signed after a validator has withdrawn are not modelled."
+  ],
+  "requirement_notes": {
+    "accountability/conflicting-notarized-block-convicts-2q-minus-n-validators": {
+      "kind": "Accountable safety",
+      "scope": "Every number of validators, every quorum and every type of block with an epoch and a length. Three notarized blocks with consecutive epochs and lengths, and a different notarized block of the middle one's length. No assumption on who misbehaves."
+    },
+    "accountability/two-final-chains-agree-or-2q-minus-n-validators-are-slashable": {
+      "kind": "Accountable safety",
+      "scope": "Every number of validators, every quorum, every payload type and every record of votes. Chains as lists, with the finality rule of the assumptions."
+    },
+    "no-false-accusation/follower-is-never-slashable-whatever-the-others-do": {
+      "kind": "Safety of a follower against arbitrary others",
+      "scope": "Every number of validators, every quorum of at least one, every strategy of the other validators, randomised included, and every number of rounds. The public board."
+    },
+    "safety/arena-final-chains-agree-when-fewer-than-2q-minus-n-deviate": {
+      "kind": "Safety",
+      "scope": "Every profile in which the validators outside a set of fewer than 2q - n follow the honest strategy; every reachable board after any number of rounds. With a quorum of two thirds this is Streamlet's consistency theorem on a public board."
+    },
+    "tightness/two-equivocators-of-four-break-safety-and-only-they-are-slashable": {
+      "kind": "Exact instance",
+      "scope": "A table of votes for four validators and a quorum of three. Not an execution of the arena."
+    },
+    "instance/four-validators-conflicting-final-chains-convict-two": {
+      "kind": "Instance",
+      "scope": "Four validators, a quorum of three, Boolean payloads, every record of votes."
+    }
+  }
+}

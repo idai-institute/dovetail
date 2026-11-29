@@ -86,6 +86,7 @@ import Dovetail.Examples.AuctionProtocol
 import Dovetail.Examples.CASLinearizability
 import Dovetail.Examples.SealedAuction
 import Dovetail.IndependentLaws
+import Dovetail.IndependentChange
 import Dovetail.Protocol.Cost
 import Dovetail.Protocol.Game
 import Dovetail.Protocol.Language
@@ -150,6 +151,12 @@ import Dovetail.Protocol.AssumptionContracts
 import Dovetail.Examples.AuctionAssumptions
 import Dovetail.ApproximateComposition
 import Dovetail.Consensus.GeneralQuorum
+import Dovetail.Consensus.Accountable.Slashing
+import Dovetail.Consensus.Accountable.Chains
+import Dovetail.Consensus.Accountable.Arena
+import Dovetail.Consensus.Randomised.Round
+import Dovetail.Consensus.Randomised.Arena
+import Dovetail.Consensus.Randomised.Progress
 import Dovetail.Examples.ConcurrentMailbox
 import Dovetail.Examples.TheoreticalAssumptions
 import Dovetail.Examples.UseCases.RoutingDynamics
@@ -269,6 +276,9 @@ import Dovetail.Mechanisms.TransactionFee.Boundaries
 import Dovetail.Mechanisms.TransactionFee.Dominant
 import Dovetail.Mechanisms.TransactionFee.Arena
 import Dovetail.Mechanisms.TransactionFee.Nash
+import Dovetail.Mechanisms.SchellingOracle.Payoff
+import Dovetail.Mechanisms.SchellingOracle.Arena
+import Dovetail.Mechanisms.SchellingOracle.Dominant
 import Dovetail.Institutions.ParticipatoryBudgeting.Model
 import Dovetail.Institutions.ParticipatoryBudgeting.ResidualPayments
 import Dovetail.Institutions.ParticipatoryBudgeting.ResidualBudget
@@ -322,6 +332,10 @@ import Dovetail.Privacy.DiningCryptographers
 import Dovetail.Privacy.DiningCryptographersArc
 import Dovetail.Privacy.DiningCryptographersBoundaries
 import Dovetail.Privacy.SecureAggregation
+import Dovetail.Privacy.SecretSharing.Linear
+import Dovetail.Privacy.SecretSharing.Shamir
+import Dovetail.Privacy.SecretSharing.Additive
+import Dovetail.Privacy.SecretSharing.Arena
 import Dovetail.Examples.DiningCryptographers
 import Dovetail.Examples.DiningCryptographersBias
 import Dovetail.Examples.DiningCryptographersCertificate
@@ -333,6 +347,9 @@ import Dovetail.Finance.MarketMaker.Component
 import Dovetail.Finance.MarketMaker.Aligned
 import Dovetail.Finance.MarketMaker.Ordering
 import Dovetail.Finance.MarketMaker.Oracle
+import Dovetail.Finance.Swap.Payoff
+import Dovetail.Finance.Swap.Arena
+import Dovetail.Finance.Swap.Equilibrium
 import Dovetail.Examples.MarketMaker
 import Dovetail.Consensus.CommitReveal
 import Dovetail.Consensus.CommitRevealConsumer
@@ -340,6 +357,11 @@ import Dovetail.Consensus.CommitRevealService
 import Dovetail.Examples.CommitReveal
 import Dovetail.Examples.CommitRevealCertificate
 import Dovetail.Examples.TransactionFee
+import Dovetail.Examples.TimelockSwap
+import Dovetail.Examples.SchellingOracle
+import Dovetail.Examples.ThresholdSharing
+import Dovetail.Examples.AccountableConsensus
+import Dovetail.Examples.RandomisedAgreement
 import Dovetail.Examples.AuditExtensions.Retry
 import Dovetail.Examples.AuditExtensions.Ports
 import Dovetail.Examples.AuditExtensions.Adaptive
