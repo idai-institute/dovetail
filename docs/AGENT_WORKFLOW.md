@@ -22,13 +22,14 @@ dependencies; the Python wheel does not contain the Lean library or compiler.
 
 ```sh
 uv sync --project exchange
-uv run --project exchange dovetail --home ./alice --identity alice tools list
-uv run --project exchange dovetail --home ./alice --identity alice \
+uv run --project exchange dovetail --home ~/.local/share/dovetail/alice --identity alice tools list
+uv run --project exchange dovetail --home ~/.local/share/dovetail/alice --identity alice \
   call identity.create --json '{"identity":"alice"}'
-uv run --project exchange dovetail --home ./alice --identity alice \
+uv run --project exchange dovetail --home ~/.local/share/dovetail/alice --identity alice \
   tools describe project.create
 ```
 
+These examples keep signing keys and private data outside the source checkout.
 The home directory must be private (0700). Identity creation returns a public
 Ed25519 key; it never returns the signing key. Authenticate peers' public keys
 independently before approving a roster. Never clone a live signing identity's
@@ -41,7 +42,7 @@ processes; the integration tests use them to simulate independent participants.
 Start an agent's MCP connection with:
 
 ```sh
-dovetail --home ./alice --identity alice mcp
+dovetail --home ~/.local/share/dovetail/alice --identity alice mcp
 ```
 
 Each tool returns a versioned JSON envelope containing `ok` and either `result`
