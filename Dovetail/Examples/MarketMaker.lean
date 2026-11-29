@@ -1,4 +1,6 @@
 import Dovetail.Finance.MarketMaker.Oracle
+import Dovetail.Finance.MarketMaker.Rounding
+import Dovetail.Finance.MarketMaker.RoundedIncentives
 import Dovetail.OperationalContext
 import Dovetail.Protocol.Verification
 
@@ -9,9 +11,15 @@ concrete market used in the ordering results. The requirements are the general
 theorems, each with its own quantifiers: the invariant after every client
 program, the incentive bounds at an external price, the ordering game, and the
 composition with a lender. Concrete instances show that the bounds are not
-vacuous and where they stop. Arithmetic is exact and rational; nothing is
-claimed about a pool that rounds, about more than one pool, or about how an
-external price forms. -/
+vacuous and where they stop.
+
+The arena and the results above are for exact rational arithmetic. The last
+group of requirements is about a second handler for the same calls, which
+accepts whole amounts and rounds every division against the caller: it keeps
+the same invariant after every client program, the ordering and composition
+results hold for it with the same bounds, the exhibited strategies still pay on
+the same instances, and rounding the other way is unsafe. Nothing is claimed
+about more than one pool or about how an external price forms. -/
 noncomputable section
 namespace Dovetail.Examples.MarketMaker
 open Finance.MarketMaker Protocol Verification
@@ -44,7 +52,7 @@ def context : OperationalContext arena where
     simpa only [mul_zero] using (summable_zero : Summable (fun _ : arena.Hist => (0 : ℝ)))
 
 abbrev model : Model 1 := ⟨arena, context, fun _ _ _ => PMF.pure .reserves,
-  "A constant-product pool of two tokens with a proportional fee, and a ledger of account balances and shares, in exact rational arithmetic. Every call is atomic and names the account it acts for; authentication of that account is assumed. A client sees only replies. The reference arena executes requests against the handler from a pool of 1000 of each token with a fee of three parts in a thousand. General requirements quantify over their own fees, ledgers, client programs and strategies. Where a requirement mentions an external price, that price is a parameter. Rounding, several pools, and the formation of the external price are outside the model."⟩
+  "A constant-product pool of two tokens with a proportional fee, and a ledger of account balances and shares, in exact rational arithmetic. Every call is atomic and names the account it acts for; authentication of that account is assumed. A client sees only replies. The reference arena executes requests against the handler from a pool of 1000 of each token with a fee of three parts in a thousand. General requirements quantify over their own fees, ledgers, client programs and strategies. Where a requirement mentions an external price, that price is a parameter. The requirements about rounding concern a second handler for the same calls, which accepts whole amounts and rounds every division against the caller; the arena runs the exact one. Several pools and the formation of the external price are outside the model."⟩
 
 theorem start_sound : Sound (slack.start.pool.first + ∑ i, slack.start.first i)
     (slack.start.pool.second + ∑ i, slack.start.second i)
@@ -149,16 +157,99 @@ def requirements : List (Requirement model) := [
   ⟨"boundary/spot-price-oracle-is-exploitable",
     worth 1 bank 0 < worth 1 (spotVenue.run attack bank) 0 ∧
       worth 1 (spotVenue.run attack bank) 1 < worth 1 bank 1 ∧
-      ¬ spotVenue.Conservative 1⟩]
+      ¬ spotVenue.Conservative 1⟩,
+  ⟨"rounding/a-swap-that-pays-no-more-than-the-exact-output-keeps-the-invariant",
+    ∀ (k : ℕ) (r T1 T2 L F : ℚ) (s : Ledger k) (who : Fin k) (a o : ℚ), 0 ≤ r → r ≤ 1 →
+      Sound T1 T2 L F s → 0 ≤ a → a ≤ s.first who → 0 ≤ o →
+      o ≤ output r s.pool.first s.pool.second a → Sound T1 T2 L F (s.payFirst who a o)⟩,
+  ⟨"rounding/a-deposit-or-withdrawal-that-favours-the-pool-keeps-the-invariant",
+    ∀ (k : ℕ) (T1 T2 L F : ℚ) (s : Ledger k) (who : Fin k), Sound T1 T2 L F s →
+      (∀ d e q : ℚ, 0 ≤ d → d ≤ s.first who → d * s.pool.second / s.pool.first ≤ e →
+        e ≤ s.second who → 0 ≤ q → q ≤ d * s.pool.shares / s.pool.first →
+        Sound T1 T2 L F (s.addPaying who d e q)) ∧
+      (∀ q u v : ℚ, 0 ≤ q → q ≤ s.stake who → q < s.pool.shares → 0 ≤ u →
+        u ≤ q * s.pool.first / s.pool.shares → 0 ≤ v →
+        v ≤ q * s.pool.second / s.pool.shares →
+        Sound T1 T2 L F (s.removePaying who q u v))⟩,
+  ⟨"rounding/invariant-after-every-client-program-of-the-rounding-pool",
+    ∀ (k : ℕ) (r T1 T2 L F : ℚ), 0 ≤ r → r ≤ 1 → ∀ (initial : Ledger k),
+      Sound T1 T2 L F initial → ∀ (X : Type) (client : Program (api k) X),
+        ∀ out ∈ (client.run (roundedService r initial)).support, Sound T1 T2 L F out.1⟩,
+  ⟨"rounding/every-amount-stays-a-whole-number",
+    ∀ (k : ℕ) (r : ℚ) (initial : Ledger k), Whole initial →
+      ∀ (X : Type) (client : Program (api k) X),
+        ∀ out ∈ (client.run (roundedService r initial)).support, Whole out.1⟩,
+  ⟨"rounding/no-free-extraction-from-the-rounding-pool",
+    ∀ (k : ℕ) (r : ℚ), 0 ≤ r → r ≤ 1 → ∀ (initial : Ledger k), initial.pool.Valid →
+      (∀ i, 0 ≤ initial.first i ∧ 0 ≤ initial.second i ∧ 0 ≤ initial.stake i) →
+      ∀ (X : Type) (client : Program (api k) X),
+        ∀ out ∈ (client.run (roundedService r initial)).support,
+          out.1.pool.shares = initial.pool.shares →
+          ¬ (out.1.pool.first ≤ initial.pool.first ∧ out.1.pool.second ≤ initial.pool.second ∧
+            (out.1.pool.first < initial.pool.first ∨
+              out.1.pool.second < initial.pool.second))⟩,
+  ⟨"rounding/no-trade-pays-at-an-aligned-price-against-the-rounding-pool",
+    ∀ (k : ℕ) (r price : ℚ), 0 ≤ r → r ≤ 1 → ∀ (initial : Ledger k), initial.pool.Valid →
+      (∀ i, 0 ≤ initial.first i ∧ 0 ≤ initial.second i ∧ 0 ≤ initial.stake i) →
+      ∑ i, initial.stake i ≤ initial.pool.shares →
+      price * initial.pool.first = initial.pool.second →
+      ∀ (X : Type) (client : Program (api k) X),
+        ∀ out ∈ (client.run (roundedService r initial)).support,
+          out.1.wealth price ≤ initial.wealth price⟩,
+  ⟨"rounding/the-rounded-output-is-the-quotient-of-whole-numbers",
+    ∀ n d x y a : ℕ, 0 < d →
+      floorOut ((n : ℚ) / d) x y a = ((n * a * y / (d * x + n * a) : ℕ) : ℚ)⟩,
+  ⟨"rounding/a-swap-returns-no-more-than-the-exact-pool-and-less-by-under-one-unit",
+    ∀ (k : ℕ) (r : ℚ) (s : Ledger k), 0 ≤ r → s.pool.Valid → ∀ (who : Fin k) (a m : ℚ),
+      (s.tryRoundedFirst r who a m).2 ≤ (s.trySwapFirst r who a m).2 ∧
+        (s.tryRoundedSecond r who a m).2 ≤ (s.trySwapSecond r who a m).2 ∧
+        output r s.pool.first s.pool.second a < floorOut r s.pool.first s.pool.second a + 1⟩,
+  ⟨"rounding/stated-minimum-honoured-by-the-rounding-swap",
+    ∀ (k : ℕ) (r : ℚ) (s : Ledger k) (who : Fin k) (a m : ℚ),
+      (m ≤ (s.tryRoundedFirst r who a m).2 ∨ (s.tryRoundedFirst r who a m).1 = s) ∧
+        (m ≤ (s.tryRoundedSecond r who a m).2 ∨ (s.tryRoundedSecond r who a m).1 = s)⟩,
+  ⟨"boundary/without-a-fee-any-overpayment-lowers-the-product",
+    ∀ x y a o : ℚ, 0 < x → 0 ≤ a → output 1 x y a < o → (x + a) * (y - o) < x * y⟩,
+  ⟨"boundary/rounding-up-lets-a-round-trip-take-tokens-for-nothing",
+    ∃ paid back : ℚ,
+      output 1 10 3 1 ≤ paid ∧ paid < output 1 10 3 1 + 1 ∧
+      output 1 (3 - paid) (10 + 1) paid ≤ back ∧
+      back < output 1 (3 - paid) (10 + 1) paid + 1 ∧
+      3 - paid + paid = 3 ∧ 10 + 1 - back = 7⟩,
+  ⟨"boundary/a-swap-worth-less-than-one-unit-returns-nothing",
+    floorOut (997 / 1000) 1000 500 1 = 0 ∧
+      ∀ r x y a : ℚ, output r x y a < 1 → floorOut r x y a = 0⟩,
+  ⟨"rounding/script-outcome-is-a-client-program-run-of-the-rounding-pool",
+    ∀ (k : ℕ) (r : ℚ) (initial : Ledger k) (calls : List (Request k)),
+      (Program.requests (I := api k) calls).run (roundedService r initial) =
+        PMF.pure (roundedPlay r calls initial, ())⟩,
+  ⟨"rounding/trader-loses-at-most-its-tolerance-against-the-rounding-pool",
+    ∀ (M : Market) (σ : List Move × List Move), M.minimum ≤ M.price * M.amount →
+      worth M.price M.start 0 - (M.price * M.amount - M.minimum) ≤
+        worth M.price (M.roundedOutcome σ) 0⟩,
+  ⟨"rounding/doing-nothing-is-an-equilibrium-up-to-the-tolerance-against-the-rounding-pool",
+    ∀ M : Market, M.Proper →
+      M.roundedGame.EpsilonNash (((M.price * M.amount - M.minimum : ℚ)) : ℝ) M.roundedIdle⟩,
+  ⟨"rounding/the-sandwich-still-pays-when-slack-and-loses-when-tight",
+    0 < slack.roundedProfit sandwich ∧
+      (slack.roundedOutcome sandwich).second 0 < (slack.roundedOutcome ([], [])).second 0 ∧
+      ¬ slack.roundedGame.Nash slack.roundedIdle ∧ tight.roundedProfit sandwich < 0⟩,
+  ⟨"rounding/conservative-oracle-leaves-no-profitable-sequence-over-the-rounding-pool",
+    ∀ (V : Venue) (start : Ledger 2) (price : ℚ), V.Safe start price →
+      ∀ acts : List Act, worth price (V.roundedRun acts start) 0 ≤ worth price start 0⟩,
+  ⟨"rounding/spot-price-oracle-is-still-exploitable-over-the-rounding-pool",
+    worth 1 bank 0 < worth 1 (spotVenue.roundedRun attack bank) 0 ∧
+      worth 1 (spotVenue.roundedRun attack bank) 1 < worth 1 bank 1⟩]
 
-abbrev bundle : Bundle 1 := ⟨model, requirements, by simp [requirements], by decide⟩
+abbrev bundle : Bundle 1 := ⟨model, requirements, List.cons_ne_nil _ _, by decide⟩
 
 theorem certificate : Certificate bundle := by
   intro r member
   simp only [bundle, requirements, List.mem_cons, List.mem_singleton, List.not_mem_nil,
     or_false] at member
   rcases member with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact fun θ σ η t => arena.run_invariant (arena_invariant θ) σ η t
   · exact fun _ r initial calls => run_script r initial calls
   · exact fun _ _ _ _ _ _ hr0 hr1 initial h0 _ client =>
@@ -181,5 +272,35 @@ theorem certificate : Certificate bundle := by
   · exact Venue.attacker_bound
   · exact fixed_venue_resists
   · exact ⟨oracle_attack, oracle_attack_cost, spot_not_conservative⟩
+  · exact fun _ _ _ _ _ _ _ _ _ _ hr0 hr1 h ha afford ho within =>
+      Ledger.payFirst_sound hr0 hr1 h ha afford ho within
+  · exact fun _ _ _ _ _ _ _ h =>
+      ⟨fun _ _ _ hd afford matching funded hq within =>
+          Ledger.addPaying_sound h hd afford matching funded hq within,
+        fun _ _ _ hq held part hu firstWithin hv secondWithin =>
+          Ledger.removePaying_sound h hq held part hu firstWithin hv secondWithin⟩
+  · exact fun _ _ _ _ _ _ hr0 hr1 initial h0 _ client =>
+      every_client_rounded_sound hr0 hr1 initial h0 client
+  · exact fun _ r initial w0 _ client => every_client_rounded_whole r initial w0 client
+  · exact fun _ _ hr0 hr1 initial valid holdings _ client =>
+      every_client_rounded_no_free_extraction hr0 hr1 initial valid holdings client
+  · exact fun _ _ _ hr0 hr1 initial valid holdings locked aligned _ client =>
+      every_client_rounded_wealth hr0 hr1 initial valid holdings locked aligned client
+  · exact fun n d x y a hd => floorOut_formula n d x y a hd
+  · exact fun _ r s hr valid who a m =>
+      ⟨Ledger.tryRoundedFirst_le hr valid who a m, Ledger.tryRoundedSecond_le hr valid who a m,
+        output_lt_floorOut_add_one _ _ _ _⟩
+  · exact fun _ r s who a m =>
+      ⟨Ledger.tryRoundedFirst_minimum r s who a m, Ledger.tryRoundedSecond_minimum r s who a m⟩
+  · exact fun _ _ _ _ hx ha over => overpay_lowers_product hx ha over
+  · exact rounding_up_extracts
+  · exact ⟨dust_swap, fun _ _ _ _ small => floorOut_eq_zero small⟩
+  · exact fun _ r initial calls => run_roundedScript r initial calls
+  · exact Market.rounded_trader_floor
+  · exact Market.rounded_idle_epsilon_nash
+  · exact ⟨rounded_sandwich_profitable, rounded_sandwich_hurts_trader, rounded_idle_not_nash,
+      rounded_tight_sandwich_loses.1⟩
+  · exact Venue.rounded_attacker_bound
+  · exact ⟨rounded_oracle_attack, rounded_oracle_attack_cost⟩
 
 end Dovetail.Examples.MarketMaker

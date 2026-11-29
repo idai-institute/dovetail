@@ -59,6 +59,10 @@ lean_exe «dining-cryptographers-demo» where
   root := `DiningCryptographersDemo
   srcDir := "demos"
 
+lean_exe «market-maker-demo» where
+  root := `MarketMakerDemo
+  srcDir := "demos"
+
 
 lean_exe «rust-machine-audit» where
   root := `RustMachineAudit

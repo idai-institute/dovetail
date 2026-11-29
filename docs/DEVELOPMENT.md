@@ -52,6 +52,7 @@ or catalog, and does not check that generated sources match their inputs.
 | `Dovetail/Protocol/Async/`, `Dovetail/Consensus/ReliableBroadcast/` | Asynchronous execution/fairness foundations and symbolic Byzantine broadcast |
 | `demos/ReliableBroadcastDemo.lean` | Executable equivocation recovery, duplicate-flood and fault-bound witnesses |
 | `demos/DiningCryptographersDemo.lean` | Executable three-party round, simultaneity and biased-coin witnesses, and masked aggregation with a dropout |
+| `demos/MarketMakerDemo.lean` | Executable sandwich and oracle attack on the exact pool and on the pool that rounds, the whole-number output formula, and deployments that each break one premise |
 | `Audit.lean` | Module-origin and dependency-closure axiom audit, including private declarations |
 | `Catalog.lean`, `stress/coverage.json` | Generated navigation and checked theorem references |
 | `stress/suite.js`, `stress/results.json` | Supplementary exploration and recorded results |

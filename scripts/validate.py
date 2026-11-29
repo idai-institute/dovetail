@@ -133,6 +133,8 @@ def validate():
     command([sys.executable, 'tests/test_participatory_budgeting.py'])
     command(['lake', 'build', 'dining-cryptographers-demo'])
     command([sys.executable, 'tests/test_dining_cryptographers.py'])
+    command(['lake', 'build', 'market-maker-demo'])
+    command([sys.executable, 'tests/test_market_maker.py'])
     command(['lake', 'build', 'bitcoin-demo'])
     command([sys.executable, 'tests/test_bitcoin.py'])
     command(['lake', 'build', 'bitcoin-wire-demo'])

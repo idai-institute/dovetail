@@ -347,10 +347,13 @@ import Dovetail.Finance.MarketMaker.Component
 import Dovetail.Finance.MarketMaker.Aligned
 import Dovetail.Finance.MarketMaker.Ordering
 import Dovetail.Finance.MarketMaker.Oracle
+import Dovetail.Finance.MarketMaker.Rounding
+import Dovetail.Finance.MarketMaker.RoundedIncentives
 import Dovetail.Finance.Swap.Payoff
 import Dovetail.Finance.Swap.Arena
 import Dovetail.Finance.Swap.Equilibrium
 import Dovetail.Examples.MarketMaker
+import Dovetail.Examples.MarketMakerAssumptions
 import Dovetail.Consensus.CommitReveal
 import Dovetail.Consensus.CommitRevealConsumer
 import Dovetail.Consensus.CommitRevealService

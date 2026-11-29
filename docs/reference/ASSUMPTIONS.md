@@ -29,6 +29,11 @@ instantiated across models, but matching names do not establish matching semanti
 | `dining-cryptographers.json` | `conforming-installation` | `coins/each-party-reads-only-its-two`, `round/no-announcement-depends-on-another`, `party/code-conformance` |
 | Same | `fair-coins` | `coins/uniform-and-independent` |
 | Same | `agreed-broadcast` | `broadcast/transcript-agreement` |
+| `market-maker.json` | `conforming-pool` | `pool/conforming-atomic-calls`, `pool/sound-start` |
+| Same | `authenticated-port` | `port/authenticated-accounts` |
+| Same | `external-price` | `price/pool-starts-in-line-with-the-external-price` |
+| Same | `quiet-ordering` | `ordering/nothing-runs-before-the-trader` |
+| Same | `cautious-oracle` | `oracle/never-above-the-external-price` |
 
 The protected-register example gives these labels operational meanings. Interference
 preserves code or payload, cannot decrease the version counter, or respects an explicit

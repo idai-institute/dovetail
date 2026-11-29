@@ -1,12 +1,16 @@
 {
-  "schema": "dovetail-verification-v1",
-  "module": "Dovetail.Examples.MarketMaker",
+  "schema": "dovetail-verification-v3",
+  "module": "Dovetail.Examples.MarketMakerAssumptions",
   "bundle": "Dovetail.Examples.MarketMaker.bundle",
   "certificate": "Dovetail.Examples.MarketMaker.certificate",
+  "assurance": "Dovetail.Examples.MarketMaker.assurance",
+  "assumption_audit": "Dovetail.Examples.MarketMaker.assumptionAudit",
   "assumptions": [
     "A constant-product market maker as a component: a pool of two tokens that prices a swap so that the product of its reserves does not fall, with a proportional fee that stays in the pool, and shares issued against deposits. The interface has swaps with a stated minimum output, quotes, deposits, withdrawals and a read of the reserves.",
     "The state holds the pool and every account's balances and shares. A client sees only replies. Every call is atomic and names the account it acts for; authentication of that account is an assumption on the port. Reentrancy and partial execution are outside the model.",
-    "Arithmetic is exact and rational. Deployed pools use integers and round; rounding direction is a known source of exploits and nothing here covers it.",
+    "The pool of the arena and of the safety, incentive, ordering and composition results divides exactly, in rational arithmetic. Deployed pools hold whole units and round.",
+    "Rounding is covered by a second handler for the same calls and the same ledger. It accepts whole amounts only and rounds every division against the caller: what a swap or a withdrawal pays is rounded down, the shares a deposit earns are rounded down, and the second token a deposit must bring is rounded up. The certificate shows that it keeps the same invariant after every client program, so no free extraction and no gain at an aligned external price hold for it. The ordering and composition results are proved for it as well, with the same bounds, and the exhibited strategies are checked again on the same instances: their payoffs change by a few units and their signs do not. In the composition over the rounding pool the loan is rounded down too.",
+    "The rounding handler is compared with the exact one in a single state: a swap returns the exact output rounded down, never more and less by under one unit. After a swap the two pools hold different reserves, so neither is a refinement of the other and no such claim is made. Amounts are rationals proved to be whole numbers, not machine integers: overflow, a fee charged separately from the rounding, and the first deposit into an empty pool are not modelled.",
     "Safety results hold after every client program over the interface, however adaptive or randomised: conservation of both tokens, accounting of shares, a valid pool, no negative balance, and a product per share squared that does not fall. The last share cannot be withdrawn.",
     "Where a result mentions an external price, the price is a parameter. Nothing models how it forms or whether it can itself be manipulated. The aligned-price result bounds the accounts together, because one client program may act for any of them; it says nothing about value moving between accounts.",
     "In the ordering results one player chooses which of its own swaps run before and after a trader's fixed call. Its swaps carry no minimum, and deposits and withdrawals are not among its moves. How a real system assigns ordering power, and at what cost, is not modelled. Doing nothing is an equilibrium only up to the trader's tolerance: the trader's own price impact always leaves something to trade against afterwards.",
@@ -33,6 +37,54 @@
     "boundary/spot-price-oracle-is-exploitable": {
       "kind": "Checked counterexample",
       "scope": "One concrete instance: the borrower moves the pool price, borrows at four fifths of the collateral's value at that price, and moves it back."
+    },
+    "rounding/a-swap-that-pays-no-more-than-the-exact-output-keeps-the-invariant": {
+      "kind": "Safety of every rounding rule that favours the pool",
+      "scope": "Every fee between zero and one, every sound ledger and every payout between zero and the exact output. Not tied to a particular way of rounding."
+    },
+    "rounding/invariant-after-every-client-program-of-the-rounding-pool": {
+      "kind": "Invariant for every client program",
+      "scope": "Every client program over the same interface, however adaptive or randomised, against the handler that rounds against the caller."
+    },
+    "rounding/every-amount-stays-a-whole-number": {
+      "kind": "Invariant for every client program",
+      "scope": "Every ledger whose amounts are integers at the start. With the other invariant, which keeps every amount at least zero, every reserve, balance and share count is a whole number."
+    },
+    "rounding/the-rounded-output-is-the-quotient-of-whole-numbers": {
+      "kind": "Identification with the integer formula",
+      "scope": "Whole reserves and input, and a fee that keeps n parts in d with d positive. The right-hand side is division of natural numbers."
+    },
+    "rounding/a-swap-returns-no-more-than-the-exact-pool-and-less-by-under-one-unit": {
+      "kind": "Comparison in one state",
+      "scope": "Every state with a valid pool and every swap request. Not a statement about two executions: after a swap the two pools differ."
+    },
+    "boundary/without-a-fee-any-overpayment-lowers-the-product": {
+      "kind": "Boundary",
+      "scope": "No fee. With a fee, a small overpayment can leave the product above its old level; the result is not claimed there."
+    },
+    "boundary/rounding-up-lets-a-round-trip-take-tokens-for-nothing": {
+      "kind": "Checked counterexample",
+      "scope": "One instance with no fee: reserves of ten and three, one unit sold and the proceeds sold back, each payout the exact output rounded up. Stated on the pricing rule; no handler that rounds up is defined."
+    },
+    "boundary/a-swap-worth-less-than-one-unit-returns-nothing": {
+      "kind": "Boundary",
+      "scope": "Every swap whose exact output is under one unit, and one instance. The input is still taken unless the stated minimum is at least one."
+    },
+    "rounding/doing-nothing-is-an-equilibrium-up-to-the-tolerance-against-the-rounding-pool": {
+      "kind": "Approximate equilibrium",
+      "scope": "As for the exact pool: every strategy of the ordering player made of its own swaps before and after the trader's call, with the same bound. Amounts that are not whole are refused by the rounding handler and change nothing."
+    },
+    "rounding/the-sandwich-still-pays-when-slack-and-loses-when-tight": {
+      "kind": "Exhibited profitable deviation, checked again",
+      "scope": "The same two markets as for the exact pool, with every payout rounded down."
+    },
+    "rounding/conservative-oracle-leaves-no-profitable-sequence-over-the-rounding-pool": {
+      "kind": "Conditional composition result",
+      "scope": "The same condition and the same strategies as for the exact pool, with swaps and the loan rounded down."
+    },
+    "rounding/spot-price-oracle-is-still-exploitable-over-the-rounding-pool": {
+      "kind": "Checked counterexample",
+      "scope": "The same instance and the same three steps as for the exact pool, with swaps and the loan rounded down."
     }
   }
 }
