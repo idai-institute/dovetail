@@ -46,9 +46,9 @@ def resolve(target: str, source: Path, site_files: set[Path],
     try:
         relative = path.relative_to(settings.repo_root).as_posix()
     except ValueError:
-        return None  # leaves the repository; let strict validation report it
+        return None  # keep: leaves the repository; let strict validation report it
     if not path.exists():
-        return None  # a broken link; let strict validation report it
+        return None  # keep: a broken link; let strict validation report it
     url = settings.source_url(relative, directory=path.is_dir())
     return f'{url}#{parts.fragment}' if parts.fragment else url
 

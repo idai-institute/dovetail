@@ -47,21 +47,17 @@ NAMESPACE = 'dovetail-auctions-release'
 PRINCIPAL = 'maintainer@test'
 checks = 0
 
-
 def ok(cond, what):
     global checks
     assert cond, what
     checks += 1
 
-
 def keygen(path, comment):
     subprocess.run(['ssh-keygen', '-q', '-t', 'ed25519', '-N', '', '-C', comment, '-f', str(path)], check=True)
     return Path(str(path) + '.pub').read_text().split()[:2]
 
-
 def sha(data):
     return hashlib.sha256(data).hexdigest()
-
 
 def commit_files(repo):
     commit = subprocess.check_output(['git', '-C', str(repo), 'rev-parse', 'HEAD'], text=True).strip()
@@ -74,7 +70,6 @@ def commit_files(repo):
                 if m.mode & 0o111:
                     executables.append(m.name)
     return commit, files, sorted(executables)
-
 
 def base_manifest(repo, exe_bytes):
     commit, files, executables = commit_files(repo)
@@ -93,18 +88,15 @@ def base_manifest(repo, exe_bytes):
                       'link_args': ['-lm'], 'link_order': ['dovetail/Dovetail.c']},
     }
 
-
 def sign(key, file, namespace=NAMESPACE):
     sig = Path(str(file) + '.sig')
     sig.unlink(missing_ok=True)
     subprocess.run(['ssh-keygen', '-q', '-Y', 'sign', '-f', str(key), '-n', namespace, str(file)],
                    check=True, capture_output=True)
 
-
 def sums(assets):
     names = sorted(p.name for p in assets.iterdir() if p.name not in ('SHA256SUMS', 'SHA256SUMS.sig'))
     (assets / 'SHA256SUMS').write_text(''.join(f'{sha((assets / n).read_bytes())}  {n}\n' for n in names))
-
 
 def release(keys, name, manifest, key, exe_bytes, edit=None, namespace=NAMESPACE):
     """Assets as release.sh writes them; `edit(assets)` runs before SHA256SUMS is signed."""
@@ -122,16 +114,13 @@ def release(keys, name, manifest, key, exe_bytes, edit=None, namespace=NAMESPACE
     sign(key, assets / 'SHA256SUMS', namespace)
     return assets
 
-
 def verify(release_name, signers, assets, repo, *extra):
     return subprocess.run(['bash', str(SCRIPTS / 'verify_release.sh'), release_name, str(signers), PRINCIPAL,
                            str(assets), str(repo), *extra], capture_output=True, text=True,
                           env={'PATH': os.environ['PATH'], 'HOME': os.environ['HOME']})
 
-
 def passes(r, what):
     ok(r.returncode == 0 and 'RELEASE VERIFIED' in r.stdout, f'{what} should pass:\n{r.stdout}\n{r.stderr}')
-
 
 def fails(r, step, text, what, code=1):
     out = r.stdout + r.stderr
@@ -140,7 +129,6 @@ def fails(r, step, text, what, code=1):
         ok(f'FAILED at {step}:' in r.stderr, f'{what}: not failed at step {step}:\n{out}')
     ok(text in out, f'{what}: {text!r} not in output:\n{out}')
     ok('RELEASE VERIFIED' not in r.stdout, f'{what}: reported as verified')
-
 
 def fast(tmp, keys):
     repo = tmp / 'repo'
@@ -173,7 +161,7 @@ def fast(tmp, keys):
           'not in the release: Dovetail/Extra.lean', 'extra file in linked checkout')
     subprocess.run(['git', '-C', str(repo), 'worktree', 'remove', '--force', str(worktree)], check=True)
 
-    # --checkout: the working tree must be exactly the release.
+    # keep: --checkout: the working tree must be exactly the release.
     victim = repo / 'Dovetail/Mechanisms/Combinatorial/Allocation.lean'
     original = victim.read_bytes()
     victim.write_bytes(original + b'\n')
@@ -191,7 +179,6 @@ def fast(tmp, keys):
         f.write_bytes(original)
     passes(verify('v9.0.0', signers, g, repo, '--checkout'), 'restored checkout')
 
-    # Step 1: the signature.
     fails(verify('v9.0.0', signers, make(signing_key=other), repo), 1, 'Could not verify signature',
           'untrusted key')
     fails(verify('v9.0.0', signers, make(namespace='file'), repo), 1, 'Could not verify signature',
@@ -200,7 +187,6 @@ def fast(tmp, keys):
     (nosig / 'SHA256SUMS.sig').unlink()
     fails(verify('v9.0.0', signers, nosig, repo), 1, 'SHA256SUMS or SHA256SUMS.sig missing', 'missing signature')
 
-    # Step 2: the assets against SHA256SUMS.
     t = make()
     with open(t / 'sources.sha256', 'a') as f:
         f.write(f'{"0" * 64}  lean2exec/Forged.lean\n')
@@ -216,7 +202,6 @@ def fast(tmp, keys):
     fails(verify('v9.0.0', signers, make(edit=odd_line), repo), 2, 'SHA256SUMS has an unexpected line',
           'unexpected asset name')
 
-    # Step 3: release name and binding.
     fails(verify('v9.0.1', signers, g, repo), 3, "the signed release is 'v9.0.0', not the expected 'v9.0.1'",
           'older release')
 
@@ -231,11 +216,9 @@ def fast(tmp, keys):
     fails(verify('v9.0.0', signers, make(edit=duplicate_key), repo), 3, 'release-info.txt: malformed line',
           'duplicate release-info key')
 
-    # Step 4: the executable.
     fails(verify('v9.0.0', signers, make(edit=lambda a: (a / 'dovetail-auctions').write_bytes(b'other\n')), repo),
           4, 'dovetail-auctions differs from executable_sha256', 'changed executable')
 
-    # Step 5: the signed commit.
     fails(verify('v9.0.0', signers, make(dict(good, dovetail_commit='0123456789' * 4)), repo), 5,
           'is not in', 'absent commit')
 
@@ -266,13 +249,11 @@ def fast(tmp, keys):
     fails(verify('v9.0.0', signers, make(dict(good, executable_source_files=[])), repo), 5,
           'executable bits differ', 'executable bits')
 
-    # Usage errors.
     fails(verify('latest', signers, g, repo), None, 'name one specific release', '"latest"', code=2)
     inside = repo / 'allowed_signers'
     shutil.copy2(signers, inside)
     fails(verify('v9.0.0', inside, g, repo), None, 'not an independent trust anchor', 'anchor inside the repository',
           code=2)
-
 
 def full(tmp, keys):
     key = keys / 'release-key'
@@ -306,7 +287,6 @@ def full(tmp, keys):
     ok(rebuilt == signed['executable_sha256'], 'the independently rebuilt executable has the signed hash')
     ok(not any(p.name.startswith('verify-release.') for p in work.iterdir()), 'no build directory left behind')
 
-
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--full', action='store_true')
@@ -325,7 +305,6 @@ def main():
                 for x in dirs:
                     os.chmod(Path(d) / x, 0o700)
     print(f'Passed: {checks} release verification checks.')
-
 
 if __name__ == '__main__':
     main()

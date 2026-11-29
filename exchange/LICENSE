@@ -1,0 +1,11 @@
+Dovetail's first-party code, documentation and other original project materials
+are dual-licensed, at your option, under either:
+
+* the MIT License (LICENSE-MIT), or
+* the Apache License, Version 2.0 (LICENSE-APACHE).
+
+SPDX-License-Identifier: MIT OR Apache-2.0
+
+Third-party materials retain their own licenses and notices. This grant does not
+relicense imported code, data, reviewer text or other material whose rights are
+held by others. See LICENSING.md for scope and attribution.

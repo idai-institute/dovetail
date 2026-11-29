@@ -21,7 +21,7 @@ inductive Phase where
   | admission | settlement | closed
   deriving DecidableEq
 
--- Written by hand: Mathlib's derived `Fintype` instance for this enum fails to
+-- keep: Written by hand: Mathlib's derived `Fintype` instance for this enum fails to
 -- elaborate under Lean 4.34.1.
 instance : Fintype Phase :=
   ⟨{.admission, .settlement, .closed}, fun phase => by cases phase <;> simp⟩

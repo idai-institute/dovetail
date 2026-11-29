@@ -1,0 +1,18 @@
+{
+  "steps": [
+    {
+      "tool": "verify_proposal",
+      "args": {
+        "neg_id": "${neg_id}"
+      },
+      "save": "verified"
+    },
+    {
+      "tool": "request_human_review",
+      "args": {
+        "neg_id": "${neg_id}",
+        "summary": "Hand-written spec, equal to the provider's published release ceiling: per-department headcount and mean salary (rounded to 1,000) for departments with at least 5 usable salaries. Dovetail check-request passed for the provider's package against our sealed spec. Approve to accept."
+      }
+    }
+  ]
+}

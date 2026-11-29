@@ -95,14 +95,12 @@ trap cleanup EXIT
 A=$W/assets
 mkdir "$A"
 
-# ------------------------------------------------------------------ 1
 step 1 'signature of SHA256SUMS'
 cp -- "$ASSETS/SHA256SUMS" "$ASSETS/SHA256SUMS.sig" "$A/" 2>/dev/null || fail "SHA256SUMS or SHA256SUMS.sig missing"
 ssh-keygen -Y verify -f "$SIGNERS" -I "$PRINCIPAL" -n "$NAMESPACE" -s "$A/SHA256SUMS.sig" \
   < "$A/SHA256SUMS" > "$W/sig.out" 2>&1 || fail "$(cat "$W/sig.out")"
 note "$(cat "$W/sig.out")"
 
-# ------------------------------------------------------------------ 2
 step 2 'assets against SHA256SUMS'
 if grep -qvE '^[0-9a-f]{64}  [A-Za-z0-9._-]+$' "$A/SHA256SUMS"; then fail "SHA256SUMS has an unexpected line"; fi
 while read -r _ name; do
@@ -114,14 +112,15 @@ done
 (cd "$A" && sha256sum -c --strict --quiet SHA256SUMS) || fail "an asset differs from SHA256SUMS"
 note "$(wc -l < "$A/SHA256SUMS") assets as signed"
 
-# ------------------------------------------------------------------ 3
 step 3 'release name and manifest binding'
 declare -A INFO
 while read -r key value rest; do
-  [ -n "$key" ] && [ -n "$value" ] && [ -z "$rest" ] && [ -z "${INFO[$key]+x}" ] || fail "release-info.txt: malformed line '$key $value $rest'"
+  if [ -z "$key" ] || [ -z "$value" ] || [ -n "$rest" ] || [ -n "${INFO[$key]+x}" ]; then
+    fail "release-info.txt: malformed line '$key $value $rest'"
+  fi
   INFO[$key]=$value
 done < "$A/release-info.txt"
-field() {   # $1: key, $2: required pattern
+field() {
   [[ ${INFO[$1]-} =~ $2 ]] || fail "release-info.txt: missing or invalid $1"
 }
 field release '^[A-Za-z0-9][A-Za-z0-9._-]*$'; field commit '^[0-9a-f]{40}$'
@@ -136,7 +135,6 @@ if [ -f "$A/release-manifest.json" ]; then
 fi
 note "release $RELEASE, commit $COMMIT"
 
-# ------------------------------------------------------------------ 4
 step 4 'executable'
 if [ -f "$A/dovetail-auctions" ]; then
   [ "$(sha256sum < "$A/dovetail-auctions" | cut -c1-64)" = "$EXE_SHA" ] || fail "dovetail-auctions differs from executable_sha256"
@@ -145,9 +143,8 @@ else
   note "no executable among the assets"
 fi
 
-# ------------------------------------------------------------------ 5
 listed() { cut -c67- "$A/sources.sha256" | sort; }
-check_tree() {   # $1: directory; checks contents, file set and executable bits
+check_tree() {
   (cd "$1" && sha256sum -c --strict --quiet "$A/sources.sha256") > "$W/check.out" 2>&1 \
     || fail "files differ from sources.sha256:$(echo; grep -v ': OK$' "$W/check.out" | head -20)"
   (cd "$1" && find . -path ./.git -prune -o -path '*/.lake' -prune -o -type f -printf '%P\n' | sort) > "$W/found.txt"
@@ -165,7 +162,6 @@ git -C "$REPO" archive --format=tar "$COMMIT" | tar -x -C "$W/src"
 check_tree "$W/src"
 note "$(wc -l < "$A/sources.sha256") files as signed, in both directions"
 
-# ------------------------------------------------------------------ 6
 if [ "$CHECKOUT" = 1 ]; then
   step 6 'working tree of REPO against sources.sha256'
   (cd "$REPO" && git ls-files --cached --others --exclude-standard | sort -u) > "$W/worktree.txt"
@@ -183,7 +179,6 @@ if [ "$BUILD" = 0 ]; then
   exit 0
 fi
 
-# ------------------------------------------------------------------ 7
 step 7 'rebuild from the signed commit'
 ELAN=$(command -v elan || echo "$HOME/.elan/bin/elan")
 [ -x "$ELAN" ] || fail "elan not found"
@@ -194,7 +189,7 @@ case "$W$PREFIX" in *[[:space:]]*) fail "WORKDIR and the toolchain path must not
 run() { env -i HOME="$HOME" PATH="$PREFIX/bin:/usr/bin:/bin" TMPDIR="$W/tmp" ${LEAN_NUM_THREADS:+LEAN_NUM_THREADS=$LEAN_NUM_THREADS} "$@"; }
 mkdir "$W/tmp" "$W/src/.lake" "$W/src/.lake/packages"
 
-# Prebuilt dependencies: outputs Lake never rewrites are hard links, the rest copies.
+# keep: Prebuilt dependencies: outputs Lake never rewrites are hard links, the rest copies.
 P=$(cd "$PACKAGES" && pwd -P)
 D=$W/src/.lake/packages
 immutable=( -path '*/.lake/build/*' '(' -name '*.olean' -o -name '*.olean.server' -o -name '*.olean.private'
@@ -242,13 +237,19 @@ note "$(wc -l < "$A/toolchain-libs.sha256") toolchain libraries as signed"
 
 mapfile -t CC < "$A/compile-command.txt"
 mapfile -t LC < "$A/link-command.txt"
-[ "${CC[0]}" = '$LEAN_PREFIX/bin/clang' ] && [ "${LC[0]}" = '$LEAN_PREFIX/bin/clang' ] || fail "the signed commands do not use the toolchain's clang"
+# keep: These are literal placeholders from the signed manifest, expanded below.
+# shellcheck disable=SC2016
+if [ "${CC[0]}" != '$LEAN_PREFIX/bin/clang' ] || [ "${LC[0]}" != '$LEAN_PREFIX/bin/clang' ]; then
+  fail "the signed commands do not use the toolchain's clang"
+fi
 O=$W/obj
 n=0 total=$(wc -l < "$A/link-order.txt")
 while read -r path; do
   mkdir -p "$O/$(dirname "$path")"
   args=()
   for a in "${CC[@]}"; do
+    # keep: Match literal manifest placeholders before substituting build paths.
+    # shellcheck disable=SC2016
     case $a in '$SRC') args+=("$S/$path") ;; '$OUT') args+=("$O/$path.o") ;; *) args+=("${a//\$LEAN_PREFIX/$PREFIX}") ;; esac
   done
   run "${args[@]}" 2> "$W/cc.err" || fail "compiling $path failed:$(echo; tail -5 "$W/cc.err")"
@@ -258,6 +259,8 @@ done < "$A/link-order.txt"
   while read -r a; do echo "${a//\$LEAN_PREFIX/$PREFIX}"; done < "$A/link-args.txt"; } > "$W/link.rsp"
 args=()
 for a in "${LC[@]}"; do
+  # keep: Match literal manifest placeholders before substituting build paths.
+  # shellcheck disable=SC2016
   case $a in '$OUT') args+=("$W/dovetail-auctions") ;; '@$RSP') args+=("@$W/link.rsp") ;; *) args+=("${a//\$LEAN_PREFIX/$PREFIX}") ;; esac
 done
 run "${args[@]}" > "$W/link.log" 2>&1 || fail "link failed:$(echo; tail -10 "$W/link.log")"

@@ -58,7 +58,7 @@ def sourceInstruction : Control → Option SourceInstruction
     | .breakLoop => some (.jump (breakTo tail))
     | .continueLoop => some (.jump (continueTo tail))
     | .ret value => some (.halt value)
-    | .loop _ _ | .skip | .seq _ _ => none -- prepend installs a loop continuation instead.
+    | .loop _ _ | .skip | .seq _ _ => none -- keep: prepend installs a loop continuation instead.
 
 inductive SourceStatus where
   | running

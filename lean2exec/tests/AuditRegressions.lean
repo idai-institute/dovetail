@@ -47,7 +47,7 @@ run_cmd do
   expectFailure "no compiled code" "no compiled code" (checkCode env [``AuditRegressions.fine]).failures
   unless (checkCode env [``AuditRegressions.safe]).failures.isEmpty do
     throwError "audit regression: safe code was rejected"
-  -- Check 5: a statement linked to `vickrey` only through its input type is rejected,
+  -- keep: Check 5: a statement linked to `vickrey` only through its input type is rejected,
   -- also when cited next to the real bridges; the real table is accepted.
   let withVacuous (m : DovetailAuctions.MechanismId) : List Name :=
     (DovetailAuctions.guarantees m).flatMap (·.theorems) ++

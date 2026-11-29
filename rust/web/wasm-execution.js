@@ -18,7 +18,8 @@ export async function runAuction({ bids, values }) {
       throw new Error('Supply four bids from 0–4 and four private values from 0–3.');
     }
   }
-  const wasm = await (loading ??= load());
+  loading ??= load();
+  const wasm = await loading;
   const pointer = wasm.run_auction(...bids, ...values);
   const result = JSON.parse(new TextDecoder().decode(new Uint8Array(wasm.memory.buffer, pointer, wasm.result_len())));
   if (result.error) throw new Error(result.error);

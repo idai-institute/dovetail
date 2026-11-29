@@ -335,7 +335,7 @@ new logical axiom or Bitcoin daemon is required.
 
 ## Build resource limits
 
-On a Linux host with a systemd user manager, run proof work through
+On a Linux host with cgroup v2 and a systemd user manager, run proof work through
 `python3 scripts/resource_limited_run.py -- COMMAND ...`. For example:
 
 ```sh
@@ -347,6 +347,11 @@ python3 scripts/resource_limited_run.py -- python3 scripts/kernel_replay.py
 ```
 
 The default scope has `MemoryMax=2048M`, `MemorySwapMax=0`, and `CPUQuota=200%`.
+Nested wrapper calls reuse an enclosing Dovetail scope when its memory, swap
+and CPU limits satisfy the requested ceilings. They share one process-tree
+budget. A stricter or unverifiable nested request fails closed; configure the
+limits on the outermost invocation. For the exchange toolkit, keep
+`PXC_LEAN_MEMORY_MIB` and `PXC_LEAN_CPU_PERCENT` consistent with that outer limit.
 `Audit.lean` checks logical-axiom dependencies; `scripts/kernel_replay.py` also
 replays production declarations and their dependencies into fresh kernels.
 Replay children inherit the outer process-tree limit; the portable replay script
@@ -364,7 +369,7 @@ working directory. The memory budget covers the complete process tree, including
 Lake, Lean and any compiler subprocesses. Run one build invocation at a time.
 A memory-limit failure is a failed check, never evidence that a proof passed.
 The wrapper refuses an unconstrained fallback if scope creation fails. This
-optional host tool requires Linux/systemd; the formal library remains portable.
+optional host tool requires Linux/systemd with cgroup v2; the formal library remains portable.
 
 `--memory-mib` and `--cpu-percent` explicitly override the limits; do not raise
 them automatically after a failed proof. The wrapper does not limit disk writes

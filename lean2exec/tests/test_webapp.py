@@ -108,7 +108,7 @@ def main():
             code, r = post(base, body)
             ok(code == 400 and what in r['error'], what)
 
-        # Requests another web page in the browser could make are refused.
+        # keep: Requests another web page in the browser could make are refused.
         run = json.dumps({'mechanism': 'vickrey', 'options': {'bids': '3,2,0,0'}})
         host = f'127.0.0.1:{port}'
         code, _ = raw(port, 'POST', '/api/run', {'Host': host, 'Content-Type': 'text/plain'}, run)

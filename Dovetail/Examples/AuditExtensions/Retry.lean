@@ -5,7 +5,7 @@ completion requires a retry rank or explicit fairness. This is a transition
 model of durable commits, not a filesystem implementation or a disk assumption. -/
 namespace Dovetail.Examples.AuditExtensions.Retry
 
-abbrev State := ℕ × ℕ -- durable commits, pending retry budget
+abbrev State := ℕ × ℕ
 
 def step (reset : ℕ) (s t : State) : Prop :=
   (s.2 = 0 ∧ t = (s.1 + 1, reset)) ∨ (0 < s.2 ∧ t = (s.1, s.2 - 1))

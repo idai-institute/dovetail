@@ -22,7 +22,7 @@ requests = [{'kind': 'script-hash', 'hex': b.hex()} for b in payloads]
 def encode(n):
     if n == 0:
         return b''
-    # Reserve a sign bit, using Python's independent integer conversion.
+    # keep: Reserve a sign bit, using Python's independent integer conversion.
     size = (abs(n).bit_length() + 1 + 7) // 8
     raw = bytearray(abs(n).to_bytes(size, 'little'))
     raw[-1] |= 128 if n < 0 else 0

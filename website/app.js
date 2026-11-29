@@ -1,9 +1,9 @@
 import {decisions, dropped} from './data.js';
 import {ledger, coalition, participation, auctionParticipation, accounting, adaptive, retained} from './models.mjs';
 const $ = s => document.querySelector(s);
-const escape = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const escapeHtml = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const state = {lab:'ledger', price:2, swap:false, baseline:'decline', size:1, benchmark:'zero', participationCase:'abstention', outside:0, claimed:7, burned:1, early:true, resample:false};
-const evidence = (path, label='View Lean evidence ↗') => `<button class="text-button" data-source="${escape(path)}">${label}</button>`;
+const evidence = (path, label='View Lean evidence ↗') => `<button class="text-button" data-source="${escapeHtml(path)}">${label}</button>`;
 const result = (pass, title, text, tag='') => `<div class="check ${pass?'pass':'fail'}"><span class="check-icon">${pass?'✓':'×'}</span><div><strong>${title}</strong><p>${text}</p></div><span class="check-tag">${tag || (pass?'PASSES':'FAILS')}</span></div>`;
 const configs = {
   ledger:{tag:'R1 / IMPLEMENTED NOW', title:'The sum is right.\nThe payer is wrong.', description:'Four bidders start with 3 each. A bids 3, B bids 2, and A pays the second price. Swap their final accounts: the total stays 12.', controls:()=>`<label class="range-label" for="price">B’s bid / second price <output id="price-value">${state.price}</output></label><input id="price" type="range" min="0" max="2" value="${state.price}"><div class="range-ends"><span>0</span><span>2 units</span></div><label class="switch-row"><span><strong>Swap A & B’s accounts</strong><small>Introduce the wrong-payer mutation</small></span><input id="swap" type="checkbox" role="switch" ${state.swap?'checked':''}></label>`, source:'audits/ThirdOrderAuditChecks.lean', note:'The new named requirement checks both bidder balances and seller receipts against the abstract auction state. This does not verify a real storage service.'},
@@ -22,7 +22,8 @@ function renderLab(name) {
   updateLab();
 }
 function updateLab() {
-  let visual='',checks='';
+  let visual='';
+  let checks='';
   if (state.lab==='ledger') {
     const m=ledger(state.price,state.swap); $('#price-value').value=state.price;
     visual=`<div class="ledger-caption"><span>AFTER SETTLEMENT</span><span>Seller receives <b>${m.seller}</b></span></div><div class="wallets">${m.actual.map((amount,i)=>`<div class="wallet ${amount!==m.expected[i]?'wrong':''}"><span class="wallet-person">${'ABCD'[i]}</span><div class="coins">${Array.from({length:3},(_,j)=>`<i class="${j<amount?'filled':''}"></i>`).join('')}</div><strong>${amount}</strong><small>${i===0?'Winner':i===1?'Other bidder':'No bid'}</small><span class="expected">Expected ${m.expected[i]}</span></div>`).join('')}</div><div class="total-line"><span>Total including seller</span><strong>${m.total}<small> / 12</small></strong></div>`;
@@ -39,7 +40,7 @@ function updateLab() {
     } else {
       const m=participation(state.benchmark);
       visual=`<div class="payoff-choice"><div><span>SUBMIT A REPORT</span><strong>0</strong><small>Recommended payoff</small></div><div class="alternative"><span>ABSTAIN</span><strong>1</strong><small>Available alternative</small></div></div><div class="equation"><span>${m.outside}</span><b>≤</b><span>0</span><small>outside option ≤ recommended payoff</small></div>`;
-      checks=result(m.passes,'Individual rationality',m.passes?'True against zero. This says nothing about beating the available abstention.':'False against the abstention payoff: 1 is greater than 0.')+`<div class="insight">The generic IR predicate compares what you provide. Choosing the alternative is part of the specification.</div>`;
+      checks=`${result(m.passes,'Individual rationality',m.passes?'True against zero. This says nothing about beating the available abstention.':'False against the abstention payoff: 1 is greater than 0.')}<div class="insight">The generic IR predicate compares what you provide. Choosing the alternative is part of the specification.</div>`;
     }
   } else if(state.lab==='adaptive') {
     const m=adaptive(state.early);
@@ -52,15 +53,17 @@ function updateLab() {
   } else {
     const m=accounting(state.claimed,state.burned); $('#claimed-value').value=state.claimed; $('#burned-value').value=state.burned; $('#burned').max=state.claimed; $('#burned').value=state.burned;
     visual=`<div class="ledger-caption"><span>26 UNITS TO ACCOUNT FOR</span><span>20 prior + 6 subsidy</span></div><div class="supply-bar"><div style="flex:${m.balance}" class="balance-segment">${m.balance}</div>${m.burned?`<div style="flex:${m.burned}" class="burn-segment">${m.burned}</div>`:''}${m.unclaimed?`<div style="flex:${m.unclaimed}" class="unclaimed-segment">${m.unclaimed}</div>`:''}</div><div class="legend"><span><i class="balance-segment"></i>UTXO ${m.balance}</span><span><i class="burn-segment"></i>Burned ${m.burned}</span><span><i class="unclaimed-segment"></i>Unclaimed ${m.unclaimed}</span></div><div class="equation"><span>${m.balance} + ${m.burned} + ${m.unclaimed}</span><b>=</b><span>${m.total}</span><small>balance + burns + unclaimed = prior balance + subsidy</small></div>`;
-    checks=result(m.valid && m.total===26,'Exact block accounting','The fees redistribute existing value; only the subsidy adds scheduled issuance.')+`<div class="insight">The production chain theorem telescopes accepted block accounts. Coin identity is a separate obligation.</div>`;
+    checks=`${result(m.valid && m.total===26,'Exact block accounting','The fees redistribute existing value; only the subsidy adds scheduled issuance.')}<div class="insight">The production chain theorem telescopes accepted block accounts. Coin identity is a separate obligation.</div>`;
   }
   $('#visual-area').innerHTML=visual; $('#lab-results').innerHTML=checks;
 }
 function renderRegister() {
-  const q=$('#search').value.toLowerCase(), d=$('#decision-filter').value, s=$('#status-filter').value;
+  const q=$('#search').value.toLowerCase();
+  const d=$('#decision-filter').value;
+  const s=$('#status-filter').value;
   const selected=decisions.filter(r=>(d==='all'||r.decision===d)&&(s==='all'||r.status===s)&&`${r.id} ${r.title} ${r.summary} ${r.scope} ${r.type}`.toLowerCase().includes(q));
   $('#result-count').textContent=`${selected.length} of ${decisions.length} decisions`;
-  $('#register').innerHTML=selected.length?selected.map(r=>`<details class="decision-row"><summary><span class="row-id">${r.id}</span><span class="row-title">${r.title}<small>${r.type}</small></span><span class="verdict ${r.decision.toLowerCase()}">${r.decision}</span><span class="progress ${r.status==='Implemented now'?'implemented':''}">${r.status}</span><span class="expand" aria-hidden="true">+</span></summary><div class="row-body"><p>${r.summary}</p><div class="boundary"><strong>Boundary</strong><p>${r.scope}</p></div><div class="row-sources">${r.evidence.map(p=>evidence(p,p.split('/').at(-1)+' ↗')).join('')}${r.lab?`<button class="text-button" data-open-lab="${r.lab}">Try the experiment →</button>`:''}</div></div></details>`).join(''):'<div class="empty">No matching decisions. Try a different search or filter.</div>';
+  $('#register').innerHTML=selected.length?selected.map(r=>`<details class="decision-row"><summary><span class="row-id">${r.id}</span><span class="row-title">${r.title}<small>${r.type}</small></span><span class="verdict ${r.decision.toLowerCase()}">${r.decision}</span><span class="progress ${r.status==='Implemented now'?'implemented':''}">${r.status}</span><span class="expand" aria-hidden="true">+</span></summary><div class="row-body"><p>${r.summary}</p><div class="boundary"><strong>Boundary</strong><p>${r.scope}</p></div><div class="row-sources">${r.evidence.map(p=>evidence(p,`${p.split('/').at(-1)} ↗`)).join('')}${r.lab?`<button class="text-button" data-open-lab="${r.lab}">Try the experiment →</button>`:''}</div></div></details>`).join(''):'<div class="empty">No matching decisions. Try a different search or filter.</div>';
 }
 async function openSource(path) {
   const dialog=$('#source-dialog'); $('#source-title').textContent=path; $('#source-raw').href=`/source/${path}`; $('#source-content').textContent='Loading source…'; dialog.showModal();
@@ -84,7 +87,8 @@ $('#lab').addEventListener('input',e=>{
 });
 $('.tabs').addEventListener('keydown',e=>{
   if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) return;
-  e.preventDefault(); const names=[...document.querySelectorAll('[data-lab]')].map(b=>b.dataset.lab), index=names.indexOf(state.lab);
+  e.preventDefault(); const names=[...document.querySelectorAll('[data-lab]')].map(b=>b.dataset.lab);
+const index=names.indexOf(state.lab);
   const next=e.key==='Home'?0:e.key==='End'?names.length-1:(index+(e.key==='ArrowRight'?1:names.length-1))%names.length;
   renderLab(names[next]); $(`#tab-${names[next]}`).focus();
 });

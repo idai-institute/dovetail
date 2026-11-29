@@ -14,7 +14,6 @@ import re
 import signal
 import shutil
 import subprocess
-import sys
 import tempfile
 import time
 
@@ -161,7 +160,7 @@ def lean_statements(source, object_, claims, imports=()):
 
 
 def lean_source(source, object_, claims, imports=()):
-    # Requested proposition constants are elaborated before any supplied proof
+    # keep: Requested proposition constants are elaborated before any supplied proof
     # code, in a separate module. Proof-local notation cannot change their type.
     text = ['import Statements', 'set_option maxRecDepth 100000',
             'set_option maxHeartbeats 2000000', 'open Dovetail.Protocol.RustMachine', 'namespace Generated']
@@ -181,7 +180,7 @@ def library_inputs():
 
 def verify(out, source, claims, timeout, imports=()):
     run(['lake', 'build', 'Dovetail.Protocol.RustSource', 'rust-machine-audit', *imports], log=out / 'library-build.log', timeout=timeout)
-    # This module contains data/certificates and requested propositions, but no
+    # keep: This module contains data/certificates and requested propositions, but no
     # supplied proof text. Import it as data when auditing claim types.
     (out / 'Statements.lean').write_text(lean_statements(source, object_program(source), claims, imports))
     inherited = run(['lake', 'env', 'printenv', 'LEAN_PATH']).strip()
@@ -276,7 +275,7 @@ def rust_tools(out, timeout):
     search = [arg for directory in sorted({str(f.parent) for f in files}) for arg in ['-L', 'dependency=' + directory]]
     serde = next(f for f in files if f.name.startswith('libserde_json-') and f.suffix == '.rlib')
     typed = RUST / 'target/debug/dovetail-typed'
-    # rustc-private crates come from the pinned rustc-dev component, not crates.io.
+    # keep: rustc-private crates come from the pinned rustc-dev component, not crates.io.
     run(['rustc', '+' + TOOLCHAIN, '--edition=2021', RUST / 'src/typed.rs', '-o', typed,
          '--extern', 'serde_json=' + str(serde), *search, '-C', 'prefer-dynamic', '-C', 'rpath'],
         log=out / 'typed-build.log', timeout=timeout)
@@ -321,7 +320,7 @@ def compile_source(args):
     if source_path.suffix != '.rs':
         raise Unsupported('provide a Rust source file or a supported library crate')
     out = args.out.resolve()
-    # Evidence is immutable once written. Never overwrite old proofs or user files.
+    # keep: Evidence is immutable once written. Never overwrite old proofs or user files.
     if out.exists():
         raise ValueError(f'output already exists: {out}; choose a fresh evidence directory')
     out.mkdir(parents=True)
@@ -339,7 +338,7 @@ def compile_source(args):
         (out / 'object.json').write_text(json.dumps(obj, indent=2) + '\n')
         (out / 'Statements.lean').write_text(lean_statements(source, obj, claims, imports))
         (out / 'Generated.lean').write_text(lean_source(source, obj, claims, imports))
-        # JSON escaping produces a valid Rust UTF-8 string for this ASCII object.
+        # keep: JSON escaping produces a valid Rust UTF-8 string for this ASCII object.
         literal = json.dumps(json.dumps(obj, separators=(',', ':')))
         (out / 'node.rs').write_text('fn main() -> std::io::Result<()> {\n'
                                    f'    dovetail_machine::runtime::main({literal})\n' + '}\n')
@@ -395,7 +394,7 @@ def recheck(args):
         raise ValueError('verifier or library changed')
     if report['status'] not in ('proved', 'compiled', 'unknown', 'refuted'):
         raise ValueError('this evidence does not contain a compiled machine')
-    # Re-extraction is mandatory: do not merely replay an unrelated Lean file.
+    # keep: Re-extraction is mandatory: do not merely replay an unrelated Lean file.
     with tempfile.TemporaryDirectory(prefix='dovetail-typed-recheck-') as directory:
         scratch = Path(directory)
         shutil.copyfile(out / 'source.rs', scratch / 'source.rs')
@@ -419,7 +418,7 @@ def recheck(args):
         raise ValueError('requested statements or certified machine definitions differ')
     if lean_source(extracted, obj, claims, imports) != (out / 'Generated.lean').read_text():
         raise ValueError('generated proof source differs')
-    # Replay writes logs and oleans only into a scratch copy, preserving evidence.
+    # keep: Replay writes logs and oleans only into a scratch copy, preserving evidence.
     with tempfile.TemporaryDirectory(prefix='dovetail-recheck-') as directory:
         scratch = Path(directory)
         shutil.copyfile(out / 'Generated.lean', scratch / 'Generated.lean')

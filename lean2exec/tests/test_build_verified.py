@@ -164,7 +164,7 @@ def fast(tmp):
     wrong, wrong_sig = write(tmp, 'githash', dict(good, lean_githash='0' * 40), key)
     expect_failure(build(repo, tmp, wrong, wrong_sig), 1, 'step 3 (pin the toolchain)', 'the manifest requires',
                    repo=repo)
-    # A fake toolchain first on PATH. A fake `lean` alone is ignored: the build
+    # keep: A fake toolchain first on PATH. A fake `lean` alone is ignored: the build
     # resolves the toolchain through elan's own `lean`, so it passes step 3 here and
     # stops at step 5 (this synthetic manifest has no build artifacts). A fake
     # `elan` with its `lean` resolves to a fake toolchain whose githash differs.
@@ -186,7 +186,7 @@ def fast(tmp):
     expect_failure(build(repo, tmp, m, s, extra={'PATH': f'{fake / "bin"}:{os.environ["PATH"]}'}), 1,
                    'step 3 (pin the toolchain)', f'--githash is {"0" * 40!r}', repo=repo)
 
-    # Network unavailable: online retrieval fails (nothing listens on the port);
+    # keep: Network unavailable: online retrieval fails (nothing listens on the port);
     # offline mode with the same files works (the cases above, and --full).
     stale_dist(repo)
     expect_failure(build(repo, tmp, m, s, extra={'DOVETAIL_MANIFEST': '', 'DOVETAIL_SIGNATURE': '',
@@ -228,7 +228,7 @@ def fast(tmp):
 
 
 def full(tmp, keys):
-    # The signing key, the trust anchor and the release files must be outside the
+    # keep: The signing key, the trust anchor and the release files must be outside the
     # repository (release.sh and authenticate_manifest.py refuse them inside), so
     # they live in a system temporary directory; the large build directory stays
     # under lean2exec/.lake.
@@ -260,7 +260,7 @@ def full(tmp, keys):
                            capture_output=True, text=True)
     ok(guide.returncode == 0, f'user guide examples on the verified executable:\n{guide.stdout}{guide.stderr}')
 
-    # A signed manifest with a wrong hash for one prebuilt Mathlib artifact: the
+    # keep: A signed manifest with a wrong hash for one prebuilt Mathlib artifact: the
     # build fails at step 5, and dist/, which holds the previous good build, is
     # emptied. (Failures after the Lean build, such as a wrong executable hash, are
     # in the step-11 tamper suite, which reuses one build for all of them.)

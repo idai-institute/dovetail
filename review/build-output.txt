@@ -1,51 +1,16 @@
-⚠ [979/989] Replayed Dovetail.Prelude
+⚠ [979/1021] Replayed Dovetail.Prelude
 warning: Dovetail/Prelude.lean:1:0: 'Mathlib.Data.Real.Basic' has been deprecated: please replace this import by
 
 import Mathlib.Basic.Real.Basic
-✔ [3073/3128] Built Dovetail.Properties.Trace (7.2s)
-✔ [3077/3128] Built Dovetail.PerfectInformation (2.1s)
 ⚠ [3080/3246] Replayed Dovetail.Resources
 warning: Dovetail/Resources.lean:94:23: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
 
 Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
-✔ [3082/3246] Built Dovetail.FiniteGame (1.9s)
-⚠ [3083/3246] Built Dovetail.Principals (2.0s)
-warning: Dovetail/Principals.lean:32:0: automatically included section variable(s) unused in theorem `Dovetail.Ownership.same_owner_control`:
-  [DecidableEq Principal]
-consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
-  omit [DecidableEq Principal] in theorem ...
-
-Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
-⚠ [3086/3315] Built Dovetail.OneShot (7.7s)
-warning: Dovetail/OneShot.lean:31:38: This simp argument is unused:
-  types
-
-Hint: Omit it from the simp argument list.
-  [apply] simp [Arena.run, Arena.next, arena, pureProfile, environment, independent_pure, History.current,
-    History.start, History.advance, PMF.map_comp, PMF.pure_map, Function.comp_def]
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-warning: Dovetail/OneShot.lean:32:53: This simp argument is unused:
-  PMF.map_comp
-
-Hint: Omit it from the simp argument list.
-  [apply] simp [Arena.run, Arena.next, arena, types, pureProfile, environment, independent_pure, History.current,
-    History.start, History.advance, PMF.pure_map, Function.comp_def]
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-warning: Dovetail/OneShot.lean:32:81: This simp argument is unused:
-  Function.comp_def
-
-Hint: Omit it from the simp argument list.
-  [apply] simp [Arena.run, Arena.next, arena, types, pureProfile, environment, independent_pure, History.current,
-    History.start, History.advance, PMF.map_comp, PMF.pure_map]
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-⚠ [3088/3315] Built Dovetail.Library.MonotoneCounter (1.8s)
+⚠ [3084/3316] Replayed Dovetail.Library.MonotoneCounter
 warning: Dovetail/Library/MonotoneCounter.lean:10:4: The namespace `MonotoneCounter` is duplicated in the declaration `Dovetail.Library.MonotoneCounter.MonotoneCounter`.
 
 Note: This linter can be disabled with `set_option linter.dupNamespace false`
-⚠ [3091/3315] Built Dovetail.Examples.Assurance (8.6s)
+⚠ [3085/3316] Replayed Dovetail.Examples.Assurance
 warning: Dovetail/Examples/Assurance.lean:204:75: This simp argument is unused:
   game
 
@@ -84,22 +49,48 @@ warning: Dovetail/Examples/Assurance.lean:369:2: Unused tactic linter: `all_goal
   rfl` does nothing
 
 Note: This linter can be disabled with `set_option linter.unusedTactic false`
-⚠ [3092/3315] Replayed Dovetail.Certificates
+⚠ [3086/3316] Replayed Dovetail.Certificates
 warning: Dovetail/Certificates.lean:26:39: `List.contains_iff` has been deprecated: Use `List.contains_iff_mem` instead
-⚠ [3097/3315] Replayed Dovetail.Examples.AuctionMechanism
-warning: Dovetail/Examples/AuctionMechanism.lean:138:26: `if_pos` has been deprecated: Use `ite_eq_left` instead
-warning: Dovetail/Examples/AuctionMechanism.lean:138:37: `if_neg` has been deprecated: Use `ite_eq_right` instead
-warning: Dovetail/Examples/AuctionMechanism.lean:140:25: `if_neg` has been deprecated: Use `ite_eq_right` instead
-⚠ [3098/3316] Replayed Dovetail.Sampling
+⚠ [3088/3316] Replayed Dovetail.Sampling
 warning: Dovetail/Sampling.lean:34:0: automatically included section variable(s) unused in theorem `Dovetail.Sampling.event_bound`:
   [DecidableEq Output]
 consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
   omit [DecidableEq Output] in theorem ...
 
 Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
-✔ [3099/3316] Built Dovetail.GameDynamics (1.9s)
-✔ [3101/3316] Built Dovetail.Examples.PostedPrice (2.2s)
-⚠ [3102/3316] Built Dovetail.Examples.Vickrey (10s)
+⚠ [3090/3316] Replayed Dovetail.Principals
+warning: Dovetail/Principals.lean:32:0: automatically included section variable(s) unused in theorem `Dovetail.Ownership.same_owner_control`:
+  [DecidableEq Principal]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [DecidableEq Principal] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+⚠ [3093/3316] Replayed Dovetail.OneShot
+warning: Dovetail/OneShot.lean:31:38: This simp argument is unused:
+  types
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Arena.run, Arena.next, arena, pureProfile, environment, independent_pure, History.current,
+    History.start, History.advance, PMF.map_comp, PMF.pure_map, Function.comp_def]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Dovetail/OneShot.lean:32:53: This simp argument is unused:
+  PMF.map_comp
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Arena.run, Arena.next, arena, types, pureProfile, environment, independent_pure, History.current,
+    History.start, History.advance, PMF.pure_map, Function.comp_def]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Dovetail/OneShot.lean:32:81: This simp argument is unused:
+  Function.comp_def
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Arena.run, Arena.next, arena, types, pureProfile, environment, independent_pure, History.current,
+    History.start, History.advance, PMF.map_comp, PMF.pure_map]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [3094/3316] Replayed Dovetail.Examples.Vickrey
 warning: Dovetail/Examples/Vickrey.lean:51:31: This simp argument is unused:
   max_le_iff
 
@@ -114,11 +105,13 @@ Hint: Omit it from the simp argument list.
   [apply] simp [allocated, critical, Function.update] at hle ⊢
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-warning: Dovetail/Examples/Vickrey.lean:180:27: `if_neg` has been deprecated: Use `ite_eq_right` instead
-warning: Dovetail/Examples/Vickrey.lean:183:31: `if_pos` has been deprecated: Use `ite_eq_left` instead
-✔ [3103/3316] Built Dovetail.Examples.Congestion (2.1s)
-✔ [3105/3316] Built Dovetail.Examples.Sybil (1.0s)
-⚠ [3114/3403] Replayed Dovetail.Protocol.Concurrent
+warning: Dovetail/Examples/Vickrey.lean:184:27: `if_neg` has been deprecated: Use `ite_eq_right` instead
+warning: Dovetail/Examples/Vickrey.lean:187:31: `if_pos` has been deprecated: Use `ite_eq_left` instead
+⚠ [3103/3316] Replayed Dovetail.Examples.AuctionMechanism
+warning: Dovetail/Examples/AuctionMechanism.lean:138:26: `if_pos` has been deprecated: Use `ite_eq_left` instead
+warning: Dovetail/Examples/AuctionMechanism.lean:138:37: `if_neg` has been deprecated: Use `ite_eq_right` instead
+warning: Dovetail/Examples/AuctionMechanism.lean:140:25: `if_neg` has been deprecated: Use `ite_eq_right` instead
+⚠ [3119/3403] Replayed Dovetail.Protocol.Concurrent
 warning: Dovetail/Protocol/Concurrent.lean:146:19: This simp argument is unused:
   List.getElem?_eq_none_iff
 
@@ -133,7 +126,7 @@ Hint: Omit it from the simp argument list.
   [apply] simp [initial, List.getElem?_eq_none_iff, Nat.not_lt.mpr beyond]
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-⚠ [3118/3403] Replayed Dovetail.Protocol.Async.Suspension
+⚠ [3122/3403] Replayed Dovetail.Protocol.Async.Suspension
 warning: Dovetail/Protocol/Async/Suspension.lean:51:26: This simp argument is unused:
   idle_step
 
@@ -141,46 +134,7 @@ Hint: Omit it from the simp argument list.
   [apply] simp_all
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-⚠ [3121/3403] Replayed Dovetail.Consensus.Bitcoin.MiningRace
-warning: Dovetail/Consensus/Bitcoin/MiningRace.lean:20:2: `PMF.bernoulli` has been deprecated: Use `ProbabilityTheory.bernoulliMeasure` instead
-
-Note: The updated constant has a different type:
-  {X : Type u_1} → [inst : MeasurableSpace X] → X → X → ↑unitInterval → MeasureTheory.Measure X
-instead of
-  (p : NNReal) → p ≤ 1 → PMF Bool
-
-Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.bernoulli` to `ProbabilityTheory.bernoulliMeasure x`).
-warning: Dovetail/Consensus/Bitcoin/MiningRace.lean:27:12: `PMF.bernoulli_apply` has been deprecated: Use `ProbabilityTheory.bernoulliMeasure_apply` instead
-
-Note: The updated constant has a different type:
-  ∀ {X : Type u_1} [inst : MeasurableSpace X] {x y : X} (p : ↑unitInterval) {s : Set X},
-    MeasurableSet s →
-      ∀ [inst_1 : DecidablePred fun x => x ∈ s],
-        (ProbabilityTheory.bernoulliMeasure x y p) s =
-          if x ∈ s then if y ∈ s then 1 else ↑(unitInterval.toNNReal p)
-          else if y ∈ s then ↑(unitInterval.toNNReal (unitInterval.symm p)) else 0
-instead of
-  ∀ {p : NNReal} (h : p ≤ 1) (b : Bool), (PMF.bernoulli p h) b = ↑(bif b then p else 1 - p)
-
-Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.bernoulli_apply` to `ProbabilityTheory.bernoulliMeasure_apply x`).
-warning: Dovetail/Consensus/Bitcoin/MiningRace.lean:79:46: This simp argument is unused:
-  hz
-
-Hint: Omit it from the simp argument list.
-  [apply] simp [probability, run, PMF.pure_apply, Ne.symm hz, div_nonneg hnon hp]
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-⚠ [3122/3403] Replayed Dovetail.Consensus.Bitcoin.AdaptiveMining
-warning: Dovetail/Consensus/Bitcoin/AdaptiveMining.lean:131:34: This simp argument is unused:
-  Fintype.sum_bool
-
-Hint: Omit it from the simp argument list.
-  [apply] simp [weighted, tsum_fintype, indicator, mul_comm, add_comm]
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-warning: Dovetail/Consensus/Bitcoin/AdaptiveMining.lean:181:30: `Set.mem_setOf_eq` has been deprecated: Use `Set.mem_ofPred_eq` instead
-warning: Dovetail/Consensus/Bitcoin/AdaptiveMining.lean:181:51: `if_true` has been deprecated: Use `ite_true` instead
-⚠ [3138/3403] Replayed Dovetail.Consensus.Bitcoin.UTXO
+⚠ [3125/3403] Replayed Dovetail.Consensus.Bitcoin.UTXO
 warning: Dovetail/Consensus/Bitcoin/UTXO.lean:146:24: This simp argument is unused:
   bind
 
@@ -209,18 +163,154 @@ Hint: Omit it from the simp argument list.
   [apply] simp only [f, bind] at h
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [3127/3403] Replayed Dovetail.Consensus.Bitcoin.MiningRace
+warning: Dovetail/Consensus/Bitcoin/MiningRace.lean:20:2: `PMF.bernoulli` has been deprecated: Use `ProbabilityTheory.bernoulliMeasure` instead
+
+Note: The updated constant has a different type:
+  {X : Type u_1} → [inst : MeasurableSpace X] → X → X → ↑unitInterval → MeasureTheory.Measure X
+instead of
+  (p : NNReal) → p ≤ 1 → PMF Bool
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.bernoulli` to `ProbabilityTheory.bernoulliMeasure x`).
+warning: Dovetail/Consensus/Bitcoin/MiningRace.lean:27:12: `PMF.bernoulli_apply` has been deprecated: Use `ProbabilityTheory.bernoulliMeasure_apply` instead
+
+Note: The updated constant has a different type:
+  ∀ {X : Type u_1} [inst : MeasurableSpace X] {x y : X} (p : ↑unitInterval) {s : Set X},
+    MeasurableSet s →
+      ∀ [inst_1 : DecidablePred fun x => x ∈ s],
+        (ProbabilityTheory.bernoulliMeasure x y p) s =
+          if x ∈ s then if y ∈ s then 1 else ↑(unitInterval.toNNReal p)
+          else if y ∈ s then ↑(unitInterval.toNNReal (unitInterval.symm p)) else 0
+instead of
+  ∀ {p : NNReal} (h : p ≤ 1) (b : Bool), (PMF.bernoulli p h) b = ↑(bif b then p else 1 - p)
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.bernoulli_apply` to `ProbabilityTheory.bernoulliMeasure_apply x`).
+warning: Dovetail/Consensus/Bitcoin/MiningRace.lean:79:46: This simp argument is unused:
+  hz
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [probability, run, PMF.pure_apply, Ne.symm hz, div_nonneg hnon hp]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [3128/3403] Replayed Dovetail.Consensus.Bitcoin.AdaptiveMining
+warning: Dovetail/Consensus/Bitcoin/AdaptiveMining.lean:131:34: This simp argument is unused:
+  Fintype.sum_bool
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [weighted, tsum_fintype, indicator, mul_comm, add_comm]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Dovetail/Consensus/Bitcoin/AdaptiveMining.lean:181:30: `Set.mem_setOf_eq` has been deprecated: Use `Set.mem_ofPred_eq` instead
+warning: Dovetail/Consensus/Bitcoin/AdaptiveMining.lean:181:51: `if_true` has been deprecated: Use `ite_true` instead
 ⚠ [3149/3403] Replayed Dovetail.Finance.EconomicRisk.Goldfinch
 warning: Dovetail/Finance/EconomicRisk/Goldfinch.lean:93:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
-✔ [3152/3403] Built Dovetail.Finance.EconomicRisk.Fraxlend (2.2s)
-✔ [3155/3403] Built Dovetail.Finance.EconomicRisk.MapleMorpho (2.3s)
-✔ [3156/3403] Built Dovetail.Finance.EconomicRisk.Usd3PendleMorpho (2.8s)
-✔ [3157/3403] Built Dovetail.Finance.EconomicRisk.FxsavePendleMorpho (2.2s)
-✔ [3158/3403] Built Dovetail.Finance.EconomicRisk.AguaMorpho (2.2s)
-✔ [3159/3403] Built Dovetail.Finance.EconomicRisk.MoriniMorpho (2.1s)
-✔ [3160/3403] Built Dovetail.Finance.EconomicRisk.EutblMorpho (2.5s)
-✔ [3162/3403] Built Dovetail.Finance.EconomicRisk.SusdvMorpho (2.0s)
-✔ [3163/3403] Built Dovetail.Refinement.Stuttering (2.4s)
-⚠ [3164/3403] Replayed Dovetail.Protocol.Executable
+⚠ [3163/3403] Replayed Dovetail.Examples.CASLinearizability
+warning: Dovetail/Examples/CASLinearizability.lean:31:49: This simp argument is unused:
+  List.mem_singleton
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [certificateStates, List.mem_cons, List.not_mem_nil, or_false] at reachable
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [3165/3403] Replayed Dovetail.Protocol.ConcurrentSafety
+warning: Dovetail/Protocol/ConcurrentSafety.lean:84:34: `if_pos` has been deprecated: Use `ite_eq_left` instead
+⚠ [3167/3403] Replayed Dovetail.Consensus.Bitcoin.Locks
+warning: Dovetail/Consensus/Bitcoin/Locks.lean:17:27: `if_neg` has been deprecated: Use `ite_eq_right` instead
+warning: Dovetail/Consensus/Bitcoin/Locks.lean:17:43: `if_neg` has been deprecated: Use `ite_eq_right` instead
+warning: Dovetail/Consensus/Bitcoin/Locks.lean:23:27: `if_neg` has been deprecated: Use `ite_eq_right` instead
+warning: Dovetail/Consensus/Bitcoin/Locks.lean:23:43: `if_pos` has been deprecated: Use `ite_eq_left` instead
+⚠ [3168/3403] Replayed Dovetail.Consensus.Bitcoin.ScriptSyntax
+warning: Dovetail/Consensus/Bitcoin/ScriptSyntax.lean:91:25: `if_pos` has been deprecated: Use `ite_eq_left` instead
+warning: Dovetail/Consensus/Bitcoin/ScriptSyntax.lean:93:10: `if_pos` has been deprecated: Use `ite_eq_left` instead
+warning: Dovetail/Consensus/Bitcoin/ScriptSyntax.lean:95:10: `if_neg` has been deprecated: Use `ite_eq_right` instead
+⚠ [3169/3403] Replayed Dovetail.Consensus.Bitcoin.ModularCertificate
+warning: Dovetail/Consensus/Bitcoin/ModularCertificate.lean:28:23: `if_neg` has been deprecated: Use `ite_eq_right` instead
+warning: Dovetail/Consensus/Bitcoin/ModularCertificate.lean:30:21: `if_pos` has been deprecated: Use `ite_eq_left` instead
+warning: Dovetail/Consensus/Bitcoin/ModularCertificate.lean:34:21: `if_neg` has been deprecated: Use `ite_eq_right` instead
+⚠ [3170/3403] Replayed Dovetail.Protocol.RustSource
+warning: Dovetail/Protocol/RustSource.lean:165:48: This simp argument is unused:
+  eraseState
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [eraseStatus, store, sourceStore]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Dovetail/Protocol/RustSource.lean:171:56: This simp argument is unused:
+  eraseState
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [h]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Dovetail/Protocol/RustSource.lean:176:15: This simp argument is unused:
+  eraseState
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [h, eraseStatus]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Dovetail/Protocol/RustSource.lean:180:78: This simp argument is unused:
+  eraseState
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [a, eraseStatus]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Dovetail/Protocol/RustSource.lean:200:20: This simp argument is unused:
+  eraseStatus
+
+Hint: Omit it from the simp argument list.
+  [apply] simp
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [3171/3403] Replayed Dovetail.Examples.RustAuction
+warning: Dovetail/Examples/RustAuction.lean:31:32: Variable name `bids` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _bids
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: Dovetail/Examples/RustAuction.lean:66:13: This simp argument is unused:
+  game
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [Vickrey.game, correct bids, settlement_utility]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Dovetail/Examples/RustAuction.lean:66:19: This simp argument is unused:
+  Vickrey.game
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [game, correct bids, settlement_utility]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [3172/3403] Replayed Dovetail.Mechanisms.MultiUnit.Model
+warning: Dovetail/Mechanisms/MultiUnit/Model.lean:2:0: 'Mathlib.Data.Real.Basic' has been deprecated: please replace this import by
+
+import Mathlib.Basic.Real.Basic
+⚠ [3173/3403] Replayed Dovetail.Mechanisms.MultiUnit.RangeBarrier
+warning: Dovetail/Mechanisms/MultiUnit/RangeBarrier.lean:19:6: This simp argument is unused:
+  Matrix.head_cons
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Dovetail/Mechanisms/MultiUnit/RangeBarrier.lean:57:25: This simp argument is unused:
+  Matrix.head_cons
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [welfare, Fin.sum_univ_two, splitProfile, Matrix.cons_val_zero, Matrix.cons_val_one, thresholdValue]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Dovetail/Mechanisms/MultiUnit/RangeBarrier.lean:156:2: `push_neg` has been deprecated. Prefer using `push Not` instead.
+If you'd rather continue using `push_neg` in your project, you can implement it as follows:
+```
+open Lean.Parser.Tactic in
+macro "push_neg" cfg:optConfig loc:(location)? : tactic =>
+  `(tactic| push $cfg:optConfig Not $[$loc]?)
+```
+⚠ [3184/3403] Replayed Dovetail.Protocol.Executable
 warning: Dovetail/Protocol/Executable.lean:74:63: This simp argument is unused:
   PMF.map_comp
 
@@ -270,118 +360,31 @@ Hint: Omit it from the simp argument list.
   [apply] simp [nativeStep, hinst, Protocol.Program.eval]
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-✔ [3165/3403] Built Dovetail.CoalitionCoverage (1.9s)
-⚠ [3168/3403] Replayed Dovetail.Protocol.ConcurrentSafety
-warning: Dovetail/Protocol/ConcurrentSafety.lean:84:34: `if_pos` has been deprecated: Use `ite_eq_left` instead
-⚠ [3170/3403] Replayed Dovetail.Consensus.Bitcoin.Locks
-warning: Dovetail/Consensus/Bitcoin/Locks.lean:17:27: `if_neg` has been deprecated: Use `ite_eq_right` instead
-warning: Dovetail/Consensus/Bitcoin/Locks.lean:17:43: `if_neg` has been deprecated: Use `ite_eq_right` instead
-warning: Dovetail/Consensus/Bitcoin/Locks.lean:23:27: `if_neg` has been deprecated: Use `ite_eq_right` instead
-warning: Dovetail/Consensus/Bitcoin/Locks.lean:23:43: `if_pos` has been deprecated: Use `ite_eq_left` instead
-✔ [3171/3403] Built Dovetail.Properties.Transactions (2.0s)
-✔ [3172/3403] Built Dovetail.Examples.ProgressCases (4.8s)
-⚠ [3173/3403] Built Dovetail.Examples.CASLinearizability (25s)
-warning: Dovetail/Examples/CASLinearizability.lean:31:49: This simp argument is unused:
-  List.mem_singleton
+⚠ [3196/3403] Replayed Dovetail.KernelArena
+warning: Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem `Dovetail.MeasureSemantics.discrete_comp`:
+  [MeasurableSingletonClass Y]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [MeasurableSingletonClass Y] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+⚠ [3197/3403] Replayed Dovetail.InfiniteBridge
+warning: Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem `Dovetail.Probability.lastPrefix_measurable`:
+  [Countable H]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [Countable H] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+⚠ [3201/3403] Replayed Dovetail.ExpectedTime
+warning: Dovetail/ExpectedTime.lean:77:4: `Measurable.ennreal_tsum` has been deprecated: Use `Measurable.tsum` from `Mathlib.MeasureTheory.Constructions.Polish.Basic` instead
+⚠ [3206/3403] Replayed Dovetail.Protocol.Async.Arena
+warning: Dovetail/Protocol/Async/Arena.lean:64:64: This simp argument is unused:
+  history_length
 
 Hint: Omit it from the simp argument list.
-  [apply] simp only [certificateStates, List.mem_cons, List.not_mem_nil, or_false] at reachable
+  [apply] simp only [Arena.next, arena, scheduleEnvironment, profile, PMF.pure_bind, independent_pure, PMF.pure_map]
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-⚠ [3174/3403] Replayed Dovetail.Consensus.Bitcoin.ModularCertificate
-warning: Dovetail/Consensus/Bitcoin/ModularCertificate.lean:28:23: `if_neg` has been deprecated: Use `ite_eq_right` instead
-warning: Dovetail/Consensus/Bitcoin/ModularCertificate.lean:30:21: `if_pos` has been deprecated: Use `ite_eq_left` instead
-warning: Dovetail/Consensus/Bitcoin/ModularCertificate.lean:34:21: `if_neg` has been deprecated: Use `ite_eq_right` instead
-⚠ [3175/3403] Replayed Dovetail.Protocol.RustSource
-warning: Dovetail/Protocol/RustSource.lean:165:48: This simp argument is unused:
-  eraseState
-
-Hint: Omit it from the simp argument list.
-  [apply] simp [eraseStatus, store, sourceStore]
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-warning: Dovetail/Protocol/RustSource.lean:171:56: This simp argument is unused:
-  eraseState
-
-Hint: Omit it from the simp argument list.
-  [apply] simp [h]
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-warning: Dovetail/Protocol/RustSource.lean:176:15: This simp argument is unused:
-  eraseState
-
-Hint: Omit it from the simp argument list.
-  [apply] simp [h, eraseStatus]
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-warning: Dovetail/Protocol/RustSource.lean:180:78: This simp argument is unused:
-  eraseState
-
-Hint: Omit it from the simp argument list.
-  [apply] simp [a, eraseStatus]
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-warning: Dovetail/Protocol/RustSource.lean:200:20: This simp argument is unused:
-  eraseStatus
-
-Hint: Omit it from the simp argument list.
-  [apply] simp
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-⚠ [3176/3403] Replayed Dovetail.Mechanisms.MultiUnit.Model
-warning: Dovetail/Mechanisms/MultiUnit/Model.lean:2:0: 'Mathlib.Data.Real.Basic' has been deprecated: please replace this import by
-
-import Mathlib.Basic.Real.Basic
-✔ [3178/3403] Built Dovetail.Finance.Stablecoin.Collateral (3.2s)
-⚠ [3181/3403] Replayed Dovetail.Consensus.Bitcoin.ScriptSyntax
-warning: Dovetail/Consensus/Bitcoin/ScriptSyntax.lean:91:25: `if_pos` has been deprecated: Use `ite_eq_left` instead
-warning: Dovetail/Consensus/Bitcoin/ScriptSyntax.lean:93:10: `if_pos` has been deprecated: Use `ite_eq_left` instead
-warning: Dovetail/Consensus/Bitcoin/ScriptSyntax.lean:95:10: `if_neg` has been deprecated: Use `ite_eq_right` instead
-⚠ [3182/3403] Replayed Dovetail.Mechanisms.MultiUnit.RangeBarrier
-warning: Dovetail/Mechanisms/MultiUnit/RangeBarrier.lean:19:6: This simp argument is unused:
-  Matrix.head_cons
-
-Hint: Omit it from the simp argument list.
-  [apply] simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one]
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-warning: Dovetail/Mechanisms/MultiUnit/RangeBarrier.lean:57:25: This simp argument is unused:
-  Matrix.head_cons
-
-Hint: Omit it from the simp argument list.
-  [apply] simp only [welfare, Fin.sum_univ_two, splitProfile, Matrix.cons_val_zero, Matrix.cons_val_one, thresholdValue]
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-warning: Dovetail/Mechanisms/MultiUnit/RangeBarrier.lean:156:2: `push_neg` has been deprecated. Prefer using `push Not` instead.
-If you'd rather continue using `push_neg` in your project, you can implement it as follows:
-```
-open Lean.Parser.Tactic in
-macro "push_neg" cfg:optConfig loc:(location)? : tactic =>
-  `(tactic| push $cfg:optConfig Not $[$loc]?)
-```
-✔ [3183/3403] Built Dovetail.Refinement.FairStuttering (1.9s)
-⚠ [3185/3403] Built Dovetail.Examples.RustAuction (6.1s)
-warning: Dovetail/Examples/RustAuction.lean:31:32: Variable name `bids` is not explicitly referenced.
-
-Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
-  [apply] _bids
-
-Note: This linter can be disabled with `set_option linter.unusedVariables false`
-warning: Dovetail/Examples/RustAuction.lean:66:13: This simp argument is unused:
-  game
-
-Hint: Omit it from the simp argument list.
-  [apply] simp only [Vickrey.game, correct bids, settlement_utility]
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-warning: Dovetail/Examples/RustAuction.lean:66:19: This simp argument is unused:
-  Vickrey.game
-
-Hint: Omit it from the simp argument list.
-  [apply] simp only [game, correct bids, settlement_utility]
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-⚠ [3188/3403] Replayed Dovetail.Consensus.Bitcoin.Sigops
+⚠ [3207/3403] Replayed Dovetail.Consensus.Bitcoin.Sigops
 warning: Dovetail/Consensus/Bitcoin/Sigops.lean:173:30: This simp argument is unused:
   bind
 
@@ -396,55 +399,7 @@ Hint: Omit it from the simp argument list.
   [apply] simp only [f, bind] at h
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-⚠ [3189/3403] Replayed Dovetail.Consensus.Bitcoin.ScriptNumbers
-warning: Dovetail/Consensus/Bitcoin/ScriptNumbers.lean:93:17: This simp argument is unused:
-  he
-
-Hint: Omit it from the simp argument list.
-  [apply] simp only
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-✔ [3190/3403] Built Dovetail.Refinement.FairService (2.0s)
-⚠ [3191/3403] Replayed Dovetail.Mechanisms.MultiUnit.Bundled
-warning: Dovetail/Mechanisms/MultiUnit/Bundled.lean:89:36: This simp argument is unused:
-  lastQuantity
-
-Hint: Omit it from the simp argument list.
-  [apply] simp [welfare, splitAllocation, Fin.sum_univ_two, (v 0).zero]
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-⚠ [3193/3403] Replayed Dovetail.Institutions.ParticipatoryBudgeting.ResidualFairness
-warning: Dovetail/Institutions/ParticipatoryBudgeting/ResidualFairness.lean:39:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
-warning: Dovetail/Institutions/ParticipatoryBudgeting/ResidualFairness.lean:41:8: `if_neg` has been deprecated: Use `ite_eq_right` instead
-warning: Dovetail/Institutions/ParticipatoryBudgeting/ResidualFairness.lean:112:18: `if_pos` has been deprecated: Use `ite_eq_left` instead
-warning: Dovetail/Institutions/ParticipatoryBudgeting/ResidualFairness.lean:175:17: `if_pos` has been deprecated: Use `ite_eq_left` instead
-warning: Dovetail/Institutions/ParticipatoryBudgeting/ResidualFairness.lean:179:17: `if_neg` has been deprecated: Use `ite_eq_right` instead
-warning: Dovetail/Institutions/ParticipatoryBudgeting/ResidualFairness.lean:200:22: This simp argument is unused:
-  approved
-
-Hint: Omit it from the simp argument list.
-  [apply] simp [capacity, zero]
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-⚠ [3195/3403] Replayed Dovetail.KernelArena
-warning: Dovetail/KernelArena.lean:59:0: automatically included section variable(s) unused in theorem `Dovetail.MeasureSemantics.discrete_comp`:
-  [MeasurableSingletonClass Y]
-consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
-  omit [MeasurableSingletonClass Y] in theorem ...
-
-Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
-⚠ [3196/3403] Replayed Dovetail.ExpectedTime
-warning: Dovetail/ExpectedTime.lean:77:4: `Measurable.ennreal_tsum` has been deprecated: Use `Measurable.tsum` from `Mathlib.MeasureTheory.Constructions.Polish.Basic` instead
-✔ [3197/3403] Built Dovetail.Examples.AuditExtensions.Retry (1.0s)
-✔ [3199/3403] Built Dovetail.Primitives.Emulation (3.6s)
-⚠ [3200/3403] Replayed Dovetail.InfiniteBridge
-warning: Dovetail/InfiniteBridge.lean:39:0: automatically included section variable(s) unused in theorem `Dovetail.Probability.lastPrefix_measurable`:
-  [Countable H]
-consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
-  omit [Countable H] in theorem ...
-
-Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
-⚠ [3203/3403] Replayed Dovetail.Consensus.Bitcoin.Chain
+⚠ [3208/3403] Replayed Dovetail.Consensus.Bitcoin.Chain
 warning: Dovetail/Consensus/Bitcoin/Chain.lean:124:24: This simp argument is unused:
   bind
 
@@ -515,7 +470,30 @@ Hint: Omit it from the simp argument list.
   [apply] simp only [f, bind] at h
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-⚠ [3204/3403] Replayed Dovetail.Consensus.Bitcoin.ScriptNumberRoundtrip
+⚠ [3211/3403] Replayed Dovetail.InfiniteEvents
+warning: Dovetail/InfiniteEvents.lean:49:8: automatically included section variable(s) unused in theorem `Dovetail.Probability.last_extendPrefix`:
+  [Countable H]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [Countable H] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: Dovetail/InfiniteEvents.lean:53:0: automatically included section variable(s) unused in theorem `Dovetail.Probability.extendPrefix_before`:
+  [Countable H]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [Countable H] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: Dovetail/InfiniteEvents.lean:110:36: `Set.mem_setOf_eq` has been deprecated: Use `Set.mem_ofPred_eq` instead
+warning: Dovetail/InfiniteEvents.lean:128:15: `Set.mem_setOf_eq` has been deprecated: Use `Set.mem_ofPred_eq` instead
+⚠ [3212/3403] Replayed Dovetail.Consensus.Bitcoin.ScriptNumbers
+warning: Dovetail/Consensus/Bitcoin/ScriptNumbers.lean:93:17: This simp argument is unused:
+  he
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [3213/3403] Replayed Dovetail.Consensus.Bitcoin.ScriptNumberRoundtrip
 warning: Dovetail/Consensus/Bitcoin/ScriptNumberRoundtrip.lean:90:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
 warning: Dovetail/Consensus/Bitcoin/ScriptNumberRoundtrip.lean:92:10: `if_pos` has been deprecated: Use `ite_eq_left` instead
 warning: Dovetail/Consensus/Bitcoin/ScriptNumberRoundtrip.lean:95:40: `if_pos` has been deprecated: Use `ite_eq_left` instead
@@ -564,37 +542,28 @@ Hint: Omit it from the simp argument list.
   [apply] simp [he, hsign]
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-✔ [3206/3403] Built Dovetail.Examples.Integration (3.5s)
-✔ [3209/3403] Built Dovetail.Consensus.ReliableBroadcast.Model (4.5s)
-✔ [3210/3403] Built Dovetail.Computational (3.2s)
-✔ [3211/3403] Built Dovetail.Primitives.Interface (3.1s)
-✔ [3212/3403] Built Dovetail.Examples.Blockchain (3.7s)
-⚠ [3213/3403] Built Dovetail.Protocol.Async.Arena (3.4s)
-warning: Dovetail/Protocol/Async/Arena.lean:64:64: This simp argument is unused:
-  history_length
+⚠ [3214/3403] Replayed Dovetail.Mechanisms.MultiUnit.Bundled
+warning: Dovetail/Mechanisms/MultiUnit/Bundled.lean:89:36: This simp argument is unused:
+  lastQuantity
 
 Hint: Omit it from the simp argument list.
-  [apply] simp only [Arena.next, arena, scheduleEnvironment, profile, PMF.pure_bind, independent_pure, PMF.pure_map]
+  [apply] simp [welfare, splitAllocation, Fin.sum_univ_two, (v 0).zero]
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-✔ [3217/3403] Built Dovetail.Examples.LeaderElection (3.4s)
-⚠ [3218/3403] Built Dovetail.InfiniteEvents (3.8s)
-warning: Dovetail/InfiniteEvents.lean:49:8: automatically included section variable(s) unused in theorem `Dovetail.Probability.last_extendPrefix`:
-  [Countable H]
-consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
-  omit [Countable H] in theorem ...
+⚠ [3217/3403] Replayed Dovetail.Institutions.ParticipatoryBudgeting.ResidualFairness
+warning: Dovetail/Institutions/ParticipatoryBudgeting/ResidualFairness.lean:39:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+warning: Dovetail/Institutions/ParticipatoryBudgeting/ResidualFairness.lean:41:8: `if_neg` has been deprecated: Use `ite_eq_right` instead
+warning: Dovetail/Institutions/ParticipatoryBudgeting/ResidualFairness.lean:112:18: `if_pos` has been deprecated: Use `ite_eq_left` instead
+warning: Dovetail/Institutions/ParticipatoryBudgeting/ResidualFairness.lean:175:17: `if_pos` has been deprecated: Use `ite_eq_left` instead
+warning: Dovetail/Institutions/ParticipatoryBudgeting/ResidualFairness.lean:179:17: `if_neg` has been deprecated: Use `ite_eq_right` instead
+warning: Dovetail/Institutions/ParticipatoryBudgeting/ResidualFairness.lean:200:22: This simp argument is unused:
+  approved
 
-Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
-warning: Dovetail/InfiniteEvents.lean:53:0: automatically included section variable(s) unused in theorem `Dovetail.Probability.extendPrefix_before`:
-  [Countable H]
-consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
-  omit [Countable H] in theorem ...
+Hint: Omit it from the simp argument list.
+  [apply] simp [capacity, zero]
 
-Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
-warning: Dovetail/InfiniteEvents.lean:110:36: `Set.mem_setOf_eq` has been deprecated: Use `Set.mem_ofPred_eq` instead
-warning: Dovetail/InfiniteEvents.lean:128:15: `Set.mem_setOf_eq` has been deprecated: Use `Set.mem_ofPred_eq` instead
-✔ [3219/3403] Built Dovetail.Protocol.OpenRefinement (3.4s)
-⚠ [3221/3403] Built Dovetail.Protocol.Game (3.2s)
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [3228/3403] Replayed Dovetail.Protocol.Game
 warning: Dovetail/Protocol/Game.lean:26:13: This simp argument is unused:
   programGame
 
@@ -602,20 +571,15 @@ Hint: Omit it from the simp argument list.
   [apply] simp only
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-⚠ [3222/3403] Built Dovetail.Mechanisms.CostSharing.Core (3.0s)
-warning: Dovetail/Mechanisms/CostSharing/Core.lean:103:24: `if_pos` has been deprecated: Use `ite_eq_left` instead
-warning: Dovetail/Mechanisms/CostSharing/Core.lean:110:24: `if_pos` has been deprecated: Use `ite_eq_left` instead
-warning: Dovetail/Mechanisms/CostSharing/Core.lean:110:39: `if_pos` has been deprecated: Use `ite_eq_left` instead
-warning: Dovetail/Mechanisms/CostSharing/Core.lean:143:27: `if_pos` has been deprecated: Use `ite_eq_left` instead
-✔ [3223/3403] Built Dovetail.Sequential (3.5s)
-⚠ [3224/3403] Built Dovetail.Consensus.ReliableBroadcast.Safety (4.5s)
+⚠ [3231/3403] Replayed Dovetail.Consensus.ReliableBroadcast.Safety
 warning: Dovetail/Consensus/ReliableBroadcast/Safety.lean:77:15: `if_pos` has been deprecated: Use `ite_eq_left` instead
 warning: Dovetail/Consensus/ReliableBroadcast/Safety.lean:79:15: `if_neg` has been deprecated: Use `ite_eq_right` instead
-✔ [3225/3403] Built Dovetail.Privacy.Computational (4.2s)
-✔ [3226/3403] Built Dovetail.Interactive (3.7s)
-✔ [3227/3403] Built Dovetail.Examples.HTTPS (3.7s)
-✔ [3228/3403] Built Dovetail.Primitives.Hardware (3.2s)
-⚠ [3231/3403] Replayed Dovetail.Consensus.Bitcoin.Wire
+⚠ [3232/3403] Replayed Dovetail.Mechanisms.CostSharing.Core
+warning: Dovetail/Mechanisms/CostSharing/Core.lean:106:24: `if_pos` has been deprecated: Use `ite_eq_left` instead
+warning: Dovetail/Mechanisms/CostSharing/Core.lean:113:24: `if_pos` has been deprecated: Use `ite_eq_left` instead
+warning: Dovetail/Mechanisms/CostSharing/Core.lean:113:39: `if_pos` has been deprecated: Use `ite_eq_left` instead
+warning: Dovetail/Mechanisms/CostSharing/Core.lean:146:27: `if_pos` has been deprecated: Use `ite_eq_left` instead
+⚠ [3235/3403] Replayed Dovetail.Consensus.Bitcoin.Wire
 warning: Dovetail/Consensus/Bitcoin/Wire.lean:160:54: This simp argument is unused:
   Functor.map
 
@@ -686,27 +650,7 @@ Hint: Omit it from the simp argument list.
     word_append, digest_append]
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-✔ [3234/3403] Built Dovetail.Coupling (3.4s)
-✔ [3235/3403] Built Dovetail.Examples.AuctionReports (162s)
-⚠ [3236/3403] Built Dovetail.Examples.AssuranceCoverage (3.5s)
-warning: Dovetail/Examples/AssuranceCoverage.lean:60:46: Variable name `w` is not explicitly referenced.
-
-Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
-  [apply] _w
-
-Note: This linter can be disabled with `set_option linter.unusedVariables false`
-warning: Dovetail/Examples/AssuranceCoverage.lean:73:11: Variable name `C` is not explicitly referenced.
-
-Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
-  [apply] _C
-
-Note: This linter can be disabled with `set_option linter.unusedVariables false`
-✔ [3237/3403] Built Dovetail.ControllerLift (3.7s)
-⚠ [3238/3403] Built Dovetail.Protocol.AdaptiveThreat (5.7s)
-warning: Dovetail/Protocol/AdaptiveThreat.lean:274:32: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
-
-Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
-⚠ [3239/3403] Built Dovetail.Protocol.ControllerRefinement (4.8s)
+⚠ [3238/3403] Replayed Dovetail.Protocol.ControllerRefinement
 warning: Dovetail/Protocol/ControllerRefinement.lean:68:49: This simp argument is unused:
   mapPrivateMemory
 
@@ -728,8 +672,11 @@ Hint: Omit it from the simp argument list.
   [apply] simp only [PMF.map_bind, PMF.map_comp, project, Function.comp_def]
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-✔ [3241/3403] Built Dovetail.Protocol.Realization (4.4s)
-⚠ [3242/3403] Built Dovetail.Refinement.PathLaw (4.1s)
+⚠ [3239/3403] Replayed Dovetail.Protocol.AdaptiveThreat
+warning: Dovetail/Protocol/AdaptiveThreat.lean:274:32: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+⚠ [3240/3403] Replayed Dovetail.Refinement.PathLaw
 warning: Dovetail/Refinement/PathLaw.lean:24:2: Try this: 
   haveI̵
 
@@ -758,8 +705,7 @@ Hint: Omit it from the simp argument list.
   [apply] simp only [prefixLaw, PMF.map_comp, Function.comp_def] at h ⊢
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-✔ [3243/3403] Built Dovetail.Consensus.Bitcoin.InfiniteRace (3.9s)
-⚠ [3245/3403] Built Dovetail.Examples.AuditExtensions.Ports (3.7s)
+⚠ [3242/3403] Replayed Dovetail.Examples.AuditExtensions.Ports
 warning: Dovetail/Examples/AuditExtensions/Ports.lean:54:43: `if_true` has been deprecated: Use `ite_true` instead
 warning: Dovetail/Examples/AuditExtensions/Ports.lean:54:63: This simp argument is unused:
   unitTrue
@@ -768,7 +714,50 @@ Hint: Omit it from the simp argument list.
   [apply] simp only [leakingService, PMF.pure_map, if_true, unitFalse] at hfalse htrue
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-⚠ [3246/3403] Built Dovetail.Mechanisms.CostSharing.Resources (4.2s)
+⚠ [3244/3403] Replayed Dovetail.Examples.AssuranceCoverage
+warning: Dovetail/Examples/AssuranceCoverage.lean:60:46: Variable name `w` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _w
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: Dovetail/Examples/AssuranceCoverage.lean:73:11: Variable name `C` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _C
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+⚠ [3248/3403] Replayed Dovetail.Continuous
+warning: Dovetail/Continuous.lean:92:2: Try this: 
+  haveI̵
+
+The goal is a proposition, so `have` is preferred over `haveI`.
+The difference between `have` and `haveI` is that `haveI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Dovetail/Continuous.lean:104:2: Try this: 
+  haveI̵
+
+The goal is a proposition, so `have` is preferred over `haveI`.
+The difference between `have` and `haveI` is that `haveI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+⚠ [3249/3403] Replayed Dovetail.CouplingBind
+warning: Dovetail/CouplingBind.lean:56:57: `dif_pos` has been deprecated: Use `dite_eq_left` instead
+⚠ [3256/3403] Replayed Dovetail.Consensus.ReliableBroadcast.Guarantees
+warning: Dovetail/Consensus/ReliableBroadcast/Guarantees.lean:33:8: `if_neg` has been deprecated: Use `ite_eq_right` instead
+warning: Dovetail/Consensus/ReliableBroadcast/Guarantees.lean:33:8: `if_neg` has been deprecated: Use `ite_eq_right` instead
+warning: Dovetail/Consensus/ReliableBroadcast/Guarantees.lean:59:0: automatically included section variable(s) unused in theorem `Dovetail.Consensus.ReliableBroadcast.quadratic_transmission_bound`:
+  [DecidableEq Value]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [DecidableEq Value] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+⚠ [3258/3403] Replayed Dovetail.Mechanisms.CostSharing.Coalitions
+warning: Dovetail/Mechanisms/CostSharing/Coalitions.lean:68:28: `if_pos` has been deprecated: Use `ite_eq_left` instead
+⚠ [3259/3403] Replayed Dovetail.Mechanisms.CostSharing.Resources
 warning: Dovetail/Mechanisms/CostSharing/Resources.lean:61:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
 warning: Dovetail/Mechanisms/CostSharing/Resources.lean:66:10: This simp argument is unused:
   present
@@ -777,11 +766,7 @@ Hint: Omit it from the simp argument list.
   [apply] simp [empty]
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-⚠ [3247/3403] Built Dovetail.Mechanisms.CostSharing.Coalitions (3.0s)
-warning: Dovetail/Mechanisms/CostSharing/Coalitions.lean:68:28: `if_pos` has been deprecated: Use `ite_eq_left` instead
-✔ [3248/3403] Built Dovetail.Consensus.ReliableBroadcast.Liveness (4.2s)
-✔ [3249/3403] Built Dovetail.Examples.HTTPSCorrespondence (3.7s)
-⚠ [3251/3403] Replayed Dovetail.Consensus.Bitcoin.WireRoundtrip
+⚠ [3261/3403] Replayed Dovetail.Consensus.Bitcoin.WireRoundtrip
 warning: Dovetail/Consensus/Bitcoin/WireRoundtrip.lean:68:103: This simp argument is unused:
   StateT.pure
 
@@ -831,67 +816,7 @@ Hint: Omit it from the simp argument list.
   [apply] simp only [Option.bind]
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-⚠ [3253/3403] Built Dovetail.Continuous (3.8s)
-warning: Dovetail/Continuous.lean:92:2: Try this: 
-  haveI̵
-
-The goal is a proposition, so `have` is preferred over `haveI`.
-The difference between `have` and `haveI` is that `haveI` inlines the value.
-But this is not relevant for proofs because of proof irrelevance.
-
-Note: This linter can be disabled with `set_option linter.style.haveILetI false`
-warning: Dovetail/Continuous.lean:104:2: Try this: 
-  haveI̵
-
-The goal is a proposition, so `have` is preferred over `haveI`.
-The difference between `have` and `haveI` is that `haveI` inlines the value.
-But this is not relevant for proofs because of proof irrelevance.
-
-Note: This linter can be disabled with `set_option linter.style.haveILetI false`
-⚠ [3254/3403] Built Dovetail.CouplingBind (3.4s)
-warning: Dovetail/CouplingBind.lean:56:57: `dif_pos` has been deprecated: Use `dite_eq_left` instead
-✔ [3255/3403] Built Dovetail.ApproximatePrivacy (3.4s)
-✔ [3256/3403] Built Dovetail.Examples.AuctionMechanismBridge (12s)
-✔ [3257/3403] Built Dovetail.Examples.Auction (4.3s)
-✔ [3258/3403] Built Dovetail.Protocol.AdaptiveHistory (3.6s)
-⚠ [3259/3403] Built Dovetail.Protocol.StaticEmbedding (4.1s)
-warning: Dovetail/Protocol/StaticEmbedding.lean:72:35: This simp argument is unused:
-  i.property
-
-Hint: Omit it from the simp argument list.
-  [apply] simp [ownTypes, Machine.observe, machine]
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-warning: Dovetail/Protocol/StaticEmbedding.lean:78:35: This simp argument is unused:
-  i.property
-
-Hint: Omit it from the simp argument list.
-  [apply] simp [ownViews, Machine.observe, machine]
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-✔ [3260/3403] Built Dovetail.Examples.AuditExtensions.Adaptive (4.5s)
-✔ [3261/3403] Built Dovetail.Protocol.CoalitionSafety (3.6s)
-⚠ [3263/3403] Built Dovetail.Refinement.MeasuredStuttering (3.9s)
-warning: Dovetail/Refinement/MeasuredStuttering.lean:86:0: automatically included section variable(s) unused in theorem `Dovetail.Probability.sample_delay`:
-  [MeasurableSpace A]
-consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
-  omit [MeasurableSpace A] in theorem ...
-
-Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
-warning: Dovetail/Refinement/MeasuredStuttering.lean:89:28: This simp argument is unused:
-  Nat.mul_div_cancel
-
-Hint: Omit it from the simp argument list.
-  [apply] simp [sampleClock, delay, positive]
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-warning: Dovetail/Refinement/MeasuredStuttering.lean:107:0: automatically included section variable(s) unused in theorem `Dovetail.Probability.clock_completion`:
-  [MeasurableSpace A]
-consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
-  omit [MeasurableSpace A] in theorem ...
-
-Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
-⚠ [3264/3403] Built Dovetail.Finance.Stablecoin.Run (5.4s)
+⚠ [3264/3403] Replayed Dovetail.Finance.Stablecoin.Run
 warning: Dovetail/Finance/Stablecoin/Run.lean:70:33: This simp argument is unused:
   State.Valid
 
@@ -922,45 +847,42 @@ Hint: Omit it from the simp argument list.
   [apply] simp [game, StrategicGame.change, payoff, allWait, other, Function.update, cash_values.1, cash_values.2.2]
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-✔ [3265/3403] Built Dovetail.Finance.Stablecoin.Endogenous (3.7s)
-✔ [3266/3403] Built Dovetail.Finance.Stablecoin.Reserve (4.6s)
-✔ [3267/3403] Built Dovetail.Mechanisms.FragmentFunding.Prices (4.2s)
-✔ [3268/3403] Built Dovetail.Consensus.ReliableBroadcast.CountableSchedules (6.7s)
-⚠ [3269/3403] Built Dovetail.Consensus.ReliableBroadcast.Guarantees (3.7s)
-warning: Dovetail/Consensus/ReliableBroadcast/Guarantees.lean:33:8: `if_neg` has been deprecated: Use `ite_eq_right` instead
-warning: Dovetail/Consensus/ReliableBroadcast/Guarantees.lean:33:8: `if_neg` has been deprecated: Use `ite_eq_right` instead
-warning: Dovetail/Consensus/ReliableBroadcast/Guarantees.lean:59:0: automatically included section variable(s) unused in theorem `Dovetail.Consensus.ReliableBroadcast.quadratic_transmission_bound`:
-  [DecidableEq Value]
+⚠ [3267/3403] Replayed Dovetail.Refinement.MeasuredStuttering
+warning: Dovetail/Refinement/MeasuredStuttering.lean:86:0: automatically included section variable(s) unused in theorem `Dovetail.Probability.sample_delay`:
+  [MeasurableSpace A]
 consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
-  omit [DecidableEq Value] in theorem ...
+  omit [MeasurableSpace A] in theorem ...
 
 Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
-✔ [3270/3403] Built Dovetail.Consensus.ReliableBroadcast.Fairness (3.4s)
-✔ [3271/3403] Built Dovetail.Consensus.ReliableBroadcast.Schedules (6.7s)
-⚠ [3273/3403] Replayed Dovetail.Consensus.Bitcoin.SecpArithmetic
-warning: Dovetail/Consensus/Bitcoin/SecpArithmetic.lean:16:23: `if_pos` has been deprecated: Use `ite_eq_left` instead
-warning: Dovetail/Consensus/Bitcoin/SecpArithmetic.lean:20:23: `if_neg` has been deprecated: Use `ite_eq_right` instead
-⚠ [3275/3403] Built Dovetail.Consensus.Bitcoin.Network (5.9s)
-warning: Dovetail/Consensus/Bitcoin/Network.lean:76:29: try 'simp' instead of 'simpa'
-
-Note: This linter can be disabled with `set_option linter.unnecessarySimpa false`
-⚠ [3276/3403] Built Dovetail.Examples.ConcurrentMailbox (8.3s)
-warning: Dovetail/Examples/ConcurrentMailbox.lean:74:42: This simp argument is unused:
-  List.mem_singleton
+warning: Dovetail/Refinement/MeasuredStuttering.lean:89:28: This simp argument is unused:
+  Nat.mul_div_cancel
 
 Hint: Omit it from the simp argument list.
-  [apply] simp only [requirements, List.mem_cons, List.not_mem_nil, or_false] at member
+  [apply] simp [sampleClock, delay, positive]
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-✔ [3277/3403] Built Dovetail.ThreatContext (8.7s)
-✔ [3278/3403] Built Dovetail.Protocol.CertificateBuilders (3.4s)
-⚠ [3280/3403] Built Dovetail.Consensus.Quorum (4.0s)
-warning: Dovetail/Consensus/Quorum.lean:79:24: `if_pos` has been deprecated: Use `ite_eq_left` instead
-warning: Dovetail/Consensus/Quorum.lean:87:25: `if_neg` has been deprecated: Use `ite_eq_right` instead
-✔ [3281/3403] Built Dovetail.ContinuousBridge (3.7s)
-✔ [3282/3403] Built Dovetail.AdaptivePrivacy (3.6s)
-✔ [3283/3403] Built Dovetail.Examples.AuctionControllers (4.1s)
-⚠ [3284/3403] Built Dovetail.Examples.AuctionAccounting (5.6s)
+warning: Dovetail/Refinement/MeasuredStuttering.lean:107:0: automatically included section variable(s) unused in theorem `Dovetail.Probability.clock_completion`:
+  [MeasurableSpace A]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [MeasurableSpace A] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+⚠ [3269/3403] Replayed Dovetail.Protocol.StaticEmbedding
+warning: Dovetail/Protocol/StaticEmbedding.lean:72:35: This simp argument is unused:
+  i.property
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ownTypes, Machine.observe, machine]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Dovetail/Protocol/StaticEmbedding.lean:78:35: This simp argument is unused:
+  i.property
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ownViews, Machine.observe, machine]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [3271/3403] Replayed Dovetail.Examples.AuctionAccounting
 warning: Dovetail/Examples/AuctionAccounting.lean:15:42: This simp argument is unused:
   Fin.sum_univ_succ
 
@@ -968,20 +890,23 @@ Hint: Omit it from the simp argument list.
   [apply] simp [ledgerTotal, wallet, seller, h]
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-⚠ [3285/3403] Built Dovetail.Examples.AuditRepairs.AdaptiveAgreement (4.5s)
-warning: Dovetail/Examples/AuditRepairs/AdaptiveAgreement.lean:66:19: This simp argument is unused:
+⚠ [3277/3403] Replayed Dovetail.Consensus.Quorum
+warning: Dovetail/Consensus/Quorum.lean:79:24: `if_pos` has been deprecated: Use `ite_eq_left` instead
+warning: Dovetail/Consensus/Quorum.lean:87:25: `if_neg` has been deprecated: Use `ite_eq_right` instead
+⚠ [3279/3403] Replayed Dovetail.Consensus.GeneralQuorum
+warning: Dovetail/Consensus/GeneralQuorum.lean:84:24: `if_pos` has been deprecated: Use `ite_eq_left` instead
+warning: Dovetail/Consensus/GeneralQuorum.lean:92:25: `if_neg` has been deprecated: Use `ite_eq_right` instead
+⚠ [3280/3403] Replayed Dovetail.Examples.ConcurrentMailbox
+warning: Dovetail/Examples/ConcurrentMailbox.lean:74:42: This simp argument is unused:
   List.mem_singleton
 
 Hint: Omit it from the simp argument list.
-  [apply] simp only [expected, Bool.false_eq_true, ↓reduceIte, List.nil_append, List.mem_cons, List.not_mem_nil,
-    or_false] at ha hb
+  [apply] simp only [requirements, List.mem_cons, List.not_mem_nil, or_false] at member
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-⚠ [3286/3403] Built Dovetail.Consensus.GeneralQuorum (4.7s)
-warning: Dovetail/Consensus/GeneralQuorum.lean:84:24: `if_pos` has been deprecated: Use `ite_eq_left` instead
-warning: Dovetail/Consensus/GeneralQuorum.lean:92:25: `if_neg` has been deprecated: Use `ite_eq_right` instead
-✔ [3288/3403] Built Dovetail.Protocol.RustMachineProcess (4.5s)
-⚠ [3289/3403] Built Dovetail.Mechanisms.FragmentFunding.Aliases (4.4s)
+⚠ [3282/3403] Replayed Dovetail.Consensus.ReliableBroadcast.Boundaries
+warning: Dovetail/Consensus/ReliableBroadcast/Boundaries.lean:29:15: `if_neg` has been deprecated: Use `ite_eq_right` instead
+⚠ [3284/3403] Replayed Dovetail.Mechanisms.FragmentFunding.Aliases
 warning: Dovetail/Mechanisms/FragmentFunding/Aliases.lean:33:64: Variable name `r` is not explicitly referenced.
 
 Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
@@ -990,11 +915,11 @@ Hint: The binding can be removed (if unused) or named `_` (if used implicitly). 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
 warning: Dovetail/Mechanisms/FragmentFunding/Aliases.lean:128:16: `if_pos` has been deprecated: Use `ite_eq_left` instead
 warning: Dovetail/Mechanisms/FragmentFunding/Aliases.lean:133:16: `if_neg` has been deprecated: Use `ite_eq_right` instead
-✔ [3290/3403] Built Dovetail.Consensus.ReliableBroadcast.Scenarios (22s)
-⚠ [3291/3403] Built Dovetail.Consensus.ReliableBroadcast.Boundaries (4.2s)
-warning: Dovetail/Consensus/ReliableBroadcast/Boundaries.lean:29:15: `if_neg` has been deprecated: Use `ite_eq_right` instead
-✔ [3293/3403] Built Dovetail.Consensus.Bitcoin.Scenarios (4.2s)
-⚠ [3294/3403] Built Dovetail.Consensus.Bitcoin.MiningExecution (4.1s)
+⚠ [3285/3403] Replayed Dovetail.Consensus.Bitcoin.Network
+warning: Dovetail/Consensus/Bitcoin/Network.lean:76:29: try 'simp' instead of 'simpa'
+
+Note: This linter can be disabled with `set_option linter.unnecessarySimpa false`
+⚠ [3286/3403] Replayed Dovetail.Consensus.Bitcoin.MiningExecution
 warning: Dovetail/Consensus/Bitcoin/MiningExecution.lean:23:26: This simp argument is unused:
   bind
 
@@ -1016,7 +941,19 @@ Hint: Omit it from the simp argument list.
   [apply] simp [ih]
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-⚠ [3295/3403] Built Dovetail.Examples.AuditRepairs.RetainedCoin (3.7s)
+⚠ [3290/3403] Replayed Dovetail.Consensus.Bitcoin.SecpArithmetic
+warning: Dovetail/Consensus/Bitcoin/SecpArithmetic.lean:16:23: `if_pos` has been deprecated: Use `ite_eq_left` instead
+warning: Dovetail/Consensus/Bitcoin/SecpArithmetic.lean:20:23: `if_neg` has been deprecated: Use `ite_eq_right` instead
+⚠ [3294/3403] Replayed Dovetail.Examples.AuditRepairs.AdaptiveAgreement
+warning: Dovetail/Examples/AuditRepairs/AdaptiveAgreement.lean:66:19: This simp argument is unused:
+  List.mem_singleton
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [expected, Bool.false_eq_true, ↓reduceIte, List.nil_append, List.mem_cons, List.not_mem_nil,
+    or_false] at ha hb
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [3295/3403] Replayed Dovetail.Examples.AuditRepairs.RetainedCoin
 warning: Dovetail/Examples/AuditRepairs/RetainedCoin.lean:38:19: This simp argument is unused:
   PMF.pure_map
 
@@ -1053,28 +990,7 @@ Hint: Omit it from the simp argument list.
     History.current, History.start, History.advance, Function.comp_def]
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-✔ [3296/3403] Built Dovetail.Protocol.PrivacyScope (3.4s)
-⚠ [3297/3403] Built Dovetail.Privacy.Specification (4.0s)
-warning: Dovetail/Privacy/Specification.lean:55:14: `Symmetric` has been deprecated: Use `Std.Symm` instead
-
-Note: The updated constant has a different type:
-  {α : Sort u} → (α → α → Prop) → Prop
-instead of
-  {α : Sort u_1} → (α → α → Prop) → Prop
-warning: Dovetail/Privacy/Specification.lean:77:4: `Symmetric` has been deprecated: Use `Std.Symm` instead
-
-Note: The updated constant has a different type:
-  {α : Sort u} → (α → α → Prop) → Prop
-instead of
-  {α : Sort u_1} → (α → α → Prop) → Prop
-✔ [3298/3403] Built Dovetail.Examples.Stablecoin (7.7s)
-✔ [3299/3403] Built Dovetail.Examples.LeaderElectionCertificate (4.3s)
-✔ [3300/3403] Built Dovetail.Examples.EconomicRisks (13s)
-✔ [3301/3403] Built Dovetail.Consensus.QuorumCoalitions (3.7s)
-⚠ [3303/3403] Built Dovetail.Consensus.Reconfiguration (4.5s)
-warning: Dovetail/Consensus/Reconfiguration.lean:84:31: `if_pos` has been deprecated: Use `ite_eq_left` instead
-warning: Dovetail/Consensus/Reconfiguration.lean:92:32: `if_neg` has been deprecated: Use `ite_eq_right` instead
-⚠ [3304/3403] Built Dovetail.ContinuousBayesian (3.9s)
+⚠ [3296/3403] Replayed Dovetail.ContinuousBayesian
 warning: Dovetail/ContinuousBayesian.lean:50:2: Try this: 
   haveI̵
 
@@ -1083,7 +999,107 @@ The difference between `have` and `haveI` is that `haveI` inlines the value.
 But this is not relevant for proofs because of proof irrelevance.
 
 Note: This linter can be disabled with `set_option linter.style.haveILetI false`
-⚠ [3305/3403] Built Dovetail.Examples.UseCases.RandomizedResponse (4.4s)
+⚠ [3297/3403] Replayed Dovetail.Examples.AuctionProtocol
+warning: Dovetail/Examples/AuctionProtocol.lean:69:74: `if_neg` has been deprecated: Use `ite_eq_right` instead
+⚠ [3300/3403] Replayed Dovetail.Consensus.Reconfiguration
+warning: Dovetail/Consensus/Reconfiguration.lean:84:31: `if_pos` has been deprecated: Use `ite_eq_left` instead
+warning: Dovetail/Consensus/Reconfiguration.lean:92:32: `if_neg` has been deprecated: Use `ite_eq_right` instead
+⚠ [3301/3403] Replayed Dovetail.Mechanisms.Sealed
+warning: Dovetail/Mechanisms/Sealed.lean:141:33: This simp argument is unused:
+  PMF.map_comp
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Arena.run, Arena.next, arena, honest, service, independent_pure, PMF.pure_bind, PMF.pure_map,
+    Function.comp_def, transition, initial, finalState, honestReports, view, outcome, admit, History.current,
+    History.start, History.advance]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Dovetail/Mechanisms/Sealed.lean:141:47: This simp argument is unused:
+  Function.comp_def
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Arena.run, Arena.next, arena, honest, service, independent_pure, PMF.pure_bind, PMF.pure_map,
+    PMF.map_comp, transition, initial, finalState, honestReports, view, outcome, admit, History.current, History.start,
+    History.advance]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Dovetail/Mechanisms/Sealed.lean:142:37: This simp argument is unused:
+  honestReports
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Arena.run, Arena.next, arena, honest, service, independent_pure, PMF.pure_bind, PMF.pure_map,
+    PMF.map_comp, Function.comp_def, transition, initial, finalState, view, outcome, admit, History.current,
+    History.start, History.advance]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Dovetail/Mechanisms/Sealed.lean:151:18: This simp argument is unused:
+  PMF.map_comp
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Protocol.Processes.run, Protocol.Processes.next, process, activation, Protocol.Local.eval, arena,
+    service, independent_pure, PMF.pure_bind, PMF.pure_map, Function.comp_def, transition, initial, finalState,
+    honestReports, view, outcome, admit, History.current, History.start, History.advance]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Dovetail/Mechanisms/Sealed.lean:151:32: This simp argument is unused:
+  Function.comp_def
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Protocol.Processes.run, Protocol.Processes.next, process, activation, Protocol.Local.eval, arena,
+    service, independent_pure, PMF.pure_bind, PMF.pure_map, PMF.map_comp, transition, initial, finalState,
+    honestReports, view, outcome, admit, History.current, History.start, History.advance]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Dovetail/Mechanisms/Sealed.lean:152:16: This simp argument is unused:
+  honestReports
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Protocol.Processes.run, Protocol.Processes.next, process, activation, Protocol.Local.eval, arena,
+    service, independent_pure, PMF.pure_bind, PMF.pure_map, PMF.map_comp, Function.comp_def, transition, initial,
+    finalState, view, outcome, admit, History.current, History.start, History.advance]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Dovetail/Mechanisms/Sealed.lean:171:4: `if_pos` has been deprecated: Use `ite_eq_left` instead
+warning: Dovetail/Mechanisms/Sealed.lean:171:4: This simp argument is unused:
+  if_pos rfl
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [Arena.coalitionNext, service, arena, honest, view, initial, History.current_start,
+    independent_pure, PMF.pure_bind, Bool.true_eq, ↓reduceIte] at hw1
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Dovetail/Mechanisms/Sealed.lean:171:49: This simp argument is unused:
+  Bool.true_eq
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [Arena.coalitionNext, service, arena, honest, view, initial, History.current_start, if_pos rfl,
+    independent_pure, PMF.pure_bind, ↓reduceIte] at hw1
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Dovetail/Mechanisms/Sealed.lean:180:25: This simp argument is unused:
+  Bool.true_eq
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [Arena.coalitionNext, service, arena, honest, view, History.current_advance, transition, initial,
+    ↓reduceIte, independent_pure, PMF.pure_bind] at hw
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Dovetail/Mechanisms/Sealed.lean:348:34: This simp argument is unused:
+  List.mem_singleton
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [core, List.mem_cons, List.not_mem_nil, or_false] at member
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [3304/3403] Replayed Dovetail.Examples.UseCases.QuorumCommit
+warning: Dovetail/Examples/UseCases/QuorumCommit.lean:102:50: This simp argument is unused:
+  List.mem_singleton
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [bundle, requirements, List.mem_cons, List.not_mem_nil, or_false] at member
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [3305/3403] Replayed Dovetail.Examples.UseCases.RandomizedResponse
 warning: Dovetail/Examples/UseCases/RandomizedResponse.lean:24:51: This simp argument is unused:
   PMF.bind_pure_comp
 
@@ -1110,7 +1126,7 @@ Hint: Omit it from the simp argument list.
   [apply] simp only [bundle, requirements, List.mem_cons, List.not_mem_nil, or_false] at member
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-⚠ [3306/3403] Built Dovetail.Protocol.PrivateService (4.3s)
+⚠ [3311/3403] Replayed Dovetail.Protocol.PrivateService
 warning: Dovetail/Protocol/PrivateService.lean:129:72: This simp argument is unused:
   Nat.add_left_comm
 
@@ -1118,104 +1134,20 @@ Hint: Omit it from the simp argument list.
   [apply] simp [accounted, List.countP_append, Nat.add_assoc, Nat.add_comm]
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-✔ [3307/3403] Built Dovetail.Privacy.PrivateSelection.Weighted (3.5s)
-✔ [3308/3403] Built Dovetail.ApproximateComposition (4.3s)
-⚠ [3309/3403] Built Dovetail.Examples.AuctionProtocol (4.0s)
-warning: Dovetail/Examples/AuctionProtocol.lean:69:74: `if_neg` has been deprecated: Use `ite_eq_right` instead
-⚠ [3310/3403] Replayed Dovetail.Mechanisms.Sealed
-warning: Dovetail/Mechanisms/Sealed.lean:140:33: This simp argument is unused:
-  PMF.map_comp
-
-Hint: Omit it from the simp argument list.
-  [apply] simp [Arena.run, Arena.next, arena, honest, service, independent_pure, PMF.pure_bind, PMF.pure_map,
-    Function.comp_def, transition, initial, finalState, honestReports, view, outcome, admit, History.current,
-    History.start, History.advance]
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-warning: Dovetail/Mechanisms/Sealed.lean:140:47: This simp argument is unused:
-  Function.comp_def
-
-Hint: Omit it from the simp argument list.
-  [apply] simp [Arena.run, Arena.next, arena, honest, service, independent_pure, PMF.pure_bind, PMF.pure_map,
-    PMF.map_comp, transition, initial, finalState, honestReports, view, outcome, admit, History.current, History.start,
-    History.advance]
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-warning: Dovetail/Mechanisms/Sealed.lean:141:37: This simp argument is unused:
-  honestReports
-
-Hint: Omit it from the simp argument list.
-  [apply] simp [Arena.run, Arena.next, arena, honest, service, independent_pure, PMF.pure_bind, PMF.pure_map,
-    PMF.map_comp, Function.comp_def, transition, initial, finalState, view, outcome, admit, History.current,
-    History.start, History.advance]
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-warning: Dovetail/Mechanisms/Sealed.lean:150:18: This simp argument is unused:
-  PMF.map_comp
-
-Hint: Omit it from the simp argument list.
-  [apply] simp [Protocol.Processes.run, Protocol.Processes.next, process, activation, Protocol.Local.eval, arena,
-    service, independent_pure, PMF.pure_bind, PMF.pure_map, Function.comp_def, transition, initial, finalState,
-    honestReports, view, outcome, admit, History.current, History.start, History.advance]
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-warning: Dovetail/Mechanisms/Sealed.lean:150:32: This simp argument is unused:
-  Function.comp_def
-
-Hint: Omit it from the simp argument list.
-  [apply] simp [Protocol.Processes.run, Protocol.Processes.next, process, activation, Protocol.Local.eval, arena,
-    service, independent_pure, PMF.pure_bind, PMF.pure_map, PMF.map_comp, transition, initial, finalState,
-    honestReports, view, outcome, admit, History.current, History.start, History.advance]
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-warning: Dovetail/Mechanisms/Sealed.lean:151:16: This simp argument is unused:
-  honestReports
-
-Hint: Omit it from the simp argument list.
-  [apply] simp [Protocol.Processes.run, Protocol.Processes.next, process, activation, Protocol.Local.eval, arena,
-    service, independent_pure, PMF.pure_bind, PMF.pure_map, PMF.map_comp, Function.comp_def, transition, initial,
-    finalState, view, outcome, admit, History.current, History.start, History.advance]
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-warning: Dovetail/Mechanisms/Sealed.lean:170:4: `if_pos` has been deprecated: Use `ite_eq_left` instead
-warning: Dovetail/Mechanisms/Sealed.lean:170:4: This simp argument is unused:
-  if_pos rfl
-
-Hint: Omit it from the simp argument list.
-  [apply] simp only [Arena.coalitionNext, service, arena, honest, view, initial, History.current_start,
-    independent_pure, PMF.pure_bind, Bool.true_eq, ↓reduceIte] at hw1
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-warning: Dovetail/Mechanisms/Sealed.lean:170:49: This simp argument is unused:
-  Bool.true_eq
-
-Hint: Omit it from the simp argument list.
-  [apply] simp only [Arena.coalitionNext, service, arena, honest, view, initial, History.current_start, if_pos rfl,
-    independent_pure, PMF.pure_bind, ↓reduceIte] at hw1
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-warning: Dovetail/Mechanisms/Sealed.lean:179:25: This simp argument is unused:
-  Bool.true_eq
-
-Hint: Omit it from the simp argument list.
-  [apply] simp only [Arena.coalitionNext, service, arena, honest, view, History.current_advance, transition, initial,
-    ↓reduceIte, independent_pure, PMF.pure_bind] at hw
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-warning: Dovetail/Mechanisms/Sealed.lean:347:34: This simp argument is unused:
-  List.mem_singleton
-
-Hint: Omit it from the simp argument list.
-  [apply] simp only [core, List.mem_cons, List.not_mem_nil, or_false] at member
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-⚠ [3311/3403] Built Dovetail.Mechanisms.FragmentFunding.Coalitions (3.9s)
+⚠ [3312/3403] Replayed Dovetail.Mechanisms.FragmentFunding.Coalitions
 warning: Dovetail/Mechanisms/FragmentFunding/Coalitions.lean:77:24: `if_neg` has been deprecated: Use `ite_eq_right` instead
 warning: Dovetail/Mechanisms/FragmentFunding/Coalitions.lean:91:25: `if_pos` has been deprecated: Use `ite_eq_left` instead
 warning: Dovetail/Mechanisms/FragmentFunding/Coalitions.lean:110:42: `if_pos` has been deprecated: Use `ite_eq_left` instead
 warning: Dovetail/Mechanisms/FragmentFunding/Coalitions.lean:115:24: `if_neg` has been deprecated: Use `ite_eq_right` instead
-✔ [3312/3403] Built Dovetail.Consensus.ReliableBroadcast.Specification (3.7s)
-⚠ [3313/3403] Replayed Dovetail.Consensus.Bitcoin.ScriptSemantics
+⚠ [3313/3403] Replayed Dovetail.Consensus.Bitcoin.MiningGrowth
+warning: Dovetail/Consensus/Bitcoin/MiningGrowth.lean:99:63: This simp argument is unused:
+  Bool.true_eq
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [Option.isSome_some, AdaptiveMining.indicator, ↓reduceIte, Nat.mul_one]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [3314/3403] Replayed Dovetail.Consensus.Bitcoin.ScriptSemantics
 warning: Dovetail/Consensus/Bitcoin/ScriptSemantics.lean:79:70: This simp argument is unused:
   h
 
@@ -1230,7 +1162,7 @@ Hint: Omit it from the simp argument list.
   [apply] simp [evaluate_long c script _ _ long]
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-⚠ [3314/3403] Replayed Dovetail.Consensus.Bitcoin.TransactionAuthorization
+⚠ [3315/3403] Replayed Dovetail.Consensus.Bitcoin.TransactionAuthorization
 warning: Dovetail/Consensus/Bitcoin/TransactionAuthorization.lean:127:29: This simp argument is unused:
   bind
 
@@ -1266,16 +1198,20 @@ Hint: Omit it from the simp argument list.
   [apply] simp only [hw, Bool.true_eq, hp] at h
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-⚠ [3315/3403] Built Dovetail.Consensus.Bitcoin.MiningGrowth (4.3s)
-warning: Dovetail/Consensus/Bitcoin/MiningGrowth.lean:99:63: This simp argument is unused:
-  Bool.true_eq
+⚠ [3318/3403] Replayed Dovetail.Privacy.Specification
+warning: Dovetail/Privacy/Specification.lean:55:14: `Symmetric` has been deprecated: Use `Std.Symm` instead
 
-Hint: Omit it from the simp argument list.
-  [apply] simp only [Option.isSome_some, AdaptiveMining.indicator, ↓reduceIte, Nat.mul_one]
+Note: The updated constant has a different type:
+  {α : Sort u} → (α → α → Prop) → Prop
+instead of
+  {α : Sort u_1} → (α → α → Prop) → Prop
+warning: Dovetail/Privacy/Specification.lean:77:4: `Symmetric` has been deprecated: Use `Std.Symm` instead
 
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-✔ [3316/3403] Built Dovetail.Privacy.AdaptiveSpecification (3.6s)
-⚠ [3317/3403] Built Dovetail.Examples.AuditExtensions.Privacy (3.8s)
+Note: The updated constant has a different type:
+  {α : Sort u} → (α → α → Prop) → Prop
+instead of
+  {α : Sort u_1} → (α → α → Prop) → Prop
+⚠ [3319/3403] Replayed Dovetail.Examples.AuditExtensions.Privacy
 warning: Dovetail/Examples/AuditExtensions/Privacy.lean:36:26: `Symmetric` has been deprecated: Use `Std.Symm` instead
 
 Note: The updated constant has a different type:
@@ -1292,42 +1228,7 @@ Hint: Omit it from the simp argument list.
   [apply] simp [law, Sampling.law_apply, yes, no]
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-⚠ [3318/3403] Built Dovetail.Examples.UseCases.QuorumCommit (5.5s)
-warning: Dovetail/Examples/UseCases/QuorumCommit.lean:102:50: This simp argument is unused:
-  List.mem_singleton
-
-Hint: Omit it from the simp argument list.
-  [apply] simp only [bundle, requirements, List.mem_cons, List.not_mem_nil, or_false] at member
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-✔ [3319/3403] Built Dovetail.Examples.UseCases.CommitteeHandoverTrace (7.4s)
-✔ [3320/3403] Built Dovetail.Protocol.AssumptionContracts (3.2s)
-✔ [3321/3403] Built Dovetail.Protocol.Metadata (5.7s)
-✔ [3322/3403] Built Dovetail.Requests.BinarySurvey (3.3s)
-✔ [3323/3403] Built Dovetail.Privacy.PrivateSelection.Exponential (3.4s)
-⚠ [3324/3403] Built Dovetail.Examples.AuctionServer (3.6s)
-warning: Dovetail/Examples/AuctionServer.lean:53:85: This simp argument is unused:
-  wallet
-
-Hint: Omit it from the simp argument list.
-  [apply] simp [applyRecord, closed, done, hw, Consistent, beforeWallet, beforeSeller, seller]
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-warning: Dovetail/Examples/AuctionServer.lean:64:79: This simp argument is unused:
-  wallet
-
-Hint: Omit it from the simp argument list.
-  [apply] simp [applyRecord, closed, done, Consistent, beforeWallet, beforeSeller, seller]
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-warning: Dovetail/Examples/AuctionServer.lean:125:12: This simp argument is unused:
-  commit
-
-Hint: Omit it from the simp argument list.
-  [apply] simp
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-⚠ [3325/3403] Built Dovetail.Examples.AuctionPrivacy (3.5s)
+⚠ [3324/3403] Replayed Dovetail.Examples.AuctionPrivacy
 warning: Dovetail/Examples/AuctionPrivacy.lean:24:33: This simp argument is unused:
   attackAdvance
 
@@ -1358,69 +1259,60 @@ warning: Dovetail/Examples/AuctionPrivacy.lean:55:59: `if_pos` has been deprecat
 warning: Dovetail/Examples/AuctionPrivacy.lean:55:74: `if_pos` has been deprecated: Use `ite_eq_left` instead
 warning: Dovetail/Examples/AuctionPrivacy.lean:58:30: `dif_pos` has been deprecated: Use `dite_eq_left` instead
 warning: Dovetail/Examples/AuctionPrivacy.lean:60:30: `dif_pos` has been deprecated: Use `dite_eq_left` instead
-✔ [3326/3403] Built Dovetail.Mechanisms.CoalitionResistance (3.2s)
-✔ [3328/3403] Built Dovetail.Participation (3.3s)
-⚠ [3329/3403] Built Dovetail.Examples.UseCases.SponsoredSearchCore (65s)
-warning: Dovetail/Examples/UseCases/SponsoredSearchCore.lean:79:56: This simp argument is unused:
-  Fin.val_zero
+⚠ [3325/3403] Replayed Dovetail.Examples.AuctionIncentives
+warning: Dovetail/Examples/AuctionIncentives.lean:24:64: `if_false` has been deprecated: Use `ite_false` instead
+warning: Dovetail/Examples/AuctionIncentives.lean:26:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+warning: Dovetail/Examples/AuctionIncentives.lean:116:13: This simp argument is unused:
+  OperationalContext.game
 
 Hint: Omit it from the simp argument list.
-  [apply] simp only [Fin.succ_zero_eq_one, Fin.succ_one_eq_two, Fin.val_succ] at *
+  [apply] simp only [Probability.finiteGame, Probability.expectation, context, honest_run]
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-warning: Dovetail/Examples/UseCases/SponsoredSearchCore.lean:79:70: This simp argument is unused:
-  Fin.val_succ
+warning: Dovetail/Examples/AuctionIncentives.lean:116:38: This simp argument is unused:
+  Probability.finiteGame
 
 Hint: Omit it from the simp argument list.
-  [apply] simp only [Fin.succ_zero_eq_one, Fin.succ_one_eq_two, Fin.val_zero] at *
+  [apply] simp only [OperationalContext.game, Probability.expectation, context, honest_run]
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-✔ [3330/3403] Built Dovetail.Examples.UseCases.PublicProjectCore (64s)
-⚠ [3331/3403] Built Dovetail.Mechanisms.FiniteReports (3.4s)
-warning: Dovetail/Mechanisms/FiniteReports.lean:9:34: This simp argument is unused:
-  Function.update_apply
+warning: Dovetail/Examples/AuctionIncentives.lean:136:13: This simp argument is unused:
+  OperationalContext.game
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [Probability.finiteGame, context]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Dovetail/Examples/AuctionIncentives.lean:136:38: This simp argument is unused:
+  Probability.finiteGame
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [OperationalContext.game, context]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [3326/3403] Replayed Dovetail.Examples.AuctionServer
+warning: Dovetail/Examples/AuctionServer.lean:53:85: This simp argument is unused:
+  wallet
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [applyRecord, closed, done, hw, Consistent, beforeWallet, beforeSeller, seller]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Dovetail/Examples/AuctionServer.lean:64:79: This simp argument is unused:
+  wallet
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [applyRecord, closed, done, Consistent, beforeWallet, beforeSeller, seller]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Dovetail/Examples/AuctionServer.lean:128:12: This simp argument is unused:
+  commit
 
 Hint: Omit it from the simp argument list.
   [apply] simp
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-warning: Dovetail/Mechanisms/FiniteReports.lean:13:34: This simp argument is unused:
-  Function.update_apply
-
-Hint: Omit it from the simp argument list.
-  [apply] simp
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-warning: Dovetail/Mechanisms/FiniteReports.lean:17:34: This simp argument is unused:
-  Function.update_apply
-
-Hint: Omit it from the simp argument list.
-  [apply] simp
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-⚠ [3332/3403] Built Dovetail.Mechanisms.Execution (3.5s)
-warning: Dovetail/Mechanisms/Execution.lean:17:33: This simp argument is unused:
-  PMF.map_comp
-
-Hint: Omit it from the simp argument list.
-  [apply] simp [Arena.run, Arena.next, arena, fixedProfile, service, independent_pure, PMF.pure_bind, PMF.pure_map,
-    Function.comp_def, transition, initial, finalState, view, outcome, admit, History.current, History.start,
-    History.advance]
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-warning: Dovetail/Mechanisms/Execution.lean:17:47: This simp argument is unused:
-  Function.comp_def
-
-Hint: Omit it from the simp argument list.
-  [apply] simp [Arena.run, Arena.next, arena, fixedProfile, service, independent_pure, PMF.pure_bind, PMF.pure_map,
-    PMF.map_comp, transition, initial, finalState, view, outcome, admit, History.current, History.start,
-    History.advance]
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-warning: Dovetail/Mechanisms/Execution.lean:27:13: `if_pos` has been deprecated: Use `ite_eq_left` instead
-✔ [3333/3403] Built Dovetail.Examples.UseCases.HousingCore (142s)
-✔ [3334/3403] Built Dovetail.Mechanisms.Equilibrium (3.3s)
-⚠ [3335/3403] Built Dovetail.Mechanisms.Privacy (6.0s)
+⚠ [3327/3403] Replayed Dovetail.Mechanisms.Privacy
 warning: Dovetail/Mechanisms/Privacy.lean:27:33: This simp argument is unused:
   attackAdvance
 
@@ -1462,21 +1354,98 @@ Hint: Omit it from the simp argument list.
   [apply] simp only [PrivateRelated, attackAdvance, History.current_advance, transition, ↓reduceIte, before, right]
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-⚠ [3336/3403] Built Dovetail.Mechanisms.FragmentFunding.Lotteries (4.1s)
-warning: Dovetail/Mechanisms/FragmentFunding/Lotteries.lean:31:16: `if_pos` has been deprecated: Use `ite_eq_left` instead
-warning: Dovetail/Mechanisms/FragmentFunding/Lotteries.lean:49:16: `if_neg` has been deprecated: Use `ite_eq_right` instead
-warning: Dovetail/Mechanisms/FragmentFunding/Lotteries.lean:124:36: `if_pos` has been deprecated: Use `ite_eq_left` instead
-warning: Dovetail/Mechanisms/FragmentFunding/Lotteries.lean:132:38: `if_neg` has been deprecated: Use `ite_eq_right` instead
-warning: Dovetail/Mechanisms/FragmentFunding/Lotteries.lean:139:41: `if_neg` has been deprecated: Use `ite_eq_right` instead
-warning: Dovetail/Mechanisms/FragmentFunding/Lotteries.lean:164:50: `if_pos` has been deprecated: Use `ite_eq_left` instead
-warning: Dovetail/Mechanisms/FragmentFunding/Lotteries.lean:164:67: `if_pos` has been deprecated: Use `ite_eq_left` instead
-warning: Dovetail/Mechanisms/FragmentFunding/Lotteries.lean:169:32: `if_neg` has been deprecated: Use `ite_eq_right` instead
-✔ [3337/3403] Built Dovetail.Consensus.ReliableBroadcast.Recovery (3.2s)
-✔ [3338/3403] Built Dovetail.Consensus.ReliableBroadcast.Programs (13s)
-✔ [3339/3403] Built Dovetail.Consensus.ReliableBroadcast.Composition (3.5s)
-✔ [3340/3403] Built Dovetail.Examples.ReliableBroadcast (7.3s)
-✔ [3342/3403] Built Dovetail.Examples.UseCases.CommitteeHandover (4.5s)
-⚠ [3343/3403] Built Dovetail.Examples.TheoreticalAssumptions (5.0s)
+⚠ [3332/3403] Replayed Dovetail.Mechanisms.Execution
+warning: Dovetail/Mechanisms/Execution.lean:17:33: This simp argument is unused:
+  PMF.map_comp
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Arena.run, Arena.next, arena, fixedProfile, service, independent_pure, PMF.pure_bind, PMF.pure_map,
+    Function.comp_def, transition, initial, finalState, view, outcome, admit, History.current, History.start,
+    History.advance]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Dovetail/Mechanisms/Execution.lean:17:47: This simp argument is unused:
+  Function.comp_def
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Arena.run, Arena.next, arena, fixedProfile, service, independent_pure, PMF.pure_bind, PMF.pure_map,
+    PMF.map_comp, transition, initial, finalState, view, outcome, admit, History.current, History.start,
+    History.advance]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Dovetail/Mechanisms/Execution.lean:27:13: `if_pos` has been deprecated: Use `ite_eq_left` instead
+⚠ [3333/3403] Replayed Dovetail.Mechanisms.FiniteReports
+warning: Dovetail/Mechanisms/FiniteReports.lean:9:34: This simp argument is unused:
+  Function.update_apply
+
+Hint: Omit it from the simp argument list.
+  [apply] simp
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Dovetail/Mechanisms/FiniteReports.lean:13:34: This simp argument is unused:
+  Function.update_apply
+
+Hint: Omit it from the simp argument list.
+  [apply] simp
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Dovetail/Mechanisms/FiniteReports.lean:17:34: This simp argument is unused:
+  Function.update_apply
+
+Hint: Omit it from the simp argument list.
+  [apply] simp
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [3334/3403] Replayed Dovetail.Examples.UseCases.ProcurementCore
+warning: Dovetail/Examples/UseCases/ProcurementCore.lean:69:37: `if_pos` has been deprecated: Use `ite_eq_left` instead
+warning: Dovetail/Examples/UseCases/ProcurementCore.lean:69:37: This simp argument is unused:
+  if_pos rfl
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [payoff, settle, wins, payment_threshold _ i wins, threshold_update]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Dovetail/Examples/UseCases/ProcurementCore.lean:81:45: `if_pos` has been deprecated: Use `ite_eq_left` instead
+warning: Dovetail/Examples/UseCases/ProcurementCore.lean:87:38: `if_pos` has been deprecated: Use `ite_eq_left` instead
+warning: Dovetail/Examples/UseCases/ProcurementCore.lean:87:57: `if_neg` has been deprecated: Use `ite_eq_right` instead
+warning: Dovetail/Examples/UseCases/ProcurementCore.lean:81:45: This simp argument is unused:
+  if_pos rfl
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [payoff, settle, dev, truth, payment_threshold _ i dev, payment_threshold _ i truth,
+    threshold_update]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Dovetail/Examples/UseCases/ProcurementCore.lean:87:38: This simp argument is unused:
+  if_pos rfl
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [payoff, settle, dev, truth, if_neg truth, payment_threshold _ i dev, threshold_update]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Dovetail/Examples/UseCases/ProcurementCore.lean:87:57: This simp argument is unused:
+  if_neg truth
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [payoff, settle, dev, if_pos rfl, truth, payment_threshold _ i dev, threshold_update]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [3336/3403] Replayed Dovetail.Examples.UseCases.SponsoredSearchCore
+warning: Dovetail/Examples/UseCases/SponsoredSearchCore.lean:88:56: This simp argument is unused:
+  Fin.val_zero
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [Fin.succ_zero_eq_one, Fin.succ_one_eq_two, Fin.val_succ] at *
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Dovetail/Examples/UseCases/SponsoredSearchCore.lean:88:70: This simp argument is unused:
+  Fin.val_succ
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [Fin.succ_zero_eq_one, Fin.succ_one_eq_two, Fin.val_zero] at *
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [3337/3403] Replayed Dovetail.Examples.TheoreticalAssumptions
 warning: Dovetail/Examples/TheoreticalAssumptions.lean:71:50: This simp argument is unused:
   List.mem_singleton
 
@@ -1491,8 +1460,10 @@ Hint: Omit it from the simp argument list.
   [apply] simp only [premises, List.mem_cons, List.not_mem_nil, or_false] at member
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-✔ [3344/3403] Built Dovetail.Protocol.AuditBackend (11s)
-⚠ [3345/3403] Built Dovetail.Privacy.PrivateSelection.ExactSampler (4.0s)
+⚠ [3343/3403] Replayed Dovetail.Optimization.FiniteMax
+warning: Dovetail/Optimization/FiniteMax.lean:58:19: `if_pos` has been deprecated: Use `ite_eq_left` instead
+warning: Dovetail/Optimization/FiniteMax.lean:59:19: `if_neg` has been deprecated: Use `ite_eq_right` instead
+⚠ [3345/3403] Replayed Dovetail.Privacy.PrivateSelection.ExactSampler
 warning: Dovetail/Privacy/PrivateSelection/ExactSampler.lean:41:33: This simp argument is unused:
   List.count_cons
 
@@ -1508,169 +1479,24 @@ The difference between `let` and `letI` is that `letI` inlines the value.
 But this is not relevant for proofs because of proof irrelevance.
 
 Note: This linter can be disabled with `set_option linter.style.haveILetI false`
-⚠ [3346/3403] Built Dovetail.Examples.AuctionIncentives (4.4s)
-warning: Dovetail/Examples/AuctionIncentives.lean:24:64: `if_false` has been deprecated: Use `ite_false` instead
-warning: Dovetail/Examples/AuctionIncentives.lean:26:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
-warning: Dovetail/Examples/AuctionIncentives.lean:116:13: This simp argument is unused:
-  OperationalContext.game
-
-Hint: Omit it from the simp argument list.
-  [apply] simp only [Probability.finiteGame, Probability.expectation, context, honest_run]
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-warning: Dovetail/Examples/AuctionIncentives.lean:116:38: This simp argument is unused:
-  Probability.finiteGame
-
-Hint: Omit it from the simp argument list.
-  [apply] simp only [OperationalContext.game, Probability.expectation, context, honest_run]
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-warning: Dovetail/Examples/AuctionIncentives.lean:136:13: This simp argument is unused:
-  OperationalContext.game
-
-Hint: Omit it from the simp argument list.
-  [apply] simp only [Probability.finiteGame, context]
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-warning: Dovetail/Examples/AuctionIncentives.lean:136:38: This simp argument is unused:
-  Probability.finiteGame
-
-Hint: Omit it from the simp argument list.
-  [apply] simp only [OperationalContext.game, context]
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-⚠ [3347/3403] Replayed Dovetail.Optimization.FiniteMax
-warning: Dovetail/Optimization/FiniteMax.lean:58:19: `if_pos` has been deprecated: Use `ite_eq_left` instead
-warning: Dovetail/Optimization/FiniteMax.lean:59:19: `if_neg` has been deprecated: Use `ite_eq_right` instead
-⚠ [3348/3403] Built Dovetail.Examples.UseCases.ProcurementCore (6.9s)
-warning: Dovetail/Examples/UseCases/ProcurementCore.lean:66:37: `if_pos` has been deprecated: Use `ite_eq_left` instead
-warning: Dovetail/Examples/UseCases/ProcurementCore.lean:66:37: This simp argument is unused:
-  if_pos rfl
-
-Hint: Omit it from the simp argument list.
-  [apply] simp only [payoff, settle, wins, payment_threshold _ i wins, threshold_update]
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-warning: Dovetail/Examples/UseCases/ProcurementCore.lean:76:45: `if_pos` has been deprecated: Use `ite_eq_left` instead
-warning: Dovetail/Examples/UseCases/ProcurementCore.lean:82:38: `if_pos` has been deprecated: Use `ite_eq_left` instead
-warning: Dovetail/Examples/UseCases/ProcurementCore.lean:82:57: `if_neg` has been deprecated: Use `ite_eq_right` instead
-warning: Dovetail/Examples/UseCases/ProcurementCore.lean:76:45: This simp argument is unused:
-  if_pos rfl
-
-Hint: Omit it from the simp argument list.
-  [apply] simp only [payoff, settle, dev, truth, payment_threshold _ i dev, payment_threshold _ i truth,
-    threshold_update]
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-warning: Dovetail/Examples/UseCases/ProcurementCore.lean:82:38: This simp argument is unused:
-  if_pos rfl
-
-Hint: Omit it from the simp argument list.
-  [apply] simp only [payoff, settle, dev, truth, if_neg truth, payment_threshold _ i dev, threshold_update]
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-warning: Dovetail/Examples/UseCases/ProcurementCore.lean:82:57: This simp argument is unused:
-  if_neg truth
-
-Hint: Omit it from the simp argument list.
-  [apply] simp only [payoff, settle, dev, if_pos rfl, truth, payment_threshold _ i dev, threshold_update]
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-✔ [3349/3403] Built Dovetail.Mechanisms.Supported (3.6s)
-⚠ [3350/3403] Built Dovetail.Mechanisms.CostSharing.Protocol (4.6s)
-warning: Dovetail/Mechanisms/CostSharing/Protocol.lean:52:26: `if_pos` has been deprecated: Use `ite_eq_left` instead
-warning: Dovetail/Mechanisms/CostSharing/Protocol.lean:54:26: `if_neg` has been deprecated: Use `ite_eq_right` instead
-warning: Dovetail/Mechanisms/CostSharing/Protocol.lean:68:42: This simp argument is unused:
-  Function.update_apply
-
-Hint: Omit it from the simp argument list.
-  [apply] simp [reported, eq]
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-warning: Dovetail/Mechanisms/CostSharing/Protocol.lean:143:24: `if_pos` has been deprecated: Use `ite_eq_left` instead
-⚠ [3351/3403] Built Dovetail.Examples.UseCases.SponsoredSearch (4.6s)
-warning: Dovetail/Examples/UseCases/SponsoredSearch.lean:30:35: This simp argument is unused:
+⚠ [3347/3403] Replayed Dovetail.Mechanisms.FragmentFunding.Lotteries
+warning: Dovetail/Mechanisms/FragmentFunding/Lotteries.lean:31:16: `if_pos` has been deprecated: Use `ite_eq_left` instead
+warning: Dovetail/Mechanisms/FragmentFunding/Lotteries.lean:49:16: `if_neg` has been deprecated: Use `ite_eq_right` instead
+warning: Dovetail/Mechanisms/FragmentFunding/Lotteries.lean:124:36: `if_pos` has been deprecated: Use `ite_eq_left` instead
+warning: Dovetail/Mechanisms/FragmentFunding/Lotteries.lean:132:38: `if_neg` has been deprecated: Use `ite_eq_right` instead
+warning: Dovetail/Mechanisms/FragmentFunding/Lotteries.lean:139:41: `if_neg` has been deprecated: Use `ite_eq_right` instead
+warning: Dovetail/Mechanisms/FragmentFunding/Lotteries.lean:164:50: `if_pos` has been deprecated: Use `ite_eq_left` instead
+warning: Dovetail/Mechanisms/FragmentFunding/Lotteries.lean:164:67: `if_pos` has been deprecated: Use `ite_eq_left` instead
+warning: Dovetail/Mechanisms/FragmentFunding/Lotteries.lean:169:32: `if_neg` has been deprecated: Use `ite_eq_right` instead
+⚠ [3350/3403] Replayed Dovetail.Examples.SealedAuction
+warning: Dovetail/Examples/SealedAuction.lean:83:36: This simp argument is unused:
   List.mem_singleton
 
 Hint: Omit it from the simp argument list.
-  [apply] simp only [extra, List.mem_cons, List.not_mem_nil, or_false] at member
+  [apply] simp only [bundle, List.mem_cons, List.not_mem_nil, or_false] at member
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-⚠ [3352/3403] Built Dovetail.Examples.UseCases.PublicProject (4.5s)
-warning: Dovetail/Examples/UseCases/PublicProject.lean:38:35: This simp argument is unused:
-  List.mem_singleton
-
-Hint: Omit it from the simp argument list.
-  [apply] simp only [extra, List.mem_cons, List.not_mem_nil, or_false] at member
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-⚠ [3353/3403] Built Dovetail.Examples.UseCases.Plurality (5.5s)
-warning: Dovetail/Examples/UseCases/Plurality.lean:83:35: This simp argument is unused:
-  List.mem_singleton
-
-Hint: Omit it from the simp argument list.
-  [apply] simp only [extra, List.mem_cons, List.not_mem_nil, or_false] at member
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-⚠ [3354/3403] Built Dovetail.Examples.UseCases.Housing (4.4s)
-warning: Dovetail/Examples/UseCases/Housing.lean:28:35: This simp argument is unused:
-  List.mem_singleton
-
-Hint: Omit it from the simp argument list.
-  [apply] simp only [extra, List.mem_cons, List.not_mem_nil, or_false] at member
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-⚠ [3355/3403] Built Dovetail.Examples.UseCases.FacilityLocation (39s)
-warning: Dovetail/Examples/UseCases/FacilityLocation.lean:73:35: This simp argument is unused:
-  List.mem_singleton
-
-Hint: Omit it from the simp argument list.
-  [apply] simp only [extra, List.mem_cons, List.not_mem_nil, or_false] at member
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-⚠ [3356/3403] Built Dovetail.Examples.UseCases.CongestionRouting (4.9s)
-warning: Dovetail/Examples/UseCases/CongestionRouting.lean:80:35: This simp argument is unused:
-  List.mem_singleton
-
-Hint: Omit it from the simp argument list.
-  [apply] simp only [extra, List.mem_cons, List.not_mem_nil, or_false] at member
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-⚠ [3357/3403] Built Dovetail.Examples.UseCases.BilateralTrade (6.4s)
-warning: Dovetail/Examples/UseCases/BilateralTrade.lean:88:35: This simp argument is unused:
-  List.mem_singleton
-
-Hint: Omit it from the simp argument list.
-  [apply] simp only [extra, List.mem_cons, List.not_mem_nil, or_false] at member
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-⚠ [3358/3403] Built Dovetail.Examples.UseCases.BandwidthMarket (5.2s)
-warning: Dovetail/Examples/UseCases/BandwidthMarket.lean:78:35: This simp argument is unused:
-  List.mem_singleton
-
-Hint: Omit it from the simp argument list.
-  [apply] simp only [extra, List.mem_cons, List.not_mem_nil, or_false] at member
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-✔ [3359/3403] Built Dovetail.Consensus.ReliableBroadcast.Contracts (3.0s)
-⚠ [3360/3403] Built Dovetail.Examples.ReliableBroadcastAssumptions (6.9s)
-warning: Dovetail/Examples/ReliableBroadcastAssumptions.lean:103:40: This simp argument is unused:
-  List.mem_singleton
-
-Hint: Omit it from the simp argument list.
-  [apply] simp only [premises, List.mem_cons, List.not_mem_nil, or_false] at member
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-✔ [3361/3403] Built Dovetail.Examples.Bitcoin (11s)
-✔ [3362/3403] Built Dovetail.Privacy.PrivateSelection.Queries (3.7s)
-⚠ [3363/3403] Built Dovetail.Examples.AuctionEnvironment (5.8s)
-warning: Dovetail/Examples/AuctionEnvironment.lean:383:6: Unused tactic linter: `rw [steadySchedule]` does nothing
-
-Note: This linter can be disabled with `set_option linter.unusedTactic false`
-warning: Dovetail/Examples/AuctionEnvironment.lean:383:6: this tactic is never executed
-
-Note: This linter can be disabled with `set_option linter.unreachableTactic false`
-⚠ [3364/3403] Built Dovetail.Examples.AuctionDisclosure (4.1s)
+⚠ [3352/3403] Replayed Dovetail.Examples.AuctionDisclosure
 warning: Dovetail/Examples/AuctionDisclosure.lean:86:8: `if_neg` has been deprecated: Use `ite_eq_right` instead
 warning: Dovetail/Examples/AuctionDisclosure.lean:86:23: `if_pos` has been deprecated: Use `ite_eq_left` instead
 warning: Dovetail/Examples/AuctionDisclosure.lean:139:38: This simp argument is unused:
@@ -1680,16 +1506,121 @@ Hint: Omit it from the simp argument list.
   [apply] simp only [History.current_advance]
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-✔ [3365/3403] Built Dovetail.Examples.AuctionProcesses (3.8s)
-⚠ [3366/3403] Built Dovetail.Examples.SealedAuction (5.2s)
-warning: Dovetail/Examples/SealedAuction.lean:83:36: This simp argument is unused:
+⚠ [3353/3403] Replayed Dovetail.Examples.AuctionEnvironment
+warning: Dovetail/Examples/AuctionEnvironment.lean:395:6: Unused tactic linter: `rw [steadySchedule]` does nothing
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: Dovetail/Examples/AuctionEnvironment.lean:395:6: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+⚠ [3354/3403] Replayed Dovetail.Examples.UseCases.BandwidthMarket
+warning: Dovetail/Examples/UseCases/BandwidthMarket.lean:85:35: This simp argument is unused:
   List.mem_singleton
 
 Hint: Omit it from the simp argument list.
-  [apply] simp only [bundle, List.mem_cons, List.not_mem_nil, or_false] at member
+  [apply] simp only [extra, List.mem_cons, List.not_mem_nil, or_false] at member
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-⚠ [3367/3403] Replayed Dovetail.Institutions.ParticipatoryBudgeting.Allocation
+⚠ [3355/3403] Replayed Dovetail.Examples.UseCases.BilateralTrade
+warning: Dovetail/Examples/UseCases/BilateralTrade.lean:99:35: This simp argument is unused:
+  List.mem_singleton
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [extra, List.mem_cons, List.not_mem_nil, or_false] at member
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [3356/3403] Replayed Dovetail.Examples.UseCases.CongestionRouting
+warning: Dovetail/Examples/UseCases/CongestionRouting.lean:80:35: This simp argument is unused:
+  List.mem_singleton
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [extra, List.mem_cons, List.not_mem_nil, or_false] at member
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [3357/3403] Replayed Dovetail.Examples.UseCases.FacilityLocation
+warning: Dovetail/Examples/UseCases/FacilityLocation.lean:73:35: This simp argument is unused:
+  List.mem_singleton
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [extra, List.mem_cons, List.not_mem_nil, or_false] at member
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [3358/3403] Replayed Dovetail.Examples.UseCases.Housing
+warning: Dovetail/Examples/UseCases/Housing.lean:28:35: This simp argument is unused:
+  List.mem_singleton
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [extra, List.mem_cons, List.not_mem_nil, or_false] at member
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [3359/3403] Replayed Dovetail.Examples.UseCases.PeerPrediction
+warning: Dovetail/Examples/UseCases/PeerPrediction.lean:96:35: This simp argument is unused:
+  List.mem_singleton
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [extra, List.mem_cons, List.not_mem_nil, or_false] at member
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [3360/3403] Replayed Dovetail.Examples.UseCases.Plurality
+warning: Dovetail/Examples/UseCases/Plurality.lean:83:35: This simp argument is unused:
+  List.mem_singleton
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [extra, List.mem_cons, List.not_mem_nil, or_false] at member
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [3361/3403] Replayed Dovetail.Examples.UseCases.Procurement
+warning: Dovetail/Examples/UseCases/Procurement.lean:36:35: This simp argument is unused:
+  List.mem_singleton
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [extra, List.mem_cons, List.not_mem_nil, or_false] at member
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [3362/3403] Replayed Dovetail.Examples.UseCases.PublicProject
+warning: Dovetail/Examples/UseCases/PublicProject.lean:38:35: This simp argument is unused:
+  List.mem_singleton
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [extra, List.mem_cons, List.not_mem_nil, or_false] at member
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [3363/3403] Replayed Dovetail.Examples.UseCases.SponsoredSearch
+warning: Dovetail/Examples/UseCases/SponsoredSearch.lean:30:35: This simp argument is unused:
+  List.mem_singleton
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [extra, List.mem_cons, List.not_mem_nil, or_false] at member
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [3364/3403] Replayed Dovetail.Examples.UseCases.RoutingDynamics
+warning: Dovetail/Examples/UseCases/RoutingDynamics.lean:42:44: This simp argument is unused:
+  List.mem_singleton
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [dynamicExtra, List.mem_cons, List.not_mem_nil, or_false] at added
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [3365/3403] Replayed Dovetail.Examples.ReliableBroadcastAssumptions
+warning: Dovetail/Examples/ReliableBroadcastAssumptions.lean:103:40: This simp argument is unused:
+  List.mem_singleton
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [premises, List.mem_cons, List.not_mem_nil, or_false] at member
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [3369/3403] Replayed Dovetail.Mechanisms.CostSharing.Protocol
+warning: Dovetail/Mechanisms/CostSharing/Protocol.lean:52:26: `if_pos` has been deprecated: Use `ite_eq_left` instead
+warning: Dovetail/Mechanisms/CostSharing/Protocol.lean:54:26: `if_neg` has been deprecated: Use `ite_eq_right` instead
+warning: Dovetail/Mechanisms/CostSharing/Protocol.lean:68:42: This simp argument is unused:
+  Function.update_apply
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [reported, eq]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Dovetail/Mechanisms/CostSharing/Protocol.lean:147:24: `if_pos` has been deprecated: Use `ite_eq_left` instead
+⚠ [3373/3403] Replayed Dovetail.Institutions.ParticipatoryBudgeting.Allocation
 warning: Dovetail/Institutions/ParticipatoryBudgeting/Allocation.lean:111:29: `if_pos` has been deprecated: Use `ite_eq_left` instead
 warning: Dovetail/Institutions/ParticipatoryBudgeting/Allocation.lean:111:44: `if_pos` has been deprecated: Use `ite_eq_left` instead
 warning: Dovetail/Institutions/ParticipatoryBudgeting/Allocation.lean:194:25: `if_pos` has been deprecated: Use `ite_eq_left` instead
@@ -1708,34 +1639,62 @@ Hint: Omit it from the simp argument list.
   [apply] simp [Election.utility, approvalElection, Finset.sum_boole]
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-✔ [3368/3403] Built Dovetail.Mechanisms.Combinatorial.VCG (3.5s)
-⚠ [3369/3403] Built Dovetail.Examples.UseCases.Procurement (4.1s)
-warning: Dovetail/Examples/UseCases/Procurement.lean:36:35: This simp argument is unused:
+⚠ [3375/3403] Replayed Dovetail.Examples.AuctionCosts
+warning: Dovetail/Examples/AuctionCosts.lean:51:62: `if_false` has been deprecated: Use `ite_false` instead
+warning: Dovetail/Examples/AuctionCosts.lean:53:4: `if_neg` has been deprecated: Use `ite_eq_right` instead
+⚠ [3376/3403] Replayed Dovetail.Examples.AuctionComplete
+warning: Dovetail/Examples/AuctionComplete.lean:97:40: This simp argument is unused:
   List.mem_singleton
 
 Hint: Omit it from the simp argument list.
-  [apply] simp only [extra, List.mem_cons, List.not_mem_nil, or_false] at member
+  [apply] simp only [extensions, List.mem_cons, List.not_mem_nil, or_false] at member
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-⚠ [3370/3403] Built Dovetail.Examples.UseCases.PeerPrediction (4.8s)
-warning: Dovetail/Examples/UseCases/PeerPrediction.lean:96:35: This simp argument is unused:
+⚠ [3377/3403] Replayed Dovetail.Examples.AuctionAssurance
+warning: Dovetail/Examples/AuctionAssurance.lean:165:38: This simp argument is unused:
   List.mem_singleton
 
 Hint: Omit it from the simp argument list.
-  [apply] simp only [extra, List.mem_cons, List.not_mem_nil, or_false] at member
+  [apply] simp only [premises, List.mem_cons, List.not_mem_nil, or_false] at member
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-✔ [3371/3403] Built Dovetail.Mechanisms.FragmentFunding.Protocol (3.5s)
-✔ [3372/3403] Built Dovetail.Mechanisms.CostSharing.Scenarios (3.5s)
-⚠ [3373/3403] Built Dovetail.Examples.UseCases.RoutingDynamics (3.0s)
-warning: Dovetail/Examples/UseCases/RoutingDynamics.lean:42:44: This simp argument is unused:
+⚠ [3379/3403] Replayed Dovetail.Mechanisms.Combinatorial.Allocation
+warning: Dovetail/Mechanisms/Combinatorial/Allocation.lean:76:40: This simp argument is unused:
+  Function.update_apply
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [values, eq]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [3380/3403] Replayed Dovetail.Mechanisms.Combinatorial.Protocol
+warning: Dovetail/Mechanisms/Combinatorial/Protocol.lean:54:42: This simp argument is unused:
+  Function.update_apply
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [reported, eq]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Dovetail/Mechanisms/Combinatorial/Protocol.lean:98:2: try 'simp' instead of 'simpa'
+
+Note: This linter can be disabled with `set_option linter.unnecessarySimpa false`
+⚠ [3383/3403] Replayed Dovetail.Privacy.PrivateSelection.Protocol
+warning: Dovetail/Privacy/PrivateSelection/Protocol.lean:50:86: This simp argument is unused:
+  PMF.bind_pure_comp
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Protocol.Program.run, Protocol.Program.eval, Protocol.commandService, samplerProgram, rationalAnswer,
+    sampled, Sampling.law, PMF.pure_bind, PMF.map_bind, PMF.pure_map]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [3385/3403] Replayed Dovetail.Examples.PrivateSelection
+warning: Dovetail/Examples/PrivateSelection.lean:90:50: This simp argument is unused:
   List.mem_singleton
 
 Hint: Omit it from the simp argument list.
-  [apply] simp only [dynamicExtra, List.mem_cons, List.not_mem_nil, or_false] at added
+  [apply] simp only [bundle, requirements, List.mem_cons, List.not_mem_nil, or_false] at member
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-⚠ [3374/3403] Built Dovetail.Examples.ReliableBroadcastIntegration (11s)
+⚠ [3386/3403] Replayed Dovetail.Examples.ReliableBroadcastIntegration
 warning: Dovetail/Examples/ReliableBroadcastIntegration.lean:51:50: This simp argument is unused:
   List.mem_singleton
 
@@ -1750,32 +1709,7 @@ Hint: Omit it from the simp argument list.
   [apply] simp only [premises, Contracts.premises, List.mem_cons, List.not_mem_nil, or_false] at hp
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-⚠ [3375/3403] Built Dovetail.Examples.BitcoinAssumptions (4.6s)
-warning: Dovetail/Examples/BitcoinAssumptions.lean:61:38: This simp argument is unused:
-  List.mem_singleton
-
-Hint: Omit it from the simp argument list.
-  [apply] simp only [premises, List.mem_cons, List.not_mem_nil, or_false] at hp
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-✔ [3376/3403] Built Dovetail.Privacy.PrivateSelection.Rational (3.8s)
-⚠ [3377/3403] Built Dovetail.Examples.AuctionCosts (3.5s)
-warning: Dovetail/Examples/AuctionCosts.lean:51:62: `if_false` has been deprecated: Use `ite_false` instead
-warning: Dovetail/Examples/AuctionCosts.lean:53:4: `if_neg` has been deprecated: Use `ite_eq_right` instead
-✔ [3378/3403] Built Dovetail.Examples.AuctionRealization (3.3s)
-⚠ [3380/3403] Replayed Dovetail.Institutions.ParticipatoryBudgeting.Protocol
-warning: Dovetail/Institutions/ParticipatoryBudgeting/Protocol.lean:140:6: `if_pos` has been deprecated: Use `ite_eq_left` instead
-warning: Dovetail/Institutions/ParticipatoryBudgeting/Protocol.lean:147:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
-⚠ [3381/3403] Built Dovetail.Mechanisms.Combinatorial.Allocation (3.6s)
-warning: Dovetail/Mechanisms/Combinatorial/Allocation.lean:74:40: This simp argument is unused:
-  Function.update_apply
-
-Hint: Omit it from the simp argument list.
-  [apply] simp [values, eq]
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-✔ [3382/3403] Built Dovetail.Mechanisms.FragmentFunding.Scenarios (3.9s)
-⚠ [3383/3403] Built Dovetail.Examples.SharedInfrastructure (6.8s)
+⚠ [3387/3403] Replayed Dovetail.Examples.SharedInfrastructure
 warning: Dovetail/Examples/SharedInfrastructure.lean:75:35: This simp argument is unused:
   List.mem_singleton
 
@@ -1783,43 +1717,7 @@ Hint: Omit it from the simp argument list.
   [apply] simp only [extra, List.mem_cons, List.not_mem_nil, or_false] at member
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-⚠ [3384/3403] Built Dovetail.Privacy.PrivateSelection.Protocol (3.2s)
-warning: Dovetail/Privacy/PrivateSelection/Protocol.lean:50:86: This simp argument is unused:
-  PMF.bind_pure_comp
-
-Hint: Omit it from the simp argument list.
-  [apply] simp [Protocol.Program.run, Protocol.Program.eval, Protocol.commandService, samplerProgram, rationalAnswer,
-    sampled, Sampling.law, PMF.pure_bind, PMF.map_bind, PMF.pure_map]
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-⚠ [3385/3403] Built Dovetail.Examples.AuctionComplete (7.7s)
-warning: Dovetail/Examples/AuctionComplete.lean:97:40: This simp argument is unused:
-  List.mem_singleton
-
-Hint: Omit it from the simp argument list.
-  [apply] simp only [extensions, List.mem_cons, List.not_mem_nil, or_false] at member
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-⚠ [3387/3403] Built Dovetail.Mechanisms.Combinatorial.Protocol (3.6s)
-warning: Dovetail/Mechanisms/Combinatorial/Protocol.lean:54:42: This simp argument is unused:
-  Function.update_apply
-
-Hint: Omit it from the simp argument list.
-  [apply] simp [reported, eq]
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-warning: Dovetail/Mechanisms/Combinatorial/Protocol.lean:94:2: try 'simp' instead of 'simpa'
-
-Note: This linter can be disabled with `set_option linter.unnecessarySimpa false`
-⚠ [3388/3403] Built Dovetail.Examples.FragmentFunding (5.9s)
-warning: Dovetail/Examples/FragmentFunding.lean:99:35: This simp argument is unused:
-  List.mem_singleton
-
-Hint: Omit it from the simp argument list.
-  [apply] simp only [extra, List.mem_cons, List.not_mem_nil, or_false] at member
-
-Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-⚠ [3389/3403] Built Dovetail.Examples.SharedInfrastructureAssumptions (8.5s)
+⚠ [3388/3403] Replayed Dovetail.Examples.SharedInfrastructureAssumptions
 warning: Dovetail/Examples/SharedInfrastructureAssumptions.lean:72:38: This simp argument is unused:
   List.mem_singleton
 
@@ -1827,17 +1725,15 @@ Hint: Omit it from the simp argument list.
   [apply] simp only [premises, List.mem_cons, List.not_mem_nil, or_false] at member
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-✔ [3390/3403] Built Dovetail.Privacy.PrivateSelection.Scenarios (3.4s)
-⚠ [3391/3403] Built Dovetail.Examples.AuctionAssurance (5.1s)
-warning: Dovetail/Examples/AuctionAssurance.lean:165:38: This simp argument is unused:
+⚠ [3390/3403] Replayed Dovetail.Examples.FragmentFunding
+warning: Dovetail/Examples/FragmentFunding.lean:99:35: This simp argument is unused:
   List.mem_singleton
 
 Hint: Omit it from the simp argument list.
-  [apply] simp only [premises, List.mem_cons, List.not_mem_nil, or_false] at member
+  [apply] simp only [extra, List.mem_cons, List.not_mem_nil, or_false] at member
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-✔ [3393/3403] Built Dovetail.Mechanisms.Combinatorial.Scenarios (5.4s)
-⚠ [3394/3403] Built Dovetail.Examples.FragmentFundingAssumptions (9.9s)
+⚠ [3391/3403] Replayed Dovetail.Examples.FragmentFundingAssumptions
 warning: Dovetail/Examples/FragmentFundingAssumptions.lean:113:38: This simp argument is unused:
   List.mem_singleton
 
@@ -1845,15 +1741,17 @@ Hint: Omit it from the simp argument list.
   [apply] simp only [premises, List.mem_cons, List.not_mem_nil, or_false] at member
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-⚠ [3395/3403] Built Dovetail.Examples.PrivateSelection (13s)
-warning: Dovetail/Examples/PrivateSelection.lean:90:50: This simp argument is unused:
+⚠ [3392/3403] Replayed Dovetail.Examples.BitcoinAssumptions
+warning: Dovetail/Examples/BitcoinAssumptions.lean:61:38: This simp argument is unused:
   List.mem_singleton
 
 Hint: Omit it from the simp argument list.
-  [apply] simp only [bundle, requirements, List.mem_cons, List.not_mem_nil, or_false] at member
+  [apply] simp only [premises, List.mem_cons, List.not_mem_nil, or_false] at hp
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-✔ [3396/3403] Built Dovetail.Examples.AuctionAssumptions (3.7s)
+⚠ [3394/3403] Replayed Dovetail.Institutions.ParticipatoryBudgeting.Protocol
+warning: Dovetail/Institutions/ParticipatoryBudgeting/Protocol.lean:141:6: `if_pos` has been deprecated: Use `ite_eq_left` instead
+warning: Dovetail/Institutions/ParticipatoryBudgeting/Protocol.lean:149:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
 ⚠ [3397/3403] Replayed Dovetail.Examples.ParticipatoryBudgeting
 warning: Dovetail/Examples/ParticipatoryBudgeting.lean:118:50: This simp argument is unused:
   List.mem_singleton
@@ -1862,7 +1760,7 @@ Hint: Omit it from the simp argument list.
   [apply] simp only [bundle, requirements, List.mem_cons, List.not_mem_nil, or_false] at member
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-⚠ [3398/3403] Built Dovetail.Examples.CombinatorialAuction (5.6s)
+⚠ [3398/3403] Replayed Dovetail.Examples.CombinatorialAuction
 warning: Dovetail/Examples/CombinatorialAuction.lean:54:35: This simp argument is unused:
   List.mem_singleton
 
@@ -1870,8 +1768,7 @@ Hint: Omit it from the simp argument list.
   [apply] simp only [extra, List.mem_cons, List.not_mem_nil, or_false] at member
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-✔ [3399/3403] Built Dovetail.Examples.PrivateSelectionAssumptions (3.9s)
-⚠ [3400/3403] Built Dovetail.Examples.ParticipatoryBudgetingAssumptions (5.0s)
+⚠ [3401/3403] Replayed Dovetail.Examples.ParticipatoryBudgetingAssumptions
 warning: Dovetail/Examples/ParticipatoryBudgetingAssumptions.lean:78:40: This simp argument is unused:
   List.mem_singleton
 
@@ -1879,6 +1776,4 @@ Hint: Omit it from the simp argument list.
   [apply] simp only [premises, List.mem_cons, List.not_mem_nil, or_false] at hp
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-✔ [3401/3403] Built Dovetail.Examples.CombinatorialAuctionAssumptions (4.3s)
-✔ [3402/3403] Built Dovetail (3.8s)
 Build completed successfully (3403 jobs).

@@ -2,7 +2,7 @@ import Lean
 
 open Lean
 
--- Load compiled declarations without running extraction-module extensions.
+-- keep: Load compiled declarations without running extraction-module extensions.
 def main : IO Unit := do
   initSearchPath (← findSysroot)
   let env ← importModules (loadExts := false) #[{module := `RuntimeProof}] {} 0

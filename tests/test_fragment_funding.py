@@ -72,7 +72,7 @@ class FragmentFundingTests(unittest.TestCase):
         self.assertEqual(F(self.demo['invented_demands_attack_utility']), F(3, 4))
 
     def test_seeded_fragment_attacks_and_correlated_lotteries(self):
-        # Supplementary independent search, not the universal mathematical proof.
+        # keep: Supplementary independent search, not the universal mathematical proof.
         rng = random.Random(20260921)
         for _ in range(100):
             workloads = [{r for r in range(3) if rng.randrange(2)} for _ in range(3)]
@@ -93,7 +93,7 @@ class FragmentFundingTests(unittest.TestCase):
                 out = physical(workloads, costs, values, owners, fragments, bids)
                 self.assertGreaterEqual(sum(out['owner_charges']), out['cost'])
                 outcomes.append(out['owner_utilities'])
-            def profitable(payoff):
+            def profitable(payoff, baseline=baseline, coalition=coalition):
                 return (all(payoff[i] >= baseline[i] for i in coalition) and
                         any(payoff[i] > baseline[i] for i in coalition))
             self.assertFalse(any(map(profitable, outcomes)))

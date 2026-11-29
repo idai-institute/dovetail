@@ -153,7 +153,7 @@ class SourceFingerprintTests(unittest.TestCase):
         self.assertEqual(cli.excluded_imports(source), [])
 
     def test_downstream_packages_cannot_enter_root_certificates(self):
-        for package in ('lean2exec',):
+        for package in ('lean2exec', 'exchange'):
             with self.subTest(package=package):
                 before = cli.input_digest()
                 self.write(f'{package}/Helper.lean', 'theorem downstream : True := .intro\n')
@@ -172,8 +172,8 @@ class SourceFingerprintTests(unittest.TestCase):
                 source.write_text('import Auxiliary.Helpers\n')
 
     def test_alias_into_downstream_package_is_still_covered(self):
-        source = self.write('lean2exec/Helper.lean', 'def downstream := 1\n')
-        (self.root/'Aliased').symlink_to(self.root/'lean2exec', target_is_directory=True)
+        source = self.write('exchange/Helper.lean', 'def downstream := 1\n')
+        (self.root/'Aliased').symlink_to(self.root/'exchange', target_is_directory=True)
         before = cli.input_digest()
         source.write_text('def downstream := 2\n')
         self.assertNotEqual(before, cli.input_digest())

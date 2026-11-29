@@ -37,8 +37,8 @@ import tempfile
 from pathlib import Path
 
 TOOL_VERSION = 'c_manifest 1'
-PACKAGE = Path(__file__).resolve().parents[1]          # lean2exec/
-ROOT = PACKAGE.parent                                   # repository root
+PACKAGE = Path(__file__).resolve().parents[1]
+ROOT = PACKAGE.parent
 EXE = 'dovetail-auctions'
 ROOT_MODULE = 'Main'
 BIN = PACKAGE / '.lake/build/bin'
@@ -47,10 +47,8 @@ CONFIG_FILES = ['lean-toolchain', 'lake-manifest.json', 'lakefile.lean',
                 'lean2exec/lakefile.lean']
 OBJ_SUFFIX = '.o.export'
 
-
 class ManifestError(Exception):
     pass
-
 
 def sha256(path):
     h = hashlib.sha256()
@@ -59,11 +57,9 @@ def sha256(path):
             h.update(chunk)
     return h.hexdigest()
 
-
 def lean_prefix():
     prefix = subprocess.check_output(['lean', '--print-prefix'], cwd=PACKAGE, text=True).strip()
     return Path(prefix).resolve()
-
 
 def package_of(pkg_root):
     """Stable package name of a package root directory."""
@@ -76,7 +72,6 @@ def package_of(pkg_root):
     if pkg_root.parent == packages:
         return pkg_root.name
     raise ManifestError(f'module outside the known packages: {pkg_root}')
-
 
 def closure(saved):
     if saved:
@@ -91,7 +86,6 @@ def closure(saved):
     if not modules or modules[-1][0] != ROOT_MODULE:
         raise ManifestError('closure.lean output does not end with the root module')
     return modules
-
 
 def classify(modules, prefix):
     """Split the closure into toolchain modules and package modules.
@@ -123,7 +117,6 @@ def classify(modules, prefix):
         objects[obj] = (logical, c_path, package, name, olean)
     return objects, toolchain
 
-
 def lake_link():
     """The link command and response-file arguments Lake used."""
     trace = json.loads((BIN / f'{EXE}.trace').read_text())
@@ -136,7 +129,6 @@ def lake_link():
         raise ManifestError('link command does not use exactly one response file')
     args = shlex.split((BIN / f'{EXE}.rsp').read_text())
     return command, Path(rsp[0][1:]), args
-
 
 def compile_command(obj, c_path, prefix):
     trace = json.loads(Path(obj + '.trace').read_text())
@@ -209,7 +201,6 @@ def toolchain_libs(command, rsp_path, prefix, objects, executable):
         libs['$LEAN_PREFIX/' + p.relative_to(prefix).as_posix()] = sha256(p)
     return libs
 
-
 def build_manifest(saved_closure=None, stage=None):
     prefix = lean_prefix()
     githash = subprocess.check_output([str(prefix / 'bin/lean'), '--githash'], text=True).strip()
@@ -245,7 +236,7 @@ def build_manifest(saved_closure=None, stage=None):
     dependency_artifacts = {}
     for _logical, _c_path, package, name, olean in objects.values():
         if package in ('dovetail', 'dovetailAuctions'):
-            continue           # rebuilt from source by the verified build
+            continue
         rel = Path(*name.split('.')).with_suffix('.olean').as_posix()
         for suffix in ('', '.server', '.private'):
             f = Path(str(olean) + suffix)
@@ -272,7 +263,6 @@ def build_manifest(saved_closure=None, stage=None):
         'executable_sha256': executable,
     }
 
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--out', help='write the manifest here (default: standard output)')
@@ -293,7 +283,6 @@ def main():
               f'executable {manifest["executable_sha256"]}', file=sys.stderr)
     else:
         sys.stdout.write(text)
-
 
 if __name__ == '__main__':
     main()

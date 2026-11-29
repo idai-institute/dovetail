@@ -2,7 +2,7 @@ import Duper
 import Dovetail.Protocol.Verification
 import Dovetail.Protocol.AuditBackend
 
-/- Duper reconstructs ordinary Lean proofs; automation introduces no solver axiom. -/
+/- keep: Duper reconstructs ordinary Lean proofs; automation introduces no solver axiom. -/
 namespace DovetailAutomationTests
 example (P Q R : Prop) (h₁ : P → Q) (h₂ : Q → R) (h₃ : P) : R := by duper [*]
 

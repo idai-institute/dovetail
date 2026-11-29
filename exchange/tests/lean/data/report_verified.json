@@ -1,0 +1,37 @@
+{
+  "source_sha256": "9d2164e59cb315a035f5aabc7b08a729eee7327ccde14d1331542bb39cde0205",
+  "manifest_sha256": "2566170ac309244059176d0b80770959be27ce50c707fff922a51961c2a9eb8a",
+  "lean_toolchain": "leanprover/lean4:v4.19.0",
+  "status": "verified",
+  "module": "Dovetail.Exchange.Candidates.pxctest_provider.N00000000a001R1",
+  "bundle": "Dovetail.Exchange.Candidates.pxctest_provider.N00000000a001R1.bundle",
+  "certificate": "Dovetail.Exchange.Candidates.pxctest_provider.N00000000a001R1.certificate",
+  "specification_status": "matched",
+  "request_satisfied": true,
+  "specification_sha256": "a81a4c19f2b5afb28ffa4939431f03a361eeaa4c8701bb5a666407166370cd34",
+  "specification": "Dovetail.Exchange.Requests.pxctest_client.N00000000a001V1.specification",
+  "requirements": [
+    "data-access/fixed-model",
+    "data-access/only-learns-visible",
+    "data-access/delivers-visible"
+  ],
+  "requirement_count": 3,
+  "kernel_checked_declarations": 144,
+  "proof_body_status": "kernel-replayed",
+  "model_assumptions": [
+    "The requester fixes the data-access interface (a query is a list of field names, a reply is a list of rows), a stateless service over the provider's private dataset, and the pipelined arena, context and substrate of Dovetail.Exchange.DataAccess. Only the deterministic answering code varies.",
+    "Privacy is perfect privacy (equal laws) of every terminating client program's result and complete ordered call/reply transcript between datasets with the same visible rows. The visible rows include their number; values are strings.",
+    "The executor glue (Dovetail.Exchange.DataAccess.Exec: JSON parsing and IO) is trusted and outside the certificate; the entrypoint checks by rfl that it runs the certified code."
+  ],
+  "assumption_scope": "Descriptions supplied by the author; external implementation realization is not inferred.",
+  "evidence": "'Dovetail.Exchange.Candidates.pxctest_provider.N00000000a001R1.certificate' depends on axioms: [propext, Quot.sound, Classical.choice]\n[\"data-access/fixed-model\", \"data-access/only-learns-visible\", \"data-access/delivers-visible\"]\nDovetail certificate dependency and kernel-replay audit passed.\n",
+  "build": "(trimmed for the test fixture)",
+  "assurance": null,
+  "assumption_packages": null,
+  "assumption_policy": {
+    "status": "not-audited",
+    "scope": "No package policy was checked."
+  },
+  "banned_logical_axioms": [],
+  "deployment_status": "not-assessed"
+}

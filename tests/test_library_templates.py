@@ -40,7 +40,7 @@ class LibraryTemplateTests(unittest.TestCase):
                               candidate_dir='.', client='FixtureClient', provider='FixtureProvider',
                               neg='Fixture', version='1', round='1', **FIXTURES[entry['id']])
 
-                def render(text):
+                def render(text, values=values):
                     return re.sub(r'@@([^@]+)@@', lambda m: values[m[1]], text)
 
                 for section in ('spec', 'reference'):

@@ -42,7 +42,7 @@ def Expr.eval (registers : List Nat) : Expr → Option Nat
   | .register n => registers[n]? >>= checked
   | .binary op left right => do
     let a ← left.eval registers
-    -- Rust short circuiting is observable when the right operand faults.
+    -- keep: Rust short circuiting is observable when the right operand faults.
     if op = .and ∧ a = 0 then return 0
     if op = .or ∧ a ≠ 0 then return 1
     let b ← right.eval registers
@@ -153,7 +153,7 @@ theorem returned_absorbing (code : List Instruction) (s : State) (v : Nat)
 theorem cancel_waiting (code : List Instruction) (s : State) (r : Request) (d n : Nat)
     (h : s.status = .waiting r d n) : (step code s .cancel).status = .cancelled := by simp [step, h]
 
-/- The portable object format uses independent opcodes. Malformed encodings
+/- keep: The portable object format uses independent opcodes. Malformed encodings
 are rejected; a certificate identifies exactly which machine was decoded. -/
 structure ObjectInstruction where
   opcode : Nat

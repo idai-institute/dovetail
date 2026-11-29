@@ -42,7 +42,7 @@ def build_panel(archive: Path) -> dict:
         provenance['files'][name] = meta
         return rows
 
-    # Every timestamp is interpreted in UTC. Do not interpolate across gaps.
+    # keep: Every timestamp is interpreted in UTC. Do not interpolate across gaps.
     buckets = {}
     for index in range(int((STOP - START).total_seconds() // 3600)):
         hour = START + timedelta(hours=index)
@@ -137,7 +137,7 @@ def build_panel(archive: Path) -> dict:
             concentration.append({'date': '2022-05-06', **{k: row[k] for k in ['Top 10', 'Top 100', 'Top 1000']}})
 
     curve = read('curve/curve_ust_3pool_may7.parquet')
-    # Keep only observed large trades during the initial stress window, not
+    # keep: Keep only observed large trades during the initial stress window, not
     # addresses. Pool withdrawals are a separately sourced timeline, not here.
     curve_large_trades = [{'time': r['time'].isoformat() + 'Z',
                           **{k: r[k] for k in ['sell_amount', 'taker_side_sell', 'price_native', 'quote_asset']}}

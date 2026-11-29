@@ -1,11 +1,11 @@
-// Dovetail Auctions web interface. UNVERIFIED PLUMBING.
+// keep: Dovetail Auctions web interface. UNVERIFIED PLUMBING.
 // This script only builds the inputs, sends them to the local server (which runs
 // the dovetail-auctions executable) and displays what the executable returns.
 // It never computes a result. The executable's own text output is shown with
 // every result for comparison.
+// biome-ignore lint/suspicious/noRedundantUseStrict: keep: loaded as a classic browser script, not a module.
 'use strict';
 
-/* ---------- tiny DOM helper (text only, never innerHTML) ---------- */
 function h(tag, attrs, ...children) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
@@ -22,7 +22,6 @@ function h(tag, attrs, ...children) {
   return el;
 }
 
-/* ---------- example inputs (same as docs/examples) ---------- */
 const SEALED_ROUNDS = `{
   "rounds": [
     {
@@ -65,7 +64,6 @@ const COST_SHARING = `{
   "bids": [7, 6, 5, 1]
 }`;
 
-/* ---------- forms: the program's inputs, with its ranges ---------- */
 const slots = (key, label, who, n, max, abstain, def, help) =>
   ({ type: 'slots', key, label, who, n, max, abstain, def, help });
 const FORMS = {
@@ -109,7 +107,6 @@ const FORMS = {
     slots('cost', "Seller's cost", 'Seller', 1, 4, false, [1], '0–4.')] },
 };
 
-/* ---------- state ---------- */
 let META = null;
 let current = null;
 const formState = {};
@@ -122,11 +119,10 @@ async function api(path, body) {
   return data;
 }
 
-/* ---------- sidebar ---------- */
 function renderSidebar() {
   const nav = document.getElementById('mechanisms');
   nav.replaceChildren(...META.mechanisms.map(m => h('button', {
-    class: 'mech' + (current === m.key ? ' active' : ''), onclick: () => select(m.key) },
+    class: `mech${current === m.key ? ' active' : ''}`, onclick: () => select(m.key) },
     h('span', { class: 'key' }, m.key), h('span', { class: 'sum' }, m.summary))));
 }
 
@@ -138,7 +134,7 @@ function parseInfo(text) {
     if (/^\S.*:$/.test(line)) { section = line.slice(0, -1); continue; }
     if (!line.trim()) continue;
     if (section === 'Rules') out.rules.push(line.trim());
-    else if (section === 'Inputs') out.inputs.push(line.replace(/^  /, ''));
+    else if (section === 'Inputs') out.inputs.push(line.replace(/^ {2}/, ''));
     else if (section === 'Example') out.example = line.trim();
   }
   return out;
@@ -150,7 +146,8 @@ async function select(key) {
   renderSidebar();
   const main = document.getElementById('main');
   main.replaceChildren(h('p', { class: 'muted' }, 'Loading…'));
-  const info = infoCache[key] || (infoCache[key] = parseInfo((await api('/api/info?m=' + encodeURIComponent(key))).text));
+  if (!infoCache[key]) infoCache[key] = parseInfo((await api(`/api/info?m=${encodeURIComponent(key)}`)).text);
+  const info = infoCache[key];
   if (current !== key) return;
   const formCard = h('section', { class: 'card', id: 'formcard' }, buildForm(key));
   main.replaceChildren(
@@ -158,16 +155,16 @@ async function select(key) {
       h('h2', {}, info.title),
       h('ul', { class: 'rules' }, info.rules.map(r => h('li', {}, r))),
       h('details', {}, h('summary', {}, 'Inputs, as documented by the program'),
-        h('pre', { class: 'out' }, info.inputs.join('\n') + (info.example ? '\n\nExample:\n  ' + info.example : '')))),
+        h('pre', { class: 'out' }, info.inputs.join('\n') + (info.example ? `\n\nExample:\n  ${info.example}` : '')))),
     formCard,
     h('div', { id: 'result' }));
 }
 
-/* ---------- form ---------- */
 function buildForm(key) {
   const spec = FORMS[key];
-  const st = formState[key] || (formState[key] = initialState(spec));
-  // novalidate: the executable is the only validator, so its error message is always shown.
+  if (!formState[key]) formState[key] = initialState(spec);
+  const st = formState[key];
+  // keep: novalidate: the executable is the only validator, so its error message is always shown.
   const form = h('form', { novalidate: true, onsubmit: e => { e.preventDefault(); run(key); } });
   const redraw = () => document.getElementById('formcard').replaceChildren(buildForm(key));
 
@@ -187,7 +184,7 @@ function buildForm(key) {
 
   form.append(fieldsRow, modeRow);
   if (spec.example) {
-    const forced = spec.jsonWhen && spec.jsonWhen(st.values);
+    const forced = spec.jsonWhen?.(st.values);
     const box = h('details', { open: forced || st.useJson },
       h('summary', {}, forced ? 'Inputs as JSON' : 'Advanced: inputs as JSON (same as --input FILE)'),
       h('p', { class: 'help' }, spec.exampleNote || 'Edit the example or paste your own.'),
@@ -203,9 +200,9 @@ function buildForm(key) {
   return form;
 }
 
-// Fields shown only under a condition get their own slot ('bids@2'), because
+// keep: Fields shown only under a condition get their own slot ('bids@2'), because
 // cost-sharing has a preset 'bids' field and a custom 'bids' field.
-const fieldId = (fields, f) => f.showIf ? f.key + '@' + fields.indexOf(f) : f.key;
+const fieldId = (fields, f) => f.showIf ? `${f.key}@${fields.indexOf(f)}` : f.key;
 
 function initialState(spec) {
   const values = {};
@@ -223,7 +220,7 @@ function renderField(f, st, redraw) {
   if (f.type === 'slots') {
     const vals = st.values[f.key];
     const boxes = vals.map((v, i) => {
-      const slot = h('div', { class: 'slot' + (v === null ? ' abstained' : '') },
+      const slot = h('div', { class: `slot${v === null ? ' abstained' : ''}` },
         h('div', { class: 'who' }, f.n > 1 ? `${f.who} ${i}` : f.who),
         h('input', { type: 'number', min: 0, max: f.max, step: 1, value: v === null ? '' : v,
           disabled: v === null, 'aria-label': `${f.who} ${i}`,
@@ -246,7 +243,7 @@ function renderField(f, st, redraw) {
         f.choices.map(([v, label]) => h('option', { value: v, selected: st.values[f.key] === v ? 'selected' : null }, label))),
       f.help ? h('span', { class: 'help' }, f.help) : null);
   }
-  return h('div', { class: 'field' + (f.type === 'text' ? ' wide' : '') }, h('label', {}, f.label),
+  return h('div', { class: `field${f.type === 'text' ? ' wide' : ''}` }, h('label', {}, f.label),
     h('input', { type: f.type === 'number' ? 'number' : 'text', value: st.values[id] ?? '', min: f.type === 'number' ? 0 : null,
       oninput: e => { st.values[id] = e.target.value; } }),
     f.help ? h('span', { class: 'help' }, f.help) : null);
@@ -255,8 +252,9 @@ function renderField(f, st, redraw) {
 function collect(key) {
   const spec = FORMS[key];
   const st = formState[key];
-  const options = {}, flags = [];
-  const json = spec.jsonWhen && spec.jsonWhen(st.values) ? true : st.useJson;
+  const options = {};
+  const flags = [];
+  const json = spec.jsonWhen?.(st.values) ? true : st.useJson;
   if (!json) {
     for (const f of spec.fields) {
       if (f.showIf && !f.showIf(st.values)) continue;
@@ -270,7 +268,6 @@ function collect(key) {
   return { mechanism: key, mode: st.mode, name: st.name, options, flags, input_json: json ? st.json : '' };
 }
 
-/* ---------- run and render ---------- */
 async function run(key) {
   const btn = document.getElementById('runbtn');
   const out = document.getElementById('result');
@@ -291,7 +288,7 @@ const bid = v => v === null ? 'abstained' : String(v);
 const sum = xs => xs.reduce((a, b) => a + b, 0);
 const ordinal = n => ['no slot', 'second slot (1 click)', 'top slot (2 clicks)'][n] ?? `${n} clicks`;
 
-// Each view returns { headline, columns, rows: [{ hl, cells }], facts: [[label, value]] }.
+// keep: Each view returns { headline, columns, rows: [{ hl, cells }], facts: [[label, value]] }.
 const VIEWS = {
   'sealed': r => ({
     headline: r.winner === null || r.admitted_bids.every(b => b === null) ? 'No admitted bids: nothing is sold'
@@ -319,9 +316,9 @@ const VIEWS = {
   'combinatorial': r => ({
     headline: `Reported welfare ${r.welfare}`,
     columns: ['Bidder', 'Receives', 'Pays'],
-    rows: r.bundles.map((b, i) => ({ hl: b.length > 0, cells: [`Bidder ${i}`, b.length ? 'items ' + b.join(', ') : 'nothing', r.payments[i]] })),
+    rows: r.bundles.map((b, i) => ({ hl: b.length > 0, cells: [`Bidder ${i}`, b.length ? `items ${b.join(', ')}` : 'nothing', r.payments[i]] })),
     facts: [['Bidders', r.bidders], ['Items', r.items], ['Value bound', r.bound],
-            ['Assignment', r.assignment.map((b, k) => `item ${k} → ${b === null ? 'nobody' : 'bidder ' + b}`).join(' · ')]] }),
+            ['Assignment', r.assignment.map((b, k) => `item ${k} → ${b === null ? 'nobody' : `bidder ${b}`}`).join(' · ')]] }),
   'cost-sharing': r => ({
     headline: r.served.length ? `Served: ${r.served.join(', ')}` : 'Nobody is served',
     columns: ['Participant', 'Bid', 'Served', 'Pays'],
@@ -352,7 +349,7 @@ const VIEWS = {
 };
 
 function renderResult(key, res) {
-  const cmd = h('div', { class: 'cmd' }, '$ ' + res.command.map(quote).join(' '));
+  const cmd = h('div', { class: 'cmd' }, `$ ${res.command.map(quote).join(' ')}`);
   if (!res.json) {
     return h('section', { class: 'card' }, h('h3', {}, 'The program rejected the input'), cmd,
       h('div', { class: 'error' }, res.error || res.stderr || 'unknown error'));
@@ -368,7 +365,7 @@ function renderResult(key, res) {
     h('div', { class: 'thms' }, g.theorems.map(t => h('span', { class: 'thm', title: t }, t.split('.').slice(-1)[0]))))));
   return h('div', {},
     h('section', { class: 'card' },
-      h('h3', {}, 'Result' + (j.name ? ` · ${j.name}` : '') + ` · ${j.mode}` + (j.requested_mode !== j.mode ? ` (requested ${j.requested_mode})` : '')),
+      h('h3', {}, `Result${j.name ? ` · ${j.name}` : ''} · ${j.mode}${j.requested_mode !== j.mode ? ` (requested ${j.requested_mode})` : ''}`),
       view ? [
         h('p', { class: 'headline' }, view.headline),
         h('table', {}, h('thead', {}, h('tr', {}, view.columns.map(c => h('th', {}, c)))),
@@ -376,9 +373,9 @@ function renderResult(key, res) {
         view.facts.length ? h('div', { class: 'facts' }, view.facts.map(([k, v]) =>
           h('div', { class: 'fact' }, h('span', { class: 'k' }, k), h('span', { class: 'v' }, show(v))))) : null,
       ] : h('p', { class: 'muted' }, 'No view for this result; see the program output below.'),
-      h('p', {}, h('span', { class: 'badge ' + (check.passed ? 'ok' : 'bad') },
+      h('p', {}, h('span', { class: `badge ${check.passed ? 'ok' : 'bad'}` },
         check.passed ? '✓ run-time check passed' : '✗ run-time check FAILED'), ' ', h('span', { class: 'muted' }, check.check)),
-      res.stderr ? h('p', { class: 'muted' }, 'Note from the program: ' + res.stderr) : null),
+      res.stderr ? h('p', { class: 'muted' }, `Note from the program: ${res.stderr}`) : null),
     h('section', { class: 'card' },
       h('h3', {}, 'Proved in Lean for this code'), glist(proved, 'proved', '✓'),
       limits.length ? [h('h3', {}, 'Proved limits'), glist(limits, 'limit', '!')] : null,
@@ -390,17 +387,16 @@ function renderResult(key, res) {
       h('details', {}, h('summary', {}, 'JSON output'), h('pre', { class: 'out' }, JSON.stringify(j, null, 2)))));
 }
 
-/* ---------- start ---------- */
 (async function start() {
   try {
     META = await api('/api/meta');
   } catch (e) {
-    document.getElementById('main').replaceChildren(h('div', { class: 'error' }, 'Cannot reach the local server: ' + e.message));
+    document.getElementById('main').replaceChildren(h('div', { class: 'error' }, `Cannot reach the local server: ${e.message}`));
     return;
   }
   document.getElementById('version').textContent = META.version;
   const hash = document.getElementById('hash');
-  hash.textContent = 'sha256 ' + META.sha256.slice(0, 12) + '…';
+  hash.textContent = `sha256 ${META.sha256.slice(0, 12)}…`;
   hash.title = `SHA-256 of ${META.binary}, computed by the web server:\n${META.sha256}`;
   const fromHash = location.hash.slice(1);
   select(META.mechanisms.some(m => m.key === fromHash) ? fromHash : META.mechanisms[0].key);

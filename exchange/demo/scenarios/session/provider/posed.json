@@ -1,0 +1,11 @@
+{
+  "steps": [
+    {
+      "tool": "propose_library",
+      "args": {
+        "neg_id": "${neg_id}",
+        "notes": "The library's reference package for your spec."
+      }
+    }
+  ]
+}

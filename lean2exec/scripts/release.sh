@@ -83,7 +83,10 @@ cp "$SCRIPTS/verify_release.sh" "$WORK/verify_release.sh"
 chmod 755 "$WORK/verify_release.sh"
 
 echo "== SHA256SUMS"
-(cd "$WORK" && LC_ALL=C ls | grep -vxE 'SHA256SUMS(\.sig)?' | LC_ALL=C sort | xargs sha256sum > SHA256SUMS)
+# keep: find explicitly excludes both checksum files from the input list.
+# shellcheck disable=SC2094
+(cd "$WORK" && find . -maxdepth 1 -type f ! -name SHA256SUMS ! -name SHA256SUMS.sig -printf '%f\0' |
+  LC_ALL=C sort -z | xargs -0 sha256sum -- > SHA256SUMS)
 ssh-keygen -Y sign -f "$KEY" -n "$NAMESPACE" "$WORK/SHA256SUMS"
 
 echo "== check the release as users will (verify_release.sh)"

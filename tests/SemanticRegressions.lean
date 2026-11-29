@@ -77,7 +77,7 @@ theorem tied_timestamps_rejected (legal : List (Unit × Bool × Bool) → Prop) 
   have bad := h.1.2.1 writeOp (by simp [staleHistory]) 0 true rfl
   exact (Nat.lt_irrefl 0) bad
 
--- The repair still accepts an ordinary sequential write/read history.
+-- keep: The repair still accepts an ordinary sequential write/read history.
 def goodWrite : Properties.Operation Nat Unit Bool Bool := ⟨0, (), true, 0, some (1, true)⟩
 def goodRead : Properties.Operation Nat Unit Bool Bool := ⟨1, (), false, 2, some (3, true)⟩
 def goodWriteDone : Properties.Completed Nat Unit Bool Bool := ⟨0, (), true, true, 0, 1⟩

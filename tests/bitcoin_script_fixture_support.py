@@ -57,7 +57,7 @@ def tagged(tag, raw):
 
 
 def spending_transaction(script_sig, script_pubkey, witness, amount):
-    # Exactly Core test/util/transaction_utils.cpp's credit/spend constructors.
+    # keep: Exactly Core test/util/transaction_utils.cpp's credit/spend constructors.
     credit=(b'\x01\0\0\0\x01'+b'\0'*32+b'\xff'*4+vector(b'\0\0')+b'\xff'*4+
             b'\x01'+amount.to_bytes(8,'little')+vector(script_pubkey)+b'\0'*4)
     spend=(b'\x01\0\0\0'+(b'\0\x01' if witness else b'')+b'\x01'+hash256(credit)+b'\0'*4+

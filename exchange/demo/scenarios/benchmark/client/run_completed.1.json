@@ -1,0 +1,28 @@
+{
+  "steps": [
+    {
+      "tool": "get_output",
+      "args": {
+        "neg_id": "${neg_id}",
+        "run": 1
+      },
+      "save": "out"
+    },
+    {
+      "tool": "start_run",
+      "args": {
+        "neg_id": "${neg_id}",
+        "inputs": {
+          "queries": [
+            [
+              "stats",
+              "sales"
+            ]
+          ]
+        }
+      },
+      "save": "run"
+    }
+  ],
+  "final": "run 1 output: ${out}; started run ${run.run} for sales only"
+}

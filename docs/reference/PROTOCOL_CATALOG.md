@@ -7,7 +7,7 @@ The recorded validation covers **41 manifests and 515 named requirements**.
 **31** report package policy as not audited. All listed certificates
 passed the logical dependency audit. These are different kinds of coverage.
 
-Lean input fingerprint: `014c8eb3d99d2d8cdfb6eedee657192f1dfa0d6f506a7a0148356214c2790b1c`.
+Lean input fingerprint: `75ed4e97f6deb7317430a053bfd8e22d9fa6b0496cc92cce29a902e322ba644d`.
 
 This index reads [protocol-output.json](../../review/protocol-output.json), checks its
 fingerprint against the current Lean inputs, and links the selected proof modules.

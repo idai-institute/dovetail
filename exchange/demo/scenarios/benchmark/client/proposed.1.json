@@ -1,0 +1,18 @@
+{
+  "steps": [
+    {
+      "tool": "verify_proposal",
+      "args": {
+        "neg_id": "${neg_id}"
+      },
+      "save": "verified"
+    },
+    {
+      "tool": "request_human_review",
+      "args": {
+        "neg_id": "${neg_id}",
+        "summary": "Our spec is hand-written (no library entry), so please read what it lets us learn: for each department with >= 3 usable salaries, its headcount and mean salary rounded to 1,000; nothing else. Dovetail check-request passed for the provider's round-1 package against our sealed spec. Approve to accept."
+      }
+    }
+  ]
+}

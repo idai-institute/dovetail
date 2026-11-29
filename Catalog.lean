@@ -1,6 +1,6 @@
 import Dovetail
 
--- Every named proof in stress/coverage.json must elaborate.
+/-! Every named proof in stress/coverage.json must elaborate. -/
 #check Dovetail.Examples.Assurance.all_decline_is_nash
 #check Dovetail.Examples.Assurance.arbitrary_strategies_ledger_identity
 #check Dovetail.Examples.Assurance.honest_nash

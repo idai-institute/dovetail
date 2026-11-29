@@ -56,7 +56,7 @@ echo "build took $(( $(date +%s) - start )) s"
 echo "== fresh manifest"
 python3 "$WORK/dovetail/lean2exec/scripts/c_manifest.py" --out "$WORK/fresh.json"
 
-# Under a cgroup-v2 memory limit (the resource limiter), report out-of-memory
+# keep: Under a cgroup-v2 memory limit (the resource limiter), report out-of-memory
 # kills. memory.peak is not meaningful here: the 8 GB copy fills it with
 # reclaimable page cache.
 cg=/sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup 2>/dev/null || true)
