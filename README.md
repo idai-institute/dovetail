@@ -19,7 +19,7 @@ This repository holds the library and the systems built on it.
 | Verified executable | [`lean2exec/`](lean2exec/README.md) | `dovetail-auctions`: ten mechanism implementations with Lean proofs, a build audit and signed-release tooling |
 | Rust prototype | [`rust/`](rust/README.md) | Async Rust subset compiled to executable nodes, with Lean-checked lowering |
 | Documentation | [`docs/`](docs/README.md) | Guides, references, audits and research notes |
-| Website | [`website/`](website/) | The published documentation site |
+| Website | [`website/`](website/README.md) | Documentation site and proof explorer, served on the team VPN at `docs.idai.internal` |
 | Research | [`experiments/`](experiments/) | Unverified explorations, excluded from proofs and certificates |
 
 On this page: [Start here](#start-here) · [Build and check](#build-and-check) ·

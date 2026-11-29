@@ -66,8 +66,8 @@ function renderRegister() {
   $('#register').innerHTML=selected.length?selected.map(r=>`<details class="decision-row"><summary><span class="row-id">${r.id}</span><span class="row-title">${r.title}<small>${r.type}</small></span><span class="verdict ${r.decision.toLowerCase()}">${r.decision}</span><span class="progress ${r.status==='Implemented now'?'implemented':''}">${r.status}</span><span class="expand" aria-hidden="true">+</span></summary><div class="row-body"><p>${r.summary}</p><div class="boundary"><strong>Boundary</strong><p>${r.scope}</p></div><div class="row-sources">${r.evidence.map(p=>evidence(p,`${p.split('/').at(-1)} ↗`)).join('')}${r.lab?`<button class="text-button" data-open-lab="${r.lab}">Try the experiment →</button>`:''}</div></div></details>`).join(''):'<div class="empty">No matching decisions. Try a different search or filter.</div>';
 }
 async function openSource(path) {
-  const dialog=$('#source-dialog'); $('#source-title').textContent=path; $('#source-raw').href=`/source/${path}`; $('#source-content').textContent='Loading source…'; dialog.showModal();
-  try { const response=await fetch(`/source/${path}`); if(!response.ok) throw Error(`Source unavailable (${response.status})`); const text=await response.text(); if($('#source-title').textContent===path) $('#source-content').textContent=text; }
+  const dialog=$('#source-dialog'); $('#source-title').textContent=path; $('#source-raw').href=`source/${path}`; $('#source-content').textContent='Loading source…'; dialog.showModal();
+  try { const response=await fetch(`source/${path}`); if(!response.ok) throw Error(`Source unavailable (${response.status})`); const text=await response.text(); if($('#source-title').textContent===path) $('#source-content').textContent=text; }
   catch(error) {$('#source-content').textContent=error.message;}
 }
 document.addEventListener('click',e=>{

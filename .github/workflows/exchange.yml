@@ -19,6 +19,9 @@ on:
       - 'Dovetail/**'
       - 'protocols/**'
       - 'docs/theory/**'
+      - 'scripts/lint.py'
+      - 'lean-toolchain'
+      - '.github/workflows/exchange.yml'
   workflow_dispatch:
 permissions:
   contents: read
