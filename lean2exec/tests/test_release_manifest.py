@@ -134,12 +134,10 @@ def synthetic(tmp):
     notjson.write_bytes(b'release v1.2.0\n')
     expect(auth(tmp, 'v1.2.0', '--offline', notjson, sign(key, notjson)), 1, 'not valid JSON')
 
-    in_repo = PACKAGE / '.lake' / 'test_allowed_signers'
-    shutil.copyfile(tmp / 'allowed_signers', in_repo)
-    try:
+    with tempfile.TemporaryDirectory(prefix='.test-release-anchor-', dir=PACKAGE) as anchor_dir:
+        in_repo = Path(anchor_dir) / 'allowed_signers'
+        shutil.copyfile(tmp / 'allowed_signers', in_repo)
         expect(auth(tmp, 'v1.2.0', '--offline', good, good_sig, signers=in_repo), 2, 'not an independent trust anchor')
-    finally:
-        in_repo.unlink()
     for name in ['latest', '../v1.2.0', 'v1/2', '', '.hidden']:
         expect(auth(tmp, name, '--offline', good, good_sig), 2, 'invalid release name')
     expect(auth(tmp, 'v1.2.0', '--online', '--base-url', 'http://example.com/releases'), 2, 'must use https://')

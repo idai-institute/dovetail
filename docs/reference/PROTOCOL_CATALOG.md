@@ -7,7 +7,7 @@ The recorded validation covers **41 manifests and 515 named requirements**.
 **31** report package policy as not audited. All listed certificates
 passed the logical dependency audit. These are different kinds of coverage.
 
-Lean input fingerprint: `a2523be74972cce6dc39060cee1fb004a7f9cdff172df723cb1bbc44c2e0d95f`.
+Lean input fingerprint: `014c8eb3d99d2d8cdfb6eedee657192f1dfa0d6f506a7a0148356214c2790b1c`.
 
 This index reads [protocol-output.json](../../review/protocol-output.json), checks its
 fingerprint against the current Lean inputs, and links the selected proof modules.
@@ -752,7 +752,8 @@ Package policy: **accepted**. Requirements: **23**.
 - `recovery/every-crash-schedule-preserves-ledger-invariant`
 - `recovery/every-crash-schedule-refines-atomic-payments`
 - `recovery/interrupted-payment-applied-at-most-once`
-- `recovery/retry-after-any-interruption-pays-once`
+- `recovery/retry-matches-single-payment-attempt`
+  **retry equivalence** — For schedules concerning one project, an uninterrupted intent/execute retry has the ledger effect of one atomic payment attempt. Unselected, already-paid or unfunded requests may be rejected; this is not unconditional payment liveness.
 - `execution/exact-DSL-result`
 - `execution/exact-project-count-plus-one-calls`
 - `execution/all-selected-projects-paid`

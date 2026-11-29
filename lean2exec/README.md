@@ -1,7 +1,7 @@
 # lean2exec: the verified `dovetail-auctions` executable
 
 `lean2exec/` turns Dovetail's proved auction and market mechanisms into one terminal
-program for Linux x86-64, `dovetail-auctions`. It also provides a signed, hashed
+program for Linux x86-64 and AArch64, `dovetail-auctions`. It also provides a signed, hashed
 build and release pipeline, so anyone can check that a published executable was
 built from the proved code.
 
@@ -28,17 +28,19 @@ Contents:
 
 | | |
 | --- | --- |
-| Plan | All 11 steps of `PLAN.md` are done (branch `x86-emanuele`). |
-| Tests | The fast suite passes. The long tests passed when run separately: the tamper suite (27 checks) and the dry-run release (23 checks). `run_tests.sh --full` has not yet run start to finish in one go. Each of the 14 tamper cases in `PLAN.md` section 10 has a test. |
+| Plan | All 11 steps of `PLAN.md` are implemented. |
+| Tests | The fast suite passes on the reviewed AArch64 build. The original x86-64 implementation recorded separate passes for the tamper suite (27 checks) and dry-run release (23 checks); those results do not validate later changes. Run the full suite before publishing a release. Each of the 14 tamper cases in `PLAN.md` section 10 has a test. |
+| CI | `.github/workflows/lean2exec.yml` builds the package, runs the fast suite and checks the real C manifest when the library or package changes. |
 | Release | **None published yet.** No release key exists. The program reports release `unreleased`. The hashes of the executable we built are below. |
-| Reproducibility | Byte-identical rebuilds on one machine, at different paths and from scratch. Not yet checked on a second machine. |
-| Platform | Linux x86-64 only. The executable depends only on glibc. |
+| Reproducibility | The original x86-64 build was reproduced at different paths and from scratch on one machine. Cross-machine reproducibility remains unverified; comparisons require the same architecture and toolchain. |
+| Platform | Linux x86-64 and AArch64. The manifest records the architecture of the actual ELF executable. The executable depends only on glibc. |
 
 ## The executable we built, and how to check yours
 
-The executable is not published yet, so build it yourself and compare its hashes
-with these. The build is reproducible, so the same commit and toolchain should give
-the same file, byte for byte.
+The executable is not published yet. The hashes in this section are a historical
+x86-64 reference for the exact commit below. They are not expected to match another
+commit or an AArch64 build. For a current build, generate and verify its release
+manifest as described in [VERIFICATION.md](docs/VERIFICATION.md).
 
 These are the hashes of the `dovetail-auctions` we built. It was built from commit
 `2cf72b83951ee2fdc424fe1a3dd0bc909f2a4ab4` (branch `x86-emanuele`), with Lean 4.34.1
@@ -262,17 +264,15 @@ In rough order:
 2. **Check reproducibility on a second machine.** Run
    `verify_release.sh --build` on another computer and toolchain install, and confirm
    it produces the same executable hash.
-3. **Add lean2exec to the repository CI.** Today, a renamed Dovetail theorem breaks
-   lean2exec only when lean2exec itself is built.
-4. **Add a general, computable second-price auction.** This means a computable version
+3. **Add a general, computable second-price auction.** This means a computable version
    of `AuctionMechanism` for any number of bidders, with a proof that it equals the
    current definition. It is the natural first new mechanism.
-5. **Prove more of the program:**
+4. **Prove more of the program:**
    - general proofs for the fixed-size mechanisms;
    - the command-line parsing.
-6. **Narrow the trusted toolchain.** Hash clang and the linker separately, and find a
+5. **Narrow the trusted toolchain.** Hash clang and the linker separately, and find a
    way to detect a toolchain that misreports its version.
-7. **Later:**
+6. **Later:**
    - an online mode: networking, commit-reveal sealed bidding, authentication, TLS;
    - other platforms.
 

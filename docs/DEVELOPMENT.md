@@ -351,6 +351,14 @@ The default scope has `MemoryMax=2048M`, `MemorySwapMax=0`, and `CPUQuota=200%`.
 replays production declarations and their dependencies into fresh kernels.
 Replay children inherit the outer process-tree limit; the portable replay script
 does not create nested systemd scopes on CI runners.
+The replay runs several modules at once. It picks the number of parallel jobs
+from the machine: usable CPUs and available memory, both reduced by any enclosing
+cgroup limit. Each job is budgeted at 1.25 GiB of private memory on top of about
+3 GiB of shared, memory-mapped `.olean` files. Inside the default 2 GiB scope this
+gives one job, so behaviour under the wrapper is unchanged. `--jobs N` or
+`DOVETAIL_REPLAY_JOBS=N` overrides the choice. The first line of the replay log
+records the job count and why it was chosen; module results are always reported
+in module order.
 The wrapper sets `LEAN_NUM_THREADS=1` and preserves the calling environment and
 working directory. The memory budget covers the complete process tree, including
 Lake, Lean and any compiler subprocesses. Run one build invocation at a time.
