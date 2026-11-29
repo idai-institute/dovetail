@@ -28,13 +28,18 @@ class SourceLinkTests(unittest.TestCase):
         root = Path(self.tmp.name).resolve()
         for path in ['docs/GUIDE.md', 'docs/OTHER.md', 'docs/examples/Quota.lean',
                      'docs/research/TOPIC.md', 'Dovetail/Core.lean', 'protocols/a.json',
-                     'VALIDATION.md', 'website/content/guide/page.md']:
+                     'VALIDATION.md', 'website/content/guide/page.md', 'exchange/README.md']:
             (root / path).parent.mkdir(parents=True, exist_ok=True)
             (root / path).write_text('')
         self.root = root
         self.page = root / 'docs/GUIDE.md'
-        self.site = {root / p for p in ['docs/GUIDE.md', 'docs/OTHER.md',
-                                        'docs/research/TOPIC.md', 'website/content/guide/page.md']}
+        self.site = {root / p: site for p, site in {
+            'docs/GUIDE.md': 'developers/GUIDE.md',
+            'docs/OTHER.md': 'developers/OTHER.md',
+            'docs/research/TOPIC.md': 'developers/research/TOPIC.md',
+            'website/content/guide/page.md': 'guide/page.md',
+            'exchange/README.md': 'exchange/index.md',
+        }.items()}
         self.settings = _settings.Settings(repo_root=root, repo_url=REPO, source_ref='abc123',
                                            mounts={'developers': root / 'docs'})
 
@@ -48,6 +53,17 @@ class SourceLinkTests(unittest.TestCase):
         self.assertIsNone(self.resolve('OTHER.md'))
         self.assertIsNone(self.resolve('OTHER.md#a-heading'))
         self.assertIsNone(self.resolve('research/TOPIC.md'))
+
+    def test_cross_mount_links_use_published_paths_and_preserve_fragments(self):
+        self.assertEqual(self.resolve('../exchange/README.md?view=full#quick-start'),
+                         '../exchange/index.md?view=full#quick-start')
+        self.assertEqual(self.resolve('../docs/GUIDE.md#setup', self.root / 'exchange/README.md'),
+                         '../developers/GUIDE.md#setup')
+        self.assertEqual(self.resolve('../website/content/guide/page.md'), '../guide/page.md')
+
+    def test_links_from_nested_mounted_pages_keep_the_right_depth(self):
+        self.assertEqual(self.resolve('../../exchange/README.md', self.root / 'docs/research/TOPIC.md'),
+                         '../../exchange/index.md')
 
     def test_links_leaving_the_site_point_at_the_pinned_source(self):
         self.assertEqual(self.resolve('../Dovetail/Core.lean'),
