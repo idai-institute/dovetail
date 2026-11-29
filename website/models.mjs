@@ -12,7 +12,9 @@ export function coalition(baseline = 'decline', size = 1) {
   return {payoff, feasibleBest, wideBest:6, feasibleSafe:feasibleBest <= payoff, wideSafe:6 <= payoff};
 }
 export function participation(benchmark = 'zero') {
-  const recommended = 0, abstention = 1, outside = benchmark === 'zero' ? 0 : abstention;
+  const recommended = 0;
+  const abstention = 1;
+  const outside = benchmark === 'zero' ? 0 : abstention;
   return {recommended, abstention, outside, passes:outside <= recommended};
 }
 // keep: All-zero truthful auction values give utility zero; only the reservation
@@ -21,7 +23,9 @@ export function auctionParticipation(outside = 0) {
   return {recommended:0, outside, passes:outside <= 0};
 }
 export function accounting(claimed = 7, burned = 1) {
-  const previous = 20, subsidy = 6, fees = 2;
+  const previous = 20;
+  const subsidy = 6;
+  const fees = 2;
   const unclaimed = subsidy + fees - claimed;
   const balance = previous + subsidy - burned - unclaimed;
   return {previous, subsidy, fees, claimed, burned, unclaimed, balance,

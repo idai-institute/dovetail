@@ -335,7 +335,7 @@ new logical axiom or Bitcoin daemon is required.
 
 ## Build resource limits
 
-On a Linux host with a systemd user manager, run proof work through
+On a Linux host with cgroup v2 and a systemd user manager, run proof work through
 `python3 scripts/resource_limited_run.py -- COMMAND ...`. For example:
 
 ```sh
@@ -347,16 +347,29 @@ python3 scripts/resource_limited_run.py -- python3 scripts/kernel_replay.py
 ```
 
 The default scope has `MemoryMax=2048M`, `MemorySwapMax=0`, and `CPUQuota=200%`.
+Nested wrapper calls reuse an enclosing Dovetail scope when its memory, swap
+and CPU limits satisfy the requested ceilings. They share one process-tree
+budget. A stricter or unverifiable nested request fails closed; configure the
+limits on the outermost invocation. For the exchange toolkit, keep
+`PXC_LEAN_MEMORY_MIB` and `PXC_LEAN_CPU_PERCENT` consistent with that outer limit.
 `Audit.lean` checks logical-axiom dependencies; `scripts/kernel_replay.py` also
 replays production declarations and their dependencies into fresh kernels.
 Replay children inherit the outer process-tree limit; the portable replay script
 does not create nested systemd scopes on CI runners.
+The replay runs several modules at once. It picks the number of parallel jobs
+from the machine: usable CPUs and available memory, both reduced by any enclosing
+cgroup limit. Each job is budgeted at 1.25 GiB of private memory on top of about
+3 GiB of shared, memory-mapped `.olean` files. Inside the default 2 GiB scope this
+gives one job, so behaviour under the wrapper is unchanged. `--jobs N` or
+`DOVETAIL_REPLAY_JOBS=N` overrides the choice. The first line of the replay log
+records the job count and why it was chosen; module results are always reported
+in module order.
 The wrapper sets `LEAN_NUM_THREADS=1` and preserves the calling environment and
 working directory. The memory budget covers the complete process tree, including
 Lake, Lean and any compiler subprocesses. Run one build invocation at a time.
 A memory-limit failure is a failed check, never evidence that a proof passed.
 The wrapper refuses an unconstrained fallback if scope creation fails. This
-optional host tool requires Linux/systemd; the formal library remains portable.
+optional host tool requires Linux/systemd with cgroup v2; the formal library remains portable.
 
 `--memory-mib` and `--cpu-percent` explicitly override the limits; do not raise
 them automatically after a failed proof. The wrapper does not limit disk writes

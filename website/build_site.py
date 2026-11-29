@@ -25,7 +25,7 @@ sys.path.insert(0, str(SITE))
 import serve  # noqa: E402
 
 EXPLORER_ASSETS = ('index.html', 'app.js', 'data.js', 'models.mjs', 'styles.css')
-CITED = re.compile(r'(?<![\w/.-])((?:%s)/[\w./-]+)' % '|'.join(sorted(serve.SOURCE_DIRS)))
+CITED = re.compile(r'(?<![\w/.-])(?:source/)?((?:%s)/[\w./-]+)' % '|'.join(sorted(serve.SOURCE_DIRS)))
 
 
 def cited_sources() -> list[str]:

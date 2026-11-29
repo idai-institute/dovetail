@@ -42,7 +42,8 @@ pass the repository's axiom audit. Preserve `docs/ORIGINAL_FORMALIZATION.md`.
 | `experiments/`, `audits/` | Unverified research and audit witnesses (see *Proof boundaries*) |
 
 The exchange runs against this repository's library. `pxc setup-dovetail` clones the
-*library commit* (the last commit that changed anything outside `exchange/`) into
+*library commit* (the last commit that changed anything outside `exchange/`,
+excluding the generated `source-manifest.sha256`) into
 `exchange/work/dovetail`; see `exchange/docs/lean.md`. A library change that renames a
 declaration the exchange uses must update `exchange/` in the same pull request.
 

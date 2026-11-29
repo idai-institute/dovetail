@@ -72,6 +72,7 @@ theorem budget_balance (S : Participants n) :
   rw [Finset.sum_comm]
   exact Finset.sum_congr rfl (fun r _ => D.resource_paid S r)
 
+/-- Payments cover exactly the total cost of the resources the served group uses. -/
 theorem payment_balance (S : Participants n) :
     (∑ i, D.rule.payment S i) = D.totalCost S := by
   simpa [Rule.payment, ← Finset.sum_filter, rule] using D.budget_balance S

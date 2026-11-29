@@ -16,9 +16,9 @@ env -u UV_PROJECT_ENVIRONMENT uv run pxc setup-dovetail --sync-only  # after edi
 
 The command runs these steps. Each one is idempotent.
 
-1. **Clone.** It clones the repository at its *library commit* into `work/dovetail`: the last commit that changed anything outside `exchange/` (`git log -1 -- . ':(exclude)exchange'`). Commits that only touch the exchange keep the same pin, so the tree stays valid across them. It uses `git clone --shared --no-checkout` and then checks out a detached HEAD. The repository checkout is never modified. If `work/dovetail` already exists at a different commit, the command refuses to continue: move it aside and rerun after a library change.
-2. **`.lake`.** If the repository root has a built `.lake` (`lake build` at the root), and its `lake-manifest.json`, `lean-toolchain` and `lakefile.lean` are byte-identical to the pinned ones, the command copies that `.lake` with `cp -a`. This is a plain copy, not hard links. The copy goes into `.lake.partial` and is then renamed, so a half-finished copy is never mistaken for a complete one. If the pins differ or the root has no `.lake`, the command runs `lake exe cache get` through the limiter instead. That only provides mathlib oleans, so the first `dovetail-audit` link then has to compile everything natively, which is slow.
-   - The root checkout is at or after the pinned commit with identical pins, so every Dovetail `.olean` and native object is reused.
+1. **Clone.** It clones the repository at its *library commit* into `work/dovetail`: the last commit that changed anything outside `exchange/`, excluding the generated `source-manifest.sha256` (`git log -1 -- . ':(exclude)exchange' ':(exclude)source-manifest.sha256'`). Commits that only touch the exchange keep the same pin, so the tree stays valid across them. It uses `git clone --shared --no-checkout` and then checks out a detached HEAD. The repository checkout is never modified. If `work/dovetail` already exists at a different commit, the command refuses to continue: move it aside and rerun after a library change.
+2. **`.lake`.** If the repository root has a built `.lake` (`lake build` at the root), and its `lake-manifest.json`, `lean-toolchain` and `lakefile.lean` are byte-identical to the pinned ones, the command resolves the `.lake` directory and copies its contents with `cp -a`. A symlink at the donor path is followed before copying, so it cannot silently share the donor cache. An existing workspace cache that aliases the donor is rejected. This is a plain copy, not hard links. The copy goes into `.lake.partial` and is then renamed, so a half-finished copy is never mistaken for a complete one. If the pins differ or the root has no `.lake`, the command runs `lake exe cache get` through the limiter instead. That only provides mathlib oleans, so the first `dovetail-audit` link then has to compile everything natively, which is slow.
+   - Lake reuses unchanged artifacts and rebuilds modules whose source or dependencies differ from the donor checkout.
 3. **Sync.** It mirrors `lean/Dovetail/Exchange/**` into `work/dovetail/Dovetail/Exchange/`. Files are compared by content and replaced atomically.
    - `.pxc-sync.json` records the files that were synced. Only those files are deleted when they disappear from `lean/`.
    - The party areas `Requests/*` and `Candidates/*` are never touched, and `lean/` may not contain them.
@@ -31,7 +31,11 @@ Environment overrides:
 
 The step timings are written to `work/receipts/setup/last-setup.json`.
 
-### Measured timings (this host, 2 GiB limiter, `LEAN_NUM_THREADS=1`)
+### Historical workspace timings
+
+These measurements used an earlier workspace and its 10-test Lean suite, with a
+2 GiB limiter and `LEAN_NUM_THREADS=1`. They are not benchmarks of the current
+workspace or its expanded test suite.
 
 | Step | Time |
 |---|---|
@@ -52,14 +56,15 @@ The step timings are written to `work/receipts/setup/last-setup.json`.
 ## Resource rules (from `dovetail/AGENTS.md`)
 
 - Every `lake`/`lean` command, including `specification.py` and `dovetail.py`, runs as `python3 scripts/resource_limited_run.py -- …` with the workspace as cwd. That means a systemd user scope with 2 GiB, no swap, 200 % CPU and `LEAN_NUM_THREADS=1`.
-- A host that can give Lean more sets the limits in the environment (`src/pxc/lean/runner.py`). Each takes a positive integer or `all` (the whole machine); unset keeps the default above. The limiter itself is never skipped: every command still runs in its own scope and still fails closed. An invalid value raises `LimitError` before anything runs.
+- A host that can give Lean more sets the limits in the environment (`src/pxc/lean/runner.py`). Each takes a positive integer or `all` (the whole machine); unset keeps the default above. The limiter creates a scope or reuses a compatible enclosing Dovetail scope. An invalid value raises `LimitError` before anything runs.
 
   | Variable | Limiter setting | `all` |
   |---|---|---|
   | `PXC_LEAN_MEMORY_MIB` | `--memory-mib` (scope `MemoryMax`) | physical RAM |
   | `PXC_LEAN_CPU_PERCENT` | `--cpu-percent` (scope `CPUQuota`) | 100 × cores |
   | `PXC_LEAN_THREADS` | `LEAN_NUM_THREADS` inside the scope (`env LEAN_NUM_THREADS=N` before the command) | number of cores |
-- If the scope cannot be created, the run fails closed.
+- When the Python driver is already inside a Dovetail scope, its Lean commands share that process-tree budget. Keep the toolkit's memory and CPU ceilings consistent with the outer wrapper. A stricter nested request fails closed.
+- If the scope cannot be created or its enclosing limits cannot be verified, the run fails closed.
 - The toolkit never raises the budget on its own (only these variables do) and never retries without the limiter.
 - One job at a time. Every toolkit call that runs Lean or writes sources holds an exclusive `fcntl` lock on `work/dovetail/.pxc-lean.lock`:
   - the lock is re-entrant within a thread;
@@ -129,7 +134,7 @@ The report is stored verbatim, including failures (`{"status": "failed", "error"
 Specs go in `Dovetail/Exchange/Requests/<client>/N<12hex>V<version>.lean` (module `Dovetail.Exchange.Requests.<client>.N…V<v>`). Candidates go in `Dovetail/Exchange/Candidates/<provider>/N<12hex>R<round>.lean`. Use `core.lean_api` (`spec_module`, `candidate_module`, `module_path`, `relative_dir`) for these names.
 
 - **Lake.** Lake treats every `Dovetail.*` module as local to the `Dovetail` library through its root prefix, so these modules build without editing `Dovetail.lean`.
-- **Fingerprint.** Dovetail's `check-request` fingerprints **every `.lean` file in the tree**. A write anywhere in the tree while a check runs makes the check fail ("Source or dependency lock changed"), and the toolkit's lock prevents that for toolkit writes.
+- **Fingerprint.** Dovetail's `check-request` fingerprints the root library, custom local Lean modules, manifests, verifier scripts and dependency configuration. Top-level `audits/`, `experiments/`, `lean2exec/` and `exchange/`, plus Lake caches, are excluded. Root certificates cannot import excluded modules; a directory alias exposing their Lean files is still fingerprinted. Generated request modules in the checking workspace remain inputs. A write to a fingerprinted input while a check runs makes it fail ("Source or dependency lock changed"), and the toolkit's lock prevents that for toolkit writes.
   - Coding agents that edit `mine/` natively bypass the lock. A check that collides with them fails closed and can be retried.
 - **Seal invalidation.** A seal pins the source and `.olean` digests of the spec's whole local closure, which includes `Dovetail.Exchange.DataAccess(.Basic)`. **Changing those files invalidates existing seals**, as Dovetail intends: a changed foundation needs a new reviewed seal.
 - **Shared names.** Agent ids become Lean name components. Ids that are Lean keywords (`def`, `end`, `open`, …) would break the generated `namespace` lines.

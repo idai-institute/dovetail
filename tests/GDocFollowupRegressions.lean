@@ -126,6 +126,17 @@ example : IrreversibleCompletion (fun t : ℕ => 2 ≤ t) id := by
   intro t ht
   exact Nat.le_trans ht (Nat.le_succ t)
 
+/-- `Termination` rejects a completion that is later revoked. -/
+theorem termination_rejects_revocation :
+    ¬ Termination (fun t : ℕ => t ≠ 1) id := by
+  intro completion
+  exact completion.2 0 1 (by decide) (by decide) rfl
+
+example : Termination (fun t : ℕ => 2 ≤ t) id := by
+  refine ⟨⟨2, le_rfl⟩, persistent_of_step ?_⟩
+  intro t ht
+  exact Nat.le_trans ht (Nat.le_succ t)
+
 example : Examples.Congestion.requirement.Weak ∧ ¬ Examples.Congestion.requirement.Full :=
   ⟨Examples.Congestion.weak_implementation, Examples.Congestion.not_full_implementation⟩
 

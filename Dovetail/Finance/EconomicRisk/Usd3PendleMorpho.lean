@@ -93,7 +93,9 @@ theorem pt_redemption_tracks_usd3_recovery
   unfold ptRedemptionValue syOutPerPt impairedSyValue
   field_simp [indexNonzero]
 
-/-- Changing USD3 recovery does not change a time-only PT oracle. -/
+/-- Changing USD3 recovery does not change a time-only PT oracle. This holds by
+unfolding `ptOracleAtRecovery`, which does not read recovery; it records the
+modelling choice made in the definition and is not a certified requirement. -/
 theorem time_only_oracle_is_recovery_invariant
     (timeDiscount firstRecovery secondRecovery : ℝ) :
     ptOracleAtRecovery timeDiscount firstRecovery =

@@ -12,6 +12,8 @@ namespace Dovetail.Finance.EconomicRisk.AguaMorpho
 /-- The deployed virtual price depends on its accrued factor, not recovery. -/
 def virtualPriceAtRecovery (accruedFactor _recovery : ℝ) : ℝ := accruedFactor
 
+/-- Holds by unfolding `virtualPriceAtRecovery`, which does not read that argument. It records
+the modelling choice made in the definition and is not a certified requirement. -/
 theorem virtual_price_is_recovery_invariant
     (accruedFactor firstRecovery secondRecovery : ℝ) :
     virtualPriceAtRecovery accruedFactor firstRecovery =

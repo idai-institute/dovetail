@@ -6,7 +6,8 @@ Commands start in their own session so a timeout kills the whole process group (
 systemd-run, lake, lean).
 
 The limits are configurable for hosts that can give Lean more, never bypassed: the limiter
-still runs every command in its own scope and still fails closed. Each variable takes a
+creates a scope or reuses a compatible enclosing Dovetail scope, and fails closed
+when the requested limits cannot be enforced. Each variable takes a
 positive integer or `all` (the whole machine); unset keeps Dovetail's default.
 
     PXC_LEAN_MEMORY_MIB    scope memory limit in MiB          (all = physical RAM)

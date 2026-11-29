@@ -26,22 +26,29 @@ abbrev PureNash (out : Bids) : Prop := ∀ i alternative,
 set_option maxRecDepth 32768
 set_option maxHeartbeats 0
 
+/-- Bidding the recommended amount is a Nash equilibrium of the bandwidth market. -/
 theorem recommended_nash : mechanism.ReportNash := by
   change ∀ (_values : Player → Unit) (i : Player) (d : Option Bid),
     payoff (settle (Function.update (fun _ => some 1) i d)) i ≤ payoff (fun _ => 1) i
   decide +kernel
 
+/-- Everyone bidding 1 is the unique pure Nash equilibrium. -/
 theorem unique_pure_equilibrium : ∀ out : Bids, PureNash out ↔ out = fun _ => 1 := by decide +kernel
 
+/-- Shares never exceed the unit capacity, and with positive total demand the whole unit is
+allocated. -/
 theorem capacity : ∀ out : Bids, (∑ i, share out i) ≤ 1 ∧
     (0 < demand out → ∑ i, share out i = 1) := by decide +kernel
 
+/-- No client receives a negative share. -/
 theorem no_negative_share : ∀ (out : Bids) (i : Player), 0 ≤ share out i := by decide +kernel
 
 def wallet (out : Bids) (i : Player) : ℕ := 2 - (out i).val
 
+/-- Money is conserved: wallets and revenue always hold 4 in total. -/
 theorem accounting_identity : ∀ out : Bids, (∑ i, wallet out i) + demand out = 4 := by decide +kernel
 
+/-- In the equilibrium where everyone bids 1, each client's utility is 1/2. -/
 theorem equilibrium_participation : ∀ i : Player, payoff (fun _ => 1) i = 1 / 2 := by decide +kernel
 
 /-- Raising both bids buys no extra bandwidth but burns more surplus. -/

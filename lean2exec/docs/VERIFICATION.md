@@ -84,18 +84,25 @@ fails the build unless all of the following hold:
    program reaches Dovetail code only through its core, and calls no code implemented
    outside Lean's core libraries.
 3. **The verifier is pure Lean.** `verify-artifacts` reaches only Lean core code.
-4. **Each citation is about executed code.** Every cited theorem's statement mentions
-   the functions its mechanism executes (`Core.executedFunctionsOf`).
-5. **The executed code is sound.** The executed definitions use only the three standard
+4. **Citations are linked to executed code.** The audit checks for shared computed
+   functions between each theorem statement and its mechanism's executed functions
+   (`Core.executedFunctionsOf`). The explicitly listed `midpoint_manipulable` comparison
+   theorem is exempt because it describes a rule the executable does not run.
+5. **The executed definitions pass the axiom policy.** They use only the three standard
    axioms, and `sorryAx` is unreachable.
 6. **Lean's core is the real one.** Every `Init`, `Std` and `Lean` module comes from the
    toolchain's library, not from a file planted on the search path.
 7. **The entry points are the expected wrappers.** `Main.lean` and `VerifyMain.lean` are
    exactly the expected text.
 
-The verified build adds `leanchecker`. It replays every declaration of the 76 Dovetail and
+The verified build adds `leanchecker`. It replays every declaration of all Dovetail and
 `lean2exec` modules in the executable's closure through the kernel again, independently of
 the elaborator.
+
+The citation linkage check is syntactic. A tautology mentioning an executed function
+can satisfy it; the check does not establish that a cited proposition is a meaningful
+guarantee, or that the interface enforces all of its hypotheses. Review the theorem's
+statement and the mechanism's stated scope as well as the audit result.
 
 What a theorem guarantees is stated in `docs/USER_GUIDE.md` for each mechanism. The
 guarantees are about the Lean functions; the input parsing and output formatting around

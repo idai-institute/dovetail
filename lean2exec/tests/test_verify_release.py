@@ -151,6 +151,16 @@ def fast(tmp, keys):
     passes(verify('v9.0.0', signers, g, repo, '--checkout'), 'good release, clean checkout')
     ok(len((g / 'SHA256SUMS').read_text().splitlines()) == 14, 'SHA256SUMS lists 14 assets')
 
+    worktree = tmp / 'linked-worktree'
+    subprocess.run(['git', '-C', str(repo), 'worktree', 'add', '--quiet', '--detach',
+                    str(worktree), 'HEAD'], check=True)
+    ok((worktree / '.git').is_file(), 'linked checkout uses a Git metadata file')
+    passes(verify('v9.0.0', signers, g, worktree, '--checkout'), 'clean linked checkout')
+    (worktree / 'Dovetail/Extra.lean').write_text('theorem extra : True := trivial\n')
+    fails(verify('v9.0.0', signers, g, worktree, '--checkout'), 6,
+          'not in the release: Dovetail/Extra.lean', 'extra file in linked checkout')
+    subprocess.run(['git', '-C', str(repo), 'worktree', 'remove', '--force', str(worktree)], check=True)
+
     # keep: --checkout: the working tree must be exactly the release.
     victim = repo / 'Dovetail/Mechanisms/Combinatorial/Allocation.lean'
     original = victim.read_bytes()

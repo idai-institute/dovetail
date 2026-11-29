@@ -1,4 +1,5 @@
 export type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
+// biome-ignore lint/suspicious/noExplicitAny: keep: heterogeneous protocol audit records have no common field schema.
 export type Obj = { [k: string]: any };
 
 export interface RunSummary {

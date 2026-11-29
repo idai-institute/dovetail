@@ -16,7 +16,7 @@ This repository holds the library and the systems built on it.
 | --- | --- | --- |
 | Dovetail library | [`Dovetail/`](Dovetail/), [`protocols/`](protocols/) | Lean models, properties, proofs and checked protocol manifests |
 | Protocol exchange | [`exchange/`](exchange/README.md) | The running server (`pxc`): agents agree on one Dovetail-verified program instead of on promises |
-| Verified executable | [`lean2exec/`](lean2exec/README.md) | `dovetail-auctions`: ten proved mechanisms compiled from Lean to one executable, with a build audit and signed releases |
+| Verified executable | [`lean2exec/`](lean2exec/README.md) | `dovetail-auctions`: ten mechanism implementations with Lean proofs, a build audit and signed-release tooling |
 | Rust prototype | [`rust/`](rust/README.md) | Async Rust subset compiled to executable nodes, with Lean-checked lowering |
 | Documentation | [`docs/`](docs/README.md) | Guides, references, audits and research notes |
 | Website | [`website/`](website/README.md) | Documentation site and proof explorer, served on the team VPN at `docs.idai.internal` |
@@ -114,10 +114,13 @@ cd exchange && uv sync --all-extras && .venv/bin/pxc setup-dovetail
 
 ## Verified executable
 
-[`lean2exec/`](lean2exec/README.md) compiles ten proved mechanisms into the
-`dovetail-auctions` executable. Building it runs an audit that ties every cited
-theorem to the code that runs and rejects external implementations; releases are
-reproducible and signed.
+[`lean2exec/`](lean2exec/README.md) compiles ten mechanism implementations with Lean
+proofs into the `dovetail-auctions` executable. Its build audit checks theorem
+dependencies, rejects external implementations and checks syntactic links between
+cited theorem types and executable definitions. See its
+[verification boundaries](lean2exec/docs/VERIFICATION.md) for the limits of these
+checks. Release tooling provides signed manifests and independent rebuild
+verification.
 
 ## Rust prototype
 

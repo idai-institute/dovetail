@@ -41,6 +41,7 @@ theorem threshold_update (r : Reports) (i : Player) (d : Option Cost) :
   funext p j
   by_cases eq : j = i <;> simp [eq]
 
+/-- The winner is paid its critical threshold: the lowest competing cost, or the buyer's maximum. -/
 theorem payment_threshold (r : Reports) (i : Player) (wins : winner r = some i) : payment r = threshold r i := by
   unfold payment threshold
   congr 1
@@ -55,6 +56,8 @@ theorem threshold_cases : ∀ (r : Reports) (i : Player), r i ≠ none →
     (winner r ≠ some i → threshold r i ≤ (r i).getD 4) := by
   decide +kernel
 
+/-- A supplier who reports its true cost never ends with a negative payoff, whatever the others
+report. -/
 theorem truthful_nonnegative (r : Reports) (i : Player) (cost : Cost) :
     0 ≤ payoff cost (settle (Function.update r i (some cost))) i := by
   by_cases wins : winner (Function.update r i (some cost)) = some i
@@ -67,6 +70,8 @@ theorem truthful_nonnegative (r : Reports) (i : Player) (cost : Cost) :
     exact sub_nonneg.mpr (by exact_mod_cast bound)
   · simp [payoff, settle, wins]
 
+/-- Reporting one's true cost is a dominant strategy: no alternative report, including abstaining,
+gives a supplier a higher payoff. -/
 theorem report_dominance : ∀ (cost : Cost) (r : Reports) (i : Player) (d : Option Cost),
     payoff cost (settle (Function.update r i d)) i ≤
       payoff cost (settle (Function.update r i (some cost))) i := by
@@ -84,20 +89,24 @@ theorem report_dominance : ∀ (cost : Cost) (r : Reports) (i : Player) (d : Opt
       exact sub_nonpos.mpr (by exact_mod_cast bound)
   · simpa [payoff, settle, dev] using truthful_nonnegative r i cost
 
+/-- The procurement mechanism is dominant-strategy truthful. -/
 theorem dominant : mechanism.Dominant := fun values r i d => report_dominance (values i) r i d
 
+/-- The procurement mechanism is individually rational: truthful suppliers never lose. -/
 theorem participation : mechanism.IndividuallyRational := by
   intro values i
   have h := truthful_nonnegative (fun j => some (values j)) i (values i)
   simp only [Function.update_eq_self] at h
   exact h
 
+/-- The winner submitted the lowest reported cost. -/
 theorem efficient : ∀ (r : Reports) (i : Player), winner r = some i →
     ∃ cost, r i = some cost ∧ ∀ j c, r j = some c → cost ≤ c := by decide +kernel
 
 def buyer (out : Outcome) : ℕ := if out.1.isSome then 4 - out.2.val else 4
 def supplier (out : Outcome) (i : Player) : ℕ := if out.1 = some i then out.2.val else 0
 
+/-- Money is conserved: the buyer and the suppliers always hold 4 in total. -/
 theorem accounting_identity : ∀ out : Outcome, buyer out + ∑ i, supplier out i = 4 := by decide +kernel
 
 theorem payoff_bounded : ∀ (cost : Cost) (out : Outcome) (i : Player), |payoff cost out i| ≤ 4 := by

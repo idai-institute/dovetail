@@ -20,13 +20,17 @@ def charge (M : Menu Outcome) (r : Reports n Outcome) (i : Fin n) : ℚ :=
 def payoff (M : Menu Outcome) (values reports : Reports n Outcome) (i : Fin n) : ℚ :=
   values i (allocate M reports) - charge M reports i
 
+/-- The chosen allocation is one of the menu's candidates. -/
 theorem feasible (M : Menu Outcome) (r : Reports n Outcome) : allocate M r ∈ M.candidates :=
   M.maximize_mem _
 
+/-- The chosen allocation maximises the total reported value among the menu's candidates. -/
 theorem efficient (M : Menu Outcome) (r : Reports n Outcome) (a : Outcome) (member : a ∈ M.candidates) :
     (∑ i, r i a) ≤ ∑ i, r i (allocate M r) := by
   simpa [Groves.total, allocate] using M.maximize_optimal (Groves.total (fun _ => 0) r) a member
 
+/-- Reporting one's true values for every outcome is a dominant strategy: no alternative report
+gives a bidder a higher payoff. -/
 theorem dominant_truthful (M : Menu Outcome) (values reports : Reports n Outcome)
     (i : Fin n) (alternative : Outcome → ℚ) :
     payoff M values (Function.update reports i alternative) i ≤
@@ -46,9 +50,12 @@ theorem dominant_truthful (M : Menu Outcome) (values reports : Reports n Outcome
   dsimp [honest, deviant] at best
   linarith
 
+/-- No bidder is paid: every charge is nonnegative. -/
 theorem no_subsidy (M : Menu Outcome) (r : Reports n Outcome) (i : Fin n) : 0 ≤ charge M r i :=
   sub_nonneg.mpr (M.maximize_optimal _ _ (feasible M r))
 
+/-- A truthful bidder whose values are nonnegative on every candidate outcome never ends with
+negative payoff. -/
 theorem individual_rationality (M : Menu Outcome) (values : Reports n Outcome) (i : Fin n)
     (nonnegative : ∀ a ∈ M.candidates, 0 ≤ values i a) : 0 ≤ payoff M values values i := by
   let outside := M.maximize (Groves.other (fun _ => 0) values i)

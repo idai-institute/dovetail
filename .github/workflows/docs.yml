@@ -1,6 +1,7 @@
 name: Documentation site
 on:
   push:
+    branches: [main]
     paths: ['docs/**', 'website/**', 'mkdocs.yml', 'exchange/README.md', 'exchange/docs/**', 'lean2exec/README.md', '.github/workflows/docs.yml']
   pull_request:
     paths: ['docs/**', 'website/**', 'mkdocs.yml', 'exchange/README.md', 'exchange/docs/**', 'lean2exec/README.md', '.github/workflows/docs.yml']

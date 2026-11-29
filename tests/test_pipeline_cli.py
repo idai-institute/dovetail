@@ -68,7 +68,7 @@ with tempfile.TemporaryDirectory() as directory:
                 assert report['kernel_checked_declarations'] is None
                 assert report['proof_body_status'] == 'not-replayed'
             if auction:
-                assert report['requirement_count'] == 34
+                assert report['requirement_count'] == 36
                 assert len(report['requirements']) == report['requirement_count']
                 assert 'server/materialized-ledger-consistency' in report['requirements']
                 assert {'settlement/exact-payment-balance',

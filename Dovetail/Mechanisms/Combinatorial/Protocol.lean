@@ -53,6 +53,8 @@ theorem reported_update (r : Submitted n m bound) (i : Fin n) (alternative : Opt
   funext j a
   by_cases eq : j = i <;> simp [reported, Function.update_apply, eq]
 
+/-- The combinatorial auction mechanism is dominant-strategy truthful for every menu and value
+bound. -/
 theorem dominant (M : Menu (Assignment n m)) (bound : ℕ) : (mechanism M bound).Dominant := by
   intro v r i alternative
   change payoff M (valueReports v) (reported (Function.update r i alternative)) i ≤
@@ -60,6 +62,7 @@ theorem dominant (M : Menu (Assignment n m)) (bound : ℕ) : (mechanism M bound)
   rw [reported_update, reported_update]
   exact dominant_truthful M (valueReports v) (reported r) i _
 
+/-- The combinatorial auction mechanism is individually rational for every menu and value bound. -/
 theorem participation (M : Menu (Assignment n m)) (bound : ℕ) : (mechanism M bound).IndividuallyRational := by
   intro v i
   exact individual_rationality M (valueReports v) i (fun a _ => reported_nonnegative _ i a)
@@ -88,11 +91,13 @@ noncomputable def setup (M : Menu (Assignment n m)) (bound : ℕ) : (mechanism M
 theorem arbitrary_memory_incentive (M : Menu (Assignment n m)) (bound : ℕ) :
     (setup M bound).MemoryIncentive := (setup M bound).memory_incentive (dominant M bound)
 
+/-- Escrow is fully accounted for: refunds and payments add up to the deposits, `n * bound`. -/
 theorem escrow_accounting_identity (M : Menu (Assignment n m)) (r : Submitted n m bound) :
     (∑ i, ((bound : ℚ) - (settle M r).payments i)) +
       (∑ i, (settle M r).payments i) = n * (bound : ℚ) := by
   simpa using accounting_identity M (reported r) (fun _ => (bound : ℚ))
 
+/-- No payment exceeds a bidder's deposit, the value bound. -/
 theorem solvent (M : Menu (Assignment n m)) (r : Submitted n m bound) (i : Fin n) :
     0 ≤ (bound : ℚ) - (settle M r).payments i := sub_nonneg.mpr ((settle M r).bounded i)
 end Dovetail.Mechanisms.Combinatorial

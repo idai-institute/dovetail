@@ -41,10 +41,11 @@ def dovetail_source() -> Path:
 
 
 def library_commit(source: Path) -> str:
-    """The pinned library commit: the last one that changed anything outside `exchange/`.
+    """The latest commit changing library-side files, excluding the generated source inventory.
 
     Commits that only touch the exchange keep the same pin, so `work/dovetail` stays valid."""
-    done = subprocess.run(["git", "-C", str(source), "log", "-1", "--format=%H", "--", ".", ":(exclude)exchange"],
+    done = subprocess.run(["git", "-C", str(source), "log", "-1", "--format=%H", "--", ".",
+                           ":(exclude)exchange", ":(exclude)source-manifest.sha256"],
                           text=True, capture_output=True)
     if done.returncode or not done.stdout.strip():
         raise RuntimeError(f"cannot find the library commit of {source}: {done.stderr.strip()}")

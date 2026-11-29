@@ -57,7 +57,9 @@ function preset(name) {
 }
 
 $('#strategies').addEventListener('input', updateStrategies);
-document.querySelectorAll('[data-preset]').forEach(button => button.addEventListener('click', () => preset(button.dataset.preset)));
+for (const button of document.querySelectorAll('[data-preset]')) {
+  button.addEventListener('click', () => preset(button.dataset.preset));
+}
 $('#truthful').addEventListener('click', () => {
   inputs().values.forEach((value, i) => { $(`#bid-${i}`).value = value; });
   updateStrategies();
@@ -87,7 +89,7 @@ function pause() {
 function nextEvent() {
   if (!lastRun || cursor >= lastRun.trace.events.length) return;
   const event = lastRun.trace.events[cursor++];
-  document.querySelectorAll('[data-node]').forEach(node => node.classList.remove('active'));
+  for (const node of document.querySelectorAll('[data-node]')) node.classList.remove('active');
   const node = $(`[data-node="${event.node}"]`);
   node.classList.add('active');
   node.querySelector('small').textContent = event.kind === 'complete' ? (event.status.value === 16 ? 'Aborted' : 'Returned') : event.kind === 'hello' ? 'Connected' : event.kind === 'sent' ? 'Message sent' : event.kind === 'delivered' ? 'Message received' : 'Result published';
@@ -103,7 +105,7 @@ function nextEvent() {
     $('#play').disabled = true;
     $('#step').disabled = true;
     $('#run-status').textContent = 'Execution complete · replay finished';
-    document.querySelectorAll('[data-node]').forEach(n => n.classList.remove('active'));
+    for (const node of document.querySelectorAll('[data-node]')) node.classList.remove('active');
   }
 }
 
@@ -118,10 +120,10 @@ function resetReplay() {
   pause();
   cursor = 0;
   $('#events').replaceChildren();
-  document.querySelectorAll('[data-node]').forEach(node => {
+  for (const node of document.querySelectorAll('[data-node]')) {
     node.classList.remove('active');
     node.querySelector('small').textContent = 'Ready';
-  });
+  }
   $('#event-count').textContent = `0 / ${lastRun.trace.events.length} events`;
   $('#play').disabled = false;
   $('#step').disabled = false;
@@ -163,7 +165,7 @@ $('#auction-form').addEventListener('submit', async event => {
   event.preventDefault();
   pause();
   $('#error').hidden = true;
-  document.querySelectorAll('button').forEach(button => { button.disabled = true; });
+  for (const button of document.querySelectorAll('button')) button.disabled = true;
   $('#strategies').disabled = true;
   $('#run-status').textContent = 'Running the Rust auction…';
   try {
@@ -178,7 +180,7 @@ $('#auction-form').addEventListener('submit', async event => {
     $('#run-status').textContent = 'Run failed';
   } finally {
     $('#strategies').disabled = false;
-    document.querySelectorAll('#auction-form button').forEach(button => { button.disabled = false; });
+    for (const button of document.querySelectorAll('#auction-form button')) button.disabled = false;
     $('#replay').disabled = !lastRun;
     $('#download').disabled = !lastRun;
   }

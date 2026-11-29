@@ -152,6 +152,32 @@ class SourceFingerprintTests(unittest.TestCase):
             'def quoted := `(import audits.Quoted)\n')
         self.assertEqual(cli.excluded_imports(source), [])
 
+    def test_downstream_packages_cannot_enter_root_certificates(self):
+        for package in ('lean2exec', 'exchange'):
+            with self.subTest(package=package):
+                before = cli.input_digest()
+                self.write(f'{package}/Helper.lean', 'theorem downstream : True := .intro\n')
+                self.write(f'{package}/work/clone/Dovetail/Generated.lean', 'def generated := 1\n')
+                self.assertEqual(before, cli.input_digest())
+                manifest = self.write('protocols/downstream.json', json.dumps({
+                    'schema': 'dovetail-verification-v1', 'module': f'{package}.Helper',
+                    'bundle': 'bundle', 'certificate': 'certificate', 'assumptions': []}))
+                with self.assertRaisesRegex(ValueError, 'outside the report fingerprint'):
+                    cli.check_manifest(manifest)
+                manifest.unlink()
+                source = self.write('Auxiliary/Protocol.lean',
+                                    f'module\npublic import {package}.Helper\n')
+                with self.assertRaisesRegex(ValueError, 'outside the report fingerprint'):
+                    cli.input_digest()
+                source.write_text('import Auxiliary.Helpers\n')
+
+    def test_alias_into_downstream_package_is_still_covered(self):
+        source = self.write('exchange/Helper.lean', 'def downstream := 1\n')
+        (self.root/'Aliased').symlink_to(self.root/'exchange', target_is_directory=True)
+        before = cli.input_digest()
+        source.write_text('def downstream := 2\n')
+        self.assertNotEqual(before, cli.input_digest())
+
     def test_quoted_root_with_a_literal_dot_is_not_a_directory(self):
         source = self.write('Auxiliary/Protocol.lean', 'import «audits.Helper»\n')
         self.assertEqual(cli.excluded_imports(source), [])

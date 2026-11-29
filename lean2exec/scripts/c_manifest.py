@@ -92,6 +92,11 @@ def classify(modules, prefix):
 
     Returns {object path: (logical C path, C path, package, module, olean path)}."""
     lib = prefix / 'lib/lean'
+    packages = (ROOT / '.lake/packages').resolve()
+    roots = [ROOT, PACKAGE]
+    if packages.is_dir():
+        roots.extend(path for path in sorted(packages.iterdir()) if path.is_dir())
+    builds = [(root, (root / '.lake/build/lib/lean').resolve()) for root in roots]
     objects, toolchain = {}, []
     for name, olean in modules:
         olean = olean.resolve()
@@ -99,14 +104,17 @@ def classify(modules, prefix):
             toolchain.append(name)
             continue
         rel = Path(*name.split('.'))
-        build = olean.parents[len(rel.parts) - 1]
-        if olean != build / rel.with_suffix('.olean') or build.parts[-4:] != ('.lake', 'build', 'lib', 'lean'):
+        owners = [root for root, build in builds if olean == build / rel.with_suffix('.olean')]
+        if len(owners) != 1:
             raise ManifestError(f'unexpected .olean location for {name}: {olean}')
-        pkg_root = build.parents[3]
+        pkg_root = owners[0]
         c_path = pkg_root / '.lake/build/ir' / rel.with_suffix('.c')
         package = package_of(pkg_root)
         logical = f'{package}/{rel.with_suffix(".c").as_posix()}'
-        objects[str(c_path) + OBJ_SUFFIX] = (logical, c_path, package, name, olean)
+        obj = str(Path(str(c_path) + OBJ_SUFFIX).resolve())
+        if obj in objects:
+            raise ManifestError(f'modules share the same object file: {obj}')
+        objects[obj] = (logical, c_path, package, name, olean)
     return objects, toolchain
 
 def lake_link():
@@ -131,16 +139,43 @@ def compile_command(obj, c_path, prefix):
     out = [normalize(a, prefix, {obj: '$OUT', str(c_path): '$SRC'}) for a in args]
     return out
 
+
+def same_argument_path(arg, path):
+    """Match recorded absolute file arguments through cache-directory aliases."""
+    if arg == path:
+        return True
+    if arg.startswith('@') != path.startswith('@'):
+        return False
+    actual, expected = Path(arg.removeprefix('@')), Path(path.removeprefix('@'))
+    return actual.is_absolute() and expected.is_absolute() and actual.resolve() == expected.resolve()
+
+
 def normalize(arg, prefix, exact=None):
-    if exact and arg in exact:
-        return exact[arg]
+    for path, replacement in (exact or {}).items():
+        if same_argument_path(arg, path):
+            return replacement
     return arg.replace(str(prefix), '$LEAN_PREFIX')
+
+
+def executable_target(path):
+    """Identify the supported Linux architecture from the executable's ELF header."""
+    with Path(path).open('rb') as handle:
+        header = handle.read(20)
+    if (len(header) != 20 or header[:7] != b'\x7fELF\x02\x01\x01'
+            or header[7] not in (0, 3) or int.from_bytes(header[16:18], 'little') not in (2, 3)):
+        raise ManifestError('the executable must be a 64-bit little-endian Linux ELF binary')
+    machine = int.from_bytes(header[18:20], 'little')
+    targets = {62: 'linux-x86_64', 183: 'linux-aarch64'}
+    if machine not in targets:
+        raise ManifestError(f'unsupported ELF machine: {machine}')
+    return targets[machine]
+
 
 def toolchain_libs(command, rsp_path, prefix, objects, executable):
     """Relink with --trace into a temporary file; return the toolchain inputs."""
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / EXE
-        cmd = [str(out) if a == str(BIN / EXE) else a for a in command]
+        cmd = [str(out) if same_argument_path(a, str(BIN / EXE)) else a for a in command]
         if cmd == command:
             raise ManifestError('cannot redirect the link output')
         result = subprocess.run(cmd + ['-Wl,--trace'], text=True, capture_output=True)
@@ -155,7 +190,7 @@ def toolchain_libs(command, rsp_path, prefix, objects, executable):
             continue
         m = re.match(r'^(.*?)(\(.*\))?$', line)
         path = m.group(1)
-        if path in objects:
+        if str(Path(path).resolve()) in objects:
             continue
         files.add(path)
     libs = {}
@@ -172,7 +207,7 @@ def build_manifest(saved_closure=None, stage=None):
     objects, toolchain_modules = classify(closure(saved_closure), prefix)
 
     command, rsp_path, link_args = lake_link()
-    linked = [a for a in link_args if a.endswith(OBJ_SUFFIX)]
+    linked = [str(Path(a).resolve()) for a in link_args if a.endswith(OBJ_SUFFIX)]
     missing = sorted(set(objects) - set(linked))
     extra = sorted(set(linked) - set(objects))
     if missing or extra or len(linked) != len(set(linked)):
@@ -211,7 +246,7 @@ def build_manifest(saved_closure=None, stage=None):
     exact = {str(BIN / EXE): '$OUT', '@' + str(rsp_path): '@$RSP'}
     return {
         'manifest_tool_version': TOOL_VERSION,
-        'target': 'linux-x86_64',
+        'target': executable_target(BIN / EXE),
         'lean_githash': githash,
         'config_files': {f: sha256(ROOT / f) for f in CONFIG_FILES},
         'root_module': ROOT_MODULE,

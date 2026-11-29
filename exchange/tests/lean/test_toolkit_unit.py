@@ -380,7 +380,10 @@ def test_runner_timeout_kills_process_group(tmp_path):
         except ProcessLookupError:
             return False
         stat = Path(f"/proc/{child}/stat")
-        return not (stat.exists() and stat.read_text().split(")")[-1].split()[0] == "Z")
+        try:
+            return not (stat.exists() and stat.read_text().split(")")[-1].split()[0] == "Z")
+        except (FileNotFoundError, ProcessLookupError):
+            return False
 
     deadline = time.monotonic() + 2
     while alive():
@@ -425,3 +428,43 @@ def test_repository_lean_sources_are_clean():
         if "Fixtures" not in path.parts:
             assert "sorry" not in text, path
             assert "Fixtures" not in "".join(l for l in text.splitlines() if l.startswith("import")), path
+
+
+@pytest.mark.parametrize("aliased", [False, True])
+def test_populate_lake_copies_an_independent_cache(tmp_path, aliased):
+    source, ws = tmp_path / "source", tmp_path / "workspace"
+    source.mkdir()
+    ws.mkdir()
+    for name in workspace_module.PINNED_FILES:
+        (source / name).write_text("same pin")
+        (ws / name).write_text("same pin")
+    cache = tmp_path / "cache" if aliased else source / ".lake"
+    (cache / "packages/mathlib").mkdir(parents=True)
+    artifact = cache / "packages/mathlib/artifact"
+    artifact.write_text("original")
+    if aliased:
+        (source / ".lake").symlink_to(cache, target_is_directory=True)
+        (ws / ".lake.partial").symlink_to(cache, target_is_directory=True)
+    assert workspace_module.populate_lake(ws, source).startswith("copied from")
+    copied = ws / ".lake/packages/mathlib/artifact"
+    assert not (ws / ".lake").is_symlink()
+    assert not copied.samefile(artifact)
+    copied.write_text("changed by a workspace build")
+    assert artifact.read_text() == "original"
+    assert workspace_module.populate_lake(ws, source) == "present"
+
+
+def test_populate_lake_rejects_an_existing_shared_cache(tmp_path):
+    source, ws = tmp_path / "source", tmp_path / "workspace"
+    (source / ".lake/packages/mathlib").mkdir(parents=True)
+    ws.mkdir()
+    (ws / ".lake").symlink_to(source / ".lake", target_is_directory=True)
+    with pytest.raises(workspace_module.SetupError, match="shares the source cache"):
+        workspace_module.populate_lake(ws, source)
+    assert (source / ".lake/packages/mathlib").is_dir()
+
+
+def test_populate_lake_rejects_using_the_source_as_a_fresh_workspace(tmp_path):
+    with pytest.raises(workspace_module.SetupError, match="shares the source cache"):
+        workspace_module.populate_lake(tmp_path, tmp_path)
+    assert not (tmp_path / ".lake").exists()
