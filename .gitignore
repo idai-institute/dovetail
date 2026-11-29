@@ -2,8 +2,23 @@
 *.olean
 *.ilean
 *.trace
+
+# Python environments and tooling, including symlinks to external environments
+.env
+.venv
+.venv-*
 __pycache__/
 *.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Node dependencies
+node_modules
 
 # Documentation site build output
 /site/

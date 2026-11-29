@@ -98,7 +98,7 @@ Negotiations are durable and can last days: every state has a deadline, and agen
 | `eval/` | The evaluation: `pxbench` (pxc against A2A baselines), the attack harnesses, `converse`, and `results/` |
 | `viewer/` | The web viewer for runs and evaluation results |
 | `skills/` | Instructions given to the negotiating agents |
-| `tools/` | `lint.py`, the project lint (see [Tests and lint](#tests-and-lint)) |
+| `../scripts/lint.py` | The repository lint (see [Tests and lint](#tests-and-lint)) |
 | `docs/` | [`lean.md`](docs/lean.md) (Lean setup and API) and [`needs-human-review.md`](docs/needs-human-review.md) |
 | `CONTRACTS.md` | Interfaces between the areas, for contributors |
 
@@ -247,8 +247,11 @@ read by a human (`docs/needs-human-review.md`).
 
 The viewer is a separate app: `src/pxc/viewer` is a read-only, standard-library JSON API over run folders, and `viewer/` is a Vite, React and TypeScript frontend built to `viewer/dist`.
 
+Use Node.js 22 and the pnpm version in `viewer/package.json` (`10.34.9`), matching CI.
+From `exchange/`, install the locked dependencies and build the frontend once:
+
 ```sh
-cd viewer && ASDF_NODEJS_VERSION=25.0.0 pnpm install && ASDF_NODEJS_VERSION=25.0.0 pnpm build && cd ..   # once
+(cd viewer && pnpm install --frozen-lockfile && pnpm build)
 .venv/bin/pxc viewer serve --runs runs        # http://127.0.0.1:8780
 # frontend development with hot reload: cd viewer && RUNS=runs pnpm dev   -> http://localhost:5174
 ```
@@ -317,18 +320,20 @@ The `pxc host demo` driver also accepts `--backend codex|claude`; it plays the h
 ## Tests and lint
 
 ```sh
-.venv/bin/python -m pytest -m "not lean and not live" -q   # 433 tests, ~1 min (the nine scenarios with fake Lean, and the lint)
-(cd eval && ../.venv/bin/python -m pytest tests -q)         # 49 tests of the evaluation harness
-.venv/bin/python -m pytest tests/lean -m lean -q           # real Lean, serial, ~8 min
+.venv/bin/python -m pytest -m "not lean and not live" -q   # offline tests, with fake Lean
+(cd eval && ../.venv/bin/python -m pytest tests -q)         # evaluation harness
+python3 ../scripts/resource_limited_run.py -- .venv/bin/python -m pytest -m lean -q
 PXC_LIVE=1 .venv/bin/python -m pytest -m live              # real model APIs
 ```
+
+The real-Lean tests require the workspace prepared by `pxc setup-dovetail` and run
+serially under the shared host's resource limit; see [Lean setup](docs/lean.md).
 
 The lint is the repository's (`../scripts/lint.py`, rules in [`../AGENTS.md`](../AGENTS.md#coding-rules)); `tests/test_lint.py` runs it on the exchange:
 
 ```sh
-python3 ../scripts/lint.py                     # every language; exit 1 on any finding
-python3 ../scripts/lint.py --strip-comments    # delete every comment the rule refuses
+python3 ../scripts/lint.py --require-tools    # every configured language; fail if a tool is missing
 ```
 
-- **ruff** with the bug rules in `pyproject.toml` (pyflakes, syntax errors, pylint errors, bugbear), on all of `src/`, `tests/`, `eval/` and `tools/`.
+- **ruff** with the bug rules in `pyproject.toml` (pyflakes, syntax errors, pylint errors, bugbear), on tracked Python files in `src/`, `tests/` and `eval/`, except the benchmark programs below.
 - **Comment rule.** No comments, except tool directives (`noqa`, `type: ignore`, ...), an owned `TODO(name): ...`, and a design note marked `# keep: ...` (a security reason, an invariant, a license; for a block, on its first line). Explanations belong in docstrings. `eval/sats/mechanisms/`, `eval/sats/r2/` and `eval/sats/x6/` are exempt: they are recorded benchmark programs.

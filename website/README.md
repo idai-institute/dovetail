@@ -42,13 +42,17 @@ website/
 python3 -m venv .venv-docs
 .venv-docs/bin/pip install -r website/requirements.txt
 .venv-docs/bin/mkdocs serve            # http://127.0.0.1:8000, live reload
-.venv-docs/bin/python website/build_site.py --out site   # site + explorer, strict
+.venv-docs/bin/python website/build_site.py --out ../dovetail-site   # site + explorer, strict
 python3 -m unittest discover -s website/tests
 ```
 
 `build_site.py` is the one build: CI and the team server both run it. It builds
 the MkDocs site with `--strict` and adds the proof explorer under `explorer/`,
 with the repository files the explorer cites.
+
+For local work, keep this output outside the checkout as above. The explorer's
+copied `.lean` files otherwise enter the proof-input fingerprint, making existing
+verification reports appear stale even though the library has not changed.
 
 The site build does not invoke Lean, so it needs no resource limiter.
 `mkdocs serve` also reloads when files under `docs/` change.
