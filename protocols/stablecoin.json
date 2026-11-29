@@ -13,6 +13,18 @@
     "This v1 manifest audits the stated propositions and their logical dependencies. It does not claim a v3 typed deployment assumption-package audit. See docs/guides/STABLECOINS.md for sources, equations, examples and proof boundaries."
   ],
   "requirement_notes": {
+    "collateral/sharp-minimum": {
+      "kind": "Parametric frontier",
+      "scope": "Retention is a constant supplied by the caller. It is a valid lower bound for a constant-product pool only on the sale range given by collateral/constant-retention-valid-range."
+    },
+    "collateral/pool-derived-sharp-minimum": {
+      "kind": "Pool-derived frontier",
+      "scope": "Retention is tokens / (tokens + sold) for the external constant-product pool of the Terra model, so executable proceeds replace spot value times an assumed constant. A single pool and a single sale; no other venue or price recovery is modelled."
+    },
+    "boundary/constant-retention-overstates-pool-liquidation": {
+      "kind": "Checked counterexample",
+      "scope": "A 100/100 pool, 50 tokens sold, assumed retention 9/10: the constant frontier covers 40 of liabilities, the pool pays 100/3."
+    },
     "price/band-rearrangement": {
       "kind": "Conditional arithmetic",
       "scope": "Rearranges an assumed numerical price band; no executable trading strategy or no-arbitrage theorem is supplied."

@@ -73,7 +73,10 @@ for tool in git sha256sum ssh-keygen sort comm cut find cp mktemp tar; do
   command -v "$tool" >/dev/null || { echo "verify_release: $tool not found" >&2; exit 2; }
 done
 case $RELEASE in latest|''|.*|*/*|*..*) echo "verify_release: name one specific release" >&2; exit 2 ;; esac
-[ -f "$SIGNERS" ] && [ -d "$ASSETS" ] && [ -d "$REPO/.git" ] || { echo "verify_release: missing input" >&2; exit 2; }
+if [ ! -f "$SIGNERS" ] || [ ! -d "$ASSETS" ] || [ ! -e "$REPO/.git" ]; then
+  echo "verify_release: missing input" >&2
+  exit 2
+fi
 REPO=$(cd "$REPO" && pwd -P)
 case "$(realpath "$SIGNERS")" in "$REPO"/*)
   echo "verify_release: the allowed signers file is inside the repository; it is not an independent trust anchor" >&2
@@ -112,7 +115,9 @@ note "$(wc -l < "$A/SHA256SUMS") assets as signed"
 step 3 'release name and manifest binding'
 declare -A INFO
 while read -r key value rest; do
-  [ -n "$key" ] && [ -n "$value" ] && [ -z "$rest" ] && [ -z "${INFO[$key]+x}" ] || fail "release-info.txt: malformed line '$key $value $rest'"
+  if [ -z "$key" ] || [ -z "$value" ] || [ -n "$rest" ] || [ -n "${INFO[$key]+x}" ]; then
+    fail "release-info.txt: malformed line '$key $value $rest'"
+  fi
   INFO[$key]=$value
 done < "$A/release-info.txt"
 field() {
@@ -232,13 +237,19 @@ note "$(wc -l < "$A/toolchain-libs.sha256") toolchain libraries as signed"
 
 mapfile -t CC < "$A/compile-command.txt"
 mapfile -t LC < "$A/link-command.txt"
-[ "${CC[0]}" = '$LEAN_PREFIX/bin/clang' ] && [ "${LC[0]}" = '$LEAN_PREFIX/bin/clang' ] || fail "the signed commands do not use the toolchain's clang"
+# keep: These are literal placeholders from the signed manifest, expanded below.
+# shellcheck disable=SC2016
+if [ "${CC[0]}" != '$LEAN_PREFIX/bin/clang' ] || [ "${LC[0]}" != '$LEAN_PREFIX/bin/clang' ]; then
+  fail "the signed commands do not use the toolchain's clang"
+fi
 O=$W/obj
 n=0 total=$(wc -l < "$A/link-order.txt")
 while read -r path; do
   mkdir -p "$O/$(dirname "$path")"
   args=()
   for a in "${CC[@]}"; do
+    # keep: Match literal manifest placeholders before substituting build paths.
+    # shellcheck disable=SC2016
     case $a in '$SRC') args+=("$S/$path") ;; '$OUT') args+=("$O/$path.o") ;; *) args+=("${a//\$LEAN_PREFIX/$PREFIX}") ;; esac
   done
   run "${args[@]}" 2> "$W/cc.err" || fail "compiling $path failed:$(echo; tail -5 "$W/cc.err")"
@@ -248,6 +259,8 @@ done < "$A/link-order.txt"
   while read -r a; do echo "${a//\$LEAN_PREFIX/$PREFIX}"; done < "$A/link-args.txt"; } > "$W/link.rsp"
 args=()
 for a in "${LC[@]}"; do
+  # keep: Match literal manifest placeholders before substituting build paths.
+  # shellcheck disable=SC2016
   case $a in '$OUT') args+=("$W/dovetail-auctions") ;; '@$RSP') args+=("@$W/link.rsp") ;; *) args+=("${a//\$LEAN_PREFIX/$PREFIX}") ;; esac
 done
 run "${args[@]}" > "$W/link.log" 2>&1 || fail "link failed:$(echo; tail -10 "$W/link.log")"

@@ -362,7 +362,7 @@ See the [documentation hub](../README.md) and [DSL reference](DSL_REFERENCE.md).
 - [`Dovetail.Institutions.ParticipatoryBudgeting.Progress`](../../Dovetail/Institutions/ParticipatoryBudgeting/Progress.lean)
   Constructive progress: finalize, then attempt each project once. Safety does not require this script, but progress requires a client actually to run it.
 - [`Dovetail.Institutions.ParticipatoryBudgeting.Protocol`](../../Dovetail/Institutions/ParticipatoryBudgeting/Protocol.lean)
-  Public allocation and settlement over a closed ballot profile. The substrate is an atomic durable treasury with fixed project accounts. Restart is explicit and preserves that durable state; arbitrary state corruption is not modeled.
+  Public allocation and settlement over a closed ballot profile. The substrate is an atomic durable treasury with fixed project accounts. The `restart` request is a no-op by definition and is not a recovery result. Crash recovery is modeled separately at the end of this file by a durable payment journal whose writes can be interrupted between any two steps; each single write is atomic, and torn writes or arbitrary state corruption are not modeled.
 - [`Dovetail.Institutions.ParticipatoryBudgeting.ResidualBudget`](../../Dovetail/Institutions/ParticipatoryBudgeting/ResidualBudget.lean)
   Residual-Budget Greedy for approval budgeting (Teh, 2026, Algorithm 3). Balances are scaled by the original treasury B and prices by n, avoiding division by B and allowing free projects and a zero treasury. Arithmetic is exact.
 - [`Dovetail.Institutions.ParticipatoryBudgeting.ResidualFairness`](../../Dovetail/Institutions/ParticipatoryBudgeting/ResidualFairness.lean)

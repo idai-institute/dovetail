@@ -7,7 +7,7 @@ The recorded validation covers **41 manifests and 515 named requirements**.
 **31** report package policy as not audited. All listed certificates
 passed the logical dependency audit. These are different kinds of coverage.
 
-Lean input fingerprint: `ab49827753682f58ef9fdeaf649db75c1251cb1b949fcca5b2312aff97f29a67`.
+Lean input fingerprint: `014c8eb3d99d2d8cdfb6eedee657192f1dfa0d6f506a7a0148356214c2790b1c`.
 
 This index reads [protocol-output.json](../../review/protocol-output.json), checks its
 fingerprint against the current Lean inputs, and links the selected proof modules.
@@ -23,30 +23,30 @@ See [properties](PROPERTY_REFERENCE.md), [assumptions](ASSUMPTIONS.md) and
 | [bitcoin-consensus](../../protocols/bitcoin-consensus.json) | 71 | accepted |
 | [combinatorial-auction](../../protocols/combinatorial-auction.json) | 24 | accepted |
 | [concurrent-mailbox](../../protocols/concurrent-mailbox.json) | 8 | not-audited |
-| [agua-morpho](../../protocols/economic-risks/agua-morpho.json) | 6 | not-audited |
+| [agua-morpho](../../protocols/economic-risks/agua-morpho.json) | 5 | not-audited |
 | [clearpool](../../protocols/economic-risks/clearpool.json) | 4 | not-audited |
 | [epay-usdp](../../protocols/economic-risks/epay-usdp.json) | 3 | not-audited |
-| [eutbl-morpho](../../protocols/economic-risks/eutbl-morpho.json) | 9 | not-audited |
-| [fxsave-pendle-morpho](../../protocols/economic-risks/fxsave-pendle-morpho.json) | 6 | not-audited |
+| [eutbl-morpho](../../protocols/economic-risks/eutbl-morpho.json) | 8 | not-audited |
+| [fxsave-pendle-morpho](../../protocols/economic-risks/fxsave-pendle-morpho.json) | 4 | not-audited |
 | [goldfinch](../../protocols/economic-risks/goldfinch.json) | 5 | not-audited |
 | [juicedollar](../../protocols/economic-risks/juicedollar.json) | 4 | not-audited |
-| [maple-morpho](../../protocols/economic-risks/maple-morpho.json) | 6 | not-audited |
-| [morini-morpho](../../protocols/economic-risks/morini-morpho.json) | 5 | not-audited |
+| [maple-morpho](../../protocols/economic-risks/maple-morpho.json) | 5 | not-audited |
+| [morini-morpho](../../protocols/economic-risks/morini-morpho.json) | 4 | not-audited |
 | [stablebase](../../protocols/economic-risks/stablebase.json) | 4 | not-audited |
-| [susdv-morpho](../../protocols/economic-risks/susdv-morpho.json) | 4 | not-audited |
-| [usd3-pendle-morpho](../../protocols/economic-risks/usd3-pendle-morpho.json) | 9 | not-audited |
+| [susdv-morpho](../../protocols/economic-risks/susdv-morpho.json) | 3 | not-audited |
+| [usd3-pendle-morpho](../../protocols/economic-risks/usd3-pendle-morpho.json) | 8 | not-audited |
 | [wildcat](../../protocols/economic-risks/wildcat.json) | 5 | not-audited |
 | [ynrwax-euler](../../protocols/economic-risks/ynrwax-euler.json) | 5 | not-audited |
 | [fragment-funding](../../protocols/fragment-funding.json) | 24 | accepted |
 | [leader-election](../../protocols/leader-election.json) | 3 | not-audited |
-| [participatory-budgeting](../../protocols/participatory-budgeting.json) | 20 | accepted |
+| [participatory-budgeting](../../protocols/participatory-budgeting.json) | 23 | accepted |
 | [private-selection](../../protocols/private-selection.json) | 11 | accepted |
 | [reliable-broadcast-integration](../../protocols/reliable-broadcast-integration.json) | 9 | accepted |
 | [reliable-broadcast](../../protocols/reliable-broadcast.json) | 24 | accepted |
 | [retained-private-coin](../../protocols/retained-private-coin.json) | 1 | not-audited |
-| [sealed-auction](../../protocols/sealed-auction.json) | 34 | accepted |
+| [sealed-auction](../../protocols/sealed-auction.json) | 36 | accepted |
 | [shared-infrastructure](../../protocols/shared-infrastructure.json) | 29 | accepted |
-| [stablecoin](../../protocols/stablecoin.json) | 17 | not-audited |
+| [stablecoin](../../protocols/stablecoin.json) | 20 | not-audited |
 | [theoretical-assumptions](../../protocols/theoretical-assumptions.json) | 2 | accepted |
 | [bandwidth-market](../../protocols/use-cases/bandwidth-market.json) | 15 | not-audited |
 | [bilateral-trade](../../protocols/use-cases/bilateral-trade.json) | 14 | not-audited |
@@ -253,12 +253,11 @@ Package policy: **not-audited**. Requirements: **8**.
 
 Bundle: `Dovetail.Examples.EconomicRisks.aguaMorphoBundle`. Certificate: `Dovetail.Examples.EconomicRisks.aguaMorphoCertificate`.
 
-Package policy: **not-audited**. Requirements: **6**.
+Package policy: **not-audited**. Requirements: **5**.
 
 <details>
 <summary>Every certified requirement</summary>
 
-- `agua-morpho/virtual-price-is-recovery-invariant`
 - `agua-morpho/additional-draw-increases-shortfall-one-for-one`
 - `agua-morpho/deterministic-oracle-can-hide-strategy-loss`
 - `agua-morpho/recovery-at-or-above-lltv-prevents-shortfall`
@@ -336,12 +335,11 @@ Package policy: **not-audited**. Requirements: **3**.
 
 Bundle: `Dovetail.Examples.EconomicRisks.eutblMorphoBundle`. Certificate: `Dovetail.Examples.EconomicRisks.eutblMorphoCertificate`.
 
-Package policy: **not-audited**. Requirements: **9**.
+Package policy: **not-audited**. Requirements: **8**.
 
 <details>
 <summary>Every certified requirement</summary>
 
-- `eutbl-morpho/stored-nav-is-recovery-invariant`
 - `eutbl-morpho/recovery-below-lltv-creates-hidden-shortfall`
 - `eutbl-morpho/lltv-buffer-prevents-shortfall`
 - `eutbl-morpho/five-to-one-loss-boundary`
@@ -370,14 +368,12 @@ Package policy: **not-audited**. Requirements: **9**.
 
 Bundle: `Dovetail.Examples.EconomicRisks.fxsavePendleMorphoBundle`. Certificate: `Dovetail.Examples.EconomicRisks.fxsavePendleMorphoCertificate`.
 
-Package policy: **not-audited**. Requirements: **6**.
+Package policy: **not-audited**. Requirements: **4**.
 
 <details>
 <summary>Every certified requirement</summary>
 
 - `fxsave-pendle-morpho/fxsp-nav-loss-is-pro-rata-fxusd-price-loss`
-- `fxsave-pendle-morpho/direct-feed-tracks-fxsp-nav`
-- `fxsave-pendle-morpho/time-only-pt-oracle-is-fxusd-price-invariant`
 - `fxsave-pendle-morpho/pt-oracle-can-hide-fxsp-insolvency`
 - `fxsave-pendle-morpho/additional-draw-increases-shortfall-one-for-one`
 - `fxsave-pendle-morpho/concrete-20-percent-fxusd-depeg-witness`
@@ -457,7 +453,7 @@ Package policy: **not-audited**. Requirements: **4**.
 
 Bundle: `Dovetail.Examples.EconomicRisks.mapleMorphoBundle`. Certificate: `Dovetail.Examples.EconomicRisks.mapleMorphoCertificate`.
 
-Package policy: **not-audited**. Requirements: **6**.
+Package policy: **not-audited**. Requirements: **5**.
 
 <details>
 <summary>Every certified requirement</summary>
@@ -466,7 +462,6 @@ Package policy: **not-audited**. Requirements: **6**.
 - `maple-morpho/gross-minus-exit-collateral-value-is-pro-rata-impairment`
 - `maple-morpho/impairment-above-equity-buffer-creates-shortfall`
 - `maple-morpho/oracle-can-hide-exit-insolvency`
-- `maple-morpho/discount-acquisition-profit-equals-lender-shortfall`
 - `maple-morpho/concrete-20-percent-impairment-witness`
 
 </details>
@@ -487,12 +482,11 @@ Package policy: **not-audited**. Requirements: **6**.
 
 Bundle: `Dovetail.Examples.EconomicRisks.moriniMorphoBundle`. Certificate: `Dovetail.Examples.EconomicRisks.moriniMorphoCertificate`.
 
-Package policy: **not-audited**. Requirements: **5**.
+Package policy: **not-audited**. Requirements: **4**.
 
 <details>
 <summary>Every certified requirement</summary>
 
-- `morini-morpho/stale-price-is-recovery-invariant`
 - `morini-morpho/additional-draw-increases-shortfall-one-for-one`
 - `morini-morpho/stale-oracle-hides-shortfall-below-lltv`
 - `morini-morpho/lltv-buffer-absorbs-loss`
@@ -543,12 +537,11 @@ Package policy: **not-audited**. Requirements: **4**.
 
 Bundle: `Dovetail.Examples.EconomicRisks.susdvMorphoBundle`. Certificate: `Dovetail.Examples.EconomicRisks.susdvMorphoCertificate`.
 
-Package policy: **not-audited**. Requirements: **4**.
+Package policy: **not-audited**. Requirements: **3**.
 
 <details>
 <summary>Every certified requirement</summary>
 
-- `susdv-morpho/reported-price-is-recovery-invariant`
 - `susdv-morpho/hidden-shortfall-at-reported-limit`
 - `susdv-morpho/additional-draw-increases-shortfall-one-for-one`
 - `susdv-morpho/allocation-loss-witness`
@@ -571,7 +564,7 @@ Package policy: **not-audited**. Requirements: **4**.
 
 Bundle: `Dovetail.Examples.EconomicRisks.usd3PendleMorphoBundle`. Certificate: `Dovetail.Examples.EconomicRisks.usd3PendleMorphoCertificate`.
 
-Package policy: **not-audited**. Requirements: **9**.
+Package policy: **not-audited**. Requirements: **8**.
 
 <details>
 <summary>Every certified requirement</summary>
@@ -580,7 +573,6 @@ Package policy: **not-audited**. Requirements: **9**.
 - `usd3-pendle-morpho/senior-recovery-remains-between-zero-and-one`
 - `usd3-pendle-morpho/direct-price-gap-before-report`
 - `usd3-pendle-morpho/pt-redemption-tracks-usd3-recovery`
-- `usd3-pendle-morpho/time-only-oracle-is-recovery-invariant`
 - `usd3-pendle-morpho/additional-draw-increases-shortfall-one-for-one`
 - `usd3-pendle-morpho/max-draw-payoff-is-stale-value-gap`
 - `usd3-pendle-morpho/pt-oracle-can-hide-redemption-insolvency`
@@ -741,7 +733,7 @@ Package policy: **not-audited**. Requirements: **3**.
 
 Bundle: `Dovetail.Examples.ParticipatoryBudgeting.bundle`. Certificate: `Dovetail.Examples.ParticipatoryBudgeting.certificate`.
 
-Package policy: **accepted**. Requirements: **20**.
+Package policy: **accepted**. Requirements: **23**.
 
 <details>
 <summary>Every certified requirement</summary>
@@ -757,7 +749,11 @@ Package policy: **accepted**. Requirements: **20**.
 - `finalization/stable-through-arbitrary-clients`
 - `payment/delayed-retry-rejected`
 - `payment/unselected-rejected`
-- `restart/durable-state-preserved`
+- `recovery/every-crash-schedule-preserves-ledger-invariant`
+- `recovery/every-crash-schedule-refines-atomic-payments`
+- `recovery/interrupted-payment-applied-at-most-once`
+- `recovery/retry-matches-single-payment-attempt`
+  **retry equivalence** — For schedules concerning one project, an uninterrupted intent/execute retry has the ledger effect of one atomic payment attempt. Unselected, already-paid or unfunded requests may be rejected; this is not unconditional payment liveness.
 - `execution/exact-DSL-result`
 - `execution/exact-project-count-plus-one-calls`
 - `execution/all-selected-projects-paid`
@@ -775,7 +771,7 @@ Package policy: **accepted**. Requirements: **20**.
 - Externally sourced requirement: Full Justified Representation in Peters, Pierczynski and Skowron, NeurIPS 2021, Definition 10. Approval ballots use project-cost Residual-Budget Greedy (Teh, 2026 preprint, Algorithm 3); general integer scores use an optimized Greedy Cohesive Rule. Both receive exhaustive completion. No new voting rule, solved open conjecture, external review or institutional endorsement is claimed.
 - The main allocation and settlement theorems quantify arbitrary finite positive voter populations and finite project sets, nonnegative integer costs, budget and additive scores. Approval EJR is a proved specialization. Real-valued and negative scores are outside this implementation's domain.
 - Registry, costs, fixed project accounts and the closed accepted ballot profile are model inputs. Registration, eligibility, ballot collection, privacy and honest reporting are not proved. FJR is representation of some member of every qualifying group, not strategic coalition resistance or the cooperative core. A kernel-checked profitable misreport demonstrates lack of strategyproofness.
-- The reference service is an atomic durable treasury with explicit outcome, paid-project ledger, cash and actual project credits. Restart preserves durable state; arbitrary corruption, rollback, distributed consensus, external bank transfers and physical project delivery are outside the semantics.
+- The reference service is an atomic durable treasury with explicit outcome, paid-project ledger, cash and actual project credits. The restart request is a no-op and is not a recovery result. Crash recovery is modeled by a durable one-slot payment journal: the intent write, the ledger write and the journal clear are each atomic and may be separated by a crash at any point, with recovery replaying the journal. Torn writes, arbitrary corruption, rollback, distributed consensus, external bank transfers and physical project delivery are outside the semantics.
 - Safety covers every adaptive randomized terminating typed DSL client. The honest script finalizes and attempts every project, pays all selected projects, and makes exactly m+1 service calls. No liveness under a permanently silent client is claimed; finalization's internal search is not unit-time.
 - Approval allocation uses exact rational capped payments and a polynomial project search, with a direct proof of the original exact FJR predicate. A state-equivalent meter proves at most 2m project scans (at most 2m^2 affordability tests), followed by m completion steps. General-score allocation enumerates project bundles and observed utility thresholds, at most n*2^m proposals per round; voter coalitions and score magnitudes are not enumeration dimensions. A proved one-voter reduction connects exact general-score FJR to optimal knapsack. Arithmetic bit complexity and elapsed machine time are not formalized; no city-scale deployment is claimed.
 - The certificate's one-controller arena is the concrete three-voter/four-project majority/minority fixture and executes the same actual handler. General certificate requirements separately quantify arbitrary finite elections. The arena utility is zero; no incentive conclusion is inferred from this reporting context.
@@ -934,7 +930,7 @@ Package policy: **not-audited**. Requirements: **1**.
 
 Bundle: `Dovetail.Examples.Auction.Complete.bundle`. Certificate: `Dovetail.Examples.Auction.Complete.certificate`.
 
-Package policy: **accepted**. Requirements: **34**.
+Package policy: **accepted**. Requirements: **36**.
 
 <details>
 <summary>Every certified requirement</summary>
@@ -974,6 +970,8 @@ Package policy: **accepted**. Requirements: **34**.
 - `server/materialized-ledger-consistency`
   **Per-account execution invariant** — Every replayed snapshot matches each bidder and seller account; atomic durable append is assumed.
 - `availability/bounded-crash-recovery-deadline`
+- `availability/any-schedule-with-three-service-windows-settles`
+- `availability/recurring-service-settles-on-every-fair-schedule`
 - `resources/actual-trace-fee-and-holding-bound`
 - `boundary/permanent-service-outage`
 - `server/independent-local-program-execution`
@@ -1058,7 +1056,7 @@ Package policy: **accepted**. Requirements: **29**.
 
 Bundle: `Dovetail.Examples.Stablecoin.bundle`. Certificate: `Dovetail.Examples.Stablecoin.certificate`.
 
-Package policy: **not-audited**. Requirements: **17**.
+Package policy: **not-audited**. Requirements: **20**.
 
 <details>
 <summary>Every certified requirement</summary>
@@ -1074,11 +1072,17 @@ Package policy: **not-audited**. Requirements: **17**.
 - `reserve/full-run-any-covering-order`
 - `reserve/all-strategy-arena-safety`
 - `collateral/sharp-minimum`
+  **Parametric frontier** — Retention is a constant supplied by the caller. It is a valid lower bound for a constant-product pool only on the sale range given by collateral/constant-retention-valid-range.
 - `collateral/cash-needs-100-percent-without-buyers`
 - `collateral/constructive-full-liquidation`
 - `endogenous/conditional-no-default`
 - `boundary/endogenous-demand-collapse`
 - `boundary/arbitrary-collateral-loss`
+- `collateral/pool-derived-sharp-minimum`
+  **Pool-derived frontier** — Retention is tokens / (tokens + sold) for the external constant-product pool of the Terra model, so executable proceeds replace spot value times an assumed constant. A single pool and a single sale; no other venue or price recovery is modelled.
+- `collateral/constant-retention-valid-range`
+- `boundary/constant-retention-overstates-pool-liquidation`
+  **Checked counterexample** — A 100/100 pool, 50 tokens sold, assumed retention 9/10: the constant frontier covers 40 of liabilities, the pool pays 100/3.
 - `price/band-rearrangement`
   **Conditional arithmetic** — Rearranges an assumed numerical price band; no executable trading strategy or no-arbitrage theorem is supplied.
 

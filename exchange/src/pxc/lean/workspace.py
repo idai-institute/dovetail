@@ -135,13 +135,20 @@ def pins_match(a: Path, b: Path) -> bool:
 def populate_lake(workspace: Path, sibling: Path, timeout_s: float = 7200) -> str:
     """Copy (not hard-link) the sibling `.lake`; fall back to `lake exe cache get`."""
     target = workspace / ".lake"
+    source = sibling / ".lake"
+    if target.resolve() == source.resolve() or (
+            target.exists() and source.exists() and target.samefile(source)):
+        raise SetupError("workspace .lake shares the source cache; move the workspace cache aside and rerun")
     if (target / "packages" / "mathlib").is_dir():
         return "present"
     if (sibling / ".lake" / "packages" / "mathlib").is_dir() and pins_match(sibling, workspace):
         partial = workspace / ".lake.partial"
-        if partial.exists():
+        if partial.is_symlink():
+            partial.unlink()
+        elif partial.exists():
             shutil.rmtree(partial)
-        result = subprocess.run(["cp", "-a", str(sibling / ".lake"), str(partial)],
+        # keep: cp -a preserves a top-level symlink, which would make workspace builds mutate the source cache.
+        result = subprocess.run(["cp", "-a", str(source.resolve()), str(partial)],
                                 text=True, capture_output=True)
         if result.returncode:
             raise SetupError(f"copying {sibling / '.lake'} failed: {result.stderr.strip()}")

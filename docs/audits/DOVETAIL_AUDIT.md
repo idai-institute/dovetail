@@ -312,8 +312,20 @@ transaction eventually commits or aborts.
 
 [`Properties.Atomicity`](../../Dovetail/Properties/Trace.lean),
 `TransactionResolution`, and `ExclusiveResolution` keep safety, liveness, and
-mutual exclusion separate. This family is used when reasoning about escrow,
-settlement, two-phase commit, durable auctions, and payments.
+mutual exclusion separate. `ExclusiveResolution` compares the whole run: a
+commit at any time excludes an abort at any time, so an abort followed by a
+commit is rejected. `Atomicity` and `TransactionResolution` are checked one
+state at a time, so on their own they do not forbid a decision that is later
+reversed or a run that aborts every transaction.
+[`DurableAtomicity`](../../Dovetail/Properties/Transactions.lean) adds stable
+decisions to `Atomicity`, so effects persist after commit and never follow an
+abort. They are building blocks: the
+complete contracts in [`Properties.Transactions`](../../Dovetail/Properties/Transactions.lean),
+`GlobalAtomicTransaction` and `DistributedAtomicCommitment`, add stable
+decisions, commit validity, non-triviality and termination. These contracts
+target escrow, settlement, two-phase commit, durable auctions, and payments.
+No protocol in the repository instantiates them yet; for example,
+`Examples/TwoPC.lean` proves only the one-state predicate `commitSafe`.
 
 ### 8. Confidentiality and perfect/statistical privacy
 
@@ -325,6 +337,20 @@ same observable law, or laws within a stated statistical distance.
 `Confidentiality` and `ConfidentialUntil` adapters additionally quantify over
 coalition views, retained memory, environments, attacks, and time horizons.
 Privacy therefore protects only what the specified observer can see.
+
+These adapters compare, at each time, the coalition's current view and its
+retained memory, and memory is updated only on rounds where `active` holds. They
+therefore protect the whole view history only when `active` holds at every round;
+with inactive rounds, two views that are each uniform can together reveal the
+secret. The full-transcript versions are
+[`ThreatContext.BoundedConfidentiality`](../../Dovetail/ThreatContext.lean) and
+[`AllTimeConfidentiality`](../../Dovetail/Protocol/PrivacyScope.lean), which no
+protocol proves yet. The proved results are `ConfidentialUntil` before release
+in the sealed auction (`Examples/AuctionPrivacy.lean`) and the sealed mechanisms
+(`Mechanisms/Privacy.lean`): exact equality of laws for every coalition, with
+`active` true at every round and one fixed environment, whose own observations
+are not part of the compared view. `StatisticalPrivacy` has no operational
+adapter and no protocol result.
 
 ### 9. Differential privacy
 

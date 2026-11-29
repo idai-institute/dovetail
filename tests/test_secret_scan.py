@@ -26,12 +26,12 @@ def public_key(value):
 
 
 class SecretScanTests(unittest.TestCase):
-    def scan(self, path, value):
+    def scan(self, path, value, *, text=None):
         with tempfile.TemporaryDirectory(prefix='dovetail-secret-test-') as tmp:
             directory = Path(tmp)
             target = directory / path
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(json.dumps({'internalPrivkey': value}))
+            target.write_text(text if text is not None else json.dumps({'internalPrivkey': value}))
             result = subprocess.run([SCANNER, 'dir', '--no-banner', '--redact=100',
                                      '--config', str(ROOT / '.gitleaks.toml'), str(directory)],
                                     capture_output=True, text=True)
@@ -50,6 +50,20 @@ class SecretScanTests(unittest.TestCase):
     def test_public_value_elsewhere_is_not_blanket_ignored(self):
         key = public_key(json.loads((ROOT / FIXTURE).read_text()))
         self.assertEqual(self.scan(Path('config.json'), key), 1)
+
+    def test_documented_probe_path_is_allowed_in_original_and_moved_log(self):
+        for path in ('eval/sats/NIGHT_LOG.md', 'exchange/eval/sats/NIGHT_LOG.md'):
+            with self.subTest(path=path):
+                self.assertEqual(self.scan(Path(path), None,
+                    text='a probe (27k tokens, `runs/sats/x6/probe`)'), 0)
+
+    def test_probe_exception_does_not_hide_keys_in_log(self):
+        key = hashlib.sha256(b'dovetail synthetic log regression').hexdigest()
+        self.assertEqual(self.scan(Path('exchange/eval/sats/NIGHT_LOG.md'), key), 1)
+
+    def test_probe_path_elsewhere_is_not_ignored(self):
+        self.assertEqual(self.scan(Path('config.md'), None,
+            text='a probe (27k tokens, `runs/sats/x6/probe`)'), 1)
 
 
 if __name__ == '__main__':

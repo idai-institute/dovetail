@@ -45,3 +45,22 @@ jobs:
         run: uv sync --all-extras --locked
       - name: Tests (fake Lean; real Lean and live models are opt-in)
         run: .venv/bin/python -m pytest -q
+  viewer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: exchange/viewer
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22.23.4'
+      - name: Install pinned package manager
+        run: npm install --global pnpm@10.34.9
+      - name: Install locked viewer dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Type-check and build the viewer
+        run: pnpm build

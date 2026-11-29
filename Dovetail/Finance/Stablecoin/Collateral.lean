@@ -172,4 +172,144 @@ theorem frictionless_peg {marketPrice : ℝ} (h : PriceBand marketPrice 0) : mar
   have := peg_band h
   linarith
 
+/-! ### Retention derived from market depth
+
+`RobustlyCovered` takes `retention` as a constant. In the constant-product pool
+of `Terra`, the fraction of spot value realized by a sale falls with the size of
+the sale, so a constant is a valid lower bound only up to a sale size. The
+results below derive retention from the pool, state the frontier with it, and
+give the exact range on which a constant retention is admissible. -/
+
+/-- Fraction of spot value realized when `sold` tokens are sold into pool `s`. -/
+def poolRetention (s : Terra.Pool) (sold : ℝ) : ℝ := s.tokens / (s.tokens + sold)
+
+/-- A valid pool retains a strictly positive fraction of spot value for any nonnegative sale. -/
+theorem poolRetention_pos (s : Terra.Pool) (h : s.Valid) {sold : ℝ} (hs : 0 ≤ sold) :
+    0 < poolRetention s sold := by
+  have hd : 0 < s.tokens + sold := by linarith [h.2]
+  show 0 < s.tokens / (s.tokens + sold)
+  exact div_pos h.2 hd
+
+/-- A nonnegative sale into a valid pool cannot realize more than its spot value. -/
+theorem poolRetention_le_one (s : Terra.Pool) (h : s.Valid) {sold : ℝ} (hs : 0 ≤ sold) :
+    poolRetention s sold ≤ 1 := by
+  have hd : 0 < s.tokens + sold := by linarith [h.2]
+  show s.tokens / (s.tokens + sold) ≤ 1
+  rw [div_le_one hd]
+  linarith
+
+/-- Larger sales realize a strictly smaller fraction of spot value. -/
+theorem poolRetention_lt (s : Terra.Pool) (h : s.Valid) {small large : ℝ}
+    (hs : 0 ≤ small) (more : small < large) :
+    poolRetention s large < poolRetention s small := by
+  have hd : 0 < s.tokens + small := by linarith [h.2]
+  show s.tokens / (s.tokens + large) < s.tokens / (s.tokens + small)
+  exact div_lt_div_of_pos_left h.2 hd (by linarith)
+
+/-- Executable proceeds are spot value scaled by the pool's own retention. -/
+theorem proceeds_eq_retention (s : Terra.Pool) (h : s.Valid) {sold : ℝ} (hs : 0 ≤ sold) :
+    s.proceeds sold = poolRetention s sold * (s.spot * sold) := by
+  have ht : s.tokens ≠ 0 := ne_of_gt h.2
+  have hd : s.tokens + sold ≠ 0 := ne_of_gt (by linarith [h.2])
+  show s.cash * sold / (s.tokens + sold) =
+    s.tokens / (s.tokens + sold) * (s.cash / s.tokens * sold)
+  rw [div_eq_iff hd]
+  have e1 : s.tokens / (s.tokens + sold) * (s.tokens + sold) = s.tokens :=
+    div_mul_cancel₀ _ hd
+  have e2 : s.cash / s.tokens * s.tokens = s.cash := div_mul_cancel₀ _ ht
+  calc s.cash * sold
+      = s.cash / s.tokens * s.tokens * sold := by rw [e2]
+    _ = s.tokens / (s.tokens + sold) * (s.tokens + sold) * (s.cash / s.tokens * sold) := by
+        rw [e1]; ring
+    _ = s.tokens / (s.tokens + sold) * (s.cash / s.tokens * sold) * (s.tokens + sold) := by
+        ring
+
+/-- Nonnegative token sales have nonnegative spot value in a valid pool. -/
+theorem spot_value_nonneg (s : Terra.Pool) (h : s.Valid) {sold : ℝ} (hs : 0 ≤ sold) :
+    0 ≤ s.spot * sold := by
+  have spot : 0 ≤ s.spot := by
+    show 0 ≤ s.cash / s.tokens
+    exact (div_pos h.1 h.2).le
+  exact mul_nonneg spot hs
+
+/-- Coverage when the collateral is `sold` pool tokens and its cash value is what
+the pool pays for them, not their spot value times an assumed constant. -/
+def PoolCovered (s : Terra.Pool) (liabilities sold support : ℝ) : Prop :=
+  liabilities ≤ s.proceeds sold + support
+
+/-- The linear frontier agrees with the pool exactly when its retention parameter
+is the pool's retention at the liquidated size. -/
+theorem poolCovered_iff_robust (s : Terra.Pool) (h : s.Valid) {liabilities sold support : ℝ}
+    (hs : 0 ≤ sold) :
+    PoolCovered s liabilities sold support ↔
+      RobustlyCovered liabilities (s.spot * sold) (poolRetention s sold) support := by
+  rw [robust_iff (spot_value_nonneg s h hs), PoolCovered, proceeds_eq_retention s h hs]
+
+/-- The sharp frontier with retention derived from pool depth. -/
+theorem pool_sharp_minimum (s : Terra.Pool) (h : s.Valid) {liabilities sold support : ℝ}
+    (hs : 0 ≤ sold) :
+    PoolCovered s liabilities sold support ↔
+      minimumCollateral liabilities (poolRetention s sold) support ≤ s.spot * sold := by
+  rw [poolCovered_iff_robust s h hs]
+  exact sharp_minimum (spot_value_nonneg s h hs) (poolRetention_pos s h hs)
+
+/-- A constant retention `r` is a valid lower bound for the pool exactly while
+the sale size satisfies `r * sold ≤ (1 - r) * tokens`. Beyond that size the
+constant-retention frontier overstates executable cash. -/
+theorem constant_retention_valid_iff (s : Terra.Pool) (h : s.Valid) {r sold : ℝ}
+    (hs : 0 ≤ sold) :
+    r ≤ poolRetention s sold ↔ r * sold ≤ (1 - r) * s.tokens := by
+  have hd : 0 < s.tokens + sold := by linarith [h.2]
+  show r ≤ s.tokens / (s.tokens + sold) ↔ r * sold ≤ (1 - r) * s.tokens
+  rw [le_div_iff₀ hd]
+  constructor
+  · intro bound
+    nlinarith [bound]
+  · intro bound
+    nlinarith [bound]
+
+/-- Constructive sufficiency with pool-derived proceeds: the reserve-first
+liquidation pays every claim when the pool proceeds plus guaranteed support
+cover liabilities. -/
+theorem pool_funds_liquidation (s : Terra.Pool) (h : s.Valid)
+    {liabilities sold support buyers : ℝ}
+    (hl : 0 ≤ liabilities) (hs : 0 ≤ sold) (hsupport : 0 ≤ support)
+    (covered : PoolCovered s liabilities sold support) (demand : support ≤ buyers) :
+    let l : Liquidation := ⟨liabilities, s.proceeds sold, buyers, 0⟩
+    (l.settle liabilities).2 = true ∧ (l.settle liabilities).1.claims = 0 ∧
+    (l.settle liabilities).1.paid = liabilities ∧ (l.settle liabilities).1.Valid := by
+  have reserve : 0 ≤ s.proceeds sold := by
+    rw [proceeds_eq_retention s h hs]
+    exact mul_nonneg (poolRetention_pos s h hs).le (spot_value_nonneg s h hs)
+  have funded : liabilities ≤ s.proceeds sold + buyers := by
+    have bound : liabilities ≤ s.proceeds sold + support := covered
+    linarith
+  have valid : (Liquidation.mk liabilities (s.proceeds sold) buyers 0).Valid :=
+    ⟨hl, reserve, hsupport.trans demand, funded⟩
+  simpa using Liquidation.all_claims_paid _ valid
+
+/-- A pool with one dollar of cash per token and 100 tokens of depth. -/
+def stressPool : Terra.Pool := ⟨100, 100⟩
+
+/-- The stress-test pool has strictly positive cash and token reserves. -/
+theorem stressPool_valid : stressPool.Valid :=
+  ⟨by norm_num [stressPool], by norm_num [stressPool]⟩
+
+/-- Selling 50 tokens into `stressPool` realizes two thirds of spot value. A
+frontier with assumed retention 9/10 certifies 40 of liabilities as covered by
+that collateral, while the pool pays 100/3 for it. -/
+theorem linear_frontier_fails_under_run :
+    poolRetention stressPool 50 = 2 / 3 ∧
+    RobustlyCovered 40 (stressPool.spot * 50) (9 / 10) 0 ∧
+    ¬ PoolCovered stressPool 40 50 0 := by
+  have spot : stressPool.spot = 1 := by norm_num [stressPool, Terra.Pool.spot]
+  have paid : stressPool.proceeds 50 = 100 / 3 := by
+    norm_num [stressPool, Terra.Pool.proceeds]
+  refine ⟨by norm_num [stressPool, poolRetention], ?_, ?_⟩
+  · rw [spot, robust_iff (by norm_num : (0 : ℝ) ≤ 1 * 50)]
+    norm_num
+  · show ¬ (40 : ℝ) ≤ stressPool.proceeds 50 + 0
+    rw [paid]
+    norm_num
+
 end Dovetail.Finance.Stablecoin.Collateral

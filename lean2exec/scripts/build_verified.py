@@ -35,7 +35,7 @@ the first failure, and then lean2exec/dist/ holds no executable.
  6. Build Dovetail and lean2exec from source in the fresh tree. This kernel-checks
     every proof, and runs `AuditGuarantees` and `leanchecker` (which replays the
     declarations of every Dovetail and lean2exec module in the executable's import
-    closure through the kernel again: 76 modules, about 9 minutes). The prebuilt dependencies are checked again
+    closure through the kernel again). The prebuilt dependencies are checked again
     with the proved comparator (`verify-artifacts`, built here from the checked
     sources), and so are the sources.
  7. Compute the import closure (scripts/closure.lean), copy every C file it needs

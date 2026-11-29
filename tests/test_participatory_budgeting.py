@@ -179,7 +179,7 @@ class BudgetingTests(unittest.TestCase):
                 '--allow-package', 'atomic-durable-treasury']
         accepted = subprocess.run(base, cwd=ROOT, text=True, capture_output=True)
         self.assertEqual(accepted.returncode, 0, accepted.stdout + accepted.stderr)
-        self.assertEqual(json.loads(accepted.stdout)['requirement_count'], 20)
+        self.assertEqual(json.loads(accepted.stdout)['requirement_count'], 23)
         for name in ['treasury/initial-state', 'treasury/atomic-durable-steps']:
             rejected = subprocess.run(base + ['--ban-assumption', name], cwd=ROOT,
                                       text=True, capture_output=True)

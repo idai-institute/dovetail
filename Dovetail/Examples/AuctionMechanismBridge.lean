@@ -16,6 +16,8 @@ theorem winner_specification : ∀ (r : Reports) (i : Player), chooseWinner r = 
 theorem empty_specification : ∀ r : Reports, chooseWinner r = none → ∀ i, r i = none := by
   decide +kernel
 
+/-- The executed winner rule agrees with the general second-price auction specification on the
+corresponding natural-number reports. -/
 theorem winner_agreement (r : Reports) : chooseWinner r = AuctionMechanism.winner (naturalReports r) := by
   cases hw : chooseWinner r with
   | none =>
@@ -38,6 +40,8 @@ theorem winner_agreement (r : Reports) : chooseWinner r = AuctionMechanism.winne
 theorem price_specification : ∀ (r : Reports) (i : Player), chooseWinner r = some i →
     price r = AuctionMechanism.threshold (naturalReports r) i := by decide +kernel
 
+/-- The executed price agrees with the general second-price auction specification on the
+corresponding natural-number reports. -/
 theorem price_agreement (r : Reports) : price r = AuctionMechanism.price (naturalReports r) := by
   cases hw : chooseWinner r with
   | none =>

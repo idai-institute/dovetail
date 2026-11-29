@@ -1,4 +1,4 @@
-import type { Run, RunSummary } from "./types";
+import type { Obj, Run, RunSummary } from "./types";
 
 async function get<T>(path: string): Promise<T> {
   const r = await fetch(`/api${path}`);
@@ -11,7 +11,7 @@ export const api = {
   runs: () => get<RunSummary[]>("/runs"),
   run: (name: string) => get<Run>(`/runs/${name.split("/").map(encodeURIComponent).join("/")}`),
   transcript: (run: string, path: string) =>
-    get<any[]>(`/transcript?run=${encodeURIComponent(run)}&path=${encodeURIComponent(path)}`),
+    get<Obj[]>(`/transcript?run=${encodeURIComponent(run)}&path=${encodeURIComponent(path)}`),
 };
 
 export interface ModuleSource { name: string; path: string; origin: string; text: string }

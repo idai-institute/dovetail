@@ -38,7 +38,18 @@ theorem stateInvariant_safety (safe : S → Prop) : Safety (StateInvariant safe)
   exact good t
 
 def Liveness (good : S → Prop) : TraceProperty S := Eventually good
-def Termination (done : S → Prop) : TraceProperty S := Eventually done
+/-- `done` is eventually reached and, from every state where it holds, holds at
+every later time: completion is never revoked. Same contract as
+`IrreversibleCompletion` (`termination_iff_irreversibleCompletion`). Reaching
+`done` without persistence is `Liveness`. -/
+def Termination (done : S → Prop) : TraceProperty S :=
+  fun ρ => Eventually done ρ ∧ Persistent done ρ
+
+/-- No action is enabled. `Termination (Quiescent enabled)` is termination in the
+textbook sense: the system eventually has nothing left to do, and once quiescent
+no action is ever enabled again. -/
+def Quiescent {Action : Type*} (enabled : S → Action → Prop) (s : S) : Prop :=
+  ∀ a, ¬ enabled s a
 
 /-- Completion occurs and cannot be revoked, including before any later stable
 suffix. Further service may continue; this does not require quiescence. -/
@@ -49,6 +60,10 @@ theorem IrreversibleCompletion.eventuallyAlways {done : S → Prop} {ρ : Trace 
     (h : IrreversibleCompletion done ρ) : EventuallyAlways done ρ := by
   obtain ⟨t, ht⟩ := h.1
   exact ⟨t, fun u le => h.2 t u le ht⟩
+
+/-- `Termination` and `IrreversibleCompletion` state the same contract. -/
+theorem termination_iff_irreversibleCompletion {done : S → Prop} {ρ : Trace S} :
+    Termination done ρ ↔ IrreversibleCompletion done ρ := Iff.rfl
 
 /-- Agreement of decisions made in the same execution. This is a trace property
     when the global state includes every participant's decision. -/
@@ -181,7 +196,10 @@ def AllOrNoneEffects (participants : Tx → Set Player) (effect : S → Tx → P
   ∀ t tx, (∀ i ∈ participants tx, effect (ρ t) tx i) ∨
     (∀ i ∈ participants tx, ¬ effect (ρ t) tx i)
 /-- Atomic outcomes connect committed effects to the decision. Resolution is
-    separate; an aborted or undecided transaction cannot have committed effects. -/
+    separate; an aborted or undecided transaction cannot have committed effects.
+    Each conjunct is checked one state at a time, so effects may appear after an
+    abort or vanish after a commit. `Properties.DurableAtomicity` adds stable
+    decisions to rule this out. -/
 def Atomicity (participants : Tx → Set Player) (effect : S → Tx → Player → Prop)
     (committed aborted : Tx → S → Prop) (ρ : Trace S) : Prop :=
   AllOrNoneEffects participants effect ρ ∧
@@ -193,8 +211,19 @@ def Atomicity (participants : Tx → Set Player) (effect : S → Tx → Player �
 def TransactionResolution (started committed aborted : Tx → S → Prop)
     (ρ : Trace S) : Prop :=
   ∀ tx, LeadsTo (started tx) (fun s => committed tx s ∨ aborted tx s) ρ
+/-- A transaction has at most one outcome over the whole run: a commit at any
+    time excludes an abort at any time, earlier or later. -/
 def ExclusiveResolution (committed aborted : Tx → S → Prop) (ρ : Trace S) : Prop :=
+  ∀ t u tx, ¬ (committed tx (ρ t) ∧ aborted tx (ρ u))
+/-- The weaker same-instant check. It accepts a run that aborts a transaction and
+    later commits it (a retry that pays twice). -/
+def ExclusiveAtEachInstant (committed aborted : Tx → S → Prop) (ρ : Trace S) : Prop :=
   ∀ t tx, ¬ (committed tx (ρ t) ∧ aborted tx (ρ t))
+
+/-- Exclusivity across all times implies that commit and abort cannot coincide at one instant. -/
+theorem ExclusiveResolution.atEachInstant {committed aborted : Tx → S → Prop}
+    {ρ : Trace S} (h : ExclusiveResolution committed aborted ρ) :
+    ExclusiveAtEachInstant committed aborted ρ := fun t tx => h t t tx
 
 def Idempotence (f : S → S) : Prop := ∀ s, f (f s) = f s
 /-- At most one effect for a replay key; receipt and rejection may occur repeatedly. -/

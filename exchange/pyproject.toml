@@ -3,6 +3,8 @@ name = "protocol-exchange"
 version = "0.1.0"
 description = "Cooperation Machine: agents agree on one Dovetail-verified program instead of on promises."
 requires-python = ">=3.13"
+license = "MIT OR Apache-2.0"
+license-files = ["LICENSE", "LICENSE-MIT", "LICENSE-APACHE"]
 dependencies = [
     "mcp>=2.3,<3",
     "pydantic>=2.10",
