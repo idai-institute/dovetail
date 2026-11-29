@@ -5,7 +5,7 @@
 - Git and network access for the pinned Lake dependencies.
 - [elan](https://github.com/leanprover/elan), which selects Lean from `lean-toolchain`.
   Lean includes Lake; do not install a separate Lake package.
-- Python 3 and Node.js for the full validation workflow. The scripts use only their
+- Python 3 and Node.js for the library validation workflow. Its scripts use only their
   standard libraries: no pip, npm, virtual environment, or JavaScript package install
   is needed. Python 3.13.5 and Node.js 22.22.1 were used for the September 2026 check;
   minimum supported versions have not been established.
@@ -15,6 +15,8 @@
 
 Allow several GB of persistent free space for Lean, mathlib, and compiled artifacts.
 An editor is optional; the Lean 4 extension for VS Code can use the pinned toolchain.
+Lint, the [documentation site](#documentation-site) and the
+[exchange](../exchange/README.md#quick-start) have their own additional dependencies.
 
 With elan installed and its `bin` directory on `PATH`, run from the repository root:
 
@@ -121,14 +123,36 @@ Superseded experiments and intermediate logs should remain in Git history rather
 than accumulate alongside current evidence. Preserve useful boundary witnesses
 as maintained regressions before removing their old audit copies.
 
+## Lint and contributor checks
+
+Read the [coding rules and commit checklist](../AGENTS.md#coding-rules) before making
+a change. Stage new files so the linter and source inventory include them. Install
+the linters pinned in [the lint workflow](../.github/workflows/lint.yml), then run:
+
+```sh
+python3 tests/test_lint.py
+python3 scripts/lint.py --require-tools
+```
+
+Every new public Lean theorem needs a docstring. `lint-baseline.txt` contains older
+undocumented theorems; entries may be removed but never added. After documenting a
+theorem, `python3 scripts/lint.py --write-baseline` removes stale entries and refuses
+to add exemptions. Normal lint compares the baseline with `HEAD`. To check a branch
+against an up-to-date base, fetch it and pass `--baseline-ref origin/main`.
+CI compares against the PR base commit or the previous commit on a push, so committing
+a new exemption does not make it pass.
+
 ## Documentation site
 
 `mkdocs.yml` builds a website that mounts this `docs/` tree, unchanged, under a
 Developers section, beside user-facing pages in `website/content/`. When you add a
 page here, list it in the `nav` of `mkdocs.yml`; `mkdocs build --strict` fails on
 pages missing from navigation, broken relative links and missing anchors. The site
-toolchain is the only pip dependency and does not invoke Lean. Build it with
-`python3 website/build_site.py`; see [`website/README.md`](../website/README.md).
+toolchain has separate Python dependencies and does not invoke Lean. Build it with
+`python3 website/build_site.py --out ../dovetail-site`; see
+[`website/README.md`](../website/README.md). Keep the output outside the checkout:
+the explorer copies Lean source files, which would otherwise enter the proof-input
+fingerprint and make existing verification reports appear stale.
 
 ## Source checksums
 

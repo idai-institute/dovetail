@@ -15,6 +15,8 @@ TypeScript, CSS). Lean's own checks are the build (warnings as errors for new co
 the docstring ratchet: every public theorem needs a docstring, except those in `lint-baseline.txt`, which
 may only shrink.
 
+The baseline is compared with HEAD by default; CI supplies the PR base or previous push commit.
+
     python3 scripts/lint.py                      # all checks; exit 1 on any finding
     python3 scripts/lint.py --comments-only      # only the comment and docstring rules (no external tools)
     python3 scripts/lint.py --list-comments      # every refused comment with its file and line
@@ -384,12 +386,30 @@ def _doc_ends_here(text: str, before: str) -> bool:
     return False
 
 
-def docstring_findings() -> list[str]:
+def baseline_growth(baseline: set[str], ref: str) -> list[str]:
+    commit = subprocess.run(["git", "rev-parse", "--verify", "--end-of-options", f"{ref}^{{commit}}"],
+                            cwd=ROOT, capture_output=True, text=True)
+    if commit.returncode:
+        return [f"lint-baseline.txt: cannot resolve baseline ref {ref!r}"]
+    previous = subprocess.run(["git", "show", f"{commit.stdout.strip()}:lint-baseline.txt"],
+                              cwd=ROOT, capture_output=True, text=True)
+    if previous.returncode:
+        return [f"lint-baseline.txt: cannot read baseline at {ref!r}"]
+    added = sorted(baseline - set(previous.stdout.split()))
+    return [f"{entry}: new lint-baseline.txt exemption relative to {ref!r}; document the theorem" for entry in added]
+
+
+def docstring_findings(baseline_ref: str = "HEAD", *, write_baseline: bool = False) -> list[str]:
     baseline = set(BASELINE.read_text().split()) if BASELINE.exists() else set()
-    missing = undocumented_theorems()
-    findings = [f"{m}: public theorem without a docstring" for m in missing if m not in baseline]
-    stale = sorted(baseline - set(missing))
-    findings += [f"{entry}: in lint-baseline.txt but documented or gone; remove it from the baseline" for entry in stale]
+    missing = set(undocumented_theorems())
+    findings = baseline_growth(baseline, baseline_ref)
+    findings += [f"{m}: public theorem without a docstring" for m in sorted(missing - baseline)]
+    if write_baseline:
+        if not findings:
+            BASELINE.write_text("".join(f"{m}\n" for m in sorted(missing)))
+    else:
+        stale = sorted(baseline - missing)
+        findings += [f"{entry}: in lint-baseline.txt but documented or gone; remove it from the baseline" for entry in stale]
     return findings
 
 
@@ -428,10 +448,14 @@ def main() -> int:
     parser.add_argument("--list-comments", action="store_true")
     parser.add_argument("--strip-comments", action="store_true")
     parser.add_argument("--require-tools", action="store_true")
-    parser.add_argument("--write-baseline", action="store_true", help="record today's undocumented theorems")
+    parser.add_argument("--baseline-ref", default="HEAD", help="commit to compare baseline exemptions against (default: HEAD)")
+    parser.add_argument("--write-baseline", action="store_true", help="remove stale baseline entries; refuse new exemptions")
     args = parser.parse_args()
     if args.write_baseline:
-        BASELINE.write_text("".join(f"{m}\n" for m in sorted(undocumented_theorems())))
+        errors = docstring_findings(args.baseline_ref, write_baseline=True)
+        if errors:
+            print("\n".join(errors))
+            return 1
         print(f"wrote {BASELINE.relative_to(ROOT)}")
         return 0
     if args.strip_comments:
@@ -441,7 +465,7 @@ def main() -> int:
         print("\n".join(map(str, comments)))
         return 0
     errors = [f"{c}  (comment: delete it, or mark a design note `keep:`)" for c in comments]
-    errors += docstring_findings()
+    errors += docstring_findings(args.baseline_ref)
     skips: list[str] = []
     if not args.comments_only:
         tool_errors, skips = external(args.require_tools)
