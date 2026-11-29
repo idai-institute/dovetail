@@ -85,6 +85,7 @@ def WelfareWith [Fintype Player] (external : G.Profile → ℝ) (σ : G.Profile)
 def Efficient [Fintype Player] (feasible : Set G.Profile) (σ : G.Profile) : Prop :=
   G.EfficientFor G.Welfare feasible σ
 
+/-- Payoff-sum efficiency means feasibility and maximal player-payoff sum over the feasible set. -/
 theorem efficient_iff [Fintype Player] (feasible : Set G.Profile) (σ : G.Profile) :
     G.Efficient feasible σ ↔ σ ∈ feasible ∧ ∀ τ ∈ feasible, G.Welfare τ ≤ G.Welfare σ :=
   Iff.rfl

@@ -90,13 +90,16 @@ theorem greatest_eliminate (v : Values n) (T : Participants n)
     · exact inside
     · exact ih _ (R.affordable_survives v T S affordable inside)
 
+/-- Every member of the chosen group can afford its share. -/
 theorem choose_affordable (v : Values n) : R.Affordable v (R.choose v) :=
   R.eliminate_affordable v n Finset.univ (by simp)
 
+/-- The chosen group is the largest affordable group: it contains every affordable group. -/
 theorem greatest (v : Values n) (T : Participants n) (affordable : R.Affordable v T) :
     T ⊆ R.choose v :=
   R.greatest_eliminate v T affordable n Finset.univ (Finset.subset_univ _)
 
+/-- Under the chosen group, every participant's utility is nonnegative. -/
 theorem individually_rational (v : Values n) (i : Fin n) :
     0 ≤ R.utility v (R.choose v) i := by
   by_cases member : i ∈ R.choose v

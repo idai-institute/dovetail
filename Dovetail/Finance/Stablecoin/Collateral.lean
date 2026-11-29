@@ -183,12 +183,14 @@ give the exact range on which a constant retention is admissible. -/
 /-- Fraction of spot value realized when `sold` tokens are sold into pool `s`. -/
 def poolRetention (s : Terra.Pool) (sold : ℝ) : ℝ := s.tokens / (s.tokens + sold)
 
+/-- A valid pool retains a strictly positive fraction of spot value for any nonnegative sale. -/
 theorem poolRetention_pos (s : Terra.Pool) (h : s.Valid) {sold : ℝ} (hs : 0 ≤ sold) :
     0 < poolRetention s sold := by
   have hd : 0 < s.tokens + sold := by linarith [h.2]
   show 0 < s.tokens / (s.tokens + sold)
   exact div_pos h.2 hd
 
+/-- A nonnegative sale into a valid pool cannot realize more than its spot value. -/
 theorem poolRetention_le_one (s : Terra.Pool) (h : s.Valid) {sold : ℝ} (hs : 0 ≤ sold) :
     poolRetention s sold ≤ 1 := by
   have hd : 0 < s.tokens + sold := by linarith [h.2]
@@ -222,6 +224,7 @@ theorem proceeds_eq_retention (s : Terra.Pool) (h : s.Valid) {sold : ℝ} (hs : 
     _ = s.tokens / (s.tokens + sold) * (s.cash / s.tokens * sold) * (s.tokens + sold) := by
         ring
 
+/-- Nonnegative token sales have nonnegative spot value in a valid pool. -/
 theorem spot_value_nonneg (s : Terra.Pool) (h : s.Valid) {sold : ℝ} (hs : 0 ≤ sold) :
     0 ≤ s.spot * sold := by
   have spot : 0 ≤ s.spot := by
@@ -288,6 +291,7 @@ theorem pool_funds_liquidation (s : Terra.Pool) (h : s.Valid)
 /-- A pool with one dollar of cash per token and 100 tokens of depth. -/
 def stressPool : Terra.Pool := ⟨100, 100⟩
 
+/-- The stress-test pool has strictly positive cash and token reserves. -/
 theorem stressPool_valid : stressPool.Valid :=
   ⟨by norm_num [stressPool], by norm_num [stressPool]⟩
 

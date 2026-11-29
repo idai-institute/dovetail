@@ -220,6 +220,7 @@ def ExclusiveResolution (committed aborted : Tx → S → Prop) (ρ : Trace S) :
 def ExclusiveAtEachInstant (committed aborted : Tx → S → Prop) (ρ : Trace S) : Prop :=
   ∀ t tx, ¬ (committed tx (ρ t) ∧ aborted tx (ρ t))
 
+/-- Exclusivity across all times implies that commit and abort cannot coincide at one instant. -/
 theorem ExclusiveResolution.atEachInstant {committed aborted : Tx → S → Prop}
     {ρ : Trace S} (h : ExclusiveResolution committed aborted ρ) :
     ExclusiveAtEachInstant committed aborted ρ := fun t tx => h t t tx

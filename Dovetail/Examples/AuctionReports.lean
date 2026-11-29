@@ -43,12 +43,16 @@ def reportUtility (value : Bid) (reports : Reports) (i : Player) : ℚ :=
 set_option maxRecDepth 32768
 set_option maxHeartbeats 0
 
+/-- Reporting one's true value is a dominant strategy: against any other reports, no alternative
+report, including abstaining (`none`), gives a bidder more utility. -/
 theorem truthful_report_dominant : ∀ (value : Bid) (reports : Reports) (i : Player) (d : Option Bid),
     reportUtility value (Function.update reports i d) i ≤
       reportUtility value (Function.update reports i (some value)) i := by
   intro value reports i d
   fin_cases value <;> fin_cases i <;> revert reports d <;> decide +kernel
 
+/-- A bidder who reports its true value never ends with negative utility, whatever the others
+report. -/
 theorem truthful_report_ir : ∀ (reports : Reports) (i : Player) (value : Bid),
     0 ≤ reportUtility value (Function.update reports i (some value)) i := by
   intro reports i value
@@ -59,8 +63,10 @@ theorem abstention_utility : ∀ (reports : Reports) (i : Player) (value : Bid),
   intro reports i value
   fin_cases value <;> fin_cases i <;> revert reports <;> decide +kernel
 
+/-- The sealed-auction price is at most 3 for every profile of reports. -/
 theorem price_bounded : ∀ reports : Reports, price reports ≤ 3 := by decide +kernel
 
+/-- With no admitted bids there is no winner: nothing is sold. -/
 theorem no_participants_no_sale : chooseWinner (fun _ => none) = none := by decide
 
 end Dovetail.Examples.Auction

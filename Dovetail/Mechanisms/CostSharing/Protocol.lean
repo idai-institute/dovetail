@@ -67,6 +67,7 @@ theorem reported_update (r : Submitted n bound) (i : Fin n) (d : Option (Bid bou
   funext j
   by_cases eq : j = i <;> simp [reported, Function.update_apply, eq]
 
+/-- The cost-sharing mechanism is dominant-strategy truthful for every rule and bid bound. -/
 theorem dominant (bound : ℕ) : (R.mechanism bound).Dominant := by
   intro v r i d
   change R.utility (valueProfile v) (R.choose (reported (Function.update r i d))) i ≤
@@ -74,6 +75,7 @@ theorem dominant (bound : ℕ) : (R.mechanism bound).Dominant := by
   rw [reported_update, reported_update]
   exact R.strategyproof (valueProfile v) (reported r) i _
 
+/-- The cost-sharing mechanism is individually rational for every rule and bid bound. -/
 theorem participation (bound : ℕ) : (R.mechanism bound).IndividuallyRational :=
   fun v i => R.individually_rational (valueProfile v) i
 
@@ -129,6 +131,7 @@ theorem served_coalition_resistance (bound : ℕ) : R.ServedCoalitionResistance 
   intro i _
   exact R.served_memory_no_gain v (↑C : Set (Fin n)) members Memory attack i
 
+/-- A participant who abstains is never served. -/
 theorem abstention_excluded (r : Submitted n bound) (i : Fin n) (absent : r i = none) :
     i ∉ R.choose (reported r) := by
   intro member
@@ -137,6 +140,7 @@ theorem abstention_excluded (r : Submitted n bound) (i : Fin n) (absent : r i = 
   simp only [reported, absent, Option.elim_none] at h
   linarith
 
+/-- Every payment is between 0 and the bid bound. -/
 theorem payment_bounded (r : Submitted n bound) (i : Fin n) :
     0 ≤ R.payment (R.choose (reported r)) i ∧ R.payment (R.choose (reported r)) i ≤ bound := by
   by_cases member : i ∈ R.choose (reported r)
@@ -152,6 +156,7 @@ theorem payment_bounded (r : Submitted n bound) (i : Fin n) :
       exact_mod_cast (show b.val ≤ bound by have := b.isLt; omega)
   · simp [payment, member]
 
+/-- Escrow is fully accounted for: refunds and payments add up to the deposits, `n * bound`. -/
 theorem escrow_accounting_identity (r : Submitted n bound) :
     (∑ i, ((bound : ℚ) - R.payment (R.choose (reported r)) i)) +
       (∑ i, R.payment (R.choose (reported r)) i) = n * (bound : ℚ) := by

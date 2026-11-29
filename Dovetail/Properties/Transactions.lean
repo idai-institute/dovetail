@@ -93,16 +93,19 @@ namespace DurableAtomicity
 variable {participants : Tx → Set Player} {effect : S → Tx → Player → Prop}
   {committed aborted : Tx → S → Prop} {ρ : Trace S}
 
+/-- After a durable commit, every participant retains its transaction effect at every later time. -/
 theorem effects_persist (h : DurableAtomicity participants effect committed aborted ρ)
     (tx : Tx) (t u : ℕ) (le : t ≤ u) (commit : committed tx (ρ t)) :
     ∀ i ∈ participants tx, effect (ρ u) tx i :=
   h.atomic.2.2.1 u tx ((h.stable tx t u le).1 commit)
 
+/-- After a durable abort, no participant has the transaction effect at any later time. -/
 theorem no_effect_after_abort (h : DurableAtomicity participants effect committed aborted ρ)
     (tx : Tx) (t u : ℕ) (le : t ≤ u) (abort : aborted tx (ρ t)) :
     ∀ i ∈ participants tx, ¬ effect (ρ u) tx i :=
   (h.atomic.2.2.2 u tx ((h.stable tx t u le).2 abort)).2
 
+/-- Durable atomicity prevents commit and abort from occurring anywhere on the same transaction trace. -/
 theorem exclusive (h : DurableAtomicity participants effect committed aborted ρ) :
     ExclusiveResolution committed aborted ρ :=
   stable_exclusive_across_time h.stable fun t tx both =>

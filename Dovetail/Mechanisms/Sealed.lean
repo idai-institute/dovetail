@@ -118,6 +118,7 @@ def AbstentionRational : Prop := ∀ values i,
   M.reportUtility values (Function.update (M.honestReports values) i none) i ≤
     M.reportUtility values (M.honestReports values) i
 
+/-- Dominant truthful reporting gives at least the payoff from abstaining against honest reports. -/
 theorem dominant_abstentionRational (h : M.Dominant) : M.AbstentionRational := by
   intro values i
   simpa only [Function.update_eq_self] using h values (M.honestReports values) i none

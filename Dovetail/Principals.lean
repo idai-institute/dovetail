@@ -83,6 +83,7 @@ def Specification.nash (outcome : G.Profile → Outcome) (good : Outcome → Pro
 def Specification.CoversNash (S : Specification (Outcome := Outcome) G) : Prop :=
   ∀ σ, G.Nash σ → S.equilibrium σ
 
+/-- The canonical pure-Nash specification includes every pure Nash equilibrium by definition. -/
 theorem Specification.nash_coversNash (outcome : G.Profile → Outcome)
     (good : Outcome → Prop) : (Specification.nash G outcome good).CoversNash :=
   fun _ h => h
