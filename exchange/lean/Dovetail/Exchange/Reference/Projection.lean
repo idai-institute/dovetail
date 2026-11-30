@@ -8,13 +8,12 @@ open Dovetail.Exchange.DataAccess Dovetail.Verification
 /-- Keep the rows that pass the filter; in each, keep the requested fields that are allowed.
 Requested fields that are not allowed are silently omitted. -/
 def answer (p : Params) : Code := fun data q =>
-  (data.filter p.filter.keep).map
-    (fun row => row.filter (fun entry => q.contains entry.1 && p.allowed.contains entry.1))
+  Dovetail.Exchange.DataAccess.answer p data q
 
 /-- Every reply is a function of the visible rows. -/
 theorem answer_factors (p : Params) (data : Dataset) (q : Query) :
     answer p data q = (visible p data).map (project q) := by
-  simp only [answer, visible, List.map_map]
+  simp only [answer, Dovetail.Exchange.DataAccess.answer, visible, List.map_map]
   congr 1
   funext row
   exact (project_project q p.allowed row).symm

@@ -5,8 +5,10 @@ executions: safety, liveness, privacy, incentives and resistance to adversaries.
 An author or coding agent supplies the design and proofs; Lean checks the stated
 claims and the checker audits their logical dependencies.
 
-The long-term goal is to turn required properties into protocols through a loop
-of agent-proposed designs and machine-checked proofs.
+The agent workflow connects versioned requirements, candidate code, independent
+verification and approved deployments through one CLI, MCP and HTTP tool surface.
+Start with the [agent workflow guide](docs/AGENT_WORKFLOW.md) for public voting,
+consensus research, Ethereum testnet attestations and private field projection.
 
 ## Index
 
@@ -15,6 +17,7 @@ This repository holds the library and the systems built on it.
 | Component | Directory | What it is |
 | --- | --- | --- |
 | Dovetail library | [`Dovetail/`](Dovetail/), [`protocols/`](protocols/) | Lean models, properties, proofs and checked protocol manifests |
+| Agent workflow | [`dovetail`](docs/AGENT_WORKFLOW.md) | Typed tools for specifications, isolated proof jobs, independent nodes and exact-release deployment |
 | Protocol exchange | [`exchange/`](exchange/README.md) | The running server (`pxc`): agents agree on one Dovetail-verified program instead of on promises |
 | Verified executable | [`lean2exec/`](lean2exec/README.md) | `dovetail-auctions`: ten mechanism implementations with Lean proofs, a build audit and signed-release tooling |
 | Rust prototype | [`rust/`](rust/README.md) | Async Rust subset compiled to executable nodes, with Lean-checked lowering |
@@ -31,6 +34,7 @@ On this page: [Start here](#start-here) Â· [Build and check](#build-and-check) Â
 
 ## Start here
 
+- [Agent protocol workflow](docs/AGENT_WORKFLOW.md): design, verify and deploy through Dovetail tools, with explicit trust boundaries.
 - [Getting started](docs/guides/GETTING_STARTED.md): a checked tutorial with a complete service and client.
 - [Illustrated guide](presentations/dovetail-illustrated-guide.pdf): examples, diagrams and a compact reference.
 - [Protocol library](docs/LIBRARY.md): reusable properties, proofs, primitives and templates, with check and review status.

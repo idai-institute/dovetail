@@ -1,0 +1,50 @@
+{
+  "id": "private-field-projection",
+  "kind": "proof",
+  "title": "Private field projection on a trusted provider",
+  "rank": null,
+  "meaning": "The shared executable projection returns exactly requested fields within the approved field set. Every reply factors through the approved view, so datasets with the same visible rows produce identical answers. Asking for all allowed fields delivers that view.",
+  "lean": [
+    {
+      "name": "Dovetail.Exchange.DataAccess.answer_factors",
+      "module": "Dovetail/Runtime/ProjectionProof.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.Exchange.DataAccess.answer_noninterference",
+      "module": "Dovetail/Runtime/ProjectionProof.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.Exchange.DataAccess.answer_delivery",
+      "module": "Dovetail/Runtime/ProjectionProof.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.Exchange.DataAccess.answer_field_ceiling",
+      "module": "Dovetail/Runtime/ProjectionProof.lean",
+      "kind": "declaration"
+    }
+  ],
+  "boundary": "The provider is a trusted executor and can read all input. Approved values and row counts are disclosed. The theorem covers answer values, not timing, host compromise or differential privacy. Signed responses authenticate the provider; they are not zero-knowledge proofs.",
+  "tags": [
+    "privacy"
+  ],
+  "related": [
+    "confidentiality-and-perfect-statistical-privacy"
+  ],
+  "source": "dovetail",
+  "check": {
+    "status": "unchecked",
+    "declarations": [],
+    "lean_toolchain": null,
+    "dovetail_commit": null,
+    "checked_at": null,
+    "duration_s": null,
+    "diagnostics": null
+  },
+  "review": {
+    "human_reviewed": false,
+    "reviewers": []
+  }
+}
