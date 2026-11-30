@@ -1,5 +1,6 @@
 import Dovetail.Protocol.KernelReplay
 import AxiomAudit
+import DovetailEthereum.ClaimBindings
 
 /-! Isolated proof-body replay for the pinned Ethereum backend. Target modules
 are loaded as data with extensions disabled; their initializers are not run.
@@ -63,6 +64,14 @@ def run (args : List String) : IO UInt32 := do
     IO.println <| (Json.mkObj [("status", .str "runtime-bound"),
       ("module", .str moduleName.toString), ("bytes", toJson bytes.length)]).compress
     return 0
+  if let "--claims" :: text :: names := args then
+    let moduleName ← checkedName text
+    let claims ← names.toArray.mapM checkedName
+    let env ← importModules (loadExts := false) #[{module := moduleName}] {} 0
+    match DovetailEthereum.ClaimBindings.inventory env scope claims with
+    | .error message => throw (IO.userError message)
+    | .ok report => IO.println report.compress
+    return 0
   if let ["--axioms", text] := args then
     let moduleName ← checkedName text
     let env ← importModules (loadExts := false) #[{module := moduleName}] {} 0
@@ -86,7 +95,7 @@ def run (args : List String) : IO UInt32 := do
       ("complete_registry_refinement", .bool false)]).compress
     return 0
   let ["--single", text] := args |
-    throw <| IO.userError "usage: dovetail-evm-audit --inventory MODULE | --single MODULE | --axioms MODULE | --bind-runtime MODULE HEX"
+    throw <| IO.userError "usage: dovetail-evm-audit --inventory MODULE | --single MODULE | --axioms MODULE | --bind-runtime MODULE HEX | --claims MODULE THEOREM..."
   let moduleName ← checkedName text
   let (roots, checked) ← Dovetail.Verification.KernelReplay.checkSingleModule moduleName
   IO.println <| (Json.mkObj [

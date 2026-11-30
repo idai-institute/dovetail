@@ -22,6 +22,62 @@ ROOT = Path(__file__).resolve().parent
 SCOPE = ["Dovetail", "DovetailEthereum", "Blanc", "Jaune"]
 TARGET = "DovetailEthereum.Audit"
 
+CLAIMS = ["DovetailEthereum.Ballot." + name for name in (
+    "attestation_refinement", "arbitrary_attestation_refinement", "runtime_other_preserves_state",
+    "failed_frame_rollback", "message_refinement", "trace_refinement", "finalized_trace_tally")]
+REMAINING = ["constructor", "getter return values and event correspondence", "sufficient-gas progress"]
+
+
+def canonical_digest(value) -> str:
+    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def summarize_claims(report: dict, claims: list[str] | None = None) -> dict:
+    """Hash structural theorem types and their complete semantic dependency closure."""
+    claims = CLAIMS if claims is None else claims
+    if (not isinstance(report, dict) or report.get("schema_version") != "dovetail-ethereum-claim-structure-v1"
+            or report.get("claims") != claims or not claims):
+        raise ValueError("Missing or substituted expected theorem list")
+    groups = {}
+    for key, field in (("declarations", "descriptor"), ("foundations", "identity")):
+        rows = report.get(key)
+        if not isinstance(rows, list) or not rows:
+            raise ValueError("Missing claim dependency closure")
+        result = {}
+        for row in rows:
+            if (not isinstance(row, dict) or set(row) != {"name", "module", field}
+                    or not isinstance(row["name"], str) or not row["name"]
+                    or not isinstance(row["module"], str) or not row["module"]
+                    or row["name"] in result or not isinstance(row[field], list) or not row[field]):
+                raise ValueError("Malformed or duplicate claim dependency")
+            in_scope = row["module"].split(".")[0] in SCOPE
+            if in_scope != (key == "declarations"):
+                raise ValueError("Semantic dependency moved across the trusted foundation boundary")
+            result[row["name"]] = {"module": row["module"], "sha256": canonical_digest(row[field])}
+        groups[key] = result
+    if set(groups["declarations"]) & set(groups["foundations"]) or not set(claims) <= set(groups["declarations"]):
+        raise ValueError("Incomplete or overlapping claim dependency closure")
+    return {"schema_version": "dovetail-ethereum-claim-bindings-v1", "claims": claims, **groups}
+
+
+def check_claims(report: dict, expected: dict) -> dict:
+    """Reject valid proofs of different statements or substituted semantic definitions."""
+    actual = summarize_claims(report)
+    if actual != expected:
+        raise ValueError("Claim statements or their semantic definitions differ from the reviewed manifest")
+    return {"manifest_sha256": canonical_digest(expected), "claims": CLAIMS,
+            "bound_declarations": len(actual["declarations"]),
+            "foundation_references": len(actual["foundations"])}
+
+
+def checker_environment() -> dict[str, str]:
+    """Let Lake resolve imports, then release it before the native checker starts."""
+    command = ["lake", "env", "python3", "-c",
+               "import json, os; print(json.dumps({key: os.environ.get(key) for key in ['LEAN_PATH', 'LEAN_SYSROOT', 'PATH']}))"]
+    configured = json.loads(subprocess.run(command, cwd=ROOT, check=True, capture_output=True,
+                                          text=True, timeout=30).stdout)
+    return {**os.environ, **{key: value for key, value in configured.items() if value is not None}}
+
 
 def sha256(path: Path) -> str:
     value = hashlib.sha256()
@@ -116,8 +172,8 @@ def snapshot(paths: dict[str, Path]) -> dict[str, str]:
 
 def checked_command(arguments: list[str], *, checker: Path | None = None,
                     environment: dict[str, str] | None = None) -> dict:
-    command = ([str(checker), *arguments] if checker else
-               ["lake", "env", ".lake/build/bin/dovetail-evm-audit", *arguments])
+    command = [str(checker or ROOT / ".lake/build/bin/dovetail-evm-audit"), *arguments]
+    environment = checker_environment() if environment is None else environment
     result = subprocess.run(command, cwd=ROOT, env=environment, text=True, capture_output=True, timeout=600)
     if result.returncode:
         raise RuntimeError(result.stderr[-12000:] or result.stdout[-12000:] or
@@ -186,12 +242,11 @@ def check() -> dict:
     with tempfile.TemporaryDirectory(prefix="proof-replay-", dir=ROOT / ".lake") as directory:
         frozen = Path(directory)
         freeze_artifacts(files, before, frozen)
-        command = ["lake", "env", "python3", "-c",
-                   "import json, os; print(json.dumps({key: os.environ.get(key) for key in ['LEAN_PATH', 'LEAN_SYSROOT', 'PATH']}))"]
-        configured = json.loads(subprocess.run(command, cwd=ROOT, check=True, capture_output=True,
-                                              text=True, timeout=30).stdout)
-        environment = {**os.environ, **{key: value for key, value in configured.items() if value is not None}}
+        environment = checker_environment()
         environment["LEAN_PATH"] = str(frozen) + ":" + environment.get("LEAN_PATH", "")
+        claims = checked_command(["--claims", TARGET, *CLAIMS], checker=frozen / "checker", environment=environment)
+        claim_binding = check_claims(claims, json.loads((ROOT / "artifacts/claims.json").read_text()))
+        del claims
         for index, row in enumerate(rows):
             report = checked_command(["--single", row["module"]], checker=frozen / "checker", environment=environment)
             audited = checked_command(["--axioms", row["module"]], checker=frozen / "checker", environment=environment)
@@ -206,23 +261,34 @@ def check() -> dict:
             raise ValueError("Runtime artifact was not bound to the checked code literal")
     if snapshot(artifacts(rows)) != before or snapshot(sources()) != source_snapshot:
         raise ValueError("Proof source or compiled artifacts changed during replay; no evidence issued")
-    return {"schema_version": "dovetail-ethereum-module-check-v1", "status": "partial",
+    return {"schema_version": "dovetail-ethereum-module-check-v2", "status": "partial",
             "runtime_sha256": hashlib.sha256(bytes.fromhex(runtime)).hexdigest(),
             "replay_scope": SCOPE, "covered_forks": ["prague", "osaka", "bpo1", "bpo2"],
-            "compiled_artifacts": before, "sources": source_snapshot,
+            "compiled_artifacts": before, "sources": source_snapshot, "claim_binding": claim_binding,
             "modules": reports, "elapsed_seconds": round(time.time() - started, 3),
             "complete_registry_refinement": False,
-            "remaining_obligations": ["constructor", "ABI-to-state-machine refinement",
-                                      "events and rollback", "sufficient-gas progress",
-                                      "composition with the off-chain protocol"],
+            "remaining_obligations": REMAINING,
             "boundary": "Kernel replay of dependency-bound modules is not a proof of the outstanding obligations. "
                         "Pinned Lean and Mathlib imports remain trusted foundations."}
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--report", type=Path, required=True)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--report", type=Path)
+    mode.add_argument("--propose-claims", type=Path,
+                      help="write a fresh manifest candidate for review; does not issue proof evidence")
     args = parser.parse_args()
+    if args.propose_claims:
+        if args.propose_claims.exists():
+            parser.error("claim candidate already exists; choose a fresh review path")
+        subprocess.run(["lake", "build"], cwd=ROOT, check=True, stdout=sys.stderr)
+        report = checked_command(["--claims", TARGET, *CLAIMS])
+        manifest = summarize_claims(report)
+        with args.propose_claims.open("x") as stream:
+            stream.write(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+        print("Claim manifest candidate written for review; this is not proof evidence.")
+        return
     if args.report.exists():
         parser.error("report already exists; use a fresh path to avoid stale evidence")
     report = check()

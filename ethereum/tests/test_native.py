@@ -82,3 +82,36 @@ end DovetailEthereum.Unchecked
     environment = {**environment, "LEAN_PATH": str(tmp_path) + ":" + environment["LEAN_PATH"]}
     result = invoke(environment, "--single", "DovetailEthereum.Unchecked")
     assert result.returncode != 0 and "Kernel replay rejected" in result.stderr
+
+
+def test_claim_structure_detects_valid_wrong_statements_and_redefined_specifications(environment, tmp_path):
+    target = tmp_path / "DovetailEthereum/ClaimTest"
+    target.parent.mkdir()
+    scoped = {**environment, "LEAN_PATH": str(tmp_path) + ":" + environment["LEAN_PATH"]}
+    theorem = "DovetailEthereum.ClaimTest.claim"
+
+    def compile_and_inspect(specification, statement="Specification"):
+        target.with_suffix(".lean").write_text(
+            "namespace DovetailEthereum.ClaimTest\n"
+            f"def Specification : Prop := {specification}\n"
+            f"theorem claim : {statement} := by first | exact True.intro | exact fun h => h\n"
+            "end DovetailEthereum.ClaimTest\n")
+        compiled = subprocess.run([str(Path(environment["LEAN_SYSROOT"]) / "bin/lean"),
+                                   str(target.with_suffix(".lean")), "-o", str(target.with_suffix(".olean"))],
+                                  cwd=tmp_path, env=scoped, capture_output=True, text=True, timeout=120)
+        assert compiled.returncode == 0, compiled.stderr + compiled.stdout
+        replay = invoke(scoped, "--single", "DovetailEthereum.ClaimTest")
+        assert replay.returncode == 0, replay.stderr
+        inspected = invoke(scoped, "--claims", "DovetailEthereum.ClaimTest", theorem)
+        assert inspected.returncode == 0, inspected.stderr
+        return {row["name"]: row["descriptor"] for row in json.loads(inspected.stdout)["declarations"]}
+
+    expected = compile_and_inspect("True")
+    different_type = compile_and_inspect("True", "True")
+    assert different_type[theorem] != expected[theorem]
+    different_definition = compile_and_inspect("False → False")
+    assert different_definition[theorem] == expected[theorem]
+    assert different_definition["DovetailEthereum.ClaimTest.Specification"] != expected["DovetailEthereum.ClaimTest.Specification"]
+    assert invoke(scoped, "--claims", "DovetailEthereum.ClaimTest",
+                  "DovetailEthereum.ClaimTest.Specification").returncode != 0
+    assert invoke(scoped, "--claims", "DovetailEthereum.ClaimTest", theorem + "Missing").returncode != 0

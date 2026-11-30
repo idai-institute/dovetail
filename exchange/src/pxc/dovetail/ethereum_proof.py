@@ -1,6 +1,7 @@
 """Agent-facing partial bytecode evidence, kept separate from deployment approval."""
 from __future__ import annotations
 
+import json
 import sys
 import time
 
@@ -8,21 +9,28 @@ from .encoding import blob_digest, decode, digest
 from .errors import require
 from .profiles import profile_named
 
-SCHEMA = "dovetail-ethereum-module-check-v1"
+SCHEMA = "dovetail-ethereum-module-check-v2"
 FORKS = ["prague", "osaka", "bpo1", "bpo2"]
-REMAINING = ["constructor", "ABI-to-state-machine refinement", "events and rollback",
-             "sufficient-gas progress", "composition with the off-chain protocol"]
-BOUNDARY = ("The installed backend proves selected bytecode properties. Complete registry refinement, "
-            "constructor, events and gas progress are not proved. Partial evidence cannot authorize "
+CLAIMS = ["DovetailEthereum.Ballot." + name for name in (
+    "attestation_refinement", "arbitrary_attestation_refinement", "runtime_other_preserves_state",
+    "failed_frame_rollback", "message_refinement", "trace_refinement", "finalized_trace_tally")]
+REMAINING = ["constructor", "getter return values and event correspondence", "sufficient-gas progress"]
+BOUNDARY = ("The installed backend proves runtime storage refinement, settled-message rollback and "
+            "conditional voting safety over EVM traces. Constructor, getter return values, events and "
+            "gas progress are not proved. Partial evidence cannot authorize "
             "a compiler-independent deployment claim; ethereum-ballot-v1 retains its approved trust assumptions.")
 
 
-def check_report(report: dict, runtime: bytes) -> None:
+def check_report(report: dict, runtime: bytes, expected_claims: dict) -> None:
     """Accept only the installed partial-report format, never a stronger inferred claim."""
+    binding = {"manifest_sha256": blob_digest(json.dumps(expected_claims, sort_keys=True, separators=(",", ":")).encode()),
+               "claims": CLAIMS, "bound_declarations": len(expected_claims["declarations"]),
+               "foundation_references": len(expected_claims["foundations"])}
     require(isinstance(report, dict) and report.get("schema_version") == SCHEMA
             and report.get("status") == "partial" and report.get("complete_registry_refinement") is False
             and report.get("remaining_obligations") == REMAINING
             and report.get("covered_forks") == FORKS
+            and report.get("claim_binding") == binding
             and report.get("replay_scope") == ["Dovetail", "DovetailEthereum", "Blanc", "Jaune"]
             and report.get("runtime_sha256") == blob_digest(runtime)
             and isinstance(report.get("modules"), list) and bool(report["modules"])
@@ -56,13 +64,14 @@ def verify(verifier, spec, candidate):
             "ethereum_proof_report_invalid", "Expected one bounded, independent bytecode proof report.")
     report = decode(destination.read_bytes())
     runtime = bytes.fromhex((root / "artifacts/runtime.hex").read_text().strip())
-    check_report(report, runtime)
+    expected_claims = decode((root / "artifacts/claims.json").read_bytes())
+    check_report(report, runtime, expected_claims)
     require(initial == fingerprint(verifier.repository), "source_changed",
             "Verifier source changed during the bytecode check; no evidence is issued.")
     receipt = {"schema_version": "dovetail-ethereum-partial-receipt-v1", "spec_digest": digest(spec),
                "candidate_digest": digest(candidate), "verifier_digest": initial,
                "report_digest": verifier.store.put(report), "logs": verifier.logs,
-               "complete_registry_refinement": False, "boundary": BOUNDARY}
+               "complete_registry_refinement": False, "claim_binding": report["claim_binding"], "boundary": BOUNDARY}
     return {"proof_receipt_digest": verifier.store.put(receipt), "status": "partial",
             "complete_registry_refinement": False, "deployable": False,
             "remaining_obligations": REMAINING, "boundary": BOUNDARY}
@@ -82,7 +91,7 @@ def install(service):
         result = service.store.get(latest["result_digest"]) if latest and latest["result_digest"] else None
         receipt = service.store.get(result["proof_receipt_digest"]) if result else None
         return {"profile": spec.profile, "complete_registry_refinement": False, "boundary": BOUNDARY,
-                "remaining_obligations": REMAINING, "covered_forks": FORKS,
+                "remaining_obligations": REMAINING, "available_claims": CLAIMS, "covered_forks": FORKS,
                 "last_check": {"job": latest["id"], "state": latest["state"], "result": result,
                                "current_implementation": bool(receipt and receipt["verifier_digest"] == fingerprint(service.repository))} if latest else None,
                 "trust_assumptions": profile_named(spec.profile).assumptions,
