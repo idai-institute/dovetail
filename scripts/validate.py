@@ -30,6 +30,8 @@ if ARGS.require_clean and ARGS.evidence_dir is None:
 RECORDER = None
 
 def command(args, log=None, check=None):
+    if args[:3] == ['lake', 'env', 'lean']:
+        args = [sys.executable, 'scripts/lean_run.py', *args[3:]]
     result = (RECORDER.run(args) if RECORDER else
               subprocess.run(args, cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT))
     if log:

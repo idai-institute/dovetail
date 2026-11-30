@@ -64,7 +64,7 @@ run() {
   echo "   ($((SECONDS - t)) s)"
 }
 run lake build
-run lake env lean tests/AuditRegressions.lean
+run python3 ../scripts/lean_run.py tests/AuditRegressions.lean
 run python3 tests/test_closure.py
 run python3 tests/test_c_manifest.py
 run python3 tests/test_verify_artifacts.py

@@ -65,3 +65,55 @@ These remain distinct from the registry model's Lean proofs. In particular,
 passing the model audit does not establish that Solidity or bytecode implements
 that model. RPC integrity and Ethereum consensus/finality remain explicit
 assumptions, even when exact bytecode has a formal correctness proof.
+
+## Exact bytecode proof backend
+
+The separate `ethereum/` Lake package pins Lean 4.35.0, Blanc and Jaune; the main
+library keeps its existing toolchain. Its generated lift certificate is checked
+against the exact 1,634-byte optimized runtime by kernel reduction. The proved
+properties currently include nonpayability, public-call authorization through
+the dispatcher and ABI decoder, internal result guards, getter state
+preservation, and the persistent effects of the three signer-write segments.
+The internal storage proofs require Prague, Osaka, BPO1 or BPO2 semantics;
+Amsterdam is not covered. The packed-word and storage bridges prove that each conditional flag write
+implements its model update without changing other storage slots.
+
+This is **partial refinement**. The full body/ABI-to-state-machine theorem,
+constructor initialization, returned values and events, rollback, sufficient-gas
+progress, and final composition over EVM traces remain separate obligations.
+The declarations `AttestationRefinement` and `AttestationProgress` specify two
+of those obligations; defining them does not prove them. No strict deployment
+profile is enabled by these partial results.
+
+The independent checker copies the actual compiled dependency graph to an
+immutable snapshot, replays every in-scope module's proof bodies in dependency
+order, separately audits its axioms, and binds the checked runtime literal to
+the artifact bytes. Changes to sources or compiled artifacts invalidate the
+report. This extends replay through the pinned Blanc and Jaune dependencies;
+Lean and Mathlib remain trusted foundations. See `ethereum/README.md` for
+maintainer reproduction commands and pinned artifacts.
+
+## Agent workflow
+
+Agents can inspect and run the checks through Dovetail's existing JSON tools
+(the same tools are available through MCP):
+
+```sh
+dovetail call ethereum.assurance --json '{"project":"ballot"}'
+dovetail call ethereum.check-proofs --json '{"project":"ballot","idempotency_key":"proof-review-1"}'
+dovetail call jobs.show --json '{"job":"job_FROM_PREVIOUS_RESPONSE"}'
+dovetail call evidence.show --json '{"project":"ballot"}'
+```
+
+`ethereum.check-proofs` uses the approved candidate, source fingerprint, memory,
+CPU, wall-time and attempt budgets. It shares the existing proof lock and job
+recovery/cancellation machinery. It signs a separate partial-evidence receipt
+containing the report and logs; agents can fetch them with `artifacts.read`.
+It does not create a release or overwrite ordinary verification evidence.
+`ethereum.assurance` identifies stale evidence after an implementation change.
+
+The normal Ethereum verifier now replays the registry/composition model and
+reports `evm-refinement: not_run` explicitly. The existing testnet profile still
+requires its Solidity assertion checks and local EVM regressions and retains
+its approved compiler/solver assumptions. Completing a partial proof job does
+not remove those assumptions or change the deployment gate.
