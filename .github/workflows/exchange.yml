@@ -30,7 +30,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   exchange:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.CI_RUNNER || 'idai-box1' }}
     timeout-minutes: 30
     defaults:
       run:
@@ -49,7 +49,7 @@ jobs:
       - name: Tests (fake Lean; real Lean and live models are opt-in)
         run: .venv/bin/python -m pytest -q
   viewer:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.CI_RUNNER || 'idai-box1' }}
     timeout-minutes: 10
     defaults:
       run:
