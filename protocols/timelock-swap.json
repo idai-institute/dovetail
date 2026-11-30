@@ -8,11 +8,14 @@
     "The chains are ideal: hashes cannot be inverted, transactions confirm before the deadlines, the two clocks agree well enough for the deadlines to be ordered, and there are no fees. Tokens still locked at the end return to their owner; a party that fails to collect a refund is not modelled.",
     "The model starts once the initiator has locked its tokens and any collateral. Whether to start is not a move in the arena; it is a comparison of the certified expected payoffs with keeping one's tokens.",
     "The price of the participant's token moves twice, each time up or down by a fixed factor with a fixed probability, independently. Each party sees the price so far before it decides. Nothing is claimed for continuous prices or for more than two moves.",
-    "Each party values the token it wants a fixed fraction above the market, which is what makes the swap worth doing. Both fractions, the agreed rate and the behaviour of the price are common knowledge. There is no discounting, so locked tokens cost nothing while they wait.",
+    "Each party values the token it wants a fixed fraction above the market, which is what makes the swap worth doing. Both fractions, the agreed rate and the behaviour of the price are common knowledge. In the arena there is no discounting, so locked tokens cost nothing while they wait.",
     "Collateral is deposited by the initiator and goes to the participant if the participant locked and the secret was never shown; otherwise it returns. That it is enforced is an assumption about the contract.",
     "Safety is for a conforming party against an arbitrary counterparty: an initiator that never shows the secret while the participant has not locked, or a participant that uses the secret whenever it has been shown, never ends with neither token.",
-    "The equilibrium result needs every price path to be in the range: the initiator's premium price at least the rate less the collateral, and the price at most the participant's premium rate. The two failure results need the lowest price to be below the range, or the expected price after a rise to be above the participant's premium rate. For the participant these two conditions leave a gap in which nothing is certified.",
-    "Two parties and one swap. Swaps among more parties, a party running several swaps, collateral from the participant, and swaps intended as options are not covered."
+    "The initiator decides after both price moves, so its decision must be right on each price path. The participant decides whether to lock after the first move and before the second, so its decision must be right in expectation over the second. When a rise and a fall are both possible, honest play is a Nash profile exactly when the initiator's premium on the lowest price is at least the rate less the collateral and the expected price after a rise is at most the participant's premium rate. Deviations are arbitrary strategies, randomised or not.",
+    "A plan says whether the participant locks after each first price move and whether the initiator shows the secret on each price path; the participant uses the secret whenever it is shown. A plan in which every decision is right given what is then known is certified to be a Nash profile. The converse is not certified, and nothing is said about which plan is followed when several are right. The second instance has a price that moves by a fifth either way: honest play is not an equilibrium there, and the plan in which the initiator walks away after two falls is, completing with probability three quarters.",
+    "The requirements under waiting/ and pledge/ are about payoffs with two frictions that the arena does not have, so they certify thresholds and not an equilibrium. A token that returns to its owner only when its lock times out is worth a fixed fraction of its value to that owner; collateral is not discounted. The pledge is an amount posted by the participant that goes to the initiator if the participant does not lock. The form of both is this project's own and was not checked against the collateral sections of the papers on which the model draws.",
+    "The requirements under contract/ are about the two locks as a service with an interface: fund, claim with a secret, refund, let time pass, look. They hold for every client program, adaptive or randomised. That nobody can produce a secret for a hash without being told it, and that the two deadlines are ordered, are not properties of the service; a swap needs both and they are assumptions. The recovery of the swap's outcomes from request lists is on one instance.",
+    "Two parties and one swap. Swaps among more parties, a party running several swaps, and swaps intended as options are not covered."
   ],
   "requirement_notes": {
     "safety/conforming-initiator-never-ends-with-neither-token": {
@@ -34,6 +37,42 @@
     "instance/certified-swap-honest-play-is-nash": {
       "kind": "Instance",
       "scope": "A rate of one hundred, no collateral, premiums of a quarter, a starting price of one hundred and moves of a tenth with equal chance. Final prices lie between 81 and 121, inside the range from 80 to 125."
+    },
+    "incentive/honest-play-is-nash-exactly-when-each-decision-is-right": {
+      "kind": "Characterisation",
+      "scope": "Every setting in which a rise and a fall are both possible. The arena's own strategic game at horizon three; deviations by arbitrary strategies."
+    },
+    "incentive/participant-bound-against-any-deterministic-initiator": {
+      "kind": "Bound on every strategy",
+      "scope": "Every setting, every deterministic rule of the initiator and every strategy of the participant. The bound is the average over the first price move of the better of locking and not locking, each in expectation over the second move."
+    },
+    "plan/right-decisions-make-a-nash-profile": {
+      "kind": "Equilibrium",
+      "scope": "Every setting and every plan whose decisions are right: the initiator's on each price path the plan locks on, the participant's in expectation over the second move. Sufficient, not shown necessary."
+    },
+    "instance/volatile-swap-honest-play-fails-and-a-plan-with-walking-away-is-nash": {
+      "kind": "Second instance",
+      "scope": "A rate of one hundred, no collateral, premiums of a quarter, and a price from one hundred that moves by a fifth either way with equal chance. The plan always locks and shows the secret unless the price fell twice."
+    },
+    "waiting/option-is-free-without-waiting-and-costs-with-it": {
+      "kind": "Boundary",
+      "scope": "Payoffs only. The comparison is with the tokens the initiator started with, facing a participant that has locked."
+    },
+    "pledge/keeps-the-participant-locking-exactly-when-it-covers-a-rise": {
+      "kind": "Parametric bound",
+      "scope": "Payoffs only, against an initiator that completes. The participant's decision is taken in expectation over the second price move."
+    },
+    "contract/invariant-holds-after-every-client-program": {
+      "kind": "Invariant for every client program",
+      "scope": "Every type of secrets and hashes, every pair of locks, every client program of the interface. A claimed lock has a public secret that hashes to its target; a refunded lock is past its deadline."
+    },
+    "contract/atomicity-for-every-client-program": {
+      "kind": "Safety for every client program",
+      "scope": "Locks that share a target. Says that the secret is public and that a claim with it would succeed while the other lock is held and in time; it does not say that anyone makes that claim."
+    },
+    "contract/request-lists-recover-the-outcomes": {
+      "kind": "Instance",
+      "scope": "Numbers as secrets and hashes, the identity as hash, deadlines of two and four. Five request lists: complete, abandon, decline, a late claim and a claim with the wrong secret."
     }
   }
 }

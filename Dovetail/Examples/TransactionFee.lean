@@ -1,5 +1,7 @@
 import Dovetail.Mechanisms.TransactionFee.Nash
 import Dovetail.Mechanisms.TransactionFee.Boundaries
+import Dovetail.Mechanisms.TransactionFee.NoRule
+import Dovetail.Mechanisms.TransactionFee.Steering
 import Dovetail.Protocol.Verification
 import Mathlib.Data.Fin.VecNotation
 
@@ -22,9 +24,23 @@ bidding is not an equilibrium; under a uniform price the producer does not
 follow the rule; a burn that depends on the bid is avoided off-chain; and a
 base fee the producer keeps has no force.
 
-One block with a given base fee, a producer that cares about this block only,
-transactions of one size, and no value from their order. How the base fee
-changes from block to block is not covered. -/
+A contested slot: with one slot and two users who both value inclusion above
+the base fee plus the cost, no rule that turns a user's own value into a bid is
+stable at every pair of values, whatever the base fee. Stable bids exist at
+each pair of values but use both of them. The first-price auction is in this
+case whenever two users want one slot.
+
+Several blocks: the base fee moves by an eighth of the proportional distance
+between the size of a block and a target. Against users who bid honestly the
+producer gains nothing over any number of blocks, whatever base fees it brings
+about. A producer that holds two blocks in a row does gain by leaving the first
+empty when that makes the second contested, since every stable profile in a
+contested slot pays it a margin.
+
+The arena and the single-block results are for one block with a given base fee
+and a producer that cares about that block only, transactions of one size, and
+no value from their order. The results on several blocks are at the level of
+the mechanism, for one slot and two users in the contested block. -/
 noncomputable section
 namespace Dovetail.Examples.TransactionFee
 open Mechanisms.TransactionFee
@@ -112,18 +128,74 @@ def requirements : List (Verification.Requirement model) := [
   ⟨"boundary/burned-base-fee-admits-no-such-deal",
     ∀ (r cost v : ℚ), v ≤ r + cost →
       ¬ ∃ refund : ℚ, 0 < (v - r) + refund ∧ 0 < (r - r - cost) - refund⟩,
+  ⟨"contested/stable-bids-at-equal-values-are-the-value",
+    ∀ (n : ℕ) (s : Setting) (values bids : Fin n → ℚ) (v : ℚ) (i j : Fin n),
+      s.capacity = 1 → i ≠ j → (∀ m, m = i ∨ m = j) → (∀ m, values m = v) →
+      s.base + s.cost < v → Stable s values bids → bids i = v ∧ bids j = v⟩,
+  ⟨"contested/bidding-the-value-is-not-stable-at-different-values",
+    ∀ (n : ℕ) (s : Setting) (values bids : Fin n → ℚ) (i j : Fin n) (v w : ℚ),
+      s.capacity = 1 → (∀ m, m = i ∨ m = j) → s.base + s.cost < w → w < v →
+      values i = v → bids i = v → bids j = w → ¬ Stable s values bids⟩,
+  ⟨"contested/no-bidding-rule-is-stable-at-every-pair-of-values",
+    ∀ (s : Setting) (rule : Fin 2 → ℚ → ℚ), s.capacity = 1 →
+      ∃ values : Fin 2 → ℚ, (∀ m, s.base + s.cost < values m) ∧
+        ¬ Stable s values (fun m => rule m (values m))⟩,
+  ⟨"contested/stable-bids-exist-but-use-both-values",
+    ∀ (n : ℕ) (s : Setting) (values bids : Fin n → ℚ) (i j : Fin n) (w : ℚ),
+      s.capacity = 1 → i ≠ j → (∀ m, m = i ∨ m = j) → s.base + s.cost < w →
+      w ≤ values i → values j = w → bids i = w → bids j = w → Stable s values bids⟩,
+  ⟨"first-price/no-bidding-rule-when-two-users-want-one-slot",
+    ∀ (cost : ℚ) (cost_nonneg : 0 ≤ cost) (rule : Fin 2 → ℚ → ℚ),
+      ∃ values : Fin 2 → ℚ, (∀ m, cost < values m) ∧
+        ¬ Stable (firstPrice 1 cost cost_nonneg) values (fun m => rule m (values m))⟩,
+  ⟨"blocks/base-fee-is-unchanged-by-a-block-on-target",
+    ∀ (target : ℕ) (base : ℚ), nextBase target base target = base⟩,
+  ⟨"blocks/base-fee-falls-after-a-block-below-target",
+    ∀ (target : ℕ) (base : ℚ) (used : ℕ), 0 < base → used < target →
+      nextBase target base used < base⟩,
+  ⟨"blocks/base-fee-rises-after-a-block-above-target",
+    ∀ (target : ℕ) (base : ℚ) (used : ℕ), 0 < base → 0 < target → target < used →
+      base < nextBase target base used⟩,
+  ⟨"blocks/empty-block-takes-an-eighth-off-the-base-fee",
+    ∀ (target : ℕ) (base : ℚ), 0 < target → nextBase target base 0 = base * (7 / 8)⟩,
+  ⟨"blocks/honest-bidders-leave-the-producer-nothing-over-any-number-of-blocks",
+    ∀ (n T : ℕ) (settings : Fin T → Setting) (values : Fin T → Fin n → ℚ)
+      (blocks : Fin T → Block n),
+      ∑ t, producerUtility (settings t) (honestBids (settings t) (values t)) (blocks t) ≤ 0⟩,
+  ⟨"blocks/contested-slot-pays-the-producer-in-every-stable-profile",
+    ∀ (n : ℕ) (s : Setting) (values bids : Fin n → ℚ) (i j : Fin n) (w : ℚ) (B : Block n),
+      s.capacity = 1 → i ≠ j → (∀ m, m = i ∨ m = j) → s.base + s.cost < w →
+      (∀ m, w ≤ values m) → Best s bids B → Steady s values bids B →
+      w - s.base - s.cost ≤ producerUtility s bids B⟩,
+  ⟨"blocks/empty-block-then-contested-block-beats-honest-bidders",
+    ∀ (n : ℕ) (s : Setting) (target : ℕ) (first values bids : Fin n → ℚ) (i j : Fin n)
+      (w : ℚ) (B : Block n) (T : ℕ) (settings : Fin T → Setting)
+      (honestValues : Fin T → Fin n → ℚ) (blocks : Fin T → Block n),
+      s.capacity = 1 → i ≠ j → (∀ m, m = i ∨ m = j) →
+      nextBase target s.base 0 + s.cost < w → (∀ m, w ≤ values m) →
+      Best (s.next target 0) bids B → Steady (s.next target 0) values bids B →
+      ∑ t, producerUtility (settings t) (honestBids (settings t) (honestValues t))
+          (blocks t) <
+        producerUtility s first ⟨∅, 0⟩ + producerUtility (s.next target 0) bids B⟩,
+  ⟨"instance/steering-from-a-base-fee-of-eight",
+    nextBase 1 8 0 = 7 ∧
+      Stable (steeringSetting.next 1 0) (twoValues 10 9) (twoValues 9 9) ∧
+      ∀ (bids : Fin 2 → ℚ) (B : Block 2), Best (steeringSetting.next 1 0) bids B →
+        Steady (steeringSetting.next 1 0) (twoValues 10 9) bids B →
+        1 ≤ producerUtility (steeringSetting.next 1 0) bids B⟩,
   ⟨"instance/certified-market-honest-play-is-nash",
     ((context typical).game typicalValues (environment typical)
       (environment_mem typical)).Nash (honest typical)⟩]
 
-abbrev bundle : Verification.Bundle 4 := ⟨model, requirements, by simp [requirements], by decide⟩
+abbrev bundle : Verification.Bundle 4 := ⟨model, requirements, List.cons_ne_nil _ _, by decide⟩
 
 theorem certificate : Verification.Certificate bundle := by
   intro r member
   simp only [bundle, requirements, List.mem_cons, List.mem_singleton, List.not_mem_nil,
     or_false] at member
   rcases member with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+    rfl | rfl | rfl
   · exact fun _ M θ h reached => honest_reaches M θ h reached
   · exact fun _ M θ fits => ⟨fun j user => honest_user_payoff M θ j user fits,
       honest_producer_payoff M θ fits⟩
@@ -143,6 +215,27 @@ theorem certificate : Verification.Certificate bundle := by
   · exact fun r cost v b => fixed_burn_unavoidable r cost v b
   · exact fun β r cost v low worthIt => retained_base_fee_deal β r cost v low worthIt
   · exact fun r cost v unworthy => burned_base_fee_no_deal r cost v unworthy
+  · exact fun _ s values bids v i j slot distinct two equal worthIt stable =>
+      equal_values_stable_bids s slot values bids v i j distinct two equal worthIt stable
+  · exact fun _ s values bids i j v w slot two worthIt apart vi bi bj =>
+      value_bids_unstable s slot values bids i j two v w worthIt apart vi bi bj
+  · exact fun s rule slot => no_bidding_rule s slot rule
+  · exact fun _ s values bids i j w slot distinct two worthIt higher vj bi bj =>
+      second_value_stable s slot values bids i j distinct two w worthIt higher vj bi bj
+  · exact fun cost cost_nonneg rule => first_price_no_bidding_rule cost cost_nonneg rule
+  · exact fun target base => nextBase_on_target target base
+  · exact fun target base used positive below => nextBase_falls target base used positive below
+  · exact fun target base used positive targeted above =>
+      nextBase_rises target base used positive targeted above
+  · exact fun target base targeted => nextBase_empty target base targeted
+  · exact fun _ T settings values blocks => honest_bidders_gain_nothing T settings values blocks
+  · exact fun _ s values bids i j w B slot distinct two worthIt least best steady =>
+      contested_margin s slot values bids i j distinct two w worthIt least B best steady
+  · exact fun _ s target first values bids i j w B T settings honestValues blocks slot distinct
+        two worthIt least best steady =>
+      steering_beats_honest_bidders s target slot first values bids i j distinct two w worthIt
+        least B best steady T settings honestValues blocks
+  · exact steering_instance
   · exact honest_nash typical typicalValues typical_fits
 
 end Dovetail.Examples.TransactionFee

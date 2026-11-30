@@ -8,13 +8,15 @@
     "Each user has one transaction, all of the same size, and a private value for its inclusion. A bid is valid if it is at least the base fee. An included user pays its bid: the base fee is burned and the remainder goes to the producer.",
     "The producer is not trusted. It sees the bids, may leave transactions out, and may add transactions of its own, which earn it nothing and cost it the burned base fee and its cost. It bears a known cost per included transaction and cares about this block only.",
     "Honest play: a user bids the smaller of its value and the base fee plus the producer's cost; the producer includes every transaction whose bid is at least the base fee plus its cost and adds none of its own.",
-    "The base fee is given. How it is updated from block to block, and whether a producer that looks ahead can profit by steering it, are outside the certificate.",
+    "In the arena and in the single-block results the base fee is given and the producer cares about that block only. The requirements under blocks/ show what this leaves out. The base fee for the next block is the current one moved by an eighth of the proportional distance between the number of transactions in the block and a target. Against users who bid honestly at whatever base fee is in force the producer gains nothing over any number of blocks. A producer that holds two blocks in a row gains by leaving the first empty when that makes the second contested.",
     "A coalition of the producer and any set of users is judged by the sum of its members' utilities, so payments among them cancel and any side payment is covered. These results are at the level of the mechanism; the arena's game is used for deviations by one player.",
     "In the arena, amounts are whole numbers up to a limit, bids are placed without sight of the others, and a submitted block that is not feasible is replaced by the empty block. That bids are binding once seen and that the burn is enforced are assumptions about the chain.",
     "The equilibrium result needs the honest block to fit: the users who value inclusion at the base fee plus the cost must be no more than the capacity. The certificate shows that without this honest bidding is not an equilibrium. A theorem of Chung and Shi, not reproved here, says that with a finite block no mechanism other than the trivial one is both incentive compatible for users and proof against a producer colluding with one user.",
     "The three properties in the form 'whatever the other users bid' are those of Chung and Shi for the mechanism in which a user who reports a value has the honest bid for it placed. Their model has no producer cost; with a cost of zero the producer's revenue here is zero whatever is reported.",
     "The uniform-price, proportional-burn and retained-base-fee requirements are statements about one instance or one transaction, in the spirit of Roughgarden's analysis of EIP-1559. They are not general theorems about all mechanisms of those kinds.",
-    "Transactions of different sizes, value to the producer from the order of transactions, Bayesian equilibria of the first-price auction, and the deployed implementation of fee caps and priority fees are not modelled."
+    "A contested slot is one slot and two users who both value inclusion above the base fee plus the producer's cost. A rule gives a user a bid as a function of its own value. Bids are stable if the producer has a best block under which no user gains for certain by changing its bid: after any change by one user, some block that is best for the producer leaves that user no better off. This is the weakest reading of an equilibrium, so bids that are not stable are not an equilibrium on any reading of the producer's ties. The result is for amounts that can be divided and rules that do not randomise; it is at the level of the mechanism and is not carried to the arena, whose amounts are whole numbers.",
+    "The two-block result is an exhibited deviation at the level of the mechanism: one slot, two users, the user of the first block still waiting in the second, and bids in the second block that are stable in the sense above. It holds for any target; the instance takes the one slot as the target, since one slot cannot express a target of half the capacity. How often a producer holds two blocks in a row, users who wait for a lower base fee, where the base fee settles over many blocks, and contested blocks with more than one slot are not covered.",
+    "Transactions of different sizes, value to the producer from the order of transactions, Bayesian equilibria of the first-price auction, rules that randomise, and the deployed implementation of fee caps and priority fees are not modelled."
   ],
   "requirement_notes": {
     "incentive/honest-play-is-nash-when-the-honest-block-fits": {
@@ -32,6 +34,34 @@
     "boundary/uniform-price-producer-does-not-follow-the-rule": {
       "kind": "Exact instance",
       "scope": "Bids ten, eight and three with room for three. Leaving out the lowest bid earns as much as replacing it with the producer's own bid."
+    },
+    "contested/no-bidding-rule-is-stable-at-every-pair-of-values": {
+      "kind": "Impossibility",
+      "scope": "Every base fee and cost, one slot, two users, and every pair of rules from a user's own value to its bid. The values at which the bids are not stable are among three pairs built from two amounts above the base fee plus the cost."
+    },
+    "contested/stable-bids-exist-but-use-both-values": {
+      "kind": "Exhibited equilibrium",
+      "scope": "Every base fee and cost, one slot and two users whose values are above the base fee plus the cost. Both bid the lower value and the user with the higher value is included."
+    },
+    "first-price/no-bidding-rule-when-two-users-want-one-slot": {
+      "kind": "Impossibility",
+      "scope": "The case of a base fee of zero: every cost, one slot, two users with values above the cost."
+    },
+    "blocks/honest-bidders-leave-the-producer-nothing-over-any-number-of-blocks": {
+      "kind": "Revenue bound",
+      "scope": "Every number of blocks and users, every base fee and cost in each block, every block the producer builds. The users bid honestly at the base fee in force in each block."
+    },
+    "blocks/contested-slot-pays-the-producer-in-every-stable-profile": {
+      "kind": "Parametric bound",
+      "scope": "Every base fee and cost, one slot, two users who both value inclusion at a given amount or more, above the base fee plus the cost. Every stable profile of bids."
+    },
+    "blocks/empty-block-then-contested-block-beats-honest-bidders": {
+      "kind": "Exhibited profitable deviation",
+      "scope": "Every setting with one slot and every target. An empty block, then a block at the base fee that follows it in which two users value inclusion above the new base fee plus the cost and bid a stable profile. Compared with any number of blocks of honest bidders at any base fees."
+    },
+    "instance/steering-from-a-base-fee-of-eight": {
+      "kind": "Instance",
+      "scope": "A base fee of eight, a cost of one, one slot that is also the target, users who value inclusion at ten and nine. After an empty block the base fee is seven; both bidding nine is stable and every stable profile pays the producer at least one."
     },
     "instance/certified-market-honest-play-is-nash": {
       "kind": "Instance",

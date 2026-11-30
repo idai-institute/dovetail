@@ -1,4 +1,5 @@
 import Dovetail.Examples.SelfishMining
+import Dovetail.Consensus.Bitcoin.SelfishMiningDecision
 import Dovetail.TapeExpectation
 import Dovetail.OperationalContext
 import Dovetail.Protocol.Verification
@@ -12,8 +13,20 @@ a block found in the first round has payoff equal to the cycle gain of
 `Consensus.Bitcoin.SelfishMining`. Honest mining is therefore not a Nash profile
 when the pool's share exceeds `(1 - γ) / (2 - γ)`.
 
-The result exhibits one deviation. It does not say that honest mining is a best
-response below the threshold, and the threshold of the best strategy is lower.
+The arena's result exhibits one deviation. Two further groups of requirements
+are at the level of the mathematics, not of the arena.
+
+A patient pool goes on withholding once it is two blocks ahead, for a limited
+number of further discoveries. Some limit gives it a positive gain exactly when
+its share exceeds `(1 - γ) / (3 - 2γ)`.
+
+In a decision problem where the pool chooses when to publish, no policy has a
+positive expected excess at any horizon exactly when the share is at or below
+that lower threshold, so there honest mining is a best policy. The pool's
+answers to honest discoveries are fixed in that problem; strategies that mine
+on a branch that has fallen behind are outside it, and the lower threshold is
+not claimed to be the lowest for every strategy.
+
 Discoveries are independent, difficulty is fixed, there is one pool, and the
 tie-breaking fraction `γ` is a parameter. -/
 noncomputable section
@@ -187,15 +200,44 @@ def requirements : List (Verification.Requirement model) := [
   ⟨"interpretation/gain-positive-iff-expected-chain-share-exceeds-hash-share",
     ∀ α γ : ℝ, 0 < α → α < 1 → 0 ≤ γ → γ ≤ 1 →
       (α < attackerExpected α γ / (attackerExpected α γ + honestExpected α γ) ↔
-        0 < gain α γ)⟩]
+        0 < gain α γ)⟩,
+  ⟨"patience/no-further-discovery-is-the-withhold-one-cycle",
+    ∀ α γ : ℝ, patientGain α γ 0 = gain α γ⟩,
+  ⟨"patience/gain-never-falls-with-more-discoveries-allowed",
+    ∀ α γ : ℝ, 0 ≤ α → α ≤ 1 → ∀ n : ℕ, patientGain α γ n ≤ patientGain α γ (n + 1)⟩,
+  ⟨"threshold/patient-pool-profits-iff-share-above-lower-threshold",
+    ∀ α γ : ℝ, 0 < α → α < 1 / 2 → γ ≤ 1 →
+      ((∃ n, 0 < patientGain α γ n) ↔ (1 - γ) / (3 - 2 * γ) < α)⟩,
+  ⟨"threshold/no-tie-breaking-patient-pool-needs-a-third",
+    ∀ α : ℝ, 0 < α → α < 1 / 2 → ((∃ n, 0 < patientGain α 0 n) ↔ 1 / 3 < α)⟩,
+  ⟨"decision/patient-policy-is-worth-the-patient-gain",
+    ∀ (o : Odds) (K n : ℕ), n + 1 ≤ K →
+      worth o K (patient K) (n + 2) Position.start = patientGain o.share o.tie n⟩,
+  ⟨"decision/honest-mining-is-worth-zero",
+    ∀ (o : Odds) (K n : ℕ), worth o K (publishAlways K) n Position.start = 0⟩,
+  ⟨"decision/no-policy-gains-at-or-below-lower-threshold",
+    ∀ (o : Odds), o.share < 1 / 2 → o.share * (3 - 2 * o.tie) ≤ 1 - o.tie →
+      ∀ (K : ℕ) (π : (problem o K).Policy) (n : ℕ),
+        (problem o K).value π n Position.start ≤ 0⟩,
+  ⟨"decision/honest-mining-is-best-iff-share-at-or-below-lower-threshold",
+    ∀ (o : Odds), 0 < o.share → o.share < 1 / 2 →
+      ((∀ (K : ℕ) (π : (problem o K).Policy) (n : ℕ),
+          (problem o K).value π n Position.start ≤ 0) ↔
+        o.share * (3 - 2 * o.tie) ≤ 1 - o.tie)⟩,
+  ⟨"instance/three-tenths-loses-at-two-blocks-and-gains-with-one-more-discovery",
+    gain (3 / 10) (1 / 2) < 0 ∧ 0 < patientGain (3 / 10) (1 / 2) 1⟩,
+  ⟨"instance/twenty-seven-hundredths-gains-only-with-three-more-discoveries",
+    patientGain (27 / 100) (1 / 2) 1 < 0 ∧ patientGain (27 / 100) (1 / 2) 2 < 0 ∧
+      0 < patientGain (27 / 100) (1 / 2) 3⟩]
 
-abbrev bundle : Verification.Bundle 1 := ⟨model, requirements, by simp [requirements], by decide⟩
+abbrev bundle : Verification.Bundle 1 := ⟨model, requirements, List.cons_ne_nil _ _, by decide⟩
 
 theorem certificate : Verification.Certificate bundle := by
   intro r member
   simp only [bundle, requirements, List.mem_cons, List.mem_singleton, List.not_mem_nil,
     or_false] at member
-  rcases member with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  rcases member with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact run_policy
   · exact payoff_policy
   · exact honest_payoff
@@ -207,5 +249,15 @@ theorem certificate : Verification.Certificate bundle := by
   · exact fun _ => gain_pos_full_tie
   · exact fun _ => gain_pos_iff_majority
   · exact fun _ _ => share_gt_iff
+  · exact patientGain_zero
+  · exact fun _ γ h0 h1 n => patientGain_mono γ h0 h1 n
+  · exact fun _ _ => patient_pos_iff
+  · exact fun _ => patient_pos_iff_third
+  · exact patient_worth
+  · exact honest_worth
+  · exact no_policy_gains
+  · exact no_gain_iff
+  · exact patient_instance
+  · exact patient_instance_three
 
 end Dovetail.Examples.SelfishMining

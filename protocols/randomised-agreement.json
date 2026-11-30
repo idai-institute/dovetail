@@ -6,13 +6,13 @@
   "assumptions": [
     "Byzantine agreement on a bit, by the thresholds of Ben-Or's protocol with one coin for all processes in place of a coin for each. There are n processes and a bound f, with n more than three times f. In a round every process reports the bit it holds; proposes the bit that more than (n + f) / 2 processes reported to it, or nothing; and then adopts a bit that at least f + 1 processes proposed to it, or the coin if there is none. A process that receives proposals for one bit from more than (n + f) / 2 processes decides it. A decision is never changed, and the rounds continue after it.",
     "Rounds are synchronous. Every process sends a message to every process, every message sent is received in the same step, and the receiver knows who sent it. That more than three times f processes suffice depends on this. Delayed or lost messages and processes that take steps at different times are not modelled.",
-    "The coin is ideal. It is one toss for all processes, it is fair, nobody can influence it, and the coin of a round is tossed after the proposals of that round have been sent. Nothing is claimed for a coin that can be predicted or biased, or for processes that each toss their own. How such a coin is produced is not modelled.",
+    "In the certified arena the coin is ideal. It is one toss for all processes, it is fair, nobody can influence it, and the coin of a round is tossed after the proposals of that round have been sent. The requirements named coin vary this for one round, stated on tables of messages: a common coin with any law agrees with at least the probability of its rarer value; processes that each toss their own fair coin agree with probability at least one in two to the n; and with four processes, a coin whose every toss is known a round ahead lets the one process that does not follow keep the other three split for ever with nothing decided. How a coin is produced is not modelled, and no coin built from the beacon or from shared secrets is certified.",
     "Processes are of two kinds here. Those who follow send the protocol's message, the same to every process. The others may send different bits to different processes, or nothing; this covers sending a wrong bit by accident and on purpose. They may choose their messages from the whole history: every message sent to anyone, every coin tossed and every bit held. They may randomise, each on its own.",
     "The processes that follow are a fixed set containing all but at most f of the processes. Which processes deviate does not change during an execution.",
     "The record keeps a bit and a decision for every process. For a process that does not follow, they are what a follower in its place would hold and decide from the messages sent to it; agreement and validity are stated for these too.",
     "Agreement and validity are certified at every state the execution can reach, after any number of steps, against every strategy of the processes that do not follow.",
-    "Progress is certified for one round only. From every reachable state at which proposals are due, all processes hold the same bit after the step with probability at least a half; and once the followers hold the same bit, they keep it and the next proposals make every process decide. The rounds are not added up: that the protocol ends with probability one, the bound on the chance of running for many rounds, and the expected number of rounds are not certified.",
-    "There are no utilities. Nothing is claimed about processes that prefer one outcome and follow the protocol only when it serves them.",
+    "Progress is certified for one round and for the rounds added up. From every reachable state at which proposals are due, all processes hold the same bit after the step with probability at least a half. After r rounds, that is 2r steps, the followers are split with probability at most two to the minus r; after r + 1 rounds some follower is undecided with at most that probability. These hold for executions of every finite length and against every profile of the processes that do not follow. The statement about the infinite execution, that the protocol ends with probability one, and the expected number of rounds are not certified.",
+    "There are no utilities. The requirements named steering show what one process of four can choose when the three followers hold two of one bit and one of the other: to have the majority's bit decided at once, or to leave every receiver to the coin. That it cannot have the minority's bit decided in that round is not certified. Nothing is claimed about processes that prefer an outcome as players of a game.",
     "Processes do not stop. A process that has decided keeps taking part, which is what lets the others decide in the next round."
   ],
   "requirement_notes": {
@@ -51,6 +51,22 @@
     "instance/a-round-of-four-processes-agrees-with-probability-a-half-whichever-one-deviates": {
       "kind": "Instance",
       "scope": "Four processes and a bound of one, at every reachable state at which proposals are due."
+    },
+    "termination/followers-are-split-after-r-rounds-with-probability-at-most-two-to-the-minus-r": {
+      "kind": "Probability bound over many rounds",
+      "scope": "Every n above three times f, every set of followers containing all but at most f processes, every profile of the others, and every number of rounds. The law of the arena's execution after 2r steps."
+    },
+    "termination/some-follower-is-undecided-after-r-plus-one-rounds-at-most-two-to-the-minus-r": {
+      "kind": "Probability bound over many rounds",
+      "scope": "As above, after 2r + 2 steps. Not a statement about the infinite execution."
+    },
+    "coin/a-coin-known-a-round-ahead-keeps-three-followers-split-for-ever": {
+      "kind": "Exhibited attack, round by round",
+      "scope": "Four processes, a bound of one, followers zero, one and two. For every sequence of tosses and every round there are reports and proposals of the fourth process, consistent with the followers following, that take the split of that round to the split of the next with nothing decided. Tables of messages, not an execution of the arena."
+    },
+    "steering/fourth-process-can-have-the-majority-bit-decided-at-once": {
+      "kind": "Exhibited choice",
+      "scope": "Four processes with the three followers holding two of one bit and one of the other. The fourth process reports the majority's bit to all."
     }
   }
 }

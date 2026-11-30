@@ -1,4 +1,8 @@
-import Dovetail.Consensus.Accountable.Arena
+import Dovetail.Consensus.Accountable.Evidence
+import Dovetail.Consensus.Accountable.Stakes
+import Dovetail.Consensus.Accountable.Views
+import Dovetail.Consensus.Accountable.Progress
+import Dovetail.Consensus.Accountable.Casper
 import Dovetail.Protocol.Verification
 import Mathlib.Data.Fin.VecNotation
 
@@ -28,12 +32,17 @@ The count is attained. In a table of votes for four validators, two equivocate,
 two abide, two conflicting chains are final, and exactly the two equivocators
 are slashable.
 
-Signatures cannot be forged and a block determines its chain. Nothing is
-claimed about progress, about validators who see different parts of the board,
-or about what a penalty does to validators who act in their own interest. -/
+Further requirements cover the library's accountability property for the
+board, stakes and what a fork costs, validators that see only part of the
+votes, progress when a quorum of followers hold one payload, and the two
+conditions of Casper's finality gadget in the same frame.
+
+Signatures cannot be forged and a block determines its chain. Leaders, delayed
+votes, a game with stakes, and Casper's tree of checkpoints are not modelled. -/
 noncomputable section
 namespace Dovetail.Examples.AccountableConsensus
 open Consensus.Accountable
+open scoped BigOperators
 set_option maxRecDepth 16384
 
 /-- Two chains of three blocks, in epochs one to three, that differ in every payload. -/
@@ -117,7 +126,7 @@ theorem table_three_abides : Abides (chainClock Bool) table 3 := by
   refine And.intro ?_ ?_ <;> decide +kernel
 
 abbrev model : Verification.Model 4 := ⟨arena 4 Bool, context 4 Bool false, honest 3 4 Bool,
-  "Chained voting on a public board, in the manner of Streamlet without its leaders. Four validators vote on blocks in numbered epochs, one epoch to a round. A block is the chain that ends in it; a vote is a validator's unforgeable signature on a block and shows the block's epoch and length. Every validator reads the whole board. A block with votes from three validators is notarized, and a notarized chain that ends in three blocks with consecutive epochs makes the chain below its newest block final. The honest validator casts one vote in each epoch, for its own payload on top of a longest notarized chain on the board; any other validator may cast any votes. A validator is slashable when two of its own votes are for different blocks of one epoch, or for a block in an earlier epoch and a strictly shorter block in a later epoch. There are no leaders, no stakes and no utilities in this model. Requirements that quantify over the number of validators and the quorum hold for all of them."⟩
+  "Chained voting on a public board, in the manner of Streamlet without its leaders. Four validators vote on blocks in numbered epochs, one epoch to a round. A block is the chain that ends in it; a vote is a validator's unforgeable signature on a block and shows the block's epoch and length. Every validator reads the whole board. A block with votes from three validators is notarized, and a notarized chain that ends in three blocks with consecutive epochs makes the chain below its newest block final. The honest validator casts one vote in each epoch, for its own payload on top of a longest notarized chain on the board; any other validator may cast any votes. A validator is slashable when two of its own votes are for different blocks of one epoch, or for a block in an earlier epoch and a strictly shorter block in a later epoch. There are no leaders, no stakes and no utilities in this model. Requirements that quantify over the number of validators and the quorum hold for all of them. Requirements named stakes add a stake for each validator, destroyed when the votes convict it; they are statements about tables of votes and about this arena's boards, not about a game with payoffs. Requirements named views are about a validator that had seen only part of the votes when it cast each of its own. The requirement named progress is about this arena when a quorum of followers hold one payload. The requirement named casper is about votes that are links between checkpoints with heights, a different vote from this model's."⟩
 
 def requirements : List (Verification.Requirement model) := [
   ⟨"accountability/two-notarized-blocks-share-2q-minus-n-voters",
@@ -174,15 +183,81 @@ def requirements : List (Verification.Requirement model) := [
     ∀ (votes : Fin 4 → Finset (Block Bool)) (c d : Block Bool),
       Final 3 votes c → Final 3 votes d →
         c <:+ d ∨ d <:+ c ∨ ∃ guilty : Finset (Fin 4), 2 ≤ guilty.card ∧
-          ∀ i ∈ guilty, Slashable (chainClock Bool) votes i⟩]
+          ∀ i ∈ guilty, Slashable (chainClock Bool) votes i⟩,
+  ⟨"accountability/board-evidence-accuses-only-deviators-and-a-fork-brings-evidence",
+    ∀ (n : ℕ) (V : Type) [DecidableEq V] (q : ℕ), 1 ≤ q → n < 2 * q →
+      Properties.Accountability
+        (fun ρ : Trace (Board n V) => {i : Fin n | ¬ Follows q ρ i})
+        (fun s : Board n V => onBoard s) accuses (Forked q) (boardRuns n V)⟩,
+  ⟨"stakes/follower-never-loses-its-stake",
+    ∀ (n : ℕ) (V : Type) [DecidableEq V] (q : ℕ), 1 ≤ q →
+      ∀ (θ : (arena n V).Types) (σ : (arena n V).Profile) (i : Fin n),
+      σ i = honest q n V i → ∀ (t : ℕ) (h : (arena n V).Hist),
+      h ∈ ((arena n V).run θ σ (environment n V) t).support →
+        i ∉ slashed (chainClock V) (History.current h).2⟩,
+  ⟨"stakes/fork-destroys-at-least-2q-minus-n-stakes",
+    ∀ (n : ℕ) (V : Type) [DecidableEq V] (q : ℕ) (votes : Fin n → Finset (Block V))
+      (stake : Fin n → ℝ) (least : ℝ), (∀ i, least ≤ stake i) → 0 ≤ least →
+      ∀ c d : Block V, Final q votes c → Final q votes d → ¬ c <:+ d → ¬ d <:+ c →
+        least * (2 * (q : ℝ) - (n : ℝ)) ≤ burned (chainClock V) votes stake⟩,
+  ⟨"stakes/fork-costs-the-validators-outside-any-set-2q-minus-n-less-its-size",
+    ∀ (n : ℕ) (V : Type) [DecidableEq V] (q : ℕ) (votes : Fin n → Finset (Block V))
+      (stake : Fin n → ℝ) (least : ℝ), (∀ i, least ≤ stake i) → 0 ≤ least →
+      ∀ c d : Block V, Final q votes c → Final q votes d → ¬ c <:+ d → ¬ d <:+ c →
+      ∀ byzantine : Finset (Fin n),
+        least * (2 * (q : ℝ) - (n : ℝ) - (byzantine.card : ℝ)) ≤
+          ∑ i ∈ slashed (chainClock V) votes \ byzantine, stake i⟩,
+  ⟨"stakes/fork-does-not-pay-when-the-gain-is-below-that-cost",
+    ∀ (n : ℕ) (V : Type) [DecidableEq V] (q : ℕ) (votes : Fin n → Finset (Block V))
+      (stake : Fin n → ℝ) (least : ℝ), (∀ i, least ≤ stake i) → 0 ≤ least →
+      ∀ c d : Block V, Final q votes c → Final q votes d → ¬ c <:+ d → ¬ d <:+ c →
+      ∀ (byzantine : Finset (Fin n)) (gain : ℝ),
+        gain < least * (2 * (q : ℝ) - (n : ℝ) - (byzantine.card : ℝ)) →
+        gain - ∑ i ∈ slashed (chainClock V) votes \ byzantine, stake i < 0⟩,
+  ⟨"views/validator-that-keeps-the-rule-on-what-it-has-seen-is-not-slashable",
+    ∀ (n : ℕ) (V : Type) [DecidableEq V] (q : ℕ) (votes : Fin n → Finset (Block V))
+      (i : Fin n) (view : Block V → Fin n → Finset (Block V)),
+      LocalRule q votes i view → ¬ Slashable (chainClock V) votes i⟩,
+  ⟨"views/evidence-on-part-of-the-votes-is-evidence-on-all",
+    ∀ (n : ℕ) (B : Type) [DecidableEq B] (K : Clock B) (seen votes : Fin n → Finset B),
+      (∀ j, seen j ⊆ votes j) → ∀ i : Fin n, Slashable K seen i → Slashable K votes i⟩,
+  ⟨"views/two-conflicting-certificates-carry-the-evidence",
+    ∀ (n : ℕ) (V : Type) [DecidableEq V] (q : ℕ) (seen votes : Fin n → Finset (Block V)),
+      (∀ j, seen j ⊆ votes j) → ∀ c d : Block V, Final q seen c → Final q seen d →
+        c <:+ d ∨ d <:+ c ∨ ∃ guilty : Finset (Fin n), 2 * q ≤ n + guilty.card ∧
+          ∀ i ∈ guilty, Slashable (chainClock V) seen i ∧ Slashable (chainClock V) votes i⟩,
+  ⟨"progress/quorum-of-followers-with-one-payload-makes-a-block-final-every-round",
+    ∀ (n : ℕ) (V : Type) [DecidableEq V] (q : ℕ), 1 ≤ q → n < 2 * q →
+      ∀ H : Finset (Fin n), q ≤ H.card →
+      ∀ (p : V) (θ : (arena n V).Types) (σ : (arena n V).Profile),
+      (∀ i ∈ H, σ i = honest q n V i) → (∀ i ∈ H, θ i = p) →
+      ∀ (k : ℕ) (h : (arena n V).Hist),
+      h ∈ ((arena n V).run θ σ (environment n V) (k + 3)).support →
+        Final q (History.current h).2 (ladder p (k + 2))⟩,
+  ⟨"casper/justified-checkpoint-is-lower-than-a-finalized-one-or-through-it-or-evidence",
+    ∀ (n : ℕ) (C : Type) [DecidableEq C] (height : C → ℕ) (q : ℕ)
+      (votes : Fin n → Finset (C × C)) (r a a' : C), Reaches height q votes r a →
+      Notarized q votes (a, a') → height a' = height a + 1 →
+      ∀ b : C, Reaches height q votes r b →
+        (∃ guilty : Finset (Fin n), 2 * q ≤ n + guilty.card ∧
+            ∀ i ∈ guilty, CasperSlashable height votes i) ∨
+          height b < height a ∨ Reaches height q votes a b⟩,
+  ⟨"instance/four-validators-three-followers-make-a-block-final-every-round",
+    ∀ H : Finset (Fin 4), 3 ≤ H.card →
+      ∀ (p : Bool) (θ : (arena 4 Bool).Types) (σ : (arena 4 Bool).Profile),
+      (∀ i ∈ H, σ i = honest 3 4 Bool i) → (∀ i ∈ H, θ i = p) →
+      ∀ (k : ℕ) (h : (arena 4 Bool).Hist),
+      h ∈ ((arena 4 Bool).run θ σ (environment 4 Bool) (k + 3)).support →
+        Final 3 (History.current h).2 (ladder p (k + 2))⟩]
 
-abbrev bundle : Verification.Bundle 4 := ⟨model, requirements, by simp [requirements], by decide⟩
+abbrev bundle : Verification.Bundle 4 := ⟨model, requirements, List.cons_ne_nil _ _, by decide⟩
 
 theorem certificate : Verification.Certificate bundle := by
   intro r member
   simp only [bundle, requirements, List.mem_cons, List.mem_singleton, List.not_mem_nil,
     or_false] at member
-  rcases member with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  rcases member with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact fun _ _ _ votes q x y hx hy => common_voters votes q x y hx hy
   · exact fun _ _ _ K votes q b₀ b₁ b₂ c n₀ n₁ n₂ nc e₁ e₂ l₁ l₂ level differ =>
       accountable_block K votes q b₀ b₁ b₂ c n₀ n₁ n₂ nc e₁ e₂ l₁ l₂ level differ
@@ -208,5 +283,27 @@ theorem certificate : Verification.Certificate bundle := by
     · exact Or.inl forward
     · exact Or.inr (Or.inl backward)
     · exact Or.inr (Or.inr ⟨guilty, by omega, each⟩)
+  · exact fun _ _ _ q pos majority => board_accountability q pos majority
+  · exact fun _ _ _ q pos θ σ i follow t h reached =>
+      follower_keeps_stake q pos θ σ i follow t h reached
+  · exact fun _ _ _ q votes stake least each nonneg c d fc fd forward backward =>
+      fork_burns q votes stake least each nonneg c d fc fd forward backward
+  · exact fun _ _ _ q votes stake least each nonneg c d fc fd forward backward byzantine =>
+      fork_costs q votes stake least each nonneg c d fc fd forward backward byzantine
+  · exact fun _ _ _ q votes stake least each nonneg c d fc fd forward backward byzantine
+        gain small =>
+      fork_does_not_pay q votes stake least each nonneg c d fc fd forward backward byzantine
+        gain small
+  · exact fun _ _ _ q votes i view rule => local_rule_not_slashable q votes i view rule
+  · exact fun _ _ _ K seen votes part i slashable =>
+      slashable_mono K seen votes part i slashable
+  · exact fun _ _ _ q seen votes part c d fc fd =>
+      certificates_carry_evidence q seen votes part c d fc fd
+  · exact fun _ _ _ q pos majority H enough p θ σ follow common k h reached =>
+      followers_finalize q pos majority H enough p θ σ follow common k h reached
+  · exact fun _ _ _ height q votes r a a' justified finalizing child b other =>
+      casper_accountable height q votes r a a' justified finalizing child b other
+  · exact fun H enough p θ σ follow common k h reached =>
+      followers_finalize 3 (by omega) (by omega) H enough p θ σ follow common k h reached
 
 end Dovetail.Examples.AccountableConsensus

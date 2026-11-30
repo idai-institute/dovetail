@@ -1,5 +1,6 @@
 import Dovetail.Examples.CommitReveal
 import Dovetail.Consensus.CommitRevealService
+import Dovetail.Consensus.CommitRevealRestart
 import Dovetail.Examples.LeaderElection
 import Dovetail.Protocol.Verification
 import Mathlib.Data.ZMod.Basic
@@ -28,8 +29,16 @@ client program the law it would have against an ideal uniform source.
 
 Commitments are assumed hiding and binding, the deposit enforceable and the
 last position fixed. Incentives are analysed for one round and one participant
-in the last position. A withheld value is left out of the output; other rules
-for a withheld value are not covered. -/
+in the last position, and a withheld value is left out of the output.
+
+The last group of requirements changes one of those things at a time. If a
+withheld value is replaced by a default, the default can be forced at every sum
+and nothing is gained elsewhere; the deposit needed is the same. If two
+participants reveal last and act together, the bound is four times and their
+stakes add. If a withheld value restarts the round, the bias grows with the
+number of restarts and tends to certainty, and the deposit needed is only the
+prize divided by the size of the group. The restart rule is analysed as a
+decision problem for the last revealer, not in the arena. -/
 noncomputable section
 namespace Dovetail.Examples.CommitReveal
 open Consensus.CommitReveal
@@ -38,6 +47,26 @@ open scoped BigOperators
 /-- The certified instance: values modulo three, two other participants, a
 prize of two for the output zero and a deposit of one. -/
 def typical : Setting (ZMod 3) := ⟨2, ![1, 2], prize 2 0, 1⟩
+
+/-- Two late revealers with the values one and two modulo five reach the target
+zero at four of the five sums. -/
+theorem pair_quadruples : (hitsPair (1 : ZMod 5) 2 (greedyPair 0 1 2) {0}).card = 4 := by
+  decide +kernel
+
+/-- Modulo five and with no deposit, one restart reaches the target less often
+than the doubling does, and two restarts more often. -/
+theorem restart_instance :
+    (restarted (retry (0 : ZMod 5)) 1 0).toReal < 2 / 5 ∧
+      2 / 5 < (restarted (retry (0 : ZMod 5)) 2 0).toReal := by
+  have size : (Fintype.card (ZMod 5) : ℝ) = 5 := by simp [ZMod.card]
+  have one := restarted_miss (0 : ZMod 5) 1
+  have two := restarted_miss (0 : ZMod 5) 2
+  rw [size] at one two
+  have first : ((1 : ℝ) - 5⁻¹) ^ (1 + 1) = 16 / 25 := by norm_num
+  have second : ((1 : ℝ) - 5⁻¹) ^ (2 + 1) = 64 / 125 := by norm_num
+  rw [first] at one
+  rw [second] at two
+  constructor <;> linarith
 
 theorem typical_not_nash (θ : (arena typical).Types) (nonzero : θ 0 ≠ 0) :
     ¬ ((context typical).game θ (environment typical) (environment_mem typical)).Nash
@@ -161,16 +190,72 @@ def requirements : List (Verification.Requirement model) := [
     ∀ (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G] (value : ℕ → G)
       (rule : ℕ → G → Bool) (round : ℕ) (B : Set G),
       (((beacon value rule).invoke () round).map (fun out => out.2)).toOuterMeasure B ≤
-        2 * (PMF.uniformOfFintype G).toOuterMeasure B⟩]
+        2 * (PMF.uniformOfFintype G).toOuterMeasure B⟩,
+  ⟨"boundary/default-rule-forces-the-default-at-every-sum",
+    ∀ (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G] (d x : G),
+      (hitsDefault d x (fun _ => true) {d}).card = Fintype.card G⟩,
+  ⟨"boundary/default-rule-gains-nothing-away-from-the-default",
+    ∀ (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G] (d x : G) (rule : G → Bool)
+      (W : Finset G), d ∉ W → (hitsDefault d x rule W).card ≤ W.card⟩,
+  ⟨"boundary/default-rule-needs-the-same-deposit",
+    ∀ (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G] (u : G → ℝ) (D : ℝ),
+      (∀ g g', u g - u g' ≤ D) → ∀ (d x : G) (rule : G → Bool) (h : G),
+        payoffDefault u D d x rule h ≤ payoffDefault u D d x (fun _ => false) h⟩,
+  ⟨"boundary/default-rule-withholding-pays-below-the-prize",
+    ∀ (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G] (V D : ℝ) (d x h : G),
+      h + x ≠ d → D < V →
+        payoffDefault (prize V d) D d x (fun _ => false) h <
+          payoffDefault (prize V d) D d x (fun _ => true) h⟩,
+  ⟨"boundary/two-late-revealers-at-most-quadruple-any-event",
+    ∀ (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G] (x y : G)
+      (rule : G → Bool × Bool) (W : Finset G), (hitsPair x y rule W).card ≤ 4 * W.card⟩,
+  ⟨"boundary/quadrupling-is-attained-modulo-five",
+    (hitsPair (1 : ZMod 5) 2 (greedyPair 0 1 2) {0}).card = 4⟩,
+  ⟨"boundary/pair-reveals-when-the-deposit-covers-the-joint-stake",
+    ∀ (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G] (u : G → ℝ) (D : ℝ),
+      (∀ g g', u g - u g' ≤ D) → ∀ (x y : G) (rule : G → Bool × Bool) (h : G),
+        payoffPair u D x y rule h ≤ payoffPair u D x y (fun _ => (false, false)) h⟩,
+  ⟨"boundary/stakes-of-late-revealers-add",
+    ∀ (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G] (V D : ℝ) (x y t : G),
+      y ≠ 0 → D < V →
+        ∑ h, payoffPair (prize V t) D x y (fun _ => (false, false)) h <
+          ∑ h, payoffPair (prize V t) D x y (fun g => (false, greedy t (g + x))) h⟩,
+  ⟨"boundary/a-deposit-that-deters-each-alone-does-not-deter-the-pair",
+    ∀ (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G] (x y t : G), y ≠ 0 →
+      (∀ g g' : G, prize 1 t g - prize 1 t g' ≤ 3 / 2) ∧
+        ∑ h, payoffPair (prize 2 t) (3 / 2) x y (fun _ => (false, false)) h <
+          ∑ h, payoffPair (prize 2 t) (3 / 2) x y (fun g => (false, greedy t (g + x))) h⟩,
+  ⟨"boundary/restart-is-deterred-when-the-deposit-covers-the-average-gain",
+    ∀ (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G] (u : G → ℝ) (D : ℝ),
+      (∀ g, average u - u g ≤ D) → ∀ (again : G → Bool) (k : ℕ),
+        restartValue u D again k ≤ restartValue u D (fun _ => false) k⟩,
+  ⟨"boundary/restart-for-a-prize-is-deterred-by-the-prize-over-the-group-size",
+    ∀ (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G] (V D : ℝ) (t : G),
+      0 ≤ V → (Fintype.card G : ℝ)⁻¹ * V ≤ D → ∀ (again : G → Bool) (k : ℕ),
+        restartValue (prize V t) D again k ≤ restartValue (prize V t) D (fun _ => false) k⟩,
+  ⟨"boundary/restart-pays-below-that-deposit",
+    ∀ (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G] (V D : ℝ) (t : G),
+      1 < Fintype.card G → D < (Fintype.card G : ℝ)⁻¹ * V →
+        restartValue (prize V t) D (fun _ => false) 1 <
+          restartValue (prize V t) D (retry t) 1⟩,
+  ⟨"boundary/restart-miss-probability-shrinks-geometrically-with-the-restarts",
+    ∀ (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G] (t : G) (k : ℕ),
+      1 - restartValue (prize 1 t) 0 (retry t) k = (1 - (Fintype.card G : ℝ)⁻¹) ^ (k + 1) ∧
+        1 - (restarted (retry t) k t).toReal = (1 - (Fintype.card G : ℝ)⁻¹) ^ (k + 1)⟩,
+  ⟨"boundary/modulo-five-one-restart-is-below-the-doubling-and-two-above",
+    (restarted (retry (0 : ZMod 5)) 1 0).toReal < 2 / 5 ∧
+      2 / 5 < (restarted (retry (0 : ZMod 5)) 2 0).toReal⟩]
 
-abbrev bundle : Verification.Bundle 1 := ⟨model, requirements, by simp [requirements], by decide⟩
+abbrev bundle : Verification.Bundle 1 :=
+  ⟨model, requirements, List.cons_ne_nil _ _, by decide⟩
 
 theorem certificate : Verification.Certificate bundle := by
   intro r member
   simp only [bundle, requirements, List.mem_cons, List.mem_singleton, List.not_mem_nil,
     or_false] at member
   rcases member with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact fun _ _ _ _ s rule θ => run_policy s rule θ
   · exact fun _ _ _ _ s rule θ => payoff_policy s rule θ
   · exact fun _ _ _ _ c => honest_uniform c
@@ -195,5 +280,26 @@ theorem certificate : Verification.Certificate bundle := by
   · exact fun _ _ _ _ decode c => seed_from_beacon decode LeaderElection.elect c
   · exact fun _ _ _ _ _ value p => reveal_client value p
   · exact fun _ _ _ _ value rule round B => beacon_reply_bound value rule round B
+  · exact fun _ _ _ _ d x => default_forced_card d x
+  · exact fun _ _ _ _ d x rule W outside => default_elsewhere_card_le d x rule W outside
+  · exact fun _ _ _ _ u D bounded d x rule h => default_reveal_dominates u D bounded d x rule h
+  · exact fun _ _ _ _ V D d x h miss cheap => default_withholding_pays V D d x h miss cheap
+  · exact fun _ _ _ _ x y rule W => hitsPair_card_le x y rule W
+  · exact pair_quadruples
+  · exact fun _ _ _ _ u D bounded x y rule h => pair_reveal_dominates u D bounded x y rule h
+  · exact fun _ _ _ _ V D x _ t nonzero cheap => pair_withholding_pays V D x nonzero t cheap
+  · exact fun _ _ _ _ x _ t nonzero =>
+      ⟨fun g g' => prize_spread (by norm_num) (by norm_num) t g g',
+        pair_withholding_pays 2 (3 / 2) x nonzero t (by norm_num)⟩
+  · exact fun _ _ _ _ u D covered again k =>
+      le_of_le_of_eq (restart_reveal_best u D covered again k) (restart_never u D k).symm
+  · exact fun _ _ _ _ V D t nonneg enough again k =>
+      le_of_le_of_eq
+        (restart_reveal_best (prize V t) D (fun g => prize_restart_covered nonneg enough t g)
+          again k)
+        (restart_never (prize V t) D k).symm
+  · exact fun _ _ _ _ V D t several cheap => restart_pays V D t several cheap
+  · exact fun _ _ _ _ t k => ⟨retry_miss t k, restarted_miss t k⟩
+  · exact restart_instance
 
 end Dovetail.Examples.CommitReveal

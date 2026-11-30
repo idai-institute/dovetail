@@ -9,11 +9,13 @@
     "The dealer is trusted: it knows the secret, draws the coefficients uniformly and gives every shareholder the right share. A dealer that hands out inconsistent shares is not detected by anything here.",
     "Each share reaches its holder and nobody else. Privacy is for shareholders who look at what they hold: a set of shareholders sees its own shares, and the result is about the law of those shares before anyone announces anything. Reconstruction is public, so afterwards everyone who heard d + 1 shares knows the secret.",
     "Shareholders are of two kinds here. Those who follow the protocol announce their share. The others may announce any value or nothing, and may pool what they see. Privacy holds against any d shareholders of either kind. Reconstruction from a set of d + 1 or more needs every shareholder of that set to follow; the shareholders outside it may do anything.",
-    "Shareholders have no utilities in this model, so nothing is claimed about shareholders who follow the protocol only when it serves them.",
-    "Reconstruction does not authenticate. Shares carry no proof of their own correctness. The certificate shows that any values on at most d + 1 shareholders are the honest shares of some secret, so with exactly d + 1 a false value cannot be told from a true one. Detecting or outvoting false values needs more than d + 1 announcements and is not covered.",
+    "Shareholders have no utilities in the certified arena. The requirements named rational give each shareholder a payoff: a gain if it learns the secret, less a penalty for each other shareholder that learns it. Shares are authenticated there, so a shareholder sends its share or withholds it, all move at once, and a shareholder learns the secret when at least d others send. These requirements are statements about payoffs as functions of who sends; they are not statements about the arena's game, and they cover fixed choices, not randomised strategies. The counts in them are worked out in the development and are not taken from the literature.",
+    "Reconstruction does not authenticate. Shares carry no proof of their own correctness. Any values on at most d + 1 shareholders are the honest shares of some secret, so with exactly d + 1 a false value cannot be told from a true one. The requirements named byzantine cover more announcements than that: with e spare ones, at most e false values either show or do no harm, and with 2e spare ones the secret is determined. Determined means that only one secret fits; no procedure for finding it is given. Both counts are certified to be sharp.",
     "A linear scheme gives each shareholder a fixed multiple of the secret plus a fixed linear combination of the dealer's random values. A set is qualified if some weights on it recover the secret, and blind if some shift of the random values hides a change of secret from it. That no set is both is certified; that every set is one or the other is not.",
     "Additive sharing is certified as a second linear scheme, in which all shareholders together are qualified and every set that misses one is blind. It is the sharing behind the dining cryptographers' protocol.",
-    "The secret is one field element and the coefficients are uniform. Longer secrets, biased or reused randomness, a dealer that is not trusted, and changing the shares over time are not modelled."
+    "The secret is one field element and the coefficients are uniform. Longer secrets, biased or reused randomness, a dealer that is not trusted, and changing the shares over time are not modelled.",
+    "The requirements named aggregation are about sharing and adding: each client shares its update among the parties with random values of its own, and each party adds what it received. Clients deliver a share to every party; a client that drops out part of the way is not modelled. Parties may drop out: any d + 1 totals reconstruct the sum. Privacy is for any d parties that pool what they received and see every party's total; d + 1 parties that pool their shares learn every update. This is not the protocol of Bonawitz and others, which was not read.",
+    "The last of the requirements named rational compares following with withholding in a round that counts only with some probability, a shareholder that withholds in a round that does not count being shut out with a payoff of zero. It is the comparison on which randomised reconstruction rests. It is not Halpern and Teague's protocol: rounds, a dealer that reissues shares, and what a shut-out shareholder can still do are not modelled."
   ],
   "requirement_notes": {
     "semantics/what-a-coalition-sees-after-dealing-has-the-law-of-the-scheme": {
@@ -47,6 +49,34 @@
     "instance/certified-scheme-two-shareholders-learn-nothing": {
       "kind": "Instance",
       "scope": "The field with seven elements, five shareholders at the points one to five, degree two."
+    },
+    "aggregation/any-d-parties-learn-nothing-beyond-the-sum": {
+      "kind": "Perfect privacy",
+      "scope": "Every finite field, every set of distinct non-zero points, every degree, every finite set of clients, and every set of at most d parties. What the set sees is every share each of its members received and every party's total. Two lists of updates with the same sum give the same law."
+    },
+    "byzantine/announcements-that-fit-one-polynomial-give-the-secret": {
+      "kind": "Error detection",
+      "scope": "Every field with decidable equality, every degree d and every e. A set of at least d + 1 + e announcements of which at most e differ from the honest shares. If the announcements are the shares of any sharing at all, reconstruction from the whole set gives the secret."
+    },
+    "byzantine/secret-is-determined-with-two-spare-announcements-for-each-false-one": {
+      "kind": "Uniqueness",
+      "scope": "A set of at least d + 1 + 2e announcements. Two sharings that each differ from the announcements in at most e places have the same secret. No decoding procedure."
+    },
+    "byzantine/with-fewer-announcements-two-secrets-fit": {
+      "kind": "Exhibited ambiguity",
+      "scope": "Any set T of at most d shareholders, any further set E, any sharing and any other secret. The exhibited announcements differ from the first sharing only on E and from a sharing of the other secret only outside T and E. With T of size d and two sets of size e this is d + 2e announcements."
+    },
+    "rational/withholding-is-at-least-as-good-whatever-the-others-do": {
+      "kind": "Weak dominance over fixed choices",
+      "scope": "Every number of shareholders, every degree, every gain and every non-negative penalty. Two choices of all the shareholders that differ only in one shareholder's own."
+    },
+    "rational/sending-is-stable-while-d-plus-one-shareholders-follow": {
+      "kind": "Exact payoffs",
+      "scope": "Any set of shareholders that leaves at least d + 1 others, doing anything, while the others send. Every shareholder's payoff equals its payoff when all send. With k interested and t arbitrary shareholders in the set this is k + t + d + 1 ≤ n."
+    },
+    "rational/following-a-round-that-may-not-count-is-best-for-small-chances": {
+      "kind": "Comparison of two payoffs",
+      "scope": "A threshold of all n shareholders and a positive gain. Withholding alone in a round that counts with probability α, against the payoff when all send. Shut-out payoff zero. Not a protocol."
     }
   }
 }
