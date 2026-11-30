@@ -67,6 +67,8 @@ The default per-command output budget is 4 MiB, including the Solidity compiler'
 SMT query messages. Smaller explicitly approved budgets are enforced and can
 make a verification job fail; changing a budget requires a new approved revision.
 Lean compiled-module exports have a separate fixed 32 MiB bound, described below.
+A successful verification-only job returns a `candidate.build` next action for
+deployable profiles. Verification alone does not select or authorize a release.
 
 ## Three independently operated voting nodes
 
@@ -238,6 +240,9 @@ Evidence records separate kernel checking, implementation linkage, protocol
 regressions, Solidity assertion checking and EVM execution. A deployment requires
 every axis named by its runtime profile. The receipt binds the specification,
 candidate, profile meaning, source inventory and executable digest.
+Use `artifacts.read` to inspect referenced generated code, solver queries, solver
+answers and command logs. Only defined evidence references are traversable;
+arbitrary digest strings in source text or descriptions do not grant access.
 
 The Lean kernel checks mathematical claims. The Lean compiler, native runtime,
 cryptography, JSON adapters, durable storage and host operating system remain
@@ -259,7 +264,12 @@ different revision. Collect fresh approvals, build independently, and include
 through `voting.status`, but cannot sign under a new deployment. `deploy.state`
 pauses, resumes or revokes a deployment without deleting its signing history.
 
-After updating Dovetail itself, inspect `implementation.show` and use
+Managed nodes retain their selected library checkout and bind address. Source
+inventories cover both that checkout and the installed Python package and contract
+sources, including when the package uses a separate library checkout. Running
+HTTP and MCP sessions reject further operations if this inventory changes.
+Stop and restart the node, and reconnect MCP, after updating
+Dovetail itself. Then inspect `implementation.show` and use
 `candidate.refresh` with the reviewed source digest. Existing receipts cannot
 silently authorize changed adapters or verifier code.
 

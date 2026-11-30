@@ -97,11 +97,14 @@ def next_step(service, row, spec, approvals):
                                          (spec.project, service._actor())).fetchone()
         return "release-ready", [{"tool": "deploy.plan", "arguments": {**project, "release_digest": row["release_digest"],
                                                                          "previous_release": active[0] if active else None}}]
-    latest = service.store.db.execute("SELECT id,state FROM jobs WHERE project=? AND subject=? ORDER BY created_at DESC LIMIT 1",
+    latest = service.store.db.execute("SELECT id,kind,state FROM jobs WHERE project=? AND subject=? ORDER BY created_at DESC LIMIT 1",
                                      (spec.project, row["candidate_digest"])).fetchone()
     if latest:
         if latest["state"] == "succeeded" and profile.deployment_target == "research-only":
             return "research-evidence", [{"tool": "evidence.show", "arguments": project}]
+        if latest["state"] == "succeeded" and latest["kind"] == "verify":
+            return "verification-complete", [{"tool": "evidence.show", "arguments": project},
+                {"tool": "candidate.build", "arguments": {**project, "idempotency_key": "build-after-" + latest["id"]}}]
         return "verification-" + latest["state"], [{"tool": "jobs.show", "arguments": {"job": latest["id"]}}]
     kind = "verify" if profile.deployment_target == "research-only" else "build"
     return "verification-pending", [{"tool": "jobs.submit", "arguments": {**project, "kind": kind,
@@ -139,7 +142,13 @@ def accessible_artifact(service, project, target):
                 ("receipt_digest", "receipt"), ("release_digest", "release"), ("runtime_digest", "leaf")) if value.get(key))
         elif role == "receipt":
             pending.extend((identity, "leaf") for identity in value["logs"])
-            pending.extend((axis["artifact"], "leaf") for axis in value["axes"].values() if axis.get("artifact"))
+            pending.extend((axis["artifact"], name if name in {"implementation", "solidity"} else "leaf")
+                           for name, axis in value["axes"].items() if axis.get("artifact"))
+        elif role == "implementation":
+            pending.extend((identity, "leaf") for identity in value["native_inputs"].values())
+        elif role == "solidity":
+            pending.extend((identity, "leaf") for identity in value["logs"])
+            pending.extend((query[key], "leaf") for query in value["queries"] for key in ("query_digest", "answer_digest"))
         elif role == "error" and value.get("details", {}).get("log"):
             pending.append((value["details"]["log"], "leaf"))
     raise DovetailError("artifact_forbidden", "Artifact is not reachable from this project's lifecycle evidence.")

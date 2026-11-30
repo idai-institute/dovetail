@@ -64,10 +64,15 @@ def node_status(home: Path) -> dict:
     return {**state, "state": "running" if running else "stopped"}
 
 
-def write_node_state(home: Path, actor: str, instance: str, host: str, port: int) -> None:
+def write_node_state(home: Path, actor: str, instance: str, host: str, port: int, repository: Path) -> None:
+    from .verification import fingerprint
+
     pid = os.getpid()
+    address = {"0.0.0.0": "127.0.0.1", "::": "::1"}.get(host, host)
+    authority = f"[{address}]" if ":" in address else address
     atomic_write(home / "node.json", canonical({"pid": pid, "process": process_identity(pid), "instance": instance,
-                 "identity": actor, "host": host, "port": port, "url": f"http://127.0.0.1:{port}"}))
+                 "identity": actor, "host": host, "port": port, "url": f"http://{authority}:{port}",
+                 "repository": str(repository), "source_digest": fingerprint(repository)}))
 
 
 def peer_url(url: str) -> str:
@@ -99,6 +104,8 @@ def install(service) -> None:
         return state
 
     def start(args: StartArgs):
+        from .verification import fingerprint
+
         require(service.local_control, "local_control_required", "Start the node through the local Dovetail CLI or a local agent session.")
         actor = service._actor()
         try:
@@ -114,6 +121,9 @@ def install(service) -> None:
             if state["state"] == "running":
                 require(args.port in {0, state["port"]} and args.host == state["host"], "node_conflict",
                         "An existing node uses different bind settings; stop it explicitly before changing them.")
+                require(state.get("repository") == str(service.repository)
+                        and state.get("source_digest") == fingerprint(service.repository), "node_conflict",
+                        "The running node uses a different checkout or source revision; stop and restart it explicitly.")
                 return state
             instance = "node_" + secrets.token_hex(12)
             with socket.socket() as listener:
@@ -123,22 +133,31 @@ def install(service) -> None:
                 command = [sys.executable, "-m", "pxc.dovetail.cli", "--home", str(service.store.home), "--identity", actor,
                            "serve", "--host", args.host, "--port", str(port), "--fd", str(listener.fileno()), "--instance", instance]
                 process = subprocess.Popen(command, pass_fds=(listener.fileno(),), stdin=subprocess.DEVNULL,
-                                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-                deadline = time.monotonic() + 5
-                while time.monotonic() < deadline:
-                    state = node_status(service.store.home)
-                    if state.get("instance") == instance and state["state"] == "running":
-                        try:
-                            with httpx2.Client(timeout=0.2, trust_env=False) as client:
-                                health = get_json(client, "GET", state["url"] + "/health")
-                            if health.get("instance") == instance and health.get("public_key") == service.keys.public(actor)["public_key"]:
-                                return state
-                        except (httpx2.HTTPError, DovetailError):
-                            pass
-                    require(process.poll() is None, "node_start_failed", "The node exited during startup; inspect its local bounded log.")
-                    time.sleep(0.05)
-                process.terminate()
-                raise DovetailError("node_start_timeout", "Node startup exceeded five seconds.")
+                                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True,
+                                           env={**os.environ, "PXC_DOVETAIL_SOURCE": str(service.repository)})
+                try:
+                    deadline = time.monotonic() + 5
+                    while time.monotonic() < deadline:
+                        state = node_status(service.store.home)
+                        if state.get("instance") == instance and state["state"] == "running":
+                            try:
+                                with httpx2.Client(timeout=0.2, trust_env=False) as client:
+                                    health = get_json(client, "GET", state["url"] + "/health")
+                                if health.get("instance") == instance and health.get("public_key") == service.keys.public(actor)["public_key"]:
+                                    return state
+                            except (httpx2.HTTPError, DovetailError):
+                                pass
+                        require(process.poll() is None, "node_start_failed", "The node exited during startup; inspect its local bounded log.")
+                        time.sleep(0.05)
+                    raise DovetailError("node_start_timeout", "Node startup exceeded five seconds.")
+                except BaseException:
+                    process.terminate()
+                    try:
+                        process.wait(timeout=5)
+                    except subprocess.TimeoutExpired:
+                        process.kill()
+                        process.wait()
+                    raise
 
     def stop(_args):
         require(service.local_control, "local_control_required", "Stop the node through the local Dovetail CLI.")

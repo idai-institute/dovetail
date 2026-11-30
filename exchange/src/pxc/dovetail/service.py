@@ -240,6 +240,9 @@ class Service:
 
     def _require_approved(self, spec: ProjectSpec) -> None:
         validate_spec(spec)
+        unaccepted = missing_assumptions(spec)
+        require(not unaccepted, "assumptions_unaccepted", "Review and explicitly accept the profile assumptions before proceeding.",
+                assumptions=unaccepted)
         approvals = {record["signer"] for record in self._approvals(spec)}
         missing = sorted(set(self._roster(spec)) - approvals)
         if missing:

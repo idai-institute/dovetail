@@ -50,12 +50,13 @@ def main(argv: list[str] | None = None) -> int:
         if args.command in {"serve", "mcp"}:
             actor = service._actor()
             repository = service.repository
+            home = service.store.home
             service.close()
             service = None
             if args.command == "mcp":
                 import asyncio
                 from .transport import run_mcp
-                asyncio.run(run_mcp(args.home, actor, repository))
+                asyncio.run(run_mcp(home, actor, repository))
             else:
                 import uvicorn
                 from .node import write_node_state
@@ -64,13 +65,13 @@ def main(argv: list[str] | None = None) -> int:
                 log_config = LOGGING_CONFIG.copy()
                 if args.fd is not None:
                     for name in ("node.log", "node.log.1"):
-                        require(not (args.home / name).is_symlink(), "unsafe_home", "Node logs cannot be symbolic links.")
+                        require(not (home / name).is_symlink(), "unsafe_home", "Node logs cannot be symbolic links.")
                     log_config = {"version": 1, "disable_existing_loggers": False,
                         "handlers": {"bounded": {"class": "logging.handlers.RotatingFileHandler",
-                            "filename": str(args.home / "node.log"), "maxBytes": 1_048_576, "backupCount": 1}},
+                            "filename": str(home / "node.log"), "maxBytes": 1_048_576, "backupCount": 1}},
                         "loggers": {"uvicorn": {"handlers": ["bounded"], "level": "WARNING", "propagate": False}}}
-                write_node_state(args.home, actor, args.instance, args.host, args.port)
-                uvicorn.run(create_app(args.home, actor, repository=repository, instance=args.instance),
+                write_node_state(home, actor, args.instance, args.host, args.port, repository)
+                uvicorn.run(create_app(home, actor, repository=repository, instance=args.instance),
                             host=args.host, port=args.port, fd=args.fd, access_log=False, log_level="warning",
                             limit_concurrency=32, timeout_keep_alive=5, log_config=log_config)
             return 0

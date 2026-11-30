@@ -91,6 +91,41 @@ def test_assumptions_and_roster_keys_are_explicit(parties):
     assert error["error"]["code"] == "identity_key_mismatch"
 
 
+def test_imported_signatures_cannot_authorize_unaccepted_assumptions(parties):
+    created = create(parties, accepted=False)
+    alice = parties["alice"]
+    for name, service in parties.items():
+        approval = service.keys.sign(name, "requirements", created["spec_digest"], created["spec_digest"])
+        call(alice, "requirements.import-approval", project="ballot", approval=approval.model_dump(mode="json"))
+    state = call(alice, "project.show", project="ballot")
+    assert not state["missing_approvals"] and state["unaccepted_assumptions"]
+    for tool, arguments in (
+        ("candidate.create", {"project": "ballot"}),
+        ("jobs.submit", {"project": "ballot", "kind": "verify", "idempotency_key": "unapproved"}),
+        ("deploy.plan", {"project": "ballot", "release_digest": "a" * 64}),
+    ):
+        assert alice.invoke(tool, arguments)["error"]["code"] == "assumptions_unaccepted"
+
+
+def test_completed_verification_guides_a_separate_release_build(parties, monkeypatch):
+    from pxc.dovetail import job_control
+
+    create(parties)
+    candidate = approve_all(parties)
+    alice = parties["alice"]
+    job = call(alice, "jobs.submit", project="ballot", kind="verify", idempotency_key="verify-only")["job"]
+    alice.store.transition_job(job["id"], "queued", "running")
+    alice.store.transition_job(job["id"], "running", "succeeded", result={"deployable": True})
+    state = call(alice, "project.show", project="ballot")
+    assert state["phase"] == "verification-complete" and state["release_digest"] is None
+    action = next(action for action in state["next_actions"] if action["tool"] == "candidate.build")
+    monkeypatch.setattr(job_control, "launch", lambda *args: None)
+    build = call(alice, action["tool"], **action["arguments"])
+    assert build["kind"] == "build" and build["subject"] == candidate["candidate_digest"]
+    assert build["state"] == "queued" and build["result"] is None
+    assert call(alice, action["tool"], **action["arguments"])["id"] == build["id"]
+
+
 def test_source_writes_are_immutable_and_compare_the_expected_revision(parties):
     create(parties)
     candidate = approve_all(parties)
@@ -176,6 +211,30 @@ def test_artifact_inspection_does_not_follow_untrusted_digest_strings(parties):
     assert call(alice, "artifacts.read", project="ballot", digest=revised["spec_digest"])["json"]["goal"] == private
     error = alice.invoke("artifacts.read", {"project": "ballot", "digest": private})
     assert error["error"]["code"] == "artifact_forbidden"
+
+
+def test_evidence_inspection_follows_only_typed_nested_artifact_references(parties):
+    create(parties)
+    approve_all(parties)
+    alice = parties["alice"]
+    private = alice.store.put({"unrelated_project": "private-sentinel"})
+    native = alice.store.put_bytes(b"generated C source")
+    query = alice.store.put_bytes(b"solver query")
+    answer = alice.store.put_bytes(b"unsat")
+    log = alice.store.put({"stdout": "proved", "stderr": ""})
+    implementation = alice.store.put({"native_inputs": {"core.c": native}, "sources": {"unrelated": private}})
+    solidity = alice.store.put({"source_digest": private, "queries": [
+        {"query_id": private, "query_digest": query, "answer_digest": answer}], "logs": [log]})
+    other_axis = alice.store.put({"native_inputs": {"unrelated": private}})
+    receipt = alice.store.put({"logs": [], "axes": {
+        "implementation": {"artifact": implementation}, "solidity": {"artifact": solidity},
+        "experiments": {"artifact": other_axis}}})
+    job = call(alice, "jobs.submit", project="ballot", kind="verify", idempotency_key="nested-artifacts")["job"]
+    alice.store.transition_job(job["id"], "queued", "running")
+    alice.store.transition_job(job["id"], "running", "succeeded", result={"receipt_digest": receipt})
+    for identity in (implementation, solidity, other_axis, native, query, answer, log):
+        assert call(alice, "artifacts.read", project="ballot", digest=identity)["digest"] == identity
+    assert alice.invoke("artifacts.read", {"project": "ballot", "digest": private})["error"]["code"] == "artifact_forbidden"
 
 
 def test_refresh_requires_review_of_the_installed_revision(parties, monkeypatch):

@@ -28,7 +28,12 @@ def source_inventory(repository: Path) -> dict[str, str]:
              *repository.glob("exchange/src/pxc/dovetail/contracts/*.sol")]
     paths += [repository / p for p in ("Dovetail.lean", "DovetailNodeCore.lean", "DovetailAudit.lean", "lakefile.lean",
                                        "lake-manifest.json", "lean-toolchain", "scripts/resource_limited_run.py", "exchange/uv.lock", "exchange/pyproject.toml")]
-    return {str(path.relative_to(repository)): blob_digest(path.read_bytes()) for path in sorted(paths) if path.is_file()}
+    inventory = {str(path.relative_to(repository)): blob_digest(path.read_bytes()) for path in sorted(paths) if path.is_file()}
+    installed = Path(__file__).resolve().parents[1]
+    package_paths = [*installed.rglob("*.py"), *installed.glob("dovetail/contracts/*.sol")]
+    inventory.update({"installed/pxc/" + str(path.relative_to(installed)): blob_digest(path.read_bytes())
+                      for path in sorted(package_paths) if path.is_file()})
+    return inventory
 
 
 def fingerprint(repository: Path) -> str:

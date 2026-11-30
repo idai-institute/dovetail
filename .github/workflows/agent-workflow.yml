@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'Dovetail/**'
+      - 'Dovetail.lean'
       - 'DovetailNodeCore.lean'
       - 'DovetailAudit.lean'
       - 'exchange/src/**'
@@ -12,15 +13,22 @@ on:
       - 'lakefile.lean'
       - 'lake-manifest.json'
       - 'lean-toolchain'
+      - 'scripts/resource_limited_run.py'
+      - '.github/actions/lean-setup/**'
       - '.github/workflows/agent-workflow.yml'
   push:
     branches: [main]
     paths:
       - 'Dovetail/**'
+      - 'Dovetail.lean'
       - 'DovetailNodeCore.lean'
+      - 'DovetailAudit.lean'
       - 'exchange/**'
       - 'lakefile.lean'
+      - 'lake-manifest.json'
       - 'lean-toolchain'
+      - 'scripts/resource_limited_run.py'
+      - '.github/actions/lean-setup/**'
       - '.github/workflows/agent-workflow.yml'
   workflow_dispatch:
 permissions:

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import json
 import time
 from collections import defaultdict, deque
@@ -12,11 +13,21 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
+from pxc.core.config import dovetail_source
+
 from .auth import authenticate
 from .encoding import decode
 from .errors import DovetailError, require
 from .service import Service
 from .store import Store
+from .verification import fingerprint
+
+
+def loopback(address: str | None) -> bool:
+    try:
+        return ipaddress.ip_address(address or "").is_loopback
+    except ValueError:
+        return False
 
 
 def error_response(error: DovetailError, status: int = 400) -> JSONResponse:
@@ -39,6 +50,13 @@ async def body(request: Request, maximum: int) -> dict:
 
 def create_app(home: Path, actor: str, *, repository: Path | None = None, instance: str = "foreground") -> Starlette:
     rates: dict[str, deque] = defaultdict(deque)
+    repository = (repository or dovetail_source()).resolve()
+    loaded_source = fingerprint(repository)
+
+    def open_service():
+        require(fingerprint(repository) == loaded_source, "implementation_changed",
+                "Installed sources changed after this node started; restart it before making further calls.")
+        return Service(home, actor, repository=repository, local_control=False)
 
     async def health(_request):
         def read():
@@ -52,8 +70,8 @@ def create_app(home: Path, actor: str, *, repository: Path | None = None, instan
     async def tool(request: Request):
         try:
             host = request.url.hostname
-            local_client = request.client is not None and request.client.host in {"127.0.0.1", "::1"}
-            require(request.url.scheme == "https" or (local_client and host in {"localhost", "127.0.0.1", "[::1]", "::1"}),
+            local_client = request.client is not None and loopback(request.client.host)
+            require(request.url.scheme == "https" or (local_client and (host == "localhost" or loopback(host))),
                     "transport_insecure", "Remote tool clients require HTTPS; local clients may use loopback HTTP.")
             origin = request.headers.get("origin")
             require(origin is None or origin == str(request.base_url).rstrip("/"), "origin_rejected", "Cross-origin tool requests are not accepted.")
@@ -66,7 +84,7 @@ def create_app(home: Path, actor: str, *, repository: Path | None = None, instan
                 finally:
                     store.close()
                 require(capability["actor"] == actor, "forbidden", "This node is bound to another identity.")
-                service = Service(home, actor, repository=repository, local_control=False)
+                service = open_service()
                 try:
                     name = request.path_params["name"]
                     entry = service.tools.get(name)
@@ -105,7 +123,7 @@ def create_app(home: Path, actor: str, *, repository: Path | None = None, instan
                     context: Digest
 
                 context = Context(context=request.path_params["context"]).context
-                service = Service(home, actor, repository=repository, local_control=False)
+                service = open_service()
                 try:
                     node = session_node(service, context)
                     if payload is not None:
@@ -133,7 +151,7 @@ def create_app(home: Path, actor: str, *, repository: Path | None = None, instan
 
     async def data_query(request: Request):
         try:
-            local = request.client is not None and request.client.host in {"127.0.0.1", "::1"}
+            local = request.client is not None and loopback(request.client.host)
             require(request.url.scheme == "https" or local, "transport_insecure", "Private queries require HTTPS or a loopback connection.")
             key = "data:" + (request.client.host if request.client else "unknown")
             now = time.monotonic()
@@ -149,7 +167,7 @@ def create_app(home: Path, actor: str, *, repository: Path | None = None, instan
             window.append(now)
             payload = await body(request, 65536)
             def respond():
-                service = Service(home, actor, repository=repository, local_control=False)
+                service = open_service()
                 try:
                     result = service.invoke("data.respond", payload)
                     return JSONResponse(result["result"] if result["ok"] else result, status_code=200 if result["ok"] else 400)
@@ -170,6 +188,9 @@ async def run_mcp(home: Path, actor: str, repository: Path | None = None) -> Non
     from mcp.server.stdio import stdio_server
     from mcp.types import CallToolResult, ListToolsResult, TextContent, Tool, ToolAnnotations
 
+    repository = (repository or dovetail_source()).resolve()
+    loaded_source = fingerprint(repository)
+
     async def list_tools(_context, _parameters):
         service = Service(home, actor, repository=repository)
         try:
@@ -181,6 +202,11 @@ async def run_mcp(home: Path, actor: str, repository: Path | None = None) -> Non
 
     async def call_tool(_context, parameters):
         def invoke():
+            if fingerprint(repository) != loaded_source:
+                error = DovetailError("implementation_changed",
+                    "Installed sources changed after this MCP session started; reconnect before making further calls.")
+                return {"schema_version": "dovetail-response-v1", "ok": False,
+                        "tool": parameters.name, "error": error.payload()}
             service = Service(home, actor, repository=repository)
             try:
                 return service.invoke(parameters.name, parameters.arguments)
