@@ -24,6 +24,7 @@ import DovetailEthereum.Ballot.Settlement
 import DovetailEthereum.Ballot.Trace
 import DovetailEthereum.Ballot.Creation.Settlement
 import DovetailEthereum.Ballot.Getters
+import DovetailEthereum.Ballot.Creation.Events
 
 /-! Audit every imported first-party declaration and its actual dependency bodies.
 The upstream walker rejects missing constants and avoids Lean's cached axiom

@@ -103,7 +103,7 @@ def next_step(service, row, spec, approvals):
         if latest["state"] == "succeeded" and profile.deployment_target == "research-only":
             return "research-evidence", [{"tool": "evidence.show", "arguments": project}]
         if latest["state"] == "succeeded" and latest["kind"] == "ethereum-proof":
-            return "bytecode-evidence-partial", [{"tool": "ethereum.assurance", "arguments": project},
+            return "bytecode-evidence-ready", [{"tool": "ethereum.assurance", "arguments": project},
                 {"tool": "candidate.verify", "arguments": {**project, "idempotency_key": "verify-after-" + latest["id"]}}]
         if latest["state"] == "succeeded" and latest["kind"] == "verify":
             return "verification-complete", [{"tool": "evidence.show", "arguments": project},

@@ -61,7 +61,7 @@ jobs:
         env:
           DOVETAIL_EVM_CHECKS: '1'
         run: python3 -m pytest -q ethereum/tests/test_native.py
-      - name: Publish the partial-proof report
+      - name: Publish the bytecode-proof report
         uses: actions/upload-artifact@v7
         with:
           name: ethereum-proof-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}

@@ -1,4 +1,4 @@
-"""Agent-facing partial bytecode evidence, kept separate from deployment approval."""
+"""Agent-facing bytecode proof evidence, kept separate from deployment approval."""
 from __future__ import annotations
 
 import json
@@ -9,26 +9,33 @@ from .encoding import blob_digest, decode, digest
 from .errors import require
 from .profiles import profile_named
 
-SCHEMA = "dovetail-ethereum-module-check-v3"
+SCHEMA = "dovetail-ethereum-module-check-v4"
 FORKS = ["prague", "osaka", "bpo1", "bpo2"]
 CLAIMS = ["DovetailEthereum.Ballot." + name for name in (
     "attestation_refinement", "arbitrary_attestation_refinement", "runtime_other_preserves_state",
     "failed_frame_rollback", "message_refinement", "trace_refinement", "finalized_trace_tally",
-    "Creation.constructor_refinement", "Creation.deployment_refinement", "getter_refinement")]
-REMAINING = ["event correspondence", "sufficient-gas progress"]
-BOUNDARY = ("The installed backend proves runtime storage refinement, settled-message rollback and "
-            "conditional voting safety over EVM traces, exact constructor initialization and code installation, "
-            "and all getter return values. Event correspondence and gas progress are not proved. Partial evidence cannot authorize "
-            "a compiler-independent deployment claim; ethereum-ballot-v1 retains its approved trust assumptions.")
+    "Creation.constructor_refinement", "Creation.deployment_refinement", "getter_refinement",
+    "attestation_progress", "attestation_progress_bounded", "arbitrary_attestation_events",
+    "runtime_other_preserves_logs", "Creation.constructor_preserves_logs", "Creation.deployment_preserves_logs",
+    "transaction_events")]
+REMAINING = []
+PROGRESS = {"frame_gas": 250000, "max_calldata_bytes": 1048576}
+BOUNDARY = ("The backend proves exact runtime storage and events, accepted-call progress, constructor initialization "
+            "and code installation, all getter values, settled-call rollback and conditional voting safety. "
+            "Coverage is limited to the listed EVM forks; Amsterdam is unsupported. Constructor success and transaction "
+            "inclusion are not guaranteed. A standalone proof receipt does not authorize deployment or change "
+            "ethereum-ballot-v1's approved compiler and solver assumptions.")
 
 
 def check_report(report: dict, runtime: bytes, creation: bytes, expected_claims: dict) -> None:
-    """Accept only the installed partial-report format, never a stronger inferred claim."""
+    """Require the complete installed claim set, byte identities, fork scope and progress bounds."""
     binding = {"manifest_sha256": blob_digest(json.dumps(expected_claims, sort_keys=True, separators=(",", ":")).encode()),
                "claims": CLAIMS, "bound_declarations": len(expected_claims["declarations"]),
                "foundation_references": len(expected_claims["foundations"])}
-    require(isinstance(report, dict) and report.get("schema_version") == SCHEMA
-            and report.get("status") == "partial" and report.get("complete_registry_refinement") is False
+    require(expected_claims.get("claims") == CLAIMS
+            and isinstance(report, dict) and report.get("schema_version") == SCHEMA
+            and report.get("status") == "verified" and report.get("complete_registry_refinement") is True
+            and report.get("attestation_progress") == PROGRESS and report.get("constructor_progress_proved") is False
             and report.get("remaining_obligations") == REMAINING
             and report.get("covered_forks") == FORKS
             and report.get("claim_binding") == binding
@@ -38,7 +45,7 @@ def check_report(report: dict, runtime: bytes, creation: bytes, expected_claims:
             and isinstance(report.get("modules"), list) and bool(report["modules"])
             and isinstance(report.get("sources"), dict) and bool(report["sources"])
             and isinstance(report.get("compiled_artifacts"), dict) and bool(report["compiled_artifacts"]),
-            "ethereum_proof_report_invalid", "Bytecode checker did not return evidence for the installed partial proof target.")
+            "ethereum_proof_report_invalid", "Bytecode checker did not return evidence for the installed proof target.")
 
 
 def verify(verifier, spec, candidate):
@@ -72,13 +79,14 @@ def verify(verifier, spec, candidate):
     check_report(report, runtime, creation, expected_claims)
     require(initial == fingerprint(verifier.repository), "source_changed",
             "Verifier source changed during the bytecode check; no evidence is issued.")
-    receipt = {"schema_version": "dovetail-ethereum-partial-receipt-v1", "spec_digest": digest(spec),
+    receipt = {"schema_version": "dovetail-ethereum-proof-receipt-v2", "spec_digest": digest(spec),
                "candidate_digest": digest(candidate), "verifier_digest": initial,
                "report_digest": verifier.store.put(report), "logs": verifier.logs,
-               "complete_registry_refinement": False, "claim_binding": report["claim_binding"], "boundary": BOUNDARY}
-    return {"proof_receipt_digest": verifier.store.put(receipt), "status": "partial",
-            "complete_registry_refinement": False, "deployable": False,
-            "remaining_obligations": REMAINING, "boundary": BOUNDARY}
+               "complete_registry_refinement": True, "claim_binding": report["claim_binding"],
+               "boundary": BOUNDARY, "covered_forks": FORKS, "attestation_progress": PROGRESS}
+    return {"proof_receipt_digest": verifier.store.put(receipt), "status": "verified",
+            "complete_registry_refinement": True, "deployable": False,
+            "remaining_obligations": REMAINING, "boundary": BOUNDARY, "covered_forks": FORKS, "attestation_progress": PROGRESS}
 
 
 def install(service):
@@ -94,10 +102,14 @@ def install(service):
             (args.project, row["candidate_digest"])).fetchone()
         result = service.store.get(latest["result_digest"]) if latest and latest["result_digest"] else None
         receipt = service.store.get(result["proof_receipt_digest"]) if result else None
-        return {"profile": spec.profile, "complete_registry_refinement": False, "boundary": BOUNDARY,
+        current = bool(receipt and receipt["verifier_digest"] == fingerprint(service.repository))
+        checked = bool(current and latest["state"] == "succeeded" and result.get("status") == "verified"
+                       and receipt.get("complete_registry_refinement") is True)
+        return {"profile": spec.profile, "complete_registry_refinement": checked, "available_refinement_complete": True,
+                "boundary": BOUNDARY, "attestation_progress": PROGRESS,
                 "remaining_obligations": REMAINING, "available_claims": CLAIMS, "covered_forks": FORKS,
                 "last_check": {"job": latest["id"], "state": latest["state"], "result": result,
-                               "current_implementation": bool(receipt and receipt["verifier_digest"] == fingerprint(service.repository))} if latest else None,
+                               "current_implementation": current} if latest else None,
                 "trust_assumptions": profile_named(spec.profile).assumptions,
                 "next_actions": [{"tool": "ethereum.check-proofs", "arguments": {"project": args.project,
                     "idempotency_key": "evm-proof-" + row["candidate_digest"]}}] if row["candidate_digest"] else
@@ -112,4 +124,4 @@ def install(service):
     service.register("ethereum.assurance", ProjectArgs, assurance,
                      "Explain Ethereum proof coverage, outstanding obligations and the latest local proof job.", True)
     service.register("ethereum.check-proofs", RunArgs, start,
-                     "Independently check the pinned partial bytecode proofs in a bounded durable job; does not authorize deployment.")
+                     "Independently check the pinned bytecode proofs in a bounded durable job; does not authorize deployment.")

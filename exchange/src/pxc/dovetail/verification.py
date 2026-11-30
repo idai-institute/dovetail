@@ -242,7 +242,7 @@ class Verifier:
                                                   artifact=self.store.put(checked))
             if spec.profile == "ethereum-ballot-v1":
                 axes["evm-refinement"] = EvidenceAxis(status="not_run",
-                    summary="Complete bytecode-to-registry refinement is not proved. Partial bytecode checks are available through ethereum.check-proofs; the profile retains its Solidity toolchain assumptions.")
+                    summary="This profile does not run the separate bytecode refinement checker. Use ethereum.check-proofs for covered-fork evidence; the profile retains its Solidity toolchain assumptions.")
                 from .evm import regression_tests
                 from .solidity import verify_contract
                 contract = verify_contract(self.store, cancelled=self.cancelled,

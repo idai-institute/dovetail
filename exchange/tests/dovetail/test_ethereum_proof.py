@@ -1,4 +1,4 @@
-"""Partial bytecode evidence must never become release authorization."""
+"""Standalone bytecode evidence must never become release authorization."""
 from __future__ import annotations
 
 import json
@@ -41,9 +41,10 @@ def project(tmp_path):
     service.close()
 
 
-def partial_report(runtime=b"runtime", creation=b"creation"):
-    return {"schema_version": ethereum_proof.SCHEMA, "status": "partial",
-            "runtime_sha256": blob_digest(runtime), "creation_sha256": blob_digest(creation), "complete_registry_refinement": False,
+def proof_report(runtime=b"runtime", creation=b"creation"):
+    return {"schema_version": ethereum_proof.SCHEMA, "status": "verified",
+            "runtime_sha256": blob_digest(runtime), "creation_sha256": blob_digest(creation), "complete_registry_refinement": True,
+            "attestation_progress": ethereum_proof.PROGRESS, "constructor_progress_proved": False,
             "remaining_obligations": ethereum_proof.REMAINING, "covered_forks": ethereum_proof.FORKS,
             "replay_scope": ["Dovetail", "DovetailEthereum", "Blanc", "Jaune"],
             "modules": [{"module": "DovetailEthereum.Audit"}], "sources": {"source": "hash"},
@@ -54,18 +55,20 @@ def partial_report(runtime=b"runtime", creation=b"creation"):
                               "foundation_references": len(EXPECTED_CLAIMS["foundations"])}}
 
 
-def test_full_claims_or_different_bytes_are_not_accepted_as_partial_evidence():
-    report = partial_report()
+def test_incomplete_claims_scope_or_different_bytes_are_rejected():
+    report = proof_report()
     ethereum_proof.check_report(report, b"runtime", b"creation", EXPECTED_CLAIMS)
-    for change in ({"complete_registry_refinement": True}, {"status": "verified"},
-                   {"remaining_obligations": []}, {"replay_scope": ["DovetailEthereum"]},
+    for change in ({"complete_registry_refinement": False}, {"status": "partial"},
+                   {"remaining_obligations": ["event correspondence"]}, {"constructor_progress_proved": True},
+                   {"attestation_progress": {**ethereum_proof.PROGRESS, "frame_gas": 21000}}, {"replay_scope": ["DovetailEthereum"]},
                    {"covered_forks": ["amsterdam"]}, {"modules": []}, {"sources": {}}, {"compiled_artifacts": {}},
                    {"runtime_sha256": "a" * 64}, {"creation_sha256": "a" * 64},
-                   {"creation_sha256": None}, {"schema_version": "dovetail-ethereum-module-check-v2"}, {"claim_binding": None},
+                   {"creation_sha256": None}, {"schema_version": "dovetail-ethereum-module-check-v2"},
+                   {"schema_version": "dovetail-ethereum-module-check-v3"}, {"claim_binding": None},
                    {"claim_binding": {**report["claim_binding"], "claims": []}},
                    {"claim_binding": {**report["claim_binding"], "manifest_sha256": "a" * 64}},
                    {"claim_binding": {**report["claim_binding"], "bound_declarations": 1}}):
-        with pytest.raises(DovetailError, match="partial proof target"):
+        with pytest.raises(DovetailError, match="installed proof target"):
             ethereum_proof.check_report({**report, **change}, b"runtime", b"creation", EXPECTED_CLAIMS)
 
 
@@ -74,18 +77,19 @@ def test_proof_job_is_idempotent_bounded_and_separate_from_release(project, monk
     monkeypatch.setattr(job_control, "launch", lambda _service, job, spec: calls.append((job["id"], spec.limits)))
     before = call(project, "ethereum.assurance", project="ballot")
     assert before["last_check"] is None and before["complete_registry_refinement"] is False
+    assert before["available_refinement_complete"] is True
     submitted = call(project, "ethereum.check-proofs", project="ballot", idempotency_key="check")
     assert call(project, "ethereum.check-proofs", project="ballot", idempotency_key="check")["id"] == submitted["id"]
     assert calls[0][1].memory_mib == 2048
-    report_digest = project.store.put(partial_report())
+    report_digest = project.store.put(proof_report())
     log_digest = project.store.put({"stdout": "checked", "stderr": ""})
     row, spec = project._project("ballot")
-    receipt = {"schema_version": "dovetail-ethereum-partial-receipt-v1", "spec_digest": digest(spec),
+    receipt = {"schema_version": "dovetail-ethereum-proof-receipt-v2", "spec_digest": digest(spec),
                "candidate_digest": row["candidate_digest"], "verifier_digest": verification.fingerprint(REPO),
-               "report_digest": report_digest, "logs": [log_digest], "complete_registry_refinement": False}
+               "report_digest": report_digest, "logs": [log_digest], "complete_registry_refinement": True}
     receipt_digest = project.store.put(receipt)
-    result = {"proof_receipt_digest": receipt_digest, "status": "partial", "deployable": False,
-              "complete_registry_refinement": False}
+    result = {"proof_receipt_digest": receipt_digest, "status": "verified", "deployable": False,
+              "complete_registry_refinement": True}
     monkeypatch.setattr(ethereum_proof, "verify", lambda *args: result.copy())
     monkeypatch.setattr(worker, "proof_lock_path", lambda: tmp_path / "proof.lock")
     worker.execute(project.store.home, REPO, "alice", submitted["id"])
@@ -93,14 +97,18 @@ def test_proof_job_is_idempotent_bounded_and_separate_from_release(project, monk
     assert status["state"] == "succeeded" and status["result"]["deployable"] is False
     assert status["result"]["signature"]["subject_digest"] == receipt_digest
     state = call(project, "project.show", project="ballot")
-    assert state["phase"] == "bytecode-evidence-partial" and state["release_digest"] is None
+    assert state["phase"] == "bytecode-evidence-ready" and state["release_digest"] is None
     assert project.store.db.execute("SELECT COUNT(*) FROM records WHERE kind='verification'").fetchone()[0] == 0
     for identity in (report_digest, log_digest, receipt_digest):
         assert call(project, "artifacts.read", project="ballot", digest=identity)["digest"] == identity
-    checked = call(project, "ethereum.assurance", project="ballot")["last_check"]
+    assurance = call(project, "ethereum.assurance", project="ballot")
+    assert assurance["complete_registry_refinement"] is True
+    checked = assurance["last_check"]
     assert checked["current_implementation"] is True
     monkeypatch.setattr(verification, "fingerprint", lambda _: "f" * 64)
-    assert call(project, "ethereum.assurance", project="ballot")["last_check"]["current_implementation"] is False
+    stale = call(project, "ethereum.assurance", project="ballot")
+    assert stale["last_check"]["current_implementation"] is False
+    assert stale["complete_registry_refinement"] is False
     with pytest.raises(ValueError):
         VerificationReceipt.model_validate(receipt)
 
