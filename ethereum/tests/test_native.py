@@ -26,16 +26,18 @@ def invoke(environment, *arguments):
                           cwd=ROOT, env=environment, capture_output=True, text=True, timeout=120)
 
 
-def test_runtime_binding_accepts_exact_bytes_and_rejects_any_change(environment):
-    runtime = (ROOT / "artifacts/runtime.hex").read_text().strip()
-    result = invoke(environment, "--bind-runtime", "DovetailEthereum.Ballot.Entry", runtime)
+@pytest.mark.parametrize("kind,module", [("runtime", "DovetailEthereum.Ballot.Entry"),
+                                         ("creation", "DovetailEthereum.Ballot.Creation.Lift")])
+def test_artifact_binding_accepts_exact_bytes_and_rejects_any_change(environment, kind, module):
+    runtime = (ROOT / ("artifacts/" + kind + ".hex")).read_text().strip()
+    result = invoke(environment, "--bind-" + kind, module, runtime)
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout)["bytes"] == len(runtime) // 2
     changed = runtime[:-2] + ("01" if runtime[-2:] == "00" else "00")
     for code in (changed, runtime[:-2], runtime + "00", runtime.upper(), "", "a", "zz"):
-        result = invoke(environment, "--bind-runtime", "DovetailEthereum.Ballot.Entry", code)
+        result = invoke(environment, "--bind-" + kind, module, code)
         assert result.returncode != 0, code
-        assert '"status":"runtime-bound"' not in result.stdout
+        assert '"status":"' + kind + '-bound"' not in result.stdout
 
 
 @pytest.mark.parametrize("name", ["Other.Audit", "DovetailEthereum../escape", "DovetailEthereum..Audit", ""])

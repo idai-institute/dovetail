@@ -128,7 +128,7 @@ def test_bytecode_manifest_rejects_stale_source_and_modified_artifacts(tmp_path,
         (artifacts / (kind + ".hex")).write_text(content.hex() + "\n")
         manifest.update({kind + "_sha256": hashlib.sha256(content).hexdigest(), kind + "_bytes": len(content)})
     (artifacts / "manifest.json").write_text(json.dumps(manifest))
-    assert checker.verify_inputs() == "6000"
+    assert checker.verify_inputs() == ("6000", "6001")
     source.write_bytes(b"contract Other {}")
     with pytest.raises(ValueError, match="Solidity source"):
         checker.verify_inputs()

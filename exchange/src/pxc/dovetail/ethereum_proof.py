@@ -9,19 +9,20 @@ from .encoding import blob_digest, decode, digest
 from .errors import require
 from .profiles import profile_named
 
-SCHEMA = "dovetail-ethereum-module-check-v2"
+SCHEMA = "dovetail-ethereum-module-check-v3"
 FORKS = ["prague", "osaka", "bpo1", "bpo2"]
 CLAIMS = ["DovetailEthereum.Ballot." + name for name in (
     "attestation_refinement", "arbitrary_attestation_refinement", "runtime_other_preserves_state",
-    "failed_frame_rollback", "message_refinement", "trace_refinement", "finalized_trace_tally")]
-REMAINING = ["constructor", "getter return values and event correspondence", "sufficient-gas progress"]
+    "failed_frame_rollback", "message_refinement", "trace_refinement", "finalized_trace_tally",
+    "Creation.constructor_refinement", "Creation.deployment_refinement", "getter_refinement")]
+REMAINING = ["event correspondence", "sufficient-gas progress"]
 BOUNDARY = ("The installed backend proves runtime storage refinement, settled-message rollback and "
-            "conditional voting safety over EVM traces. Constructor, getter return values, events and "
-            "gas progress are not proved. Partial evidence cannot authorize "
+            "conditional voting safety over EVM traces, exact constructor initialization and code installation, "
+            "and all getter return values. Event correspondence and gas progress are not proved. Partial evidence cannot authorize "
             "a compiler-independent deployment claim; ethereum-ballot-v1 retains its approved trust assumptions.")
 
 
-def check_report(report: dict, runtime: bytes, expected_claims: dict) -> None:
+def check_report(report: dict, runtime: bytes, creation: bytes, expected_claims: dict) -> None:
     """Accept only the installed partial-report format, never a stronger inferred claim."""
     binding = {"manifest_sha256": blob_digest(json.dumps(expected_claims, sort_keys=True, separators=(",", ":")).encode()),
                "claims": CLAIMS, "bound_declarations": len(expected_claims["declarations"]),
@@ -33,6 +34,7 @@ def check_report(report: dict, runtime: bytes, expected_claims: dict) -> None:
             and report.get("claim_binding") == binding
             and report.get("replay_scope") == ["Dovetail", "DovetailEthereum", "Blanc", "Jaune"]
             and report.get("runtime_sha256") == blob_digest(runtime)
+            and report.get("creation_sha256") == blob_digest(creation)
             and isinstance(report.get("modules"), list) and bool(report["modules"])
             and isinstance(report.get("sources"), dict) and bool(report["sources"])
             and isinstance(report.get("compiled_artifacts"), dict) and bool(report["compiled_artifacts"]),
@@ -53,7 +55,8 @@ def verify(verifier, spec, candidate):
     require(candidate.implementation.get("source_digest") == initial, "implementation_changed",
             "Review the changed implementation and refresh the candidate before checking bytecode proofs.")
     root = verifier.repository / "ethereum"
-    require((root / "check.py").is_file() and (root / "artifacts/runtime.hex").is_file(),
+    require((root / "check.py").is_file() and (root / "artifacts/runtime.hex").is_file()
+            and (root / "artifacts/creation.hex").is_file(),
             "ethereum_backend_missing", "Install the pinned Ethereum backend from this repository before checking proofs.")
     verifier.workspace.mkdir(mode=0o700, parents=True, exist_ok=True)
     destination = verifier.workspace / "ethereum-proof.json"
@@ -64,8 +67,9 @@ def verify(verifier, spec, candidate):
             "ethereum_proof_report_invalid", "Expected one bounded, independent bytecode proof report.")
     report = decode(destination.read_bytes())
     runtime = bytes.fromhex((root / "artifacts/runtime.hex").read_text().strip())
+    creation = bytes.fromhex((root / "artifacts/creation.hex").read_text().strip())
     expected_claims = decode((root / "artifacts/claims.json").read_bytes())
-    check_report(report, runtime, expected_claims)
+    check_report(report, runtime, creation, expected_claims)
     require(initial == fingerprint(verifier.repository), "source_changed",
             "Verifier source changed during the bytecode check; no evidence is issued.")
     receipt = {"schema_version": "dovetail-ethereum-partial-receipt-v1", "spec_digest": digest(spec),

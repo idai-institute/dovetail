@@ -41,9 +41,9 @@ def project(tmp_path):
     service.close()
 
 
-def partial_report(runtime=b"runtime"):
+def partial_report(runtime=b"runtime", creation=b"creation"):
     return {"schema_version": ethereum_proof.SCHEMA, "status": "partial",
-            "runtime_sha256": blob_digest(runtime), "complete_registry_refinement": False,
+            "runtime_sha256": blob_digest(runtime), "creation_sha256": blob_digest(creation), "complete_registry_refinement": False,
             "remaining_obligations": ethereum_proof.REMAINING, "covered_forks": ethereum_proof.FORKS,
             "replay_scope": ["Dovetail", "DovetailEthereum", "Blanc", "Jaune"],
             "modules": [{"module": "DovetailEthereum.Audit"}], "sources": {"source": "hash"},
@@ -56,16 +56,17 @@ def partial_report(runtime=b"runtime"):
 
 def test_full_claims_or_different_bytes_are_not_accepted_as_partial_evidence():
     report = partial_report()
-    ethereum_proof.check_report(report, b"runtime", EXPECTED_CLAIMS)
+    ethereum_proof.check_report(report, b"runtime", b"creation", EXPECTED_CLAIMS)
     for change in ({"complete_registry_refinement": True}, {"status": "verified"},
                    {"remaining_obligations": []}, {"replay_scope": ["DovetailEthereum"]},
                    {"covered_forks": ["amsterdam"]}, {"modules": []}, {"sources": {}}, {"compiled_artifacts": {}},
-                   {"runtime_sha256": "a" * 64}, {"claim_binding": None},
+                   {"runtime_sha256": "a" * 64}, {"creation_sha256": "a" * 64},
+                   {"creation_sha256": None}, {"schema_version": "dovetail-ethereum-module-check-v2"}, {"claim_binding": None},
                    {"claim_binding": {**report["claim_binding"], "claims": []}},
                    {"claim_binding": {**report["claim_binding"], "manifest_sha256": "a" * 64}},
                    {"claim_binding": {**report["claim_binding"], "bound_declarations": 1}}):
         with pytest.raises(DovetailError, match="partial proof target"):
-            ethereum_proof.check_report({**report, **change}, b"runtime", EXPECTED_CLAIMS)
+            ethereum_proof.check_report({**report, **change}, b"runtime", b"creation", EXPECTED_CLAIMS)
 
 
 def test_proof_job_is_idempotent_bounded_and_separate_from_release(project, monkeypatch, tmp_path):

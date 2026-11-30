@@ -80,9 +80,15 @@ traces inherit the model's voting guarantee when one participant signs only
 independently certified tallies. These proofs cover Prague, Osaka, BPO1 and
 BPO2; Amsterdam is not covered.
 
-This is **partial contract assurance**. Constructor initialization, getter return
-values, event correspondence and sufficient-gas progress remain separate
-obligations. `attestation_refinement` proves `AttestationRefinement`;
+The exact constructor plus its approved five-word ABI input now has an
+initialization proof: successful execution stores the configuration and empty
+registry, and clean CREATE settlement installs the proved runtime. Every public
+getter returns the exact model value, including the derived finalization flag.
+These are proofs of actual instruction execution and settlement, not checks of
+Solidity assertions alone.
+
+This is **partial contract assurance**. Event correspondence and sufficient-gas
+progress remain separate obligations. `attestation_refinement` proves `AttestationRefinement`;
 `AttestationProgress` is still an unproved requirement. Trace composition starts
 from represented storage and requires exact code identity, supported forks and
 storage-preserving ambient activity. No strict deployment profile is enabled
@@ -91,7 +97,7 @@ by these results.
 The independent checker copies the actual compiled dependency graph to an
 immutable snapshot, replays every in-scope module's proof bodies in dependency
 order, separately audits its axioms, and binds the checked runtime literal to
-the artifact bytes. It also checks the expected theorem types and their
+the artifact bytes, including the constructor image. It also checks the expected theorem types and their
 semantic dependency closure against a separately reviewed manifest, preventing
 valid proofs of substituted statements or definitions from receiving evidence.
 Changes to sources or compiled artifacts invalidate the report. This extends replay through the pinned Blanc and Jaune dependencies;

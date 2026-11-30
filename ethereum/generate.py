@@ -23,6 +23,7 @@ COMPILERS = {
     "b8b0642d46838575d3177628b685564b52f51f2aee546cb4dce781951d23c666",
 }
 RUNTIME_SHA256 = "f58a2adfe3779597822fd647961b8459243d15ee6582489a4d26d54f9e7da3d4"
+CREATION_SHA256 = "d467430224a644e8be7567d16a17aedbfe7f31561a70a9471abb71c7cac65272"
 SOURCE = ROOT.parent / "exchange/src/pxc/dovetail/contracts/UnanimousBallot.sol"
 SETTINGS = {"optimizer": {"enabled": True, "runs": 200}, "evmVersion": "paris",
             "metadata": {"bytecodeHash": "none", "appendCBOR": False},
@@ -64,6 +65,8 @@ def generate(solc: Path, blanc: Path, destination: Path) -> list[Path]:
     creation = bytes.fromhex(contract["evm"]["bytecode"]["object"])
     if sha256(runtime) != RUNTIME_SHA256:
         raise ValueError("Compiled runtime changed; the existing proof target cannot certify it")
+    if sha256(creation) != CREATION_SHA256:
+        raise ValueError("Compiled constructor changed; the existing proof target cannot certify it")
     artifacts = destination / "artifacts"
     artifacts.mkdir(parents=True)
     paths = []
@@ -80,17 +83,21 @@ def generate(solc: Path, blanc: Path, destination: Path) -> list[Path]:
     path = artifacts / "manifest.json"
     path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
     paths.append(path)
-    target = destination / "DovetailEthereum/Ballot"
-    target.mkdir(parents=True)
-    generated = [target / (name + ".lean") for name in ("Cert", "Check", "Jumps")]
-    invoke([sys.executable, "-I", str(blanc / "scripts/lift/lift.py"),
-            "--hex", str(artifacts / "runtime.hex"), "--sha256", RUNTIME_SHA256,
-            "--namespace", "DovetailEthereum.Ballot", "--cert-out", str(generated[0]),
-            "--check-out", str(generated[1]), "--jumps-out", str(generated[2]),
-            "--check-ranges", "400", "--qualified-refs"])
-    for path in generated:
-        path.write_text(normalize(path.read_text()))
-    return paths + generated
+    for kind, suffix, expected in (("runtime", "", RUNTIME_SHA256),
+                                    ("creation", ".Creation", CREATION_SHA256)):
+        namespace = "DovetailEthereum.Ballot" + suffix
+        target = destination.joinpath(*namespace.split("."))
+        target.mkdir(parents=True)
+        generated = [target / (name + ".lean") for name in ("Cert", "Check", "Jumps")]
+        invoke([sys.executable, "-I", str(blanc / "scripts/lift/lift.py"),
+                "--hex", str(artifacts / (kind + ".hex")), "--sha256", expected,
+                "--namespace", namespace, "--cert-out", str(generated[0]),
+                "--check-out", str(generated[1]), "--jumps-out", str(generated[2]),
+                "--check-ranges", "400", "--qualified-refs"])
+        for path in generated:
+            path.write_text(normalize(path.read_text()))
+        paths.extend(generated)
+    return paths
 
 
 def main() -> None:
