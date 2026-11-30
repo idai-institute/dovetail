@@ -32,6 +32,8 @@ def main(argv: list[str] | None = None) -> int:
     initialize.add_argument("--json", default="-", help="project.create arguments; defaults to standard input")
     state = commands.add_parser("status", help="read project state and guided next actions")
     state.add_argument("project")
+    from . import demo_cli
+    demo_cli.configure(commands)
     commands.add_parser("doctor", help="inspect local verification prerequisites")
     for operation in ("verify", "build"):
         submit = commands.add_parser(operation, help=f"start a durable independent {operation} job")
@@ -47,6 +49,11 @@ def main(argv: list[str] | None = None) -> int:
     service = None
     try:
         service = Service(args.home, args.identity)
+        if args.command == "demo":
+            result = demo_cli.run(service, args)
+            print(json.dumps({"schema_version": "dovetail-response-v1", "ok": True, "result": result},
+                             ensure_ascii=False, indent=2 if args.pretty else None, allow_nan=False))
+            return 0
         if args.command in {"serve", "mcp"}:
             actor = service._actor()
             repository = service.repository

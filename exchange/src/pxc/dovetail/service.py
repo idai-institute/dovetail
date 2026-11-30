@@ -165,7 +165,7 @@ class Service:
             ("jobs.cancel", JobArgs, self.jobs_cancel, "Request cancellation without converting incomplete evidence into success.", False),
         ):
             self.register(name, arguments, handler, summary, read_only)
-        from . import auth, data_access, deployment, ethereum_tools, library_tools, node, releases, toolchain, voting_tools, workflow
+        from . import auth, data_access, demo, deployment, ethereum_tools, library_submission, library_tools, node, releases, toolchain, voting_tools, workflow
         auth.install(self)
         deployment.install(self)
         ethereum_tools.install(self)
@@ -174,8 +174,10 @@ class Service:
         voting_tools.install(self)
         workflow.install(self)
         library_tools.install(self)
+        library_submission.install(self)
         data_access.install(self)
         releases.install(self)
+        demo.install(self)
 
     def close(self) -> None:
         self.store.close()

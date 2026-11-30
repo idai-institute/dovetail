@@ -9,6 +9,9 @@ The agent workflow connects versioned requirements, candidate code, independent
 verification and approved deployments through one CLI, MCP and HTTP tool surface.
 Start with the [agent workflow guide](docs/AGENT_WORKFLOW.md) for public voting,
 consensus research, Ethereum testnet attestations and private field projection.
+The [live demo runner](docs/LIVE_DEMOS.md) presents three-node voting and local
+Ethereum with real verification and a read-only viewer. New protocols can be
+[submitted as draft PRs through Dovetail](docs/LIBRARY_CONTRIBUTIONS.md#submit-through-dovetail).
 
 ## Index
 
