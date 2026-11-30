@@ -149,8 +149,10 @@ def accessible_artifact(service, project, target):
             pending.extend((identity, "leaf") for identity in value["logs"])
         elif role == "receipt":
             pending.extend((identity, "leaf") for identity in value["logs"])
-            pending.extend((axis["artifact"], name if name in {"implementation", "solidity"} else "leaf")
+            pending.extend((axis["artifact"], name if name in {"implementation", "solidity", "evm-refinement"} else "leaf")
                            for name, axis in value["axes"].items() if axis.get("artifact"))
+        elif role == "evm-refinement":
+            pending.append((value["report_digest"], "leaf"))
         elif role == "implementation":
             pending.extend((identity, "leaf") for identity in value["native_inputs"].values())
         elif role == "solidity":

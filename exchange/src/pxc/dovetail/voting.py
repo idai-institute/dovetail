@@ -7,6 +7,7 @@ from typing import Any, Callable, Literal
 from pydantic import Field
 
 from .encoding import digest
+from .profiles import ETHEREUM_PROFILES
 from .errors import require
 from .identity import KeyStore, verify
 from .models import Contract, Digest, Name, ProjectSpec, SignedRecord
@@ -63,7 +64,7 @@ class Voting:
         self.roster = {p.identity: p.public_key for p in spec.participants}
         self.names = sorted(self.roster)
         self.choices = spec.parameters["choices"]
-        require(spec.profile in {"voting-unanimous-v1", "ethereum-ballot-v1"}, "profile_mismatch",
+        require(spec.profile in {"voting-unanimous-v1", *ETHEREUM_PROFILES}, "profile_mismatch",
                 "This project does not use the unanimous voting runtime.")
         require(session.spec_digest == digest(spec), "session_mismatch", "Session belongs to another specification.")
 

@@ -16,7 +16,7 @@ from .encoding import blob_digest, decode, digest
 from .errors import require
 from .models import Candidate, EvidenceAxis, ProjectSpec, Release, SourceFile, VerificationReceipt
 from .process import run
-from .profiles import profile_named
+from .profiles import ETHEREUM_PROFILES, profile_named
 from .research import explore
 from .runtime import NativeCore
 from .sandbox import LeanSandbox
@@ -183,10 +183,11 @@ class Verifier:
         require(candidate.implementation.get("source_digest") == initial, "implementation_changed",
                 "The installed implementation changed since candidate creation. Review and create a new candidate revision.")
         self.workspace.mkdir(mode=0o700, parents=True, exist_ok=True)
-        require(spec.profile in {"voting-unanimous-v1", "consensus-research-v1", "ethereum-ballot-v1", "data-access-v1"}, "verification_profile_pending",
+        require(spec.profile in {"voting-unanimous-v1", "consensus-research-v1", *ETHEREUM_PROFILES, "data-access-v1"}, "verification_profile_pending",
                 "This installed profile does not yet have its complete verifier configured.")
         proof_module = {"data-access-v1": "Dovetail.Runtime.ProjectionProof",
-                        "ethereum-ballot-v1": "Dovetail.Ethereum.BallotComposition"}.get(
+                        "ethereum-ballot-v1": "Dovetail.Ethereum.BallotComposition",
+                        "ethereum-ballot-v2": "Dovetail.Ethereum.BallotComposition"}.get(
                             spec.profile, "Dovetail.Consensus.UnanimousBallot")
         self.command(["lake", "build", "dovetail-audit", "dovetail-node-core", proof_module],
                      cwd=self.repository, timeout=spec.limits.timeout_seconds)
@@ -240,17 +241,26 @@ class Verifier:
                                                           self.repository / ".lake/build/bin/dovetail-node-core.rsp"]}, "runtime_digest": runtime_digest}))
             axes["protocol-tests"] = EvidenceAxis(status="passed", summary="Native core passed the selected runtime profile's adapter regressions.",
                                                   artifact=self.store.put(checked))
-            if spec.profile == "ethereum-ballot-v1":
-                axes["evm-refinement"] = EvidenceAxis(status="not_run",
-                    summary="This profile does not run the separate bytecode refinement checker. Use ethereum.check-proofs for covered-fork evidence; the profile retains its Solidity toolchain assumptions.")
+            if spec.profile in ETHEREUM_PROFILES:
                 from .evm import regression_tests
-                from .solidity import verify_contract
-                contract = verify_contract(self.store, cancelled=self.cancelled,
-                                           timeout=self.remaining(180), output_limit=self.output_limit)
-                axes["solidity"] = EvidenceAxis(status="passed", summary="All contract assertions passed the pinned Solidity SMTChecker and independent solver query round trip.",
-                                                artifact=self.store.put(contract))
-                exercised = regression_tests(self.store, self.workspace / "evm", contract)
-                axes["evm-tests"] = EvidenceAxis(status="passed", summary="Exact compiled bytecode passed deployment, authorization, withholding, conflicting-result and replay tests on the pinned local EVM.",
+                if spec.profile == "ethereum-ballot-v2":
+                    from . import ethereum_proof, ethereum_strict
+                    report, _ = ethereum_proof.run_check(self, spec, candidate)
+                    self.store.put(report)
+                    contract = ethereum_strict.artifact(self.repository, report)
+                    axes["evm-refinement"] = EvidenceAxis(status="passed",
+                        summary="Independent kernel replay binds exact creation/runtime bytecode, model refinement, event correspondence and accepted-call gas progress to the covered EVM forks.",
+                        artifact=self.store.put(contract))
+                else:
+                    from .solidity import verify_contract
+                    axes["evm-refinement"] = EvidenceAxis(status="not_run",
+                        summary="This profile does not run the separate bytecode refinement checker. Use ethereum.check-proofs for covered-fork evidence; the profile retains its Solidity toolchain assumptions.")
+                    contract = verify_contract(self.store, cancelled=self.cancelled,
+                                               timeout=self.remaining(180), output_limit=self.output_limit)
+                    axes["solidity"] = EvidenceAxis(status="passed", summary="All contract assertions passed the pinned Solidity SMTChecker and independent solver query round trip.",
+                                                    artifact=self.store.put(contract))
+                exercised = regression_tests(self.store, self.workspace / "evm", contract, fork=spec.parameters.get("fork"))
+                axes["evm-tests"] = EvidenceAxis(status="passed", summary="Exact bytecode passed deployment, authorization, state and event regressions on the pinned local EVM.",
                                                  artifact=self.store.put(exercised))
         self.remaining()
         require(initial == fingerprint(self.repository), "source_changed", "Trusted verifier source changed during this job. No evidence is issued.")

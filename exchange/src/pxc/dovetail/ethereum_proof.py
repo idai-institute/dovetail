@@ -6,8 +6,8 @@ import sys
 import time
 
 from .encoding import blob_digest, decode, digest
-from .errors import require
-from .profiles import profile_named
+from .errors import DovetailError, require
+from .profiles import ETHEREUM_PROFILES, profile_named
 
 SCHEMA = "dovetail-ethereum-module-check-v4"
 FORKS = ["prague", "osaka", "bpo1", "bpo2"]
@@ -48,13 +48,11 @@ def check_report(report: dict, runtime: bytes, creation: bytes, expected_claims:
             "ethereum_proof_report_invalid", "Bytecode checker did not return evidence for the installed proof target.")
 
 
-def verify(verifier, spec, candidate):
-    """Run the installed checker within the existing worker's approved resource budget."""
+def run_check(verifier, spec, candidate):
+    """Replay bytecode proofs within the caller's remaining approved job budget."""
     from .verification import fingerprint
 
-    verifier.deadline = time.monotonic() + spec.limits.timeout_seconds
-    verifier.output_limit = spec.limits.max_output_bytes
-    require(spec.profile == "ethereum-ballot-v1", "profile_mismatch", "Bytecode checks require the Ethereum ballot profile.")
+    require(spec.profile in ETHEREUM_PROFILES, "profile_mismatch", "Bytecode checks require the Ethereum ballot profile.")
     profile = profile_named(spec.profile)
     initial = fingerprint(verifier.repository)
     require(candidate.spec_digest == digest(spec) and candidate.profile_digest == digest(profile),
@@ -79,6 +77,14 @@ def verify(verifier, spec, candidate):
     check_report(report, runtime, creation, expected_claims)
     require(initial == fingerprint(verifier.repository), "source_changed",
             "Verifier source changed during the bytecode check; no evidence is issued.")
+    return report, initial
+
+
+def verify(verifier, spec, candidate):
+    """Run a standalone proof job without authorizing a release."""
+    verifier.deadline = time.monotonic() + spec.limits.timeout_seconds
+    verifier.output_limit = spec.limits.max_output_bytes
+    report, initial = run_check(verifier, spec, candidate)
     receipt = {"schema_version": "dovetail-ethereum-proof-receipt-v2", "spec_digest": digest(spec),
                "candidate_digest": digest(candidate), "verifier_digest": initial,
                "report_digest": verifier.store.put(report), "logs": verifier.logs,
@@ -95,7 +101,7 @@ def install(service):
 
     def assurance(args):
         row, spec = service._project(args.project)
-        require(spec.profile == "ethereum-ballot-v1", "profile_mismatch", "Assurance details require the Ethereum ballot profile.")
+        require(spec.profile in ETHEREUM_PROFILES, "profile_mismatch", "Assurance details require the Ethereum ballot profile.")
         from .verification import fingerprint
         latest = service.store.db.execute(
             "SELECT id,state,result_digest FROM jobs WHERE project=? AND subject=? AND kind='ethereum-proof' ORDER BY created_at DESC LIMIT 1",
@@ -105,7 +111,25 @@ def install(service):
         current = bool(receipt and receipt["verifier_digest"] == fingerprint(service.repository))
         checked = bool(current and latest["state"] == "succeeded" and result.get("status") == "verified"
                        and receipt.get("complete_registry_refinement") is True)
+        release_check = None
+        if spec.profile == "ethereum-ballot-v2" and row["release_digest"]:
+            from .deployment import checked_release
+            from .ethereum_strict import check_artifact
+            from .models import VerificationReceipt
+            try:
+                release, _ = checked_release(service, args.project, row["release_digest"])
+                verification = VerificationReceipt.model_validate(service.store.get(release.receipt_digest))
+                artifact_digest = verification.axes["evm-refinement"].artifact
+                require(artifact_digest is not None, "ethereum_evidence_missing", "The local release lacks its bytecode proof artifact.")
+                artifact = service.store.get(artifact_digest)
+                check_artifact(service.repository, service.store, artifact)
+                release_check = {"release_digest": row["release_digest"], "status": "verified",
+                                 "proof_artifact_digest": artifact_digest, "report_digest": artifact["report_digest"]}
+                checked = True
+            except DovetailError as error:
+                release_check = {"release_digest": row["release_digest"], "status": "blocked", "error": error.payload()}
         return {"profile": spec.profile, "complete_registry_refinement": checked, "available_refinement_complete": True,
+                "local_release": release_check,
                 "boundary": BOUNDARY, "attestation_progress": PROGRESS,
                 "remaining_obligations": REMAINING, "available_claims": CLAIMS, "covered_forks": FORKS,
                 "last_check": {"job": latest["id"], "state": latest["state"], "result": result,

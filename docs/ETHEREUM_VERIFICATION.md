@@ -119,6 +119,54 @@ Changes to sources or compiled artifacts invalidate the report. This extends rep
 Lean and Mathlib remain trusted foundations. See `ethereum/README.md` for
 maintainer reproduction commands and pinned artifacts.
 
+## Strict deployment profile
+
+`ethereum-ballot-v2` makes independent bytecode replay a required release axis.
+Each node's ordinary `candidate.verify` or `candidate.build` job runs the exact
+17-claim checker within the original approved job deadline. A peer's receipt or
+an earlier standalone proof receipt cannot replace that local check. The default
+wall-clock allowance for a new v2 project is 1,800 seconds; memory remains
+2 GiB and CPU remains 200%. Explicit operator limits are preserved.
+
+This profile deploys the pinned, proved creation/runtime bytes directly. It does
+not require trusting solc or the SMT solver to establish their behavior. The
+separate reproducibility check connects the checked artifacts to the committed
+Solidity source; there is no general verified Solidity compiler theorem.
+Off-chain compilation/adapters, Lean and its recorded foundations, the EVM
+semantics and implementation, signing policy, RPC integrity and chain finality
+remain explicit assumptions.
+
+The initial strict profile accepts fresh local Ethereum chains (31337), with an
+approved `fork` of `prague`, `osaka`, `bpo1` or `bpo2`. Dovetail checks the running
+node's reported fork and refuses upstream state forks. The local chain must
+retain those rules. Its administrator is trusted not to impersonate signers,
+edit deployed contract state or rewrite chain history. Anvil is development
+infrastructure, not an adversarial consensus network. Amsterdam is outside the theorem domain; v2 rejects Sepolia
+instead of applying an older-fork theorem to its current execution rules.
+[EIP-7773](https://eips.ethereum.org/EIPS/eip-7773#activation) records Sepolia's
+Glamsterdam activation on October 6, 2026.
+
+Release evidence binds the exact bytecode, expected claim manifest and proof
+report. Transaction plans additionally bind that local proof artifact and the
+approved fork. Planning, approval and submission all recheck the release and
+fork. For attestations they enforce at least 250,000 frame gas plus intrinsic
+calldata costs, and the [EIP-7623 transaction floor](https://eips.ethereum.org/EIPS/eip-7623#specification). These are zero-value type-2
+transactions without authorization/access lists. Creation still uses gas
+estimation and requires a successful canonical receipt; no constructor progress
+bound is claimed.
+
+Contract binding checks the exact constructor input against the approved spec,
+roster and choice count; successful receipt and confirmations; creation/runtime
+identity; all configuration getters; and current runtime code. Contract addresses
+in the reserved low-address range are excluded from the strict message boundary.
+The shared session anchor uses the claim-manifest identity, not a local replay
+report's digest, so independently checked nodes can agree on the same session.
+
+The v1 profile, its digest, assumptions and existing approvals are unchanged.
+Selecting v2 creates a different specification requiring all three participants'
+explicit approval. The library entry exposes both profiles; select v2 with
+`library.instantiate`'s `profile` parameter or directly with `project.create`.
+
 ## Agent workflow
 
 Agents can inspect and run the checks through Dovetail's existing JSON tools
@@ -139,8 +187,17 @@ It does not create a release or overwrite ordinary verification evidence.
 `ethereum.assurance` distinguishes available theorem coverage from a current
 successful local check and identifies stale evidence after implementation changes.
 
-The normal Ethereum verifier now replays the registry/composition model and
+The v1 verifier replays the registry/composition model and
 reports `evm-refinement: not_run` explicitly. The existing testnet profile still
 requires its Solidity assertion checks and local EVM regressions and retains
 its approved compiler/solver assumptions. Completing a standalone proof job does
 not remove those assumptions or change the deployment gate.
+
+For a new strict project, install the pinned Anvil tool through `toolchain.install`,
+then start a covered fork through `evm.start` with `{"fork":"prague"}`. Create
+`ethereum-ballot-v2` with its returned RPC URL, chain ID 31337, `fork: prague`,
+all three public wallet addresses and accepted assumptions. Follow the ordinary
+requirements approvals, `candidate.build`, local deployment, `ethereum.plan-deploy`,
+confirmation/binding, voting and `ethereum.plan-attest` flow. Every operation stays
+within Dovetail's CLI/MCP tools. A separate `ethereum.check-proofs` run is optional;
+it is useful for inspecting proof evidence without creating a deployable release.

@@ -64,7 +64,11 @@ successful deployment; no constructor gas bound or transaction inclusion proof
 is claimed. The 250,000-gas bound applies inside the contract frame, after
 transaction intrinsic costs. It must not be interpreted as a transaction gas limit.
 The existing `ethereum-ballot-v1` approval and deployment policy is unchanged;
-a standalone proof receipt does not authorize deployment.
+a standalone proof receipt does not authorize deployment. The separate
+`ethereum-ballot-v2` profile requires this checker during every local release
+build and deploys the exact proved artifacts. Its transaction gates bind the
+covered fork and enforce the proved attestation gas budget plus intrinsic costs.
+See [the strict deployment profile](../docs/ETHEREUM_VERIFICATION.md#strict-deployment-profile).
 
 ## Reproduce artifacts
 
