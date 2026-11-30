@@ -83,6 +83,7 @@ def validate():
     command(['lake','build'], 'review/build-output.txt', check='production_build')
     command(['lake','env','lean','Audit.lean'], 'review/audit-output.txt', check='axiom_audit')
     command(['lake','env','lean','tests/LibraryReferences.lean'], check='library_references')
+    command(['lake', 'env', 'lean', 'tests/EthereumBallotRegressions.lean'], check='ethereum_registry_regressions')
     command(['lake','build','dovetail-audit'])
     command([sys.executable, 'tests/test_library_templates.py'], check='template_instances')
     if ARGS.core:
