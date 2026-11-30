@@ -1,8 +1,10 @@
 {
-  "schema": "dovetail-verification-v1",
-  "module": "Dovetail.Examples.SelfishMiningCertificate",
+  "schema": "dovetail-verification-v3",
+  "module": "Dovetail.Examples.SelfishMiningAssumptions",
   "bundle": "Dovetail.Examples.SelfishMining.bundle",
   "certificate": "Dovetail.Examples.SelfishMining.certificate",
+  "assurance": "Dovetail.Examples.SelfishMining.assurance",
+  "assumption_audit": "Dovetail.Examples.SelfishMining.assumptionAudit",
   "assumptions": [
     "Selfish mining (Eyal and Sirer): a mining pool withholds blocks it finds so that honest miners waste work on a branch that will be orphaned. One strategic pool faces miners who follow the protocol.",
     "Each block discovery goes to the pool with probability equal to its share of hash power, independently of the others. Difficulty is fixed and every block carries the same reward. Transaction fees are not modelled.",
@@ -13,7 +15,8 @@
     "A patient pool goes on withholding once it is two blocks ahead. While it is ahead by two or more, every honest block will be left off the main chain. When the honest miners find a block and the pool is two ahead it publishes everything; when it is further ahead it publishes one block and stays ahead. It stops after a limited number of further discoveries and publishes what it holds, so a cycle has bounded length. Some limit gives a positive expected excess exactly when the share exceeds (1 - tie fraction) / (3 - 2 tie fraction), for shares below one half. This is at the level of the mathematics: the three-discovery arena is not extended.",
     "The decision problem has the pool choose, whenever it holds blocks back, between publishing them all and going on. Its answers to honest discoveries are those of the patient pool and are fixed. A pool with nothing held back may give up for good, which stands for honest mining from then on and is worth nothing. The number of blocks held back is capped, and the results hold for every cap. At the horizon the pool publishes what it holds and an open tie counts at its expected value. Policies may be randomised and may depend on the time remaining.",
     "Within that decision problem, and for shares strictly between zero and one half, no policy has a positive expected excess at any horizon exactly when the share is at or below (1 - tie fraction) / (3 - 2 tie fraction). Strategies outside the problem, such as mining on a branch that has fallen behind or holding a block back during a tie, are not covered, so this threshold is not claimed to be the lowest share at which some strategy beats honest mining.",
-    "Nothing is claimed about several competing pools or about the existing Bitcoin consensus certificate."
+    "Nothing is claimed about several competing pools or about the existing Bitcoin consensus certificate.",
+    "The assumption package states four of these assumptions as typed premises about a deployment: the three discoveries and the tie-breaking draw are independent, each discovery goes to the pool with the hash share against which its blocks are measured, an honest discovery in a tie extends the pool's branch with the declared fraction, and the declared share is below one half and at or below the lower threshold. Each deployment-level conclusion names the premises it uses: that honest mining earns a proportional share uses the first two; that withholding the first block earns the cycle gain, and pays exactly above the threshold, use the first three; that no policy of the decision problem gains uses the bound on the share alone, the decision problem taking independent discoveries at the declared odds as part of its definition. Four deployments that each break one premise are certified as boundaries. The premises are obligations on a deployment; that a network meets them is not shown."
   ],
   "requirement_notes": {
     "incentive/honest-mining-not-nash-above-threshold": {

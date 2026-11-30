@@ -1,8 +1,10 @@
 {
-  "schema": "dovetail-verification-v1",
-  "module": "Dovetail.Examples.SchellingOracle",
+  "schema": "dovetail-verification-v3",
+  "module": "Dovetail.Examples.SchellingOracleAssumptions",
   "bundle": "Dovetail.Examples.SchellingOracle.bundle",
   "certificate": "Dovetail.Examples.SchellingOracle.certificate",
+  "assurance": "Dovetail.Examples.SchellingOracle.assurance",
+  "assumption_audit": "Dovetail.Examples.SchellingOracle.assumptionAudit",
   "assumptions": [
     "A Schelling-point oracle: a group of voters reports a fact from outside the chain and those who agree with the majority are paid. The certificate covers one vote on a yes-or-no question. The result is yes if strictly more than half the voters vote yes, and no otherwise, so a tie gives no.",
     "A voter whose vote matches the result receives a reward; a voter whose vote does not match loses a stake, which may be zero. Nothing checks a vote against the true answer, and the true answer appears nowhere in the payoffs.",
@@ -16,7 +18,8 @@
     "One round. Schemes that settle one round's rewards by a later round, sealed votes, and the question of who may vote are not modelled.",
     "The requirements named rules, median, near and threshold replace parts of the certified vote: reports of any kind, any rule that turns them into a result, any test for who is rewarded, and a stake that may depend on the reports within a bound. They are statements about payoffs as functions of the reports. The equilibrium statements among them cover one voter changing its report, not randomised strategies. The median is the median of three reported numbers with a reward for matching it exactly; rewards by rank among more voters are not modelled. A stake that grows with disagreement is covered only through its bound; the form it takes in the literature was not read.",
     "The requirements named contest add a defender that promises a counter-bribe to every voter against the target if the result is the target. Both promises are believed and kept. Who moves first, and promises that depend on the other side's promise, are not modelled. The literature on contests between two bribers was not read; the statements are derived in the development.",
-    "The requirements named briber give the briber an account: a gain if the result is the target, less what it pays. The gain is a parameter. The requirements named lending take one such gain from the market maker's lending instance, with a lender that values the collateral at one if the result is yes and at two if it is no. The amounts are those of that instance, and the step from the votes to the result is the certified vote."
+    "The requirements named briber give the briber an account: a gain if the result is the target, less what it pays. The gain is a parameter. The requirements named lending take one such gain from the market maker's lending instance, with a lender that values the collateral at one if the result is yes and at two if it is no. The amounts are those of that instance, and the step from the votes to the result is the certified vote.",
+    "The assumption package states three of these assumptions as typed premises about a deployment with five voters: a voter whose vote does not match loses exactly the stake posted, the briber pays what it promised, and every voter believes the answer to be the true answer. Each deployment-level conclusion names the premises it uses: that a payment within the reward plus the posted stake buys nothing uses the stake alone; that a kept promise of the reward plus what is in fact lost makes the target vote dominant uses the promise alone; that honest votes give the true answer and earn the reward uses what the voters know alone. An installation whose stake is not collected, one whose briber does not pay, and voters of whom three are mistaken are certified as boundaries. The premises are obligations on a deployment; whether voters believe a promise and which equilibrium they settle on are not modelled."
   ],
   "requirement_notes": {
     "incentive/truthful-voting-is-nash-below-the-threshold": {

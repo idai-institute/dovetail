@@ -1,8 +1,10 @@
 {
-  "schema": "dovetail-verification-v1",
-  "module": "Dovetail.Examples.TransactionFee",
+  "schema": "dovetail-verification-v3",
+  "module": "Dovetail.Examples.TransactionFeeAssumptions",
   "bundle": "Dovetail.Examples.TransactionFee.bundle",
   "certificate": "Dovetail.Examples.TransactionFee.certificate",
+  "assurance": "Dovetail.Examples.TransactionFee.assurance",
+  "assumption_audit": "Dovetail.Examples.TransactionFee.assumptionAudit",
   "assumptions": [
     "A transaction fee mechanism for one block: users bid for inclusion, a block producer chooses the block's contents, and the mechanism fixes what each included user pays and where the payment goes. The mechanism certified is the burned base fee with tips; the first-price auction is its case of a base fee of zero.",
     "Each user has one transaction, all of the same size, and a private value for its inclusion. A bid is valid if it is at least the base fee. An included user pays its bid: the base fee is burned and the remainder goes to the producer.",
@@ -16,7 +18,8 @@
     "The uniform-price, proportional-burn and retained-base-fee requirements are statements about one instance or one transaction, in the spirit of Roughgarden's analysis of EIP-1559. They are not general theorems about all mechanisms of those kinds.",
     "A contested slot is one slot and two users who both value inclusion above the base fee plus the producer's cost. A rule gives a user a bid as a function of its own value. Bids are stable if the producer has a best block under which no user gains for certain by changing its bid: after any change by one user, some block that is best for the producer leaves that user no better off. This is the weakest reading of an equilibrium, so bids that are not stable are not an equilibrium on any reading of the producer's ties. The result is for amounts that can be divided and rules that do not randomise; it is at the level of the mechanism and is not carried to the arena, whose amounts are whole numbers.",
     "The two-block result is an exhibited deviation at the level of the mechanism: one slot, two users, the user of the first block still waiting in the second, and bids in the second block that are stable in the sense above. It holds for any target; the instance takes the one slot as the target, since one slot cannot express a target of half the capacity. How often a producer holds two blocks in a row, users who wait for a lower base fee, where the base fee settles over many blocks, and contested blocks with more than one slot are not covered.",
-    "Transactions of different sizes, value to the producer from the order of transactions, Bayesian equilibria of the first-price auction, rules that randomise, and the deployed implementation of fee caps and priority fees are not modelled."
+    "Transactions of different sizes, value to the producer from the order of transactions, Bayesian equilibria of the first-price auction, rules that randomise, and the deployed implementation of fee caps and priority fees are not modelled.",
+    "The assumption package states three of these assumptions as typed premises about a deployment with a block of two, a base fee of five, a cost of one and three users: an included user is charged the amount it bid, the base fee is burned from every included transaction, and the users who value inclusion at the base fee plus the cost fit in the block. Each deployment-level conclusion names the premises it uses: that no block pays the producer more than the honest block, and that no side contract pays the producer and any users, use the first two and not the demand; that no bid pays a user more than the honest bid uses the first alone; that the honest block is feasible uses the demand alone. An installation whose base fee is kept, one whose bids do not bind, and a demand above the capacity are certified as boundaries. The premises are obligations on a deployment; that a chain meets them is not shown."
   ],
   "requirement_notes": {
     "incentive/honest-play-is-nash-when-the-honest-block-fits": {

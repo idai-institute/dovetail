@@ -34,6 +34,30 @@ instantiated across models, but matching names do not establish matching semanti
 | Same | `external-price` | `price/pool-starts-in-line-with-the-external-price` |
 | Same | `quiet-ordering` | `ordering/nothing-runs-before-the-trader` |
 | Same | `cautious-oracle` | `oracle/never-above-the-external-price` |
+| `commit-reveal-beacon.json` | `sound-commitments` | `commitment/hiding`, `commitment/binding` |
+| Same | `honest-entropy` | `others/sum-of-the-other-values-uniform` |
+| Same | `enforced-deposit` | `deposit/forfeited-as-posted` |
+| `transaction-fee.json` | `binding-bids` | `payment/included-user-pays-its-bid` |
+| Same | `enforced-burn` | `burn/base-fee-burned` |
+| Same | `demand-within-capacity` | `demand/honest-block-fits` |
+| `selfish-mining.json` | `proportional-discovery` | `discovery/independent-draws`, `pool/discovers-at-its-hash-share` |
+| Same | `known-tie-breaking` | `network/tie-breaking-fraction` |
+| Same | `bounded-pool` | `pool/share-at-or-below-the-lower-threshold` |
+| `timelock-swap.json` | `sound-locks` | `locks/same-hash`, `deadlines/participants-lock-expires-first` |
+| Same | `one-way-hash` | `hash/no-secret-before-it-is-shown` |
+| Same | `enforced-collateral` | `collateral/collected-as-posted` |
+| `schelling-oracle.json` | `collected-stake` | `stake/collected-as-posted` |
+| Same | `kept-promise` | `bribe/paid-as-promised` |
+| Same | `informed-voters` | `voters/know-the-answer` |
+| `threshold-sharing.json` | `sound-points` | `points/distinct`, `points/nonzero` |
+| Same | `trusted-dealer` | `dealer/shares-follow-the-scheme`, `dealer/uniform-coefficients` |
+| Same | `private-channels` | `channels/each-share-reaches-only-its-holder` |
+| `accountable-consensus.json` | `unforgeable-signatures` | `signatures/unforgeable` |
+| Same | `delivered-evidence` | `evidence/reaches-the-enforcer` |
+| Same | `bonded-stake` | `stake/still-bonded` |
+| `randomised-agreement.json` | `synchronous-network` | `network/every-message-is-received-in-its-step` |
+| Same | `bounded-faults` | `faults/at-most-one-process-deviates` |
+| Same | `fair-coin` | `coin/each-value-at-least-a-half` |
 
 The protected-register example gives these labels operational meanings. Interference
 preserves code or payload, cannot decrease the version counter, or respects an explicit

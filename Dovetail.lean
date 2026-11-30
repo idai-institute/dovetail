@@ -360,6 +360,7 @@ import Dovetail.Examples.DiningCryptographersCertificate
 import Dovetail.Examples.DiningCryptographersAssumptions
 import Dovetail.Examples.SelfishMining
 import Dovetail.Examples.SelfishMiningCertificate
+import Dovetail.Examples.SelfishMiningAssumptions
 import Dovetail.Finance.MarketMaker.Pool
 import Dovetail.Finance.MarketMaker.Component
 import Dovetail.Finance.MarketMaker.Aligned
@@ -383,12 +384,19 @@ import Dovetail.Consensus.CommitRevealBoundaries
 import Dovetail.Consensus.CommitRevealRestart
 import Dovetail.Examples.CommitReveal
 import Dovetail.Examples.CommitRevealCertificate
+import Dovetail.Examples.CommitRevealAssumptions
 import Dovetail.Examples.TransactionFee
+import Dovetail.Examples.TransactionFeeAssumptions
 import Dovetail.Examples.TimelockSwap
+import Dovetail.Examples.TimelockSwapAssumptions
 import Dovetail.Examples.SchellingOracle
+import Dovetail.Examples.SchellingOracleAssumptions
 import Dovetail.Examples.ThresholdSharing
+import Dovetail.Examples.ThresholdSharingAssumptions
 import Dovetail.Examples.AccountableConsensus
+import Dovetail.Examples.AccountableConsensusAssumptions
 import Dovetail.Examples.RandomisedAgreement
+import Dovetail.Examples.RandomisedAgreementAssumptions
 import Dovetail.Examples.AuditExtensions.Retry
 import Dovetail.Examples.AuditExtensions.Ports
 import Dovetail.Examples.AuditExtensions.Adaptive

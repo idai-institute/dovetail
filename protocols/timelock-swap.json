@@ -1,8 +1,10 @@
 {
-  "schema": "dovetail-verification-v1",
-  "module": "Dovetail.Examples.TimelockSwap",
+  "schema": "dovetail-verification-v3",
+  "module": "Dovetail.Examples.TimelockSwapAssumptions",
   "bundle": "Dovetail.Examples.TimelockSwap.bundle",
   "certificate": "Dovetail.Examples.TimelockSwap.certificate",
+  "assurance": "Dovetail.Examples.TimelockSwap.assurance",
+  "assumption_audit": "Dovetail.Examples.TimelockSwap.assumptionAudit",
   "assumptions": [
     "A hashed timelock swap between two parties on two chains. The initiator locks its tokens under the hash of a secret; the participant locks its token under the same hash with an earlier deadline; the initiator takes the participant's token by showing the secret; the participant uses the secret to take the initiator's tokens.",
     "The chains are ideal: hashes cannot be inverted, transactions confirm before the deadlines, the two clocks agree well enough for the deadlines to be ordered, and there are no fees. Tokens still locked at the end return to their owner; a party that fails to collect a refund is not modelled.",
@@ -15,7 +17,8 @@
     "A plan says whether the participant locks after each first price move and whether the initiator shows the secret on each price path; the participant uses the secret whenever it is shown. A plan in which every decision is right given what is then known is certified to be a Nash profile. The converse is not certified, and nothing is said about which plan is followed when several are right. The second instance has a price that moves by a fifth either way: honest play is not an equilibrium there, and the plan in which the initiator walks away after two falls is, completing with probability three quarters.",
     "The requirements under waiting/ and pledge/ are about payoffs with two frictions that the arena does not have, so they certify thresholds and not an equilibrium. A token that returns to its owner only when its lock times out is worth a fixed fraction of its value to that owner; collateral is not discounted. The pledge is an amount posted by the participant that goes to the initiator if the participant does not lock. The form of both is this project's own and was not checked against the collateral sections of the papers on which the model draws.",
     "The requirements under contract/ are about the two locks as a service with an interface: fund, claim with a secret, refund, let time pass, look. They hold for every client program, adaptive or randomised. That nobody can produce a secret for a hash without being told it, and that the two deadlines are ordered, are not properties of the service; a swap needs both and they are assumptions. The recovery of the swap's outcomes from request lists is on one instance.",
-    "Two parties and one swap. Swaps among more parties, a party running several swaps, and swaps intended as options are not covered."
+    "Two parties and one swap. Swaps among more parties, a party running several swaps, and swaps intended as options are not covered.",
+    "The assumption package states four of these assumptions as typed premises about a deployment: the two locks are under the same hash, the participant's lock expires no later than the initiator's, the secret the participant can put forward before it has been shown one does not hash to the target, and a participant that locked and was never shown the secret receives the collateral posted. Each deployment-level conclusion names the premises it uses: that a claim of the initiator's lock with a secret not shown is refused uses the hash alone; that the secret which took the participant's lock is public and opens the initiator's uses the shared hash; that the initiator's claim enables the participant's at once uses the shared hash and the order of the deadlines; that the posted collateral keeps the initiator from walking away uses the collateral alone. Four deployments that each break one premise are certified as boundaries. The premises are obligations on a deployment; that a hash function or a chain meets them is not shown, and fees, confirmation times and clocks that disagree stay outside the model."
   ],
   "requirement_notes": {
     "safety/conforming-initiator-never-ends-with-neither-token": {

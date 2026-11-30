@@ -1,8 +1,10 @@
 {
-  "schema": "dovetail-verification-v1",
-  "module": "Dovetail.Examples.RandomisedAgreement",
+  "schema": "dovetail-verification-v3",
+  "module": "Dovetail.Examples.RandomisedAgreementAssumptions",
   "bundle": "Dovetail.Examples.RandomisedAgreement.bundle",
   "certificate": "Dovetail.Examples.RandomisedAgreement.certificate",
+  "assurance": "Dovetail.Examples.RandomisedAgreement.assurance",
+  "assumption_audit": "Dovetail.Examples.RandomisedAgreement.assumptionAudit",
   "assumptions": [
     "Byzantine agreement on a bit, by the thresholds of Ben-Or's protocol with one coin for all processes in place of a coin for each. There are n processes and a bound f, with n more than three times f. In a round every process reports the bit it holds; proposes the bit that more than (n + f) / 2 processes reported to it, or nothing; and then adopts a bit that at least f + 1 processes proposed to it, or the coin if there is none. A process that receives proposals for one bit from more than (n + f) / 2 processes decides it. A decision is never changed, and the rounds continue after it.",
     "Rounds are synchronous. Every process sends a message to every process, every message sent is received in the same step, and the receiver knows who sent it. That more than three times f processes suffice depends on this. Delayed or lost messages and processes that take steps at different times are not modelled.",
@@ -13,7 +15,8 @@
     "Agreement and validity are certified at every state the execution can reach, after any number of steps, against every strategy of the processes that do not follow.",
     "Progress is certified for one round and for the rounds added up. From every reachable state at which proposals are due, all processes hold the same bit after the step with probability at least a half. After r rounds, that is 2r steps, the followers are split with probability at most two to the minus r; after r + 1 rounds some follower is undecided with at most that probability. These hold for executions of every finite length and against every profile of the processes that do not follow. The statement about the infinite execution, that the protocol ends with probability one, and the expected number of rounds are not certified.",
     "There are no utilities. The requirements named steering show what one process of four can choose when the three followers hold two of one bit and one of the other: to have the majority's bit decided at once, or to leave every receiver to the coin. That it cannot have the minority's bit decided in that round is not certified. Nothing is claimed about processes that prefer an outcome as players of a game.",
-    "Processes do not stop. A process that has decided keeps taking part, which is what lets the others decide in the next round."
+    "Processes do not stop. A process that has decided keeps taking part, which is what lets the others decide in the next round.",
+    "The assumption package states three of these assumptions as typed premises about one round of four processes with a bound of one: the reports and the proposals are received as they were sent, all but at most one process follow, and each value of the coin has probability at least a half. Each deployment-level conclusion names the premises it uses: that no two processes decide differently, and that followers holding one bit have it decided, use the first two and not the coin; that the round ends in agreement with probability at least a half uses all three. Proposals that are lost, two processes that do not follow and a coin that is always false are certified as boundaries on tables of messages. A coin whose tosses are known a round ahead has no premise: a deployment is one round, in which the messages do not depend on the toss. The premises are obligations on a deployment; that a network or a coin meets them is not shown."
   ],
   "requirement_notes": {
     "round/a-decision-binds-every-receiver-whatever-the-coin": {
