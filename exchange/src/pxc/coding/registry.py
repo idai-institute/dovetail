@@ -3,10 +3,11 @@
 A coding model edits files best with the tool it was trained on; given another one, it makes more failed edits, and
 the revisions it produces measure our harness rather than the model. So every coder is looked up here (first
 matching entry wins), and a live run refuses a coder whose entry is not `verified` (checked end to end by us, with
-the date and how). To add or verify a model: add an entry above the general ones, run the workbench backend with
-it as `lean_author` and `options.allow_unverified = true` (for example `pxc host demo benchmark --lean real` with
-an agent TOML that sets it), read its transcript in the viewer, and only then set verified=True with what was
-checked.
+the date and how). To add or verify a model: add an entry above the general ones (an OpenAI model only needs to be
+in Codex's model metadata, codex_models.json), run `eval/check_coders.py provider:model`, which has the author
+write and prove a small entry with real Lean and `--allow-unverified`, read its draft tool calls and Main.lean, and
+only then set verified=True (for OpenAI, an entry in VERIFIED_OPENAI) with what was checked. A workbench run with
+`options.allow_unverified = true` (for example `pxc host demo benchmark --lean real`) checks one as well.
 
 Edit formats and their history:
 
@@ -102,6 +103,30 @@ VERIFIED_OPENAI: dict[str, str] = {
     "gpt-6-luna": "2026-10-08: revise demo (agents_revise.yaml, 1 day, live, Responses API, effort low) with Codex's "
                   "freeform apply_patch: read the file and the problem, one freeform patch, run_check ok, v2 accepted; "
                   "5 turns, 8101 input tokens (5149 from the prompt cache), $0.00051",
+    "gpt-6-astra": "2026-11-30: pxc author end to end (dovetail exchange/, English request escrow-conservation, real "
+                  "Lean, Responses API through AxonHub, effort high) with Codex's freeform apply_patch: one freeform "
+                  "patch wrote the statement, run_check ok, then the proof passed the library's checks; 10 model calls, "
+                  "19213 input tokens, $0.04461",
+    "gpt-6-sol": "2026-11-30: pxc author end to end (dovetail exchange/, English request escrow-conservation, real "
+                  "Lean, Responses API through AxonHub, effort high) with Codex's freeform apply_patch: one freeform "
+                  "patch wrote the statement, run_check ok, then the proof passed the library's checks; 10 model calls, "
+                  "54719 input tokens, $0.11940",
+    "gpt-6.1-sol": "2026-11-30: pxc author end to end (dovetail exchange/, English request escrow-conservation, real "
+                  "Lean, Responses API through AxonHub, effort high) with Codex's freeform apply_patch: one freeform "
+                  "patch wrote the statement, run_check ok, then the proof passed the library's checks; 8 model calls, "
+                  "15137 input tokens, $0.03571",
+    "gpt-5.6-luna": "2026-11-30: pxc author end to end (dovetail exchange/, English request escrow-conservation, real "
+                  "Lean, Responses API through AxonHub, effort high) with Codex's freeform apply_patch: one freeform "
+                  "patch wrote the statement, run_check ok, then the proof passed the library's checks; 8 model calls, "
+                  "50583 input tokens, $0.11219",
+    "gpt-5.6-sol": "2026-11-30: pxc author end to end (dovetail exchange/, English request escrow-conservation, real "
+                  "Lean, Responses API through AxonHub, effort high) with Codex's freeform apply_patch: one freeform "
+                  "patch wrote the statement, run_check ok, then the proof passed the library's checks; 8 model calls, "
+                  "38894 input tokens, $0.08974",
+    "gpt-5.6-terra": "2026-11-30: pxc author end to end (dovetail exchange/, English request escrow-conservation, real "
+                  "Lean, Responses API through AxonHub, effort high) with Codex's freeform apply_patch: one freeform "
+                  "patch wrote the statement, run_check ok, then the proof passed the library's checks; 8 model calls, "
+                  "40194 input tokens, $0.08988",
 }
 
 REGISTRY: tuple[CoderEntry, ...] = (
@@ -187,6 +212,6 @@ def require_verified(spec: CoderSpec) -> None:
 
 
 def _how_to_add() -> str:
-    return ("To check a model: add or find its entry in pxc/coding/registry.py, run a workbench turn with "
-            "options.allow_unverified = true (see that file), and set verified=True once its edits work through its "
-            "edit tool.")
+    return ("To check a model: add or find its entry in pxc/coding/registry.py, run eval/check_coders.py on it (or a "
+            "workbench turn with options.allow_unverified = true, see that file), and set verified=True once its edits "
+            "work through its edit tool.")
