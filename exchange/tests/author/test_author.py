@@ -1,0 +1,272 @@
+"""The author without Lean or a model: a fake Lean that mimics the library's checks, scripted coders, a fake library."""
+import re
+import time
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from pxc.author.checks import Checks
+from pxc.author.rest import build_app
+from pxc.author.service import Author
+from pxc.author.session import AuthorError
+from pxc.coding.clients import FakeCoder
+from pxc.core.clock import FakeClock
+
+NS = "Dovetail.Library.MiniEscrow"
+SPEC = f"""import Dovetail.Properties.Trace
+
+namespace {NS}
+
+structure Escrow where
+  buyer : Nat
+  held : Nat
+  seller : Nat
+
+def total (s : Escrow) : Nat := s.buyer + s.held + s.seller
+
+def release (s : Escrow) : Escrow := {{ s with held := 0, seller := s.seller + s.held }}
+
+def Statement : Prop := ∀ s, total (release s) = total s
+
+end {NS}
+"""
+PROOF = SPEC.replace(f"end {NS}",
+                     f"theorem holds : Statement := by\n  intro s\n  simp [total, release]; omega\n\nend {NS}")
+
+
+@dataclass
+class Result:
+    ok: bool
+    diagnostics: str
+
+
+class FakeLean:
+    """Compiles unless a file or the check says BAD; `#print axioms X` finds X iff the module defines its last name."""
+
+    def __init__(self, tree: Path):
+        self.workspace = tree
+        self.runs: list[tuple[str, dict]] = []
+        self.removed: list[str] = []
+
+    def run_lean_text(self, text, *, files=None, build=(), timeout_s=900, label="scratch"):
+        files = dict(files or {})
+        self.runs.append((text, files))
+        body = "".join(files.values())
+        if "BAD" in body:
+            return Result(False, "x.lean:1:1: error: fake failure")
+        for name in re.findall(r"example : Prop := (\S+)", text):
+            if not re.search(rf"\bdef\s+{name.rsplit('.', 1)[-1]}\b", body):
+                return Result(False, f"check.lean:3:1: error: unknown identifier '{name}'")
+        if ".holds" in text and "theorem holds" not in body:
+            return Result(False, "check.lean:3:1: error: unknown identifier 'holds'")
+        out = []
+        for name in re.findall(r"#print axioms (\S+)", text):
+            short = name.rsplit(".", 1)[-1]
+            if re.search(rf"\b(def|theorem)\s+{short}\b", body):
+                out.append(f"'{name}' depends on axioms: [propext]")
+        return Result(True, "\n".join(out))
+
+    def remove_library_files(self, rels):
+        self.removed += rels
+
+
+class FakeLibrary:
+    def __init__(self, verdict="committed"):
+        self.verdict, self.submitted = verdict, []
+
+    def entry_exists(self, entry_id):
+        return entry_id == "taken"
+
+    def submit(self, entry, lean_text):
+        self.submitted.append((entry, lean_text))
+        return {"submission_id": "sub_1", "status": "queued", "note": "", "agent_id": "anonymous"}
+
+    def submission(self, submission_id):
+        return {"status": self.verdict, "commit_sha": "abc", "error": "nope" if self.verdict == "rejected" else None}
+
+
+def named(text, suffix):
+    return text.replace(NS, NS + suffix)
+
+
+def write(text):
+    return [("Write", {"file_path": "mine/Main.lean", "content": text})]
+
+
+@pytest.fixture
+def tree(tmp_path):
+    tree = tmp_path / "dovetail"
+    (tree / "Dovetail" / "Properties").mkdir(parents=True)
+    (tree / "Dovetail" / "Properties" / "Trace.lean").write_text("-- trace\n")
+    (tree / "lean-toolchain").write_text("leanprover/lean4:v4.99.0\n")
+    return tree
+
+
+def make(tmp_path, tree, scripts, library=None):
+    coders = [FakeCoder(s, model="deepseek-chat") for s in scripts]
+    return Author(tmp_path / "state", FakeLean(tree), lambda tracker: coders.pop(0), library=library,
+                  clock=FakeClock(datetime(2026, 11, 26, 12, tzinfo=UTC)))
+
+
+def test_english_request_is_negotiated_then_proved_and_committed(tmp_path, tree):
+    vague = SPEC.replace("def Statement", "def Unused : Prop := True\n\ndef Other")
+    library = FakeLibrary()
+    author = make(tmp_path, tree, [
+        [write(vague), [("run_check", {})], "Here is a draft; what should the claim be?"],
+        [write(SPEC), [("run_check", {})], "Releasing the escrow keeps the total."],
+        [write(PROOF), [("run_check", {})], "By unfolding and omega."],
+    ], library)
+    s = author.start_english("Prove that releasing an escrow conserves money.", "mini-escrow", "Escrow release")
+    assert s.state == "thinking"
+    author.drain()
+    s = author.get(s.session_id)
+    assert s.state == "drafting" and not s.spec_ok and "is not a Prop" in s.spec_check
+    with pytest.raises(AuthorError, match="does not pass the check"):
+        author.agree(s.session_id)
+    author.say(s.session_id, "The claim is that release keeps buyer + held + seller.")
+    author.drain()
+    s = author.get(s.session_id)
+    assert s.state == "drafting" and s.spec_ok and s.messages[-1].text == "Releasing the escrow keeps the total."
+    assert author.agree(s.session_id).state == "agreed"
+    author.implement(s.session_id)
+    author.drain()
+    s = author.get(s.session_id)
+    assert s.state == "submitted" and s.impl_check.startswith("ok")
+    entry, text = library.submitted[0]
+    assert text == PROOF and entry["kind"] == "proof"
+    assert [d["name"] for d in entry["lean"]] == [f"{NS}.Statement", f"{NS}.holds"]
+    assert author.refresh(s.session_id).state == "committed"
+
+
+def test_a_lean_statement_is_accepted_or_rejected_as_incompatible(tmp_path, tree):
+    author = make(tmp_path, tree, [])
+    ok = author.start_lean(SPEC, "mini-escrow", "Escrow release")
+    evals = author.start_lean(named(SPEC + "\n#eval 1\n", "Two"), "mini-escrow-two", "Escrow two")
+    missing = author.start_lean(named(SPEC.replace("Dovetail.Properties.Trace", "Dovetail.Nope"), "Three"),
+                                "mini-escrow-three", "t")
+    broken = author.start_lean(named(SPEC.replace("seller :", "seller : BAD"), "Four"), "mini-escrow-four", "t")
+    proved = author.start_lean(named(PROOF, "Five"), "mini-escrow-five", "t")
+    elsewhere = author.start_lean(SPEC, "mini-escrow-six", "t")
+    author.drain()
+    assert author.get(ok.session_id).state == "agreed"
+    for sid, said in ((evals.session_id, "#eval"), (missing.session_id, "no such module"),
+                      (broken.session_id, "does not compile against the current library (Lean leanprover/lean4"),
+                      (proved.session_id, "must not prove anything yet"),
+                      (elsewhere.session_id, "namespace Dovetail.Library.MiniEscrowSix")):
+        got = author.get(sid)
+        assert got.state == "rejected" and said in got.error, (said, got.error)
+
+
+def test_the_proof_must_keep_the_agreed_statement(tmp_path, tree):
+    cheat = PROOF.replace("total (release s) = total s", "True").replace("intro s\n  simp [total, release]; omega",
+                                                                          "trivial")
+    author = make(tmp_path, tree, [[write(cheat), [("run_check", {})], "Done."]], FakeLibrary())
+    s = author.start_lean(SPEC, "mini-escrow", "Escrow release")
+    author.drain()
+    author.implement(s.session_id)
+    author.drain()
+    s = author.get(s.session_id)
+    assert s.state == "agreed" and "the agreed statement was changed" in s.error
+    assert author.store.get(s.session_id).module_text == cheat
+
+
+def test_one_open_session_per_entry_and_none_for_existing_entries(tmp_path, tree):
+    author = make(tmp_path, tree, [], FakeLibrary())
+    author.start_lean(SPEC, "mini-escrow", "Escrow release")
+    with pytest.raises(AuthorError, match="already authoring"):
+        author.start_lean(SPEC, "mini-escrow", "again")
+    with pytest.raises(AuthorError, match="already has an entry"):
+        author.start_english("x", "taken", "t")
+    with pytest.raises(AuthorError, match="statement must be"):
+        author.start_english("x", "fresh", "t", statement="holds")
+
+
+def test_rest_api_round_trip(tmp_path, tree):
+    author = make(tmp_path, tree, [], FakeLibrary())
+    with TestClient(build_app(author, {"coder": "fake"}), base_url="http://t/author/api") as http:
+        assert http.get("/info").json()["lean"].startswith("Lean leanprover/lean4:v4.99.0")
+        assert http.post("/sessions", json={"entry_id": "x", "title": "t", "requester": "Bad Name"}).status_code == 422
+        started = http.post("/sessions", json={"entry_id": "mini-escrow", "title": "Escrow", "lean_text": SPEC})
+        assert started.status_code == 202
+        sid = started.json()["session_id"]
+        deadline = time.monotonic() + 10
+        while (got := http.get(f"/sessions/{sid}").json())["state"] == "thinking":
+            assert time.monotonic() < deadline
+            time.sleep(0.05)
+        assert got["state"] == "agreed" and got["namespace"] == NS
+        assert http.post(f"/sessions/{sid}/messages", json={"text": "hi"}).status_code == 422
+        assert http.get("/sessions/au_nope").status_code == 404
+        assert http.get("/sessions").json()["sessions"][0]["session_id"] == sid
+
+
+def test_checks_run_the_library_rules_before_lean(tree, tmp_path):
+    lean = FakeLean(tree)
+    author = make(tmp_path, tree, [])
+    s = author.start_lean(SPEC.replace("import Dovetail.Properties.Trace", "import Lean"), "mini-escrow", "t")
+    verdict = Checks(lean).check_statement(author.get(s.session_id), author.get(s.session_id).spec_text)
+    assert not verdict.ok and "import Lean" in verdict.report and lean.runs == []
+
+
+def test_a_model_failure_is_reported_not_hidden(tmp_path, tree):
+    from pxc.coding.support import BackendFailure
+
+    class Broken(FakeCoder):
+        def turn(self, *args):
+            raise BackendFailure("axonhub:gpt-6-luna failed: HTTP 401: invalid key")
+
+    author = Author(tmp_path / "state", FakeLean(tree), lambda tracker: Broken([], model="deepseek-chat"))
+    s = author.start_lean(SPEC, "mini-escrow", "Escrow release")
+    author.drain()
+    author.implement(s.session_id)
+    author.drain()
+    s = author.get(s.session_id)
+    assert s.state == "agreed" and s.error.startswith("the model stopped: ") and "HTTP 401" in s.error
+    english = author.start_english("Prove it.", "other-entry", "t")
+    author.drain()
+    got = author.get(english.session_id)
+    assert got.state == "drafting" and "HTTP 401" in got.messages[-1].text
+
+
+def test_a_missing_key_leaves_the_session_retryable(tmp_path, tree):
+    def no_key(tracker):
+        raise RuntimeError("AXONHUB_API_KEY is not set")
+
+    author = Author(tmp_path / "state", FakeLean(tree), no_key)
+    s = author.start_lean(SPEC, "mini-escrow", "Escrow release")
+    author.drain()
+    author.implement(s.session_id)
+    author.drain()
+    s = author.get(s.session_id)
+    assert s.state == "agreed" and "AXONHUB_API_KEY is not set" in s.error
+
+
+def test_a_failed_submission_can_be_retried(tmp_path, tree):
+    import httpx2
+
+    class Down(FakeLibrary):
+        def __init__(self):
+            super().__init__()
+            self.down = True
+
+        def submit(self, entry, lean_text):
+            if self.down:
+                raise httpx2.ConnectError("connection refused")
+            return super().submit(entry, lean_text)
+
+    library = Down()
+    author = make(tmp_path, tree, [[write(PROOF), [("run_check", {})], "Done."]], library)
+    s = author.start_lean(SPEC, "mini-escrow", "Escrow release")
+    author.drain()
+    author.implement(s.session_id)
+    author.drain()
+    s = author.get(s.session_id)
+    assert s.state == "implemented" and "retry with submit" in s.error
+    library.down = False
+    author.submit(s.session_id)
+    author.drain()
+    assert author.get(s.session_id).state == "submitted" and author.refresh(s.session_id).state == "committed"
+    with pytest.raises(AuthorError, match="only an implemented session"):
+        author.submit(s.session_id)

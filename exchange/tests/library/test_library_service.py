@@ -2,6 +2,8 @@
 REST, MCP and the gateway passthrough. No Lean, no real submodule."""
 import argparse
 import asyncio
+import functools
+import hashlib
 import json
 import subprocess
 import time
@@ -336,6 +338,10 @@ async def test_hosted_bearer_auth_and_gateway_passthrough(library: Library, tmp_
         from mcp.server.mcpserver.exceptions import ToolError
         with pytest.raises(ToolError, match="PXC_LIBRARY_TOKEN_ALICE"):
             await gw.library_submit(existing_entry(), None)
+        library.open_agent = "anonymous"
+        anon = await gw.library_submit(existing_entry(), None)
+        assert anon["agent_id"] == "anonymous"
+        library.open_agent = None
         monkeypatch.setenv(library_token_env("alice"), token)
         sub = await gw.library_submit(tiny_entry(), LEAN)
         assert sub["status"] == "queued" and sub["agent_id"] == "alice"
@@ -347,6 +353,54 @@ async def test_hosted_bearer_auth_and_gateway_passthrough(library: Library, tmp_
         assert hits["entries"][0]["id"] == "tiny-nonneg"
         async with McpClient(gw.mcp) as client:
             assert {"library_submit", "library_submission"} <= set(await client.tool_names())
+    finally:
+        server.should_exit = True
+        await task
+
+
+async def test_open_submissions_accept_without_token_but_review_stays_gated(library: Library):
+    library.open_agent = "anonymous"
+    agent_token = library.issue_agent_token("alice")
+    with TestClient(library.rest()) as http:
+        assert http.get("/info").json()["open_submissions"] is True
+        anon = http.post("/submissions", json={"entry": tiny_entry(), "lean_text": LEAN})
+        assert anon.status_code == 202 and anon.json()["entry"]["source"] == "agent:anonymous"
+        named = http.post("/submissions", json={"entry": existing_entry()},
+                          headers={"Authorization": f"Bearer {agent_token}"})
+        assert named.status_code == 202 and named.json()["entry"]["source"] == "agent:alice"
+        library.drain()
+        assert http.post("/entries/tiny-nonneg/review", json={}).status_code == 403
+    async with McpClient(build_server(library=library)) as client:
+        sub = await client.call("library_submit", entry=existing_entry(id="trace-safety-again"))
+        assert sub["entry"]["source"] == "agent:anonymous"
+
+
+async def test_trust_client_accepts_a_machine_checked_entry_and_can_recheck(library: Library, unused_tcp_port):
+    from pxc.library.trust import TrustError, trust_entry
+
+    library.open_agent = "anonymous"
+    server = uvicorn.Server(uvicorn.Config(standalone_app(library), host="127.0.0.1", port=unused_tcp_port,
+                                           log_level="warning"))
+    task = asyncio.create_task(server.serve())
+    base = f"http://127.0.0.1:{unused_tcp_port}/library/api"
+    try:
+        while not server.started:
+            await asyncio.sleep(0.05)
+        library.submit("anonymous", tiny_entry(), LEAN)
+        library.drain()
+        trust = functools.partial(asyncio.to_thread, trust_entry, base)
+        receipt = await trust("tiny-nonneg", ["pxc-library"])
+        assert receipt.ok and receipt.kind == "library-trust" and receipt.report["library_id"] == "pxc-library"
+        assert receipt.report["files"] == {"Dovetail/Library/TinyNonneg.lean": hashlib.sha256(LEAN.encode()).hexdigest()}
+        assert not (await trust("tiny-nonneg", ["idai"])).ok
+        unchecked = await trust("agreement", ["pxc-library"])
+        assert not unchecked.ok and "unchecked" in unchecked.error
+        checker = FakeChecker()
+        rechecked = await trust("tiny-nonneg", ["pxc-library"], recheck=True, checker_factory=lambda: checker)
+        assert rechecked.ok and rechecked.report["recheck"]["ok"]
+        assert checker.calls == [("tiny-nonneg", {"Dovetail/Library/TinyNonneg.lean": LEAN})]
+        with pytest.raises(TrustError, match="404"):
+            await trust("no-such-entry", ["pxc-library"])
     finally:
         server.should_exit = True
         await task
