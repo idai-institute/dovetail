@@ -52,6 +52,8 @@ declaration the exchange uses must update `exchange/` in the same pull request.
 - **Write for the reviewer and the next maintainer.** Small, focused changes in the existing
   style; clear names; no dead code, duplication or speculative options; tests for new
   behaviour. A change is done only when `python3 scripts/lint.py` and the tests below pass.
+- **Turn a caught mistake into a check.** When you find a bug that could happen again, or a
+  bad pattern, add a test (or a lint rule) that would have caught it, in the same change.
 - **Comments: as few as possible.** Code carries no comments except a design note that a
   reader cannot recover from the code: an invariant, a security reason, a proof strategy, an
   upstream semantics fact, a license. Mark it `keep:` (`# keep: ...`, `-- keep: ...`,
@@ -86,6 +88,8 @@ Use the Karma convention:
   `exchange`, `rust`, `website`, `scripts`, `ci`.
 - `subject`: imperative, lower case, no final period, at most 72 characters.
 - One logical change per commit. Breaking changes say `BREAKING CHANGE:` in the body.
+- No tool or assistant attribution in commits or pull requests: no `Co-Authored-By` for an AI,
+  no session links, no "Generated with" lines, no mention of Claude Code.
 
 ## Before you commit
 
