@@ -26,7 +26,7 @@ class Empty(Contract):
 
 
 class EvmStartArgs(Contract):
-    fork: Literal["prague", "osaka", "bpo1", "bpo2"] | None = None
+    fork: Literal["prague", "osaka", "bpo1", "bpo2", "amsterdam"] | None = None
 
 
 class ProjectArgs(Contract):
@@ -34,6 +34,7 @@ class ProjectArgs(Contract):
 
 
 class ProbeArgs(Contract):
+    fork: Literal["prague", "osaka", "bpo1", "bpo2", "amsterdam"] | None = None
     rpc_url: str = Field(default=SEPOLIA_RPC, max_length=2048)
     chain_id: Literal[31337, 11155111] = 11155111
 
@@ -63,7 +64,7 @@ class TransactionPlan(Contract):
     release_digest: Digest
     chain_id: Literal[31337, 11155111]
     genesis_hash: Hash | None = None
-    fork: Literal["prague", "osaka", "bpo1", "bpo2"] | None = None
+    fork: Literal["prague", "osaka", "bpo1", "bpo2", "amsterdam"] | None = None
     proof_artifact_digest: Digest | None = None
     sender: Address
     nonce: int = Field(ge=0, le=2**63 - 1)
@@ -85,6 +86,14 @@ def install(service) -> None:
         rpc = RPC(chain["rpc_url"], 31337)
         rpc.check_chain()
         return chain, rpc
+
+    def probe(args: ProbeArgs):
+        rpc = RPC(args.rpc_url, args.chain_id)
+        result = rpc.probe()
+        if args.fork is not None:
+            from .ethereum_strict import check_fork
+            result["fork_check"] = check_fork(rpc, args.fork)
+        return result
 
     def create_wallet(_args):
         return wallet.create(service.store.home, service._actor())
@@ -158,7 +167,7 @@ def install(service) -> None:
         strict = spec.profile == "ethereum-ballot-v2"
         if strict and action == "attest":
             from .ethereum_strict import attestation_gas
-            gas = max(gas, attestation_gas(data))
+            gas = max(gas, attestation_gas(data, spec.parameters["fork"]))
         require(gas <= maximum, "gas_budget_exceeded", "Estimated transaction gas exceeds the approved protocol budget.", estimate=gas, maximum=maximum)
         now = time.time()
         proof = {"schema_version": "dovetail-ethereum-plan-v2", "fork": spec.parameters["fork"],
@@ -288,7 +297,7 @@ def install(service) -> None:
     for name, arguments, handler, summary, read_only in [
         ("wallet.create", Empty, create_wallet, "Create this participant's local testnet signing account; return only its address.", False),
         ("wallet.show", Empty, show_wallet, "Read this participant's public Ethereum address and opaque key reference.", True),
-        ("chain.probe", ProbeArgs, lambda a: RPC(a.rpc_url, a.chain_id).probe(), "Check a testnet RPC's chain identity and current block without signing or spending gas.", True),
+        ("chain.probe", ProbeArgs, probe, "Check testnet identity and its current block; optionally require a covered execution fork without signing or spending gas.", True),
         ("evm.start", EvmStartArgs, start_evm, "Start the pinned disposable local EVM, bound to loopback with no unlocked accounts.", False),
         ("evm.stop", Empty, stop_evm, "Stop and discard this local test chain; node keys and protocol locks are retained.", False),
         ("evm.mine", MineArgs, mine, "Advance only this locally managed test chain for confirmation tests.", False),

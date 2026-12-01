@@ -1,3 +1,5 @@
+import DovetailEthereum.StorageForward
+import DovetailEthereum.StorageSteps
 import DovetailEthereum.Ballot.GetterWords
 import Blanc.Lift.WalkCost
 import Blanc.Lift.CreationOps
@@ -8,10 +10,9 @@ namespace DovetailEthereum.Ballot
 
 open Jaune Blanc Blanc.Lift Blanc.Lift.AccumulatedWalk
 
-private theorem afterSload_state (environment : Sevm) (before : Devm) (key : B256) :
-    (afterSload environment before key).state = before.state := by
-  unfold afterSload
-  split <;> rfl
+private theorem readStorage_state (environment : Sevm) (before : Devm) (key : B256) :
+    (readStorage environment before key).state = before.state := by
+  exact DovetailEthereum.readStorage_state _ _ _
 
 /-- The event topics and data of an accepted attestation. -/
 def attestedLog (environment : Sevm) (root choice : B256) : Log :=
@@ -50,7 +51,7 @@ private theorem rx_log2_word {fs : List SFunc} {environment : Sevm} {before : De
 theorem events_forward (environment : Sevm) (before : Devm) (memory : Mem)
     (oldFinalized finalized : Bool) (oldC oldB oldA oldChoice oldRoot choice root tag : B256)
     (tail : List B256) (room : tail.length ≤ 980)
-    (fork : CoveredFork environment.benvStat.fork) (dynamic : environment.isStatic = false)
+    (fork : SupportedFork environment.benvStat.fork) (dynamic : environment.isStatic = false)
     (layout : FpM 128 96 memory)
     (storedRoot : before.getStorVal environment.currentTarget 4 = root)
     (storedChoice : before.getStorVal environment.currentTarget 5 &&& 255 = choice)
@@ -67,20 +68,20 @@ theorem events_forward (environment : Sevm) (before : Devm) (memory : Mem)
   all_goals
     refine ⟨_, ?_, _, _, ?_, ?_, by
       intro gas
-      xrun
+      bxrun
       all_goals simp only [show Bytes.toB256 [255] = (255 : B256) from rfl, canonical]
       all_goals try
         apply rk
         refine rx_log2_word dynamic rfl (by xfp) (by xfp) (by decide) (by decide) ?_
-        xrun⟩
+        bxrun⟩
   all_goals first
     | xcost []
-    | (simp only [afterSload_state, Devm.addLog_state])
-    | (simp [afterSload_logs, Devm.addLog_logs, attestedLog, finalizedLog,
+    | (simp only [readStorage_state, Devm.addLog_state])
+    | (simp [readStorage_logs, Devm.addLog_logs, attestedLog, finalizedLog,
         List.append_assoc, show Bytes.toB256 [255] = (255 : B256) from rfl,
         show Bytes.toB256 [4] = (4 : B256) from rfl,
         show Bytes.toB256 [5] = (5 : B256) from rfl,
-        afterSload_getStorVal, Devm.addLog_getStorVal,
+        readStorage_getStorVal, Devm.addLog_getStorVal,
         canonical, storedRoot, storedChoice]
        all_goals decide +kernel)
 

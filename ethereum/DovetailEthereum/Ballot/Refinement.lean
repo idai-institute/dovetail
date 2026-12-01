@@ -1,3 +1,4 @@
+import DovetailEthereum.StorageSteps
 import DovetailEthereum.Ballot.RuntimeResult
 import DovetailEthereum.Ballot.Inputs
 import DovetailEthereum.Ballot.Updates
@@ -94,7 +95,7 @@ fields match the model. The calldata itself can be arbitrary. -/
 theorem attestation_fields_refinement
     (config : Dovetail.Ethereum.Ballot.Config) (state : Dovetail.Ethereum.Ballot.State)
     (call : Dovetail.Ethereum.Ballot.Attestation) (environment : Sevm) (before after : Devm)
-    (configured : ∃ chain, config.Valid chain) (fork : CoveredFork environment.benvStat.fork)
+    (configured : ∃ chain, config.Valid chain) (fork : SupportedFork environment.benvStat.fork)
     (frame : FrameStart before) (represented : Represents config state environment before)
     (codeMatches : environment.code = code)
     (selector : Sevm.selector environment = (0xd1143450 : B256))

@@ -1,3 +1,4 @@
+import DovetailEthereum.StorageGas
 import Blanc.GasErasure
 import Blanc.Lift.Silent
 import Blanc.CompiledFixedInvariance
@@ -8,6 +9,7 @@ import Batteries.Tactic.OpenPrivate
 namespace DovetailEthereum.GasIndependent
 
 open Jaune Blanc Blanc.Lift
+open private Blanc.run_add Blanc.run_mul Blanc.run_sub Blanc.run_div Blanc.run_lt Blanc.run_gt Blanc.run_eq Blanc.run_iszero Blanc.run_and Blanc.run_xor Blanc.run_shr Blanc.run_caller Blanc.run_callvalue Blanc.run_calldataload Blanc.run_calldatasize Blanc.run_timestamp Blanc.run_pop Blanc.run_mload Blanc.run_mstore Blanc.run_sload Blanc.run_sstore Blanc.run_dup Blanc.run_swap from Blanc.GasErasure
 open private Blanc.applyBinary_eqModGas Blanc.applyUnary_eqModGas from Blanc.GasErasure
 
 /-- The extra word operations used by this runtime do not inspect remaining gas. -/
@@ -149,16 +151,62 @@ def instructionFree (instruction : Ninst) : Bool :=
     | .reg regular => extraWord regular
     | _ => false
 
+/-- The original opcode whitelist remains gas-congruent with state-gas storage semantics enabled. -/
+theorem original_instruction_congr {environment : Sevm} {before after other result : Devm} {instruction : Ninst}
+    (supported : Ninst.gasFree instruction = true)
+    (left : Ninst.Run environment before instruction after)
+    (right : Ninst.Run environment other instruction result)
+    (same : Devm.EqModGas before other) : Devm.EqModGas after result := by
+  cases instruction with
+  | reg regular =>
+    have leftRun := left
+    have rightRun := right
+    obtain ⟨pc, left⟩ := of_run_reg left
+    obtain ⟨pc', right⟩ := of_run_reg right
+    simp only [Ninst.gasFree] at supported
+    cases regular <;> simp only [Rinst.gasFree] at supported
+    case add => exact Blanc.run_add left right same
+    case mul => exact Blanc.run_mul left right same
+    case sub => exact Blanc.run_sub left right same
+    case div => exact Blanc.run_div left right same
+    case lt => exact Blanc.run_lt left right same
+    case gt => exact Blanc.run_gt left right same
+    case eq => exact Blanc.run_eq left right same
+    case iszero => exact Blanc.run_iszero left right same
+    case and => exact Blanc.run_and left right same
+    case xor => exact Blanc.run_xor left right same
+    case shr => exact Blanc.run_shr left right same
+    case caller => exact Blanc.run_caller left right same
+    case callvalue => exact Blanc.run_callvalue left right same
+    case calldataload => exact Blanc.run_calldataload left right same
+    case calldatasize => exact Blanc.run_calldatasize left right same
+    case timestamp => exact Blanc.run_timestamp left right same
+    case pop => exact Blanc.run_pop left right same
+    case mload => exact Blanc.run_mload left right same
+    case mstore => exact Blanc.run_mstore left right same
+    case sload => exact Blanc.run_sload left right same
+    case sstore =>
+      cases rules : environment.benvStat.rules.stateGas with
+      | none => exact Blanc.run_sstore left right same rules
+      | some state => exact state_gas_store_congr rules leftRun rightRun same
+    case dup => exact Blanc.run_dup left right same
+    case swap => exact Blanc.run_swap left right same
+    all_goals exact absurd supported (by decide +kernel)
+  | push bytes bounded => exact same.of_pushBurn (of_run_push left) (of_run_push right)
+  | exec operation => simp [Ninst.gasFree] at supported
+  | dupn operation => simp [Ninst.gasFree] at supported
+  | swapn operation => simp [Ninst.gasFree] at supported
+  | exchange operation => simp [Ninst.gasFree] at supported
+
 /-- Successful whitelisted instructions agree on every component except remaining gas. -/
 theorem instruction_congr {environment : Sevm} {before after other result : Devm} {instruction : Ninst}
     (supported : instructionFree instruction = true)
     (left : Ninst.Run environment before instruction after)
     (right : Ninst.Run environment other instruction result)
-    (same : Devm.EqModGas before other)
-    (noStateGas : environment.benvStat.rules.stateGas = none) : Devm.EqModGas after result := by
+    (same : Devm.EqModGas before other) : Devm.EqModGas after result := by
   simp only [instructionFree, Bool.or_eq_true] at supported
   rcases supported with original | extra
-  · exact Ninst.run_eqModGas original left right same noStateGas
+  · exact original_instruction_congr original left right same
   · cases instruction with
     | reg regular =>
       obtain ⟨pc, left⟩ := of_run_reg left
@@ -201,7 +249,6 @@ private theorem terminal_logs {environment : Sevm} {before after : Devm} {instru
 even when their initial gas allowances differ. -/
 theorem run_congr {fs : List SFunc} {environment : Sevm}
     (closed : ∀ {index : Nat} {entry : SFunc}, fs[index]? = some entry → treeFree entry = true)
-    (noStateGas : environment.benvStat.rules.stateGas = none)
     {before other : Devm} {tree : SFunc} {outcome result : Outcome}
     (left : SFunc.Run fs environment before tree outcome)
     (supported : treeFree tree = true) (same : Devm.EqModGas before other)
@@ -254,7 +301,7 @@ theorem run_congr {fs : List SFunc} {environment : Sevm}
     simp only [treeFree, Bool.and_eq_true] at supported
     cases right with
     | next step' tail' =>
-      exact ih supported.2 (instruction_congr supported.1 step step' same noStateGas) tail'
+      exact ih supported.2 (instruction_congr supported.1 step step' same) tail'
   | dest burned tail ih =>
     cases right with
     | dest burned' tail' => exact ih supported (same.of_burn burned burned') tail'

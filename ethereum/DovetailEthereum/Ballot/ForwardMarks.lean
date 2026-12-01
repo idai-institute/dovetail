@@ -1,3 +1,5 @@
+import DovetailEthereum.StorageForward
+import DovetailEthereum.StorageSteps
 import DovetailEthereum.Ballot.Marks
 import DovetailEthereum.Ballot.ForwardSupport
 
@@ -24,15 +26,13 @@ def signerNext (participant : Fin 3) : SFunc :=
   | _ => t_03fa_c17
 
 private theorem load_world (environment : Sevm) (before : Devm) (key : B256) :
-    (afterSload environment before key).state = before.state := by
-  unfold afterSload
-  split <;> rfl
+    (readStorage environment before key).state = before.state := by
+  exact DovetailEthereum.readStorage_state _ _ _
 
 private theorem store_world (environment : Sevm) (before : Devm) (key value : B256) :
-    (afterSstore environment before key value).state =
+    (writeStorage environment before key value).state =
       before.state.setStorVal environment.currentTarget key value := by
-  unfold afterSstore
-  split <;> rfl
+  exact DovetailEthereum.writeStorage_state _ _ _ _
 
 private theorem solc_mask (word : B256) :
     (Bytes.toB256 [1] <<< (Bytes.toB256 [160]).toNat - Bytes.toB256 [1]) &&& word =
@@ -41,12 +41,12 @@ private theorem solc_mask (word : B256) :
 /-- Each signer segment executes its exact conditional write within a fixed gas bound. -/
 theorem signer_forward (participant : Fin 3) (environment : Sevm) (before : Devm) (memory : Mem)
     (stack : List B256) (room : stack.length ≤ 980)
-    (fork : CoveredFork environment.benvStat.fork) (dynamic : environment.isStatic = false) :
-    ∃ charge, charge ≤ 27000 ∧ ∃ after,
+    (fork : SupportedFork environment.benvStat.fork) (dynamic : environment.isStatic = false) :
+    ∃ charge, charge ≤ 115000 ∧ ∃ credit after,
       after.state = markWorld environment before.state (participant.val + 1).toB256
         (255 * 256 ^ (participant.val + 1)).toB256 (256 ^ (participant.val + 1)).toB256 ∧
       after.logs = before.logs ∧ ∀ gas, 2301 ≤ gas → ∀ outcome,
-      SFunc.RunExact cert.prog environment (St after stack memory (gas + 0))
+      SFunc.RunExact cert.prog environment (St after stack memory (gas + credit))
         (signerNext participant) outcome →
       SFunc.RunExact cert.prog environment (St before stack memory (gas + charge))
         (signerEntry participant) outcome := by
@@ -59,20 +59,20 @@ theorem signer_forward (participant : Fin 3) (environment : Sevm) (before : Devm
       show (2 : Nat).toB256 = (2 : B256) from rfl,
       show (3 : Nat).toB256 = (3 : B256) from rfl] at matched
   all_goals
-    refine ⟨_, ?_, _, ?_, ?_, by
+    refine ⟨_, ?_, _, _, ?_, ?_, by
       intro gas enough outcome continuation
       repeat
         first
         | xcontinue continuation
-        | xs
-        | simp only [solc_mask, getStorVal_afterSload]
+        | bxs
+        | simp only [solc_mask, getStorVal_readStorage]
         | simp only [show Bytes.toB256 [1] = (1 : B256) from rfl,
           show Bytes.toB256 [2] = (2 : B256) from rfl,
           show Bytes.toB256 [3] = (3 : B256) from rfl]
       all_goals try simp only [gCallStipend]
       all_goals omega⟩
-  all_goals try (solve | xcost [])
-  all_goals try (solve | simp only [afterSload_logs, afterSstore_logs])
+  all_goals try (solve | xcost [fun b k v => writeCharge_le environment b k v fork])
+  all_goals try (solve | simp only [readStorage_logs, writeStorage_logs])
   all_goals
     simp only [markWorld, Devm.getStorVal, Devm.getAcct] at matched ⊢
     simp only [load_world, store_world,

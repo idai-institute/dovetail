@@ -1,3 +1,4 @@
+import DovetailEthereum.StorageSteps
 import DovetailEthereum.Ballot.GetterReturns
 import DovetailEthereum.Ballot.GetterWords
 
@@ -29,7 +30,7 @@ private theorem finalized_tail {environment : Sevm} {before : Devm} {memory : Me
 private theorem finalized_last (state : Dovetail.Ethereum.Ballot.State) (flag : Bool)
     {environment : Sevm} {before : Devm} {memory : Mem}
     {gas : Nat} {tail : List B256} {dummy tag : B256} {outcome : Outcome}
-    (fork : CoveredFork environment.benvStat.fork)
+    (fork : SupportedFork environment.benvStat.fork)
     (read : before.getStorVal environment.currentTarget 5 =
       (Dovetail.Ethereum.Ballot.packedResult state).toB256)
     (execution : SFunc.Run cert.prog environment
@@ -45,7 +46,7 @@ private theorem finalized_last (state : Dovetail.Ethereum.Ballot.State) (flag : 
     subst flag
     unfold t_01f1_c6 at run
     winv 2 at run
-    istep run
+    bstep run
     winv 5 at run
     have last : Bytes.toB256 [255] &&& (before.getStorVal environment.currentTarget (Bytes.toB256 [5]) /
         Bytes.toB256 [1, 0, 0, 0]) = abiBool (state.signed 2) := by
@@ -65,7 +66,7 @@ private theorem finalized_last (state : Dovetail.Ethereum.Ballot.State) (flag : 
 theorem finalized_internal (state : Dovetail.Ethereum.Ballot.State)
     {environment : Sevm} {before : Devm} {memory : Mem}
     {gas : Nat} {tail : List B256} {tag : B256} {outcome : Outcome}
-    (fork : CoveredFork environment.benvStat.fork)
+    (fork : SupportedFork environment.benvStat.fork)
     (read : before.getStorVal environment.currentTarget 5 =
       (Dovetail.Ethereum.Ballot.packedResult state).toB256)
     (execution : SFunc.Run cert.prog environment
@@ -75,7 +76,7 @@ theorem finalized_internal (state : Dovetail.Ethereum.Ballot.State)
   have run := SFunc.Run.cut execution
   unfold t_01c8_c32 at run
   winv 2 at run
-  istep run
+  bstep run
   winv 10 at run
   have first : Bytes.toB256 [255] &&& (before.getStorVal environment.currentTarget (Bytes.toB256 [5]) /
       Bytes.toB256 [1, 0]) = abiBool (state.signed 0) := by
@@ -89,25 +90,25 @@ theorem finalized_internal (state : Dovetail.Ethereum.Ballot.State)
   · have truth := (boolean_zero_test (state.signed 0)).mp zero
     unfold t_01dd_c32 at run
     winv 2 at run
-    istep run
+    bstep run
     winv 5 at run
-    have second : Bytes.toB256 [255] &&& ((afterSload environment before (Bytes.toB256 [5])).getStorVal
+    have second : Bytes.toB256 [255] &&& ((readStorage environment before (Bytes.toB256 [5])).getStorVal
         environment.currentTarget (Bytes.toB256 [5]) / Bytes.toB256 [1, 0, 0]) = abiBool (state.signed 1) := by
-      rw [Blanc.B256.and_comm, getStorVal_afterSload]
+      rw [Blanc.B256.and_comm, getStorVal_readStorage]
       change before.getStorVal environment.currentTarget 5 / 65536 &&& 255 = _
       rw [read]
       exact packed_signer_value state 1
     rw [second] at run
-    have read' : (afterSload environment (afterSload environment before (Bytes.toB256 [5]))
+    have read' : (readStorage environment (readStorage environment before (Bytes.toB256 [5]))
         (Bytes.toB256 [5])).getStorVal environment.currentTarget 5 =
         (Dovetail.Ethereum.Ballot.packedResult state).toB256 := by
-      rw [getStorVal_afterSload, getStorVal_afterSload, read]
+      rw [getStorVal_readStorage, getStorVal_readStorage, read]
     have result := finalized_last state (state.signed 1) fork read' (SFunc.RunCut.uncut run)
     simpa only [truth, Bool.true_and] using result
   · have falsehood := (boolean_nonzero_test (state.signed 0)).mp nonzero
-    have read' : (afterSload environment before (Bytes.toB256 [5])).getStorVal
+    have read' : (readStorage environment before (Bytes.toB256 [5])).getStorVal
         environment.currentTarget 5 = (Dovetail.Ethereum.Ballot.packedResult state).toB256 := by
-      rw [getStorVal_afterSload, read]
+      rw [getStorVal_readStorage, read]
     have result := finalized_last state (state.signed 0) fork read' (SFunc.RunCut.uncut run)
     simpa only [falsehood, Bool.false_and] using result
 
@@ -128,7 +129,7 @@ theorem finalized_bool (state : Dovetail.Ethereum.Ballot.State) :
 /-- The executed finalized getter returns exactly the model finalization Boolean. -/
 theorem finalized_getter (config : Dovetail.Ethereum.Ballot.Config) (state : Dovetail.Ethereum.Ballot.State)
     {environment : Sevm} {before after : Devm} {memory : Mem} {gas : Nat} {tail : List B256}
-    (fork : CoveredFork environment.benvStat.fork)
+    (fork : SupportedFork environment.benvStat.fork)
     (represented : Represents config state environment before)
     (layout : FpM 128 96 memory)
     (execution : SFunc.Run cert.prog environment (St before tail memory gas) t_0173_c39 (.halted after)) :

@@ -1,3 +1,4 @@
+import DovetailEthereum.StorageSteps
 import DovetailEthereum.Ballot.GetterDispatch
 import DovetailEthereum.Ballot.GetterLeaves
 import DovetailEthereum.Ballot.GetterFinalized
@@ -14,7 +15,7 @@ theorem getter_entry_value (getter : Getter)
     (config : Dovetail.Ethereum.Ballot.Config) (state : Dovetail.Ethereum.Ballot.State)
     (chain : Nat) (valid : config.Valid chain)
     {environment : Sevm} {before after : Devm} {memory : Mem} {gas : Nat} {tail : List B256}
-    (fork : CoveredFork environment.benvStat.fork)
+    (fork : SupportedFork environment.benvStat.fork)
     (represented : Represents config state environment before)
     (layout : FpM 128 96 memory)
     (execution : SFunc.Run cert.prog environment (St before tail memory gas) getter.entry (.halted after)) :
@@ -41,7 +42,7 @@ The theorem covers actual bytecode dispatch, storage reads and complete ABI outp
 theorem getter_refinement (getter : Getter)
     (config : Dovetail.Ethereum.Ballot.Config) (state : Dovetail.Ethereum.Ballot.State)
     (environment : Sevm) (before after : Devm)
-    (configured : ∃ chain, config.Valid chain) (fork : CoveredFork environment.benvStat.fork)
+    (configured : ∃ chain, config.Valid chain) (fork : SupportedFork environment.benvStat.fork)
     (frame : FrameStart before) (represented : Represents config state environment before)
     (codeMatches : environment.code = code)
     (selector : Sevm.selector environment = getter.selector)

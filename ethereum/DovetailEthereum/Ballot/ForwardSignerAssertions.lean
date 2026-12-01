@@ -1,3 +1,5 @@
+import DovetailEthereum.StorageForward
+import DovetailEthereum.StorageSteps
 import DovetailEthereum.Ballot.ForwardDecoder
 import DovetailEthereum.Ballot.ForwardSupport
 
@@ -24,9 +26,8 @@ def signerAssertionNext (participant : Fin 3) : SFunc :=
   | _ => t_0569_c27
 
 private theorem load_world (environment : Sevm) (before : Devm) (key : B256) :
-    (afterSload environment before key).state = before.state := by
-  unfold afterSload
-  split <;> rfl
+    (readStorage environment before key).state = before.state := by
+  exact DovetailEthereum.readStorage_state _ _ _
 
 private theorem solc_mask (word : B256) :
     (Bytes.toB256 [1] <<< (Bytes.toB256 [160]).toNat - Bytes.toB256 [1]) &&& word =
@@ -38,7 +39,7 @@ theorem signer_assertion_forward (participant : Fin 3)
     (oldFlags : Fin 3 → Bool) (current : Bool)
     (finalized wasFinalized oldChoice oldRoot choice root : B256)
     (tail : List B256) (room : tail.length ≤ 980)
-    (fork : CoveredFork environment.benvStat.fork)
+    (fork : SupportedFork environment.benvStat.fork)
     (readFlag : before.getStorVal environment.currentTarget 5 /
       (256 ^ (participant.val + 1)).toB256 &&& 255 = abiBool current)
     (expected : current = (oldFlags participant || decide (environment.caller.toB256 =
@@ -85,8 +86,8 @@ theorem signer_assertion_forward (participant : Fin 3)
       repeat
         first
         | xcontinue continuation
-        | xs
-        | simp only [solc_mask, getStorVal_afterSload]
+        | bxs
+        | simp only [solc_mask, getStorVal_readStorage]
         | simp only [show Bytes.toB256 [1] = (1 : B256) from rfl,
           show Bytes.toB256 [2] = (2 : B256) from rfl,
           show Bytes.toB256 [3] = (3 : B256) from rfl,
@@ -96,6 +97,6 @@ theorem signer_assertion_forward (participant : Fin 3)
           show Bytes.toB256 [1, 0, 0] = (65536 : B256) from rfl,
           show Bytes.toB256 [1, 0, 0, 0] = (16777216 : B256) from rfl,
           readFlag, expectedWord]⟩
-  all_goals first | xcost [] | simp [load_world, afterSload_logs]
+  all_goals first | xcost [] | simp [load_world, readStorage_logs]
 
 end DovetailEthereum.Ballot

@@ -55,9 +55,9 @@ def test_independent_nodes_build_deploy_and_certify(tmp_path, ethereum):
         parameters = {"choices": ["experiment-a", "experiment-b", "experiment-c"]}
         if ethereum:
             wallets = {name: call(service, "wallet.create")["address"] for name, service in services.items()}
-            chain = call(alice, "evm.start", **({"fork": "prague"} if ethereum == "strict" else {}))
+            chain = call(alice, "evm.start", **({"fork": "amsterdam"} if ethereum == "strict" else {}))
             if ethereum == "strict":
-                assert chain["fork"] == "prague"
+                assert chain["fork"] == "amsterdam"
             parameters.update(chain_id=31337, rpc_url=chain["rpc_url"], accounts=wallets)
         profile_id = "ethereum-ballot-v2" if ethereum == "strict" else "ethereum-ballot-v1" if ethereum else "voting-unanimous-v1"
         profile = call(alice, "profiles.show", profile=profile_id)
@@ -84,7 +84,7 @@ def test_independent_nodes_build_deploy_and_certify(tmp_path, ethereum):
                 assert receipt["axes"]["evm-refinement"]["status"] == "passed" and "solidity" not in receipt["axes"]
                 artifact = service.store.get(receipt["axes"]["evm-refinement"]["artifact"])
                 proof_report = service.store.get(artifact["report_digest"])
-                assert proof_report["status"] == "verified" and len(proof_report["claim_binding"]["claims"]) == 17
+                assert proof_report["status"] == "verified" and len(proof_report["claim_binding"]["claims"]) == 20
                 assurance = call(service, "ethereum.assurance", project="vote")
                 assert assurance["complete_registry_refinement"] and assurance["local_release"]["status"] == "verified"
                 assert call(service, "artifacts.read", project="vote", digest=artifact["report_digest"])["digest"] == artifact["report_digest"]
@@ -134,7 +134,7 @@ def test_independent_nodes_build_deploy_and_certify(tmp_path, ethereum):
                 if ethereum == "strict":
                     value = service.store.get(plan)
                     from pxc.dovetail.ethereum_strict import attestation_gas
-                    for change, code in [({"gas": attestation_gas(value["data"]) - 1}, "transaction_gas_insufficient"),
+                    for change, code in [({"gas": attestation_gas(value["data"], value["fork"]) - 1}, "transaction_gas_insufficient"),
                                          ({"proof_artifact_digest": "f" * 64}, "transaction_proof_mismatch"),
                                          ({"fork": "osaka"}, "transaction_proof_mismatch")]:
                         altered = service.store.put({**value, **change})

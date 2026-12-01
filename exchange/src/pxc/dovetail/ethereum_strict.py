@@ -38,9 +38,11 @@ def check_fork(rpc, expected: str) -> dict:
     from .ethereum_proof import FORKS
 
     require(expected in FORKS, "evm_fork_unsupported", "This EVM fork has no installed bytecode refinement proof.")
-    require(rpc.chain_id == 31337, "evm_fork_unsupported",
-            "The strict profile currently supports local Ethereum chains only. Current Sepolia uses unsupported Amsterdam.")
     rpc.check_chain()
+    if rpc.chain_id == 11155111:
+        from .sepolia import check
+        return check(rpc, expected)
+    require(rpc.chain_id == 31337, "chain_unsupported", "Use local Ethereum or Sepolia for strict deployment.")
     info = rpc.call("anvil_nodeInfo")
     require(isinstance(info, dict) and info.get("network") == "ethereum"
             and isinstance(info.get("environment"), dict) and info["environment"].get("chainId") == 31337
@@ -53,13 +55,16 @@ def check_fork(rpc, expected: str) -> dict:
     return {"fork": actual, "chain_id": rpc.chain_id}
 
 
-def attestation_gas(data: str) -> int:
-    from .ethereum_proof import PROGRESS
+def attestation_gas(data: str, fork: str) -> int:
+    from .ethereum_proof import FORKS, PROGRESS
 
+    require(fork in FORKS, "evm_fork_unsupported", "Gas budgeting requires a covered EVM fork.")
     payload = bytes.fromhex(data.removeprefix("0x"))
     require(len(payload) <= PROGRESS["max_calldata_bytes"], "calldata_budget_exceeded",
             "Calldata exceeds the proved progress theorem's size bound.")
     tokens = sum(1 if byte == 0 else 4 for byte in payload)
+    if fork == "amsterdam":
+        return max(15000 + 4 * tokens + PROGRESS["frame_gas"], 15000 + 64 * len(payload))
     return max(21000 + 4 * tokens + PROGRESS["frame_gas"], 21000 + 10 * tokens)
 
 
@@ -68,5 +73,5 @@ def check_plan(spec, plan, proof_digest: str) -> None:
             and plan.proof_artifact_digest == proof_digest,
             "transaction_proof_mismatch", "The transaction plan must bind this release's proof artifact and approved EVM fork.")
     if plan.action == "attest":
-        require(plan.gas >= attestation_gas(plan.data), "transaction_gas_insufficient",
+        require(plan.gas >= attestation_gas(plan.data, spec.parameters["fork"]), "transaction_gas_insufficient",
                 "Attestation gas must cover the proved frame budget plus transaction intrinsic gas and calldata floor.")

@@ -1,3 +1,7 @@
+import DovetailEthereum.StorageGas
+import DovetailEthereum.Forks
+import DovetailEthereum.StorageSteps
+import DovetailEthereum.StorageForward
 import AxiomAudit
 import Dovetail.Ethereum.BallotComposition
 import DovetailEthereum.Ballot.Specification
@@ -22,6 +26,7 @@ import DovetailEthereum.Ballot.Refinement
 import DovetailEthereum.Ballot.Arbitrary
 import DovetailEthereum.Ballot.Settlement
 import DovetailEthereum.Ballot.Trace
+import DovetailEthereum.Ballot.TransactionTrace
 import DovetailEthereum.Ballot.Creation.Settlement
 import DovetailEthereum.Ballot.Getters
 import DovetailEthereum.Ballot.Creation.Events

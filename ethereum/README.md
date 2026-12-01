@@ -44,24 +44,32 @@ source digest, compiler settings and storage layout.
   installs that runtime with the complete empty-registry representation.
 - `Ballot/Getters.lean` proves all eleven getters' complete public-call return
   values, including the computed finalization flag, and state preservation.
-- `Ballot/ForwardRuntime.lean` proves accepted-call progress with 250,000 frame
+- `Ballot/ForwardRuntime.lean` proves accepted-call progress with 1,000,000 frame
   gas and at most 1 MiB of calldata, including storage-write gas sentries.
 - `Ballot/Events.lean` proves exact event topics, data, emitting address and order
   for arbitrary successful attestation calldata, without a minimum-gas premise.
   `Ballot/OtherLogs.lean` covers getters and constructor execution.
 - `Ballot/MessageEvents.lean` connects logs to actual transaction output, including
-  failed-call log removal, for ordinary non-creation transactions without
-  authorization-list changes. `Ballot/Creation/Events.lean` proves that clean
+  failed-call log removal, for zero-value ordinary non-creation transactions with
+  exact installed code and without authorization-list changes. `Ballot/Creation/Events.lean` proves that clean
   CREATE settlement emits no deployment logs.
+- `Ballot/Transaction.lean` proves registry-state correspondence through actual
+  transaction messages, including Amsterdam preparation and failed-call rollback.
+  `Ballot/TransactionTrace.lean` composes those transactions into the model history
+  and conditional certified-tally guarantee. These require zero value, exact
+  installed code, no authorization changes and storage-preserving ambient activity.
+- `StorageSteps.lean`, `StorageForward.lean` and `StorageGas.lean` retain Amsterdam's
+  actual block-access tracking and state-gas meter. Progress carries write credits
+  through every continuation and bounds execution cost plus state-gas spill.
 - `Audit.lean` audits the actual dependency bodies of every imported first-party
   declaration; only the three standard Lean logical axioms are allowed.
 - `Ballot/Specification.lean` defines the required storage refinement and
   successful-execution propositions. A proposition definition is not a proof.
 
 The storage, getter, event and accepted-call progress obligations are proved on
-Prague, Osaka, BPO1 and BPO2. Constructor correctness is conditional on clean
+Prague, Osaka, BPO1, BPO2 and Amsterdam. Constructor correctness is conditional on clean
 successful deployment; no constructor gas bound or transaction inclusion proof
-is claimed. The 250,000-gas bound applies inside the contract frame, after
+is claimed. The 1,000,000-gas bound applies inside the contract frame, after
 transaction intrinsic costs. It must not be interpreted as a transaction gas limit.
 The existing `ethereum-ballot-v1` approval and deployment policy is unchanged;
 a standalone proof receipt does not authorize deployment. The separate
@@ -98,8 +106,8 @@ This obeys the repository's 2 GiB process-tree limit. Do not raise the limit or
 retry without the limiter after a resource failure. Initial dependency builds
 can take substantially longer than subsequent checks.
 
-The proofs cover Jaune's Prague, Osaka, BPO1 and BPO2 fork
-rules. Amsterdam is not covered. This is distinct from solc's Paris instruction
+The proofs cover Jaune's Prague, Osaka, BPO1, BPO2 and Amsterdam fork
+rules. This is distinct from solc's Paris instruction
 target. The EVM specification, selected fork rules, Lean kernel and standard logical
 axioms are explicit foundations. A proof over this specification does not prove
 that an RPC response is authentic or that an Ethereum node implements the
@@ -117,7 +125,7 @@ graph, freezes independent copies of its modules, and rechecks each module in
 dependency order. Kernel replay and the axiom walk run in separate processes;
 this avoids retaining two imported environments in one process. It also checks
 that the compiled runtime and constructor literals equal their respective
-artifact files. It compares seventeen expected theorem types and their complete in-scope semantic dependency
+artifact files. It compares twenty expected theorem types and their complete in-scope semantic dependency
 closure with `artifacts/claims.json`. This binds definitions, inductive
 constructors and recursors as well as theorem names: a valid proof of a
 redefined specification must fail. Theorem proof bodies may change while their

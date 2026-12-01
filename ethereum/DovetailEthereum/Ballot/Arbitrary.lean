@@ -1,3 +1,4 @@
+import DovetailEthereum.StorageSteps
 import DovetailEthereum.Ballot.Refinement
 import DovetailEthereum.Ballot.Views
 
@@ -33,7 +34,7 @@ under the fields read from that very frame; acceptance is a conclusion. -/
 theorem arbitrary_attestation_refinement
     (config : Dovetail.Ethereum.Ballot.Config) (state : Dovetail.Ethereum.Ballot.State)
     (environment : Sevm) (before after : Devm)
-    (configured : ∃ chain, config.Valid chain) (fork : CoveredFork environment.benvStat.fork)
+    (configured : ∃ chain, config.Valid chain) (fork : SupportedFork environment.benvStat.fork)
     (frame : FrameStart before) (represented : Represents config state environment before)
     (codeMatches : environment.code = code)
     (selector : Sevm.selector environment = (0xd1143450 : B256))
@@ -106,7 +107,7 @@ all persistent storage unchanged. No calldata shape or caller trust is assumed. 
 theorem runtime_refinement
     (config : Dovetail.Ethereum.Ballot.Config) (state : Dovetail.Ethereum.Ballot.State)
     (environment : Sevm) (before after : Devm)
-    (configured : ∃ chain, config.Valid chain) (fork : CoveredFork environment.benvStat.fork)
+    (configured : ∃ chain, config.Valid chain) (fork : SupportedFork environment.benvStat.fork)
     (frame : FrameStart before) (represented : Represents config state environment before)
     (codeMatches : environment.code = code)
     (execution : Exec 0 environment before (.ok after)) :

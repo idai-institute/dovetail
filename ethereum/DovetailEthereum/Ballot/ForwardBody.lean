@@ -1,3 +1,4 @@
+import DovetailEthereum.StorageSteps
 import DovetailEthereum.Ballot.ForwardModel
 import DovetailEthereum.Ballot.ForwardCompose
 import DovetailEthereum.Ballot.ForwardAuthorization
@@ -26,20 +27,20 @@ theorem body_forward (config : Dovetail.Ethereum.Ballot.Config)
     (state : Dovetail.Ethereum.Ballot.State) (call : Dovetail.Ethereum.Ballot.Attestation)
     (environment : Sevm) (before : Devm) (memory : Mem) (tag : B256) (tail : List B256)
     (room : tail.length ≤ 960) (chain : Nat) (valid : config.Valid chain)
-    (fork : CoveredFork environment.benvStat.fork) (dynamic : environment.isStatic = false)
+    (fork : SupportedFork environment.benvStat.fork) (dynamic : environment.isStatic = false)
     (represented : Represents config state environment before)
     (caller : environment.caller.toB256 = call.sender.val.toB256)
     (accepted : Dovetail.Ethereum.Ballot.Accepts config state call) (layout : FpM 128 96 memory) :
     let updated := Dovetail.Ethereum.Ballot.record config state call
     let oldDone := (state.signed 0 && state.signed 1) && state.signed 2
     let newDone := (updated.signed 0 && updated.signed 1) && updated.signed 2
-    ∃ charge, charge ≤ 220000 ∧ ∃ after outputMemory,
+    ∃ charge, charge ≤ 660000 ∧ ∃ credit after outputMemory,
       Represents config updated environment after ∧
       after.logs = before.logs ++ [attestedLog environment call.root.val.toB256 call.choice.val.toB256] ++
         (if newDone && !oldDone then [finalizedLog environment call.root.val.toB256 call.choice.val.toB256] else []) ∧
       ∀ gas, 2301 ≤ gas → SFunc.RunExact cert.prog environment
         (St before (call.choice.val.toB256 :: call.root.val.toB256 :: tag :: tail) memory (gas + charge))
-        t_0204_c35 (.returned (St after tail outputMemory gas)) := by
+        t_0204_c35 (.returned (St after tail outputMemory (gas + credit))) := by
   let updated := Dovetail.Ethereum.Ballot.record config state call
   let oldDone := (state.signed 0 && state.signed 1) && state.signed 2
   let newDone := (updated.signed 0 && updated.signed 1) && updated.signed 2
@@ -63,7 +64,7 @@ theorem body_forward (config : Dovetail.Ethereum.Ballot.Config)
   obtain ⟨cs, bs, s, ws, ls, hs⟩ := snapshot_forward state environment v memory choice root (tag :: tail)
     tailRoom fork (represented_root_word rv) (rv 5)
   have rs := represents_same_state rv ws
-  obtain ⟨cl, bl, l, wl, ll, hl⟩ := lock_forward environment s memory (abiBool oldDone) 0
+  obtain ⟨cl, bl, rl, l, wl, ll, hl⟩ := lock_forward environment s memory (abiBool oldDone) 0
     oldC oldB oldA oldChoice oldRoot choice root (tag :: tail) tailRoom fork dynamic
   have locked : Represents config {state with root := call.root, choice := call.choice} environment l := by
     change RepresentsWorld config {state with root := call.root, choice := call.choice} environment l.state
@@ -76,9 +77,9 @@ theorem body_forward (config : Dovetail.Ethereum.Ballot.Config)
   obtain ⟨cg, bg, g, wg, lg, hg⟩ := agreement_forward environment l memory (abiBool oldDone)
     oldC oldB oldA oldChoice oldRoot choice root (tag :: tail) tailRoom fork
     lockedRoot lockedChoice
-  obtain ⟨cm0, bm0, m0, wm0, lm0, hm0⟩ := signer_forward 0 environment g memory saved savedRoom fork dynamic
-  obtain ⟨cm1, bm1, m1, wm1, lm1, hm1⟩ := signer_forward 1 environment m0 memory saved savedRoom fork dynamic
-  obtain ⟨cm2, bm2, m2, wm2, lm2, hm2⟩ := signer_forward 2 environment m1 memory saved savedRoom fork dynamic
+  obtain ⟨cm0, bm0, r0m, m0, wm0, lm0, hm0⟩ := signer_forward 0 environment g memory saved savedRoom fork dynamic
+  obtain ⟨cm1, bm1, r1m, m1, wm1, lm1, hm1⟩ := signer_forward 1 environment m0 memory saved savedRoom fork dynamic
+  obtain ⟨cm2, bm2, r2m, m2, wm2, lm2, hm2⟩ := signer_forward 2 environment m1 memory saved savedRoom fork dynamic
   have rm2 : Represents config updated environment m2 := by
     change m0.state = markWorld environment g.state 1 65280 256 at wm0
     change m1.state = markWorld environment m0.state 2 16711680 65536 at wm1
@@ -141,16 +142,18 @@ theorem body_forward (config : Dovetail.Ethereum.Ballot.Config)
   have execution := compose_forward (fun gas _ => h0 gas) execution
   have execution := compose_forward (fun gas _ => hp gas) execution
   have execution := compose_forward (fun gas _ => hf gas) execution
-  have execution := compose_forward hm2 execution
-  have execution := compose_forward hm1 execution
-  have execution := compose_forward hm0 execution
+  have execution := compose_credited hm2 execution
+  have execution := compose_credited hm1 execution
+  have execution := compose_credited hm0 execution
   have execution := compose_forward (fun gas _ => hg gas) execution
-  have execution := compose_forward hl execution
+  have execution := compose_credited hl execution
   have execution := compose_forward (fun gas _ => hs gas) execution
   have execution := compose_forward (fun gas _ => hv gas) execution
   have execution := compose_forward (fun gas _ => ha gas) execution
-  refine ⟨_, ?_, e, outputMemory, re, ?_, execution⟩
+  refine ⟨ca + cv + cs + cl + cg + cm0 + cm1 + cm2 + cf + cp + c0 + c1 + c2 + cr + ce,
+    ?_, rl + r0m + r1m + r2m, e, outputMemory, re, ?_, ?_⟩
   · omega
   · rw [le, lr, l2, l1, l0, lp, lf, lm2, lm1, lm0, lg, ll, ls, lv, la]
+  · simpa only [Nat.add_assoc] using execution
 
 end DovetailEthereum.Ballot

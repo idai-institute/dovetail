@@ -1,3 +1,4 @@
+import DovetailEthereum.StorageSteps
 import DovetailEthereum.Ballot.Specification
 import DovetailEthereum.Ballot.Decoder
 import DovetailEthereum.Ballot.StorageBridge
@@ -47,7 +48,7 @@ without assuming a canonical calldata encoding. -/
 theorem runtime_fields_member {config : Dovetail.Ethereum.Ballot.Config}
     {state : Dovetail.Ethereum.Ballot.State} {sender : Dovetail.Ethereum.Ballot.Address}
     {environment : Sevm} {before after : Devm} (chain : Nat) (valid : config.Valid chain)
-    (fork : CoveredFork environment.benvStat.fork) (frame : FrameStart before)
+    (fork : SupportedFork environment.benvStat.fork) (frame : FrameStart before)
     (represented : Represents config state environment before)
     (codeMatches : environment.code = code)
     (selector : Sevm.selector environment = (0xd1143450 : B256))
@@ -74,7 +75,7 @@ theorem runtime_fields_member {config : Dovetail.Ethereum.Ballot.Config}
 theorem runtime_call_member {config : Dovetail.Ethereum.Ballot.Config}
     {state : Dovetail.Ethereum.Ballot.State} {call : Dovetail.Ethereum.Ballot.Attestation}
     {environment : Sevm} {before after : Devm} (chain : Nat) (valid : config.Valid chain)
-    (fork : CoveredFork environment.benvStat.fork) (frame : FrameStart before)
+    (fork : SupportedFork environment.benvStat.fork) (frame : FrameStart before)
     (represented : Represents config state environment before) (input : CallInput environment call)
     (execution : Exec 0 environment before (.ok after)) :
     ∃ i, config.participants i = call.sender := by

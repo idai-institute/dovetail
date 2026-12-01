@@ -77,8 +77,7 @@ result checks, root locking and all three signer updates. Other successful
 selectors preserve persistent state. Actual EVM message processing refines the
 model through value transfer and failed-frame rollback, and finite message
 traces inherit the model's voting guarantee when one participant signs only
-independently certified tallies. These proofs cover Prague, Osaka, BPO1 and
-BPO2; Amsterdam is not covered.
+independently certified tallies. These proofs cover Prague, Osaka, BPO1, BPO2 and Amsterdam.
 
 The exact constructor plus its approved five-word ABI input now has an
 initialization proof: successful execution stores the configuration and empty
@@ -90,7 +89,7 @@ Solidity assertions alone.
 The backend now also proves exact event correspondence and accepted-call
 progress. `attestation_progress_bounded` guarantees a successful execution from
 a represented state for every accepted canonical call with at most 1 MiB of
-calldata and at least **250,000 frame gas**. It implies the original
+calldata and at least **1,000,000 frame gas**. It implies the original
 `AttestationProgress` obligation. Frame gas excludes transaction intrinsic
 costs; the transaction gas limit must cover both.
 
@@ -100,14 +99,19 @@ attest selector and any gas allowance: exactly one `Attested`, followed by one
 match the model. Getters and constructor execution preserve logs; clean CREATE
 settlement emits none. `transaction_events` connects the result to committed
 transaction output, including removal of failed-call logs, for ordinary calls
-without authorization-list changes. It does not confuse raw frame logs with
-committed receipt logs.
+with zero value, exact installed code and no authorization-list changes.
+`transaction_refinement` connects the prepared transaction path to registry
+storage, including rollback. `transaction_trace_refinement` and
+`finalized_transaction_tally` compose those actual transaction messages into the
+certified tally guarantee. Ambient chain activity must preserve this contract's
+storage; account authentication, transaction admission and inclusion remain
+outside the proof. Raw logs are distinguished from committed receipt logs.
 
 Constructor correctness remains conditional on clean successful deployment.
 There is no constructor progress bound or transaction-inclusion theorem.
 Trace composition requires represented storage, exact code, covered forks and
 storage-preserving ambient activity. The existing profile's deployment approval
-is not changed by a standalone proof check. Amsterdam remains unsupported.
+is not changed by a standalone proof check.
 
 The independent checker copies the actual compiled dependency graph to an
 immutable snapshot, replays every in-scope module's proof bodies in dependency
@@ -123,7 +127,7 @@ maintainer reproduction commands and pinned artifacts.
 
 `ethereum-ballot-v2` makes independent bytecode replay a required release axis.
 Each node's ordinary `candidate.verify` or `candidate.build` job runs the exact
-17-claim checker within the original approved job deadline. A peer's receipt or
+20-claim checker within the original approved job deadline. A peer's receipt or
 an earlier standalone proof receipt cannot replace that local check. The default
 wall-clock allowance for a new v2 project is 1,800 seconds; memory remains
 2 GiB and CPU remains 200%. Explicit operator limits are preserved.
@@ -136,24 +140,39 @@ Off-chain compilation/adapters, Lean and its recorded foundations, the EVM
 semantics and implementation, signing policy, RPC integrity and chain finality
 remain explicit assumptions.
 
-The initial strict profile accepts fresh local Ethereum chains (31337), with an
-approved `fork` of `prague`, `osaka`, `bpo1` or `bpo2`. Dovetail checks the running
-node's reported fork and refuses upstream state forks. The local chain must
-retain those rules. Its administrator is trusted not to impersonate signers,
-edit deployed contract state or rewrite chain history. Anvil is development
-infrastructure, not an adversarial consensus network. Amsterdam is outside the theorem domain; v2 rejects Sepolia
-instead of applying an older-fork theorem to its current execution rules.
+The strict profile accepts fresh local Ethereum chains (31337) and Sepolia
+(11155111). The approved `fork` is `prague`, `osaka`, `bpo1`, `bpo2` or
+`amsterdam`; new projects default to Amsterdam. For local chains, Dovetail checks
+the node's reported fork and refuses upstream state forks. The local administrator
+is trusted not to impersonate signers, edit contract state or rewrite history.
+
+For Sepolia, Dovetail checks the pinned genesis hash, a recent RPC head and the
+[current official Geth fork schedule](https://github.com/ethereum/go-ethereum/blob/master/params/chainspecs/sepolia.json).
+Historical activations must match the reviewed schedule; unreviewed block-based
+upgrades are rejected. The deployment block must also use the approved fork. Any newly active
+upgrade outside the installed proof scope fails closed, including when a lagging
+RPC reports a block before the upgrade. Schedule retrieval must succeed at each
+gate. This depends on HTTPS, the official schedule, local clock and RPC integrity;
+it is not a light-client proof. The default v2 endpoint is Tenderly's public
+Sepolia gateway because it serves the genesis block required by this check.
 [EIP-7773](https://eips.ethereum.org/EIPS/eip-7773#activation) records Sepolia's
 Glamsterdam activation on October 6, 2026.
 
 Release evidence binds the exact bytecode, expected claim manifest and proof
 report. Transaction plans additionally bind that local proof artifact and the
 approved fork. Planning, approval and submission all recheck the release and
-fork. For attestations they enforce at least 250,000 frame gas plus intrinsic
-calldata costs, and the [EIP-7623 transaction floor](https://eips.ethereum.org/EIPS/eip-7623#specification). These are zero-value type-2
+fork. For attestations they enforce at least 1,000,000 frame gas plus intrinsic
+calldata costs, and the selected fork's transaction floor. Legacy covered forks
+use a 21,000 base and the [EIP-7623 floor](https://eips.ethereum.org/EIPS/eip-7623#specification).
+Amsterdam zero-value calls use a conservative 15,000 base under
+[EIP-2780](https://eips.ethereum.org/EIPS/eip-2780) and the
+[EIP-7976 floor](https://eips.ethereum.org/EIPS/eip-7976) of 64 gas per calldata byte.
+The frame proof includes [EIP-8037](https://eips.ethereum.org/EIPS/eip-8037)
+state-gas spills and credits; it does not reuse legacy storage pricing. These are zero-value type-2
 transactions without authorization/access lists. Creation still uses gas
 estimation and requires a successful canonical receipt; no constructor progress
-bound is claimed.
+bound is claimed. The default v2 maximum is 5,000,000 gas to accommodate
+Amsterdam's higher code-deposit charge; fee caps and explicit approval still apply.
 
 Contract binding checks the exact constructor input against the approved spec,
 roster and choice count; successful receipt and confirmations; creation/runtime
@@ -173,6 +192,7 @@ Agents can inspect and run the checks through Dovetail's existing JSON tools
 (the same tools are available through MCP):
 
 ```sh
+dovetail call chain.probe --json '{"rpc_url":"https://sepolia.gateway.tenderly.co","chain_id":11155111,"fork":"amsterdam"}'
 dovetail call ethereum.assurance --json '{"project":"ballot"}'
 dovetail call ethereum.check-proofs --json '{"project":"ballot","idempotency_key":"proof-review-1"}'
 dovetail call jobs.show --json '{"job":"job_FROM_PREVIOUS_RESPONSE"}'

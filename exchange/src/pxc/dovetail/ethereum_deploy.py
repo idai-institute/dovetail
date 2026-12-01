@@ -68,9 +68,13 @@ def check_contract(rpc: RPC, spec, artifact: dict, transaction_hash: str) -> dic
                 "contract_roster_mismatch", "Contract membership differs from the independently authenticated roster.")
     require(view(rpc, address, "choiceCount()", "uint8", block) == len(spec.parameters["choices"]),
             "contract_choices_mismatch", "Contract choice count differs from the specification.")
-    require(rpc.call("eth_getBlockByNumber", [block, False])["hash"] == receipt["blockHash"],
+    block_header = rpc.call("eth_getBlockByNumber", [block, False])
+    require(block_header["hash"] == receipt["blockHash"],
             "chain_reorganized", "Deployment block changed while checking contract state; retry verification.")
     if strict:
+        if rpc.chain_id == 11155111:
+            from .sepolia import check_block
+            check_block(block_header, spec.parameters["fork"])
         check_fork(rpc, spec.parameters["fork"])
         require(rpc.call("eth_getCode", [address, "latest"]) == artifact["runtime_bytecode"],
                 "contract_code_mismatch", "Current contract code differs from the proved runtime.")
