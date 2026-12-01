@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 import platform
 import shutil
+import hashlib
 from pathlib import Path
 
 from pydantic import Field
@@ -203,7 +204,10 @@ def install(service):
 
     def doctor(_args):
         dependencies = {name: shutil.which(name) for name in ("lake", "lean", "elan", "bwrap", "systemd-run", "prlimit")}
+        boot = Path("/proc/sys/kernel/random/boot_id")
         return {"dependencies": {name: {"available": path is not None, "path": path} for name, path in dependencies.items()},
+                "host": {"name": platform.node(), "boot_identity": hashlib.sha256(boot.read_bytes()).hexdigest() if boot.is_file() else None,
+                         "boundary": "Self-reported host identity is a deployment check, not remote attestation."},
                 "systemd_user_bus": Path(f"/run/user/{os.getuid()}/bus").exists(),
                 "platform": platform.system(), "architecture": platform.machine(),
                 "proof_limits": {"maximum_memory_mib": 2048, "maximum_cpu_percent": 200, "swap": False},

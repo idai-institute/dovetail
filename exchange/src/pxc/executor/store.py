@@ -97,6 +97,7 @@ MIGRATIONS = [
         run INTEGER NOT NULL, status TEXT NOT NULL, ok INTEGER NOT NULL, error TEXT, at TEXT NOT NULL
     )
     """,
+    "ALTER TABLE runs ADD COLUMN executable_sha256 TEXT",
 ]
 
 
@@ -125,6 +126,7 @@ class Run(BaseModel):
     status: RunStatus
     outputs: dict[str, Any] | None = None
     output_sha256: str | None = None
+    executable_sha256: str | None = None
     error: str | None = None
     reported_status: str | None = None
     opened_by: str
@@ -173,7 +175,7 @@ def _row_to_run(row: Any) -> Run:
         package_sha256=row["package_sha256"], materialized=bool(row["materialized"]),
         status=row["status"],
         outputs=json.loads(row["outputs_json"]) if row["outputs_json"] is not None else None,
-        output_sha256=row["output_sha256"], error=row["error"],
+        output_sha256=row["output_sha256"], executable_sha256=row["executable_sha256"], error=row["error"],
         reported_status=row["reported_status"], opened_by=row["opened_by"],
         opened_at=datetime.fromisoformat(row["opened_at"]), started_at=dt("started_at"),
         finished_at=dt("finished_at"), updated_at=datetime.fromisoformat(row["updated_at"]))
@@ -243,6 +245,10 @@ class RunStore:
         conn.execute(f"UPDATE runs SET status = 'running', started_at = ?, updated_at = ? WHERE {KEY}",
                      (_ts(at), _ts(at), *key))
         return True
+
+    def set_executable(self, key: RunKey, sha256: str) -> None:
+        """The digest of the audited binary that serves this run."""
+        self.db.execute(f"UPDATE runs SET executable_sha256 = ? WHERE {KEY}", (sha256, *key))
 
     def finish(self, key: RunKey, *, status: Literal["completed", "failed"], at: datetime,
                outputs: dict[str, Any] | None = None, output_sha256: str | None = None,

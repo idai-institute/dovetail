@@ -96,10 +96,11 @@ def _limit(env: Mapping[str, str], name: str, everything: Callable[[], int]) -> 
     return int(raw)
 
 
-def limited(command: list[str], limits: LeanLimits | None = None) -> list[str]:
-    """The argv that runs `command` under the limiter (relative to the workspace root)."""
+def limited(command: list[str], limits: LeanLimits | None = None, limiter: str | Path = LIMITER) -> list[str]:
+    """The argv that runs `command` under the limiter (by default relative to the workspace root;
+    pass the absolute `limiter` path to run from another directory)."""
     limits = LeanLimits.from_env() if limits is None else limits
-    return [sys.executable, LIMITER, *limits.limiter_args(), "--", *limits.command_prefix(), *command]
+    return [sys.executable, str(limiter), *limits.limiter_args(), "--", *limits.command_prefix(), *command]
 
 
 def lean_env(extra: dict | None = None) -> dict[str, str]:
