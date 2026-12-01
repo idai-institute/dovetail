@@ -30,12 +30,16 @@ def main(argv: list[str] | None = None) -> int:
     call.add_argument("--json", default="{}", help="JSON arguments; '-' reads standard input")
     initialize = commands.add_parser("init", help="create a project from its typed JSON specification")
     initialize.add_argument("--json", default="-", help="project.create arguments; defaults to standard input")
+    initialize.add_argument("--from", dest="library_entry", help="instantiate a protocol from an explicit library source")
+    initialize.add_argument("--version", help="pin this published library version")
     state = commands.add_parser("status", help="read project state and guided next actions")
     state.add_argument("project")
     from . import demo_cli
     demo_cli.configure(commands)
     from pxc.host import showcase
     showcase.configure(commands)
+    from . import library_cli
+    library_cli.configure(commands)
     commands.add_parser("doctor", help="inspect local verification prerequisites")
     for operation in ("verify", "build"):
         submit = commands.add_parser(operation, help=f"start a durable independent {operation} job")
@@ -89,7 +93,9 @@ def main(argv: list[str] | None = None) -> int:
                             host=args.host, port=args.port, fd=args.fd, access_log=False, log_level="warning",
                             limit_concurrency=32, timeout_keep_alive=5, log_config=log_config)
             return 0
-        if args.command == "tools":
+        if args.command in {"library", "registry"}:
+            tool, arguments = library_cli.invocation(args)
+        elif args.command == "tools":
             tool, arguments = "tools." + args.action, {"tool": args.tool} if args.action == "describe" else {}
         elif args.command == "status":
             tool, arguments = "project.show", {"project": args.project}
@@ -105,6 +111,11 @@ def main(argv: list[str] | None = None) -> int:
             if not isinstance(arguments, dict):
                 raise DovetailError("invalid_arguments", "Tool arguments must be a JSON object.")
             tool = "project.create" if args.command == "init" else args.tool
+            if args.command == "init":
+                require(args.version is None or args.library_entry is not None, "library_reference_required", "Use --from with --version to select the protocol being pinned.")
+            if args.command == "init" and args.library_entry:
+                tool = "library.instantiate"
+                arguments = {**arguments, "entry": args.library_entry, "version": args.version}
         response = service.invoke(tool, arguments)
     except DovetailError as error:
         response = {"schema_version": "dovetail-response-v1", "ok": False, "error": error.payload()}

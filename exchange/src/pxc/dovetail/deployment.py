@@ -45,7 +45,7 @@ def checked_release(service, project: str, identity: str) -> tuple[Release, Any]
     require(release.spec_digest == row["spec_digest"] and release.candidate_digest == row["candidate_digest"],
             "release_stale", "Release belongs to a different specification or candidate revision.")
     require(release.architecture == platform.machine(), "architecture_mismatch", "Build this release independently on the deployment node.")
-    require(release.builder_digest == fingerprint(service.repository), "implementation_changed",
+    require(release.builder_digest == fingerprint(service.repository_for(spec)), "implementation_changed",
             "Installed adapters differ from the verified release. Build and approve a new release.")
     evidence = service.store.records("release", identity)
     local = next((r for r in evidence if r.get("release_signature", {}).get("signer") == service._actor()), None)

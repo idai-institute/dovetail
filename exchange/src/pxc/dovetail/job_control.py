@@ -22,7 +22,10 @@ def status(store, job):
 
 
 def launch(service, job, spec):
+    from .library_build import limiter_path
+
     store = service.store
+    repository = service.repository_for(spec)
     with job_lock(store, job["id"]) as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -43,10 +46,10 @@ def launch(service, job, spec):
                     attempts=attempts, maximum=spec.limits.max_attempts)
             root = store.home / "jobs"
             descriptor = os.open(root / (job["id"] + ".log"), os.O_WRONLY | os.O_CREAT | os.O_APPEND | os.O_NOFOLLOW, 0o600)
-            command = [sys.executable, str(service.repository / "scripts/resource_limited_run.py"),
+            command = [sys.executable, str(limiter_path()),
                        "--memory-mib", str(spec.limits.memory_mib), "--cpu-percent", str(spec.limits.cpu_percent), "--",
                        sys.executable, "-m", "pxc.dovetail.worker", "--home", str(store.home),
-                       "--repository", str(service.repository), "--identity", service._actor(), "--job", job["id"]]
+                       "--repository", str(repository), "--identity", service._actor(), "--job", job["id"]]
             with os.fdopen(descriptor, "ab") as log:
                 process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True)
             identity = process_identity(process.pid)

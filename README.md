@@ -41,6 +41,7 @@ On this page: [Start here](#start-here) Â· [Build and check](#build-and-check) Â
 - [Getting started](docs/guides/GETTING_STARTED.md): a checked tutorial with a complete service and client.
 - [Illustrated guide](presentations/dovetail-illustrated-guide.pdf): examples, diagrams and a compact reference.
 - [Protocol library](docs/LIBRARY.md): reusable properties, proofs, primitives and templates, with check and review status.
+- [Default registry and local sources](docs/LIBRARY_REGISTRY.md): discover signed releases, pin protocols and develop against explicit local snapshots.
 - [Documentation hub](docs/README.md): all guides, references and research developments.
 - [Use Dovetail in your project](examples/consumer/README.md): a pinned Lake dependency and a checked consumer example.
 

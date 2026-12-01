@@ -62,7 +62,7 @@ def test_prepare_is_reproducible_local_and_does_not_run_contributed_code(service
     assert "tests/test_new_protocol.py" in (tree / "source-manifest.sha256").read_text()
     assert Path(prepared["patch"]).read_text().startswith("From ")
     assert call(service, "library.export", submission=first["submission"], artifact="patch", limit=12)["content"] == Path(prepared["patch"]).read_text()[:12]
-    assert call(service, "library.search")["total"] == 0
+    assert call(service, "library.search", source="local")["total"] == 0
     assert len(call(service, "library.submissions")["submissions"]) == 1
 
 

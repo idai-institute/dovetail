@@ -24,6 +24,10 @@ class ProjectArgs(Contract):
     project: Name
 
 
+class ImplementationArgs(Contract):
+    project: Name | None = None
+
+
 class PageArgs(ProjectArgs):
     after: int = Field(default=0, ge=0)
     limit: int = Field(default=50, ge=1, le=100)
@@ -65,12 +69,21 @@ def next_step(service, row, spec, approvals):
         if service._actor() not in missing:
             action = {"tool": "project.export", "arguments": project}
         return "approval-pending", [action]
+    try:
+        current = fingerprint(service.repository_for(spec))
+    except DovetailError as error:
+        if spec.library is None:
+            raise
+        return "library-blocked", [{"tool": "library.install", "arguments": {
+            "entry": f"{spec.library.source}/{spec.library.entry}", "version": spec.library.version}, "reason": error.code}]
+    if spec.library is not None and not (service.repository_for(spec) / ".lake/build/bin/dovetail-audit").is_file():
+        return "library-unprepared", [{"tool": "library.install", "arguments": {
+            "entry": f"{spec.library.source}/{spec.library.entry}", "version": spec.library.version, "prepare": True}}]
     if row["candidate_digest"] is None:
         return "candidate-pending", [{"tool": "candidate.create", "arguments": project}]
     candidate = Candidate.model_validate(service.store.get(row["candidate_digest"]))
-    current = fingerprint(service.repository)
     if candidate.implementation.get("source_digest") != current:
-        return "implementation-changed", [{"tool": "implementation.show", "arguments": {}},
+        return "implementation-changed", [{"tool": "implementation.show", "arguments": project},
             {"tool": "candidate.refresh", "arguments": {**project, "expected_candidate_digest": row["candidate_digest"],
                 "expected_source_digest": current}}]
     pending = service.store.db.execute("SELECT id,state FROM jobs WHERE project=? AND subject=? AND state IN ('queued','running') ORDER BY created_at DESC LIMIT 1",
@@ -197,8 +210,9 @@ def install(service):
         next_job = submitted["job"]
         return service.jobs_start(JobArgs(job=next_job["id"])) if next_job["state"] in {"queued", "running"} else service.jobs_show(JobArgs(job=next_job["id"]))
 
-    def implementation(_args):
-        inventory = source_inventory(service.repository)
+    def implementation(args):
+        repository = service.repository_for(service._project(args.project)[1]) if args.project else service.repository
+        inventory = source_inventory(repository)
         return {"source_digest": digest(inventory), "files": inventory, "architecture": platform.machine(),
                 "boundary": "Review installed sources before explicitly adopting a changed implementation."}
 
@@ -279,7 +293,7 @@ def install(service):
                 "boundary": "Exhaustive finite certificate exploration is separate from universal protocol safety and liveness."}
 
     for name, arguments, handler, summary in (
-        ("implementation.show", Empty, implementation, "Inspect the installed implementation's complete source inventory before adopting an update."),
+        ("implementation.show", ImplementationArgs, implementation, "Inspect a project's pinned implementation or the development checkout before adopting an update."),
         ("system.doctor", Empty, doctor, "Inspect proof worker prerequisites and fixed local resource ceilings."),
         ("evidence.show", ProjectArgs, evidence, "Inspect verification axes and failures across immutable project revisions."),
         ("artifacts.read", ArtifactArgs, artifact, "Read a bounded, verified chunk of a project source or evidence artifact."),

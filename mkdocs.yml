@@ -139,6 +139,7 @@ nav:
       - Installation: guide/installation.md
       - Quickstart: guide/quickstart.md
       - Agent protocol workflow: developers/AGENT_WORKFLOW.md
+      - Registry and local libraries: developers/LIBRARY_REGISTRY.md
       - Live voting and Ethereum demos: developers/LIVE_DEMOS.md
       - CLI protocol showcases: developers/CLI_SHOWCASES.md
       - Ethereum verification: developers/ETHEREUM_VERIFICATION.md

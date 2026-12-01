@@ -1,5 +1,10 @@
 # Contributing to the protocol library
 
+For discovery, installation and publication of released versions, see the
+[default registry and local sources](LIBRARY_REGISTRY.md). Submission opens a
+reviewable contribution; publishing a signed registry version is a separate
+maintainer action.
+
 The library lives with the checker so that changes to definitions, proofs,
 templates and their assumptions can be reviewed together. Git records authorship
 and revisions; CI produces evidence for an exact source snapshot. The

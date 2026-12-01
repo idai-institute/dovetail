@@ -22,9 +22,12 @@ user session and Bubblewrap; managed contract tools support x86_64 and aarch64.
 On the shared Linux development host, use the resource limiter in
 [DEVELOPMENT.md](DEVELOPMENT.md#build-resource-limits) for every proof job.
 Authored Lean runs in a Bubblewrap sandbox with no network or node keys.
-Use the source checkout for `uv run --project exchange`. If installing the wheel
-elsewhere, set `PXC_DOVETAIL_SOURCE` to the Dovetail checkout with the pinned Lean
-dependencies; the Python wheel does not contain the Lean library or compiler.
+Use the source checkout for `uv run --project exchange`. An installed wheel can
+download and prepare a pinned library with `dovetail library install
+dovetail/certified-public-ballot --prepare`; see the
+[default registry and local sources](LIBRARY_REGISTRY.md). The wheel does not
+contain Lean or Mathlib. Set `PXC_DOVETAIL_SOURCE` when selecting an existing
+development checkout as the explicit `local` source.
 
 ```sh
 uv sync --project exchange
