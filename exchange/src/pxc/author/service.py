@@ -97,7 +97,6 @@ class Author:
             self._claim_entry(entry_id)
             session = new_session("english", entry_id, title, self._now(), english=english.strip(),
                                   statement=statement, requester=requester, boundary=boundary)
-            session.state = "thinking"
             session.messages.append(Message(role="requester", text=english.strip(), at=self._now()))
             self.store.put(session)
         self.jobs.put(("draft", session.session_id, english))
@@ -111,7 +110,6 @@ class Author:
             self._claim_entry(entry_id)
             session = new_session("lean", entry_id, title, self._now(), english=english.strip(), statement=statement,
                                   requester=requester, boundary=boundary, spec_text=lean_text)
-            session.state = "thinking"
             self.store.put(session)
         self.jobs.put(("validate", session.session_id, ""))
         return session
@@ -124,7 +122,7 @@ class Author:
             if session.mode != "english" or session.state != "drafting":
                 raise AuthorError(f"messages are taken while an English session is drafting (it is {session.state})")
             session.messages.append(Message(role="requester", text=text.strip(), at=self._now()))
-            session.state = "thinking"
+            session.move("thinking")
             self._save(session)
         self.jobs.put(("reply", session_id, text))
         return session
@@ -137,7 +135,7 @@ class Author:
             if not session.spec_ok:
                 raise AuthorError("the current statement does not pass the check yet: "
                                   + (session.spec_check or "no statement written"))
-            session.state = "agreed"
+            session.move("agreed")
             session.messages.append(Message(role="system", text="The requester agreed to the statement.",
                                             at=self._now()))
             return self._save(session)
@@ -147,7 +145,7 @@ class Author:
             session = self.get(session_id)
             if session.state != "agreed":
                 raise AuthorError(f"only an agreed session can be implemented (it is {session.state})")
-            session.state = "implementing"
+            session.move("implementing")
             self._save(session)
         self.jobs.put(("implement", session_id, ""))
         return session
@@ -159,9 +157,10 @@ class Author:
         got = self.library.submission(session.submission_id)
         session.library = {k: got.get(k) for k in ("status", "commit_sha", "error", "note")}
         if got.get("status") == "committed":
-            session.state = "committed"
+            session.move("committed")
         elif got.get("status") == "rejected":
-            session.state, session.error = "rejected", f"the library rejected the submission: {got.get('error')}"
+            session.move("rejected")
+            session.error = f"the library rejected the submission: {got.get('error')}"
         return self._save(session) if session.state != "submitted" else session
 
     def start(self) -> None:
@@ -169,7 +168,7 @@ class Author:
             if session.mode == "lean" and session.state == "thinking":
                 self.jobs.put(("validate", session.session_id, ""))
                 continue
-            session.state = "drafting" if session.state == "thinking" else "agreed"
+            session.move("drafting" if session.state == "thinking" else "agreed")
             session.error = "interrupted by a restart; send the last request again"
             self._save(session)
         self._thread = threading.Thread(target=self._loop, name="pxc-author", daemon=True)
@@ -201,9 +200,9 @@ class Author:
         except (Exception, RunAborted) as error:
             session.error = f"{type(error).__name__}: {error}"
             if session.state == "implementing":
-                session.state = "agreed"
+                session.move("agreed")
             elif session.state == "thinking":
-                session.state = "drafting" if session.mode == "english" else "failed"
+                session.move("drafting" if session.mode == "english" else "failed")
             self._save(session)
 
     def _workspace(self, session: Session, coder: Coder, check: Callable[[list[str]], str]) -> Workspace:
@@ -265,7 +264,7 @@ class Author:
         if not session.spec_text and answer.strip() and not session.error:
             session.spec_check, session.spec_ok = None, False
             session.messages.append(Message(role="author", text=answer.strip(), at=self._now()))
-            session.state = "drafting"
+            session.move("drafting")
             self._save(session)
             return
         verdict = (self.checks.check_statement(session, session.spec_text) if session.spec_text
@@ -276,18 +275,19 @@ class Author:
         if not verdict.ok:
             reply += f"\n\n[check] {verdict.text()}"
         session.messages.append(Message(role="author", text=reply, at=self._now()))
-        session.state = "drafting"
+        session.move("drafting")
         self._save(session)
 
     def _validate(self, session: Session, _: str) -> None:
         verdict = self.checks.check_statement(session, session.spec_text)
         session.spec_check, session.spec_ok = verdict.text(), verdict.ok
         if verdict.ok:
-            session.state = "agreed"
+            session.move("agreed")
             session.messages.append(Message(role="system", text=f"Statement accepted: {verdict.report}",
                                             at=self._now()))
         else:
-            session.state, session.error = "rejected", verdict.text()
+            session.move("rejected")
+            session.error = verdict.text()
         self._save(session)
 
     def _implement(self, session: Session, _: str) -> None:
@@ -305,12 +305,12 @@ class Author:
         if answer.strip():
             session.messages.append(Message(role="author", text=answer.strip(), at=self._now()))
         if not verdict.ok:
-            session.state = "agreed"
+            session.move("agreed")
             stopped = f"{session.error}; " if session.error else ""
             session.error = f"{stopped}the proof is not finished: {verdict.text()[:2000]}"
             self._save(session)
             return
-        session.state = "implemented"
+        session.move("implemented")
         self._save(session)
         self._submit(session, "")
 
@@ -339,7 +339,7 @@ class Author:
         session.error = None
         session.submission_id = got["submission_id"]
         session.library = {k: got.get(k) for k in ("status", "note", "agent_id")}
-        session.state = "submitted"
+        session.move("submitted")
         self._save(session)
 
     def discard_workspace(self, session_id: str) -> None:

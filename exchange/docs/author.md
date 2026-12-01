@@ -1,0 +1,54 @@
+# Author: sessions and their states
+
+`pxc author serve` turns a request into a machine-checked library entry. Each request is a *session* that
+moves through the states below. The diagram is rendered from `TRANSITIONS` in `src/pxc/author/session.py`,
+the only place that defines them: every state change goes through `Session.move()`, which refuses any
+other move, and a test checks that this diagram matches the table.
+
+```mermaid
+stateDiagram-v2
+    [*] --> thinking
+    thinking --> drafting: English, the author wrote a statement or asked (or the run failed or was interrupted)
+    thinking --> agreed: Lean, the statement passes the library's checks
+    thinking --> rejected: Lean, the statement does not pass
+    thinking --> failed: Lean, the check could not run
+    drafting --> thinking: the requester answers
+    drafting --> agreed: the requester agrees to a passing statement
+    agreed --> implementing: the requester asks for the proof
+    implementing --> implemented: the proof passes the library's checks here
+    implementing --> agreed: the proof is unfinished, the run failed or a restart interrupted it
+    implemented --> submitted: sent to the library
+    submitted --> committed: the library machine-checked and committed it
+    submitted --> rejected: the library rejected it
+    committed --> [*]
+    rejected --> [*]
+    failed --> [*]
+```
+
+| State | Meaning | Who acts next |
+|---|---|---|
+| `thinking` | The model is drafting or revising the statement (English), or the library's checks run on a given statement (Lean). | The author |
+| `drafting` | The author answered: a statement that passes the checks, a statement with check errors, or only questions. | The requester answers (`say`) or agrees (`agree`, once `spec_ok`) |
+| `agreed` | The statement is frozen. | The requester asks for the proof (`implement`) |
+| `implementing` | The model writes the proof; the library's checks run here. | The author |
+| `implemented` | The proof passes here; it is being submitted. | The author (`submit` again if the library was unreachable) |
+| `submitted` | The library re-checks the submission. | The library |
+| `committed` | Machine-checked and committed to `library/proposals`, not human reviewed. | Done |
+| `rejected` | The Lean statement is incompatible with the library, or the library refused the submission. | Done |
+| `failed` | A Lean statement could not be checked at all. | Done |
+
+## Asking before writing
+
+An English request can leave open a choice that changes what would be proved: what is modelled, which
+quantities, bounds, who may act, what happens on failure or over time. The author then asks a few specific
+questions, each with the options it sees and the one it would pick, and writes no statement yet. The session
+stays in `drafting` with no statement and no failed check. The requester answers with `say`, and the author
+writes or revises the statement as far as the answers settle it, asking again if something still decides the
+claim. A clear request gets a statement directly, together with the modelling choices to confirm.
+
+## Inspecting a session
+
+`/author/` lists every session with its conversation, statement, proof, checks and library verdict, and each
+model run step by step: its prompt, every turn's text, each tool call with its input and output, why it stopped,
+its cost and the check that followed. The same data is in `GET /author/api/sessions/{id}?full=true` and
+`GET /author/api/sessions/{id}/runs`.

@@ -293,6 +293,8 @@ Dovetail itself is the library. Every entry is one JSON file under `library/entr
 
 `pxc author serve` is an AI author for the library. You describe what you want proved; it writes the Lean, checks it against the current library and submits it, and the library's own checker decides.
 
+The session states, how a session moves between them and how to inspect one are in [`docs/author.md`](docs/author.md).
+
 ```sh
 .venv/bin/pxc author serve --coder axonhub:gpt-6-luna --library-url http://10.6.0.1:8702/library/api
 export PXC_AUTHOR_URL=http://127.0.0.1:8703/author/api
