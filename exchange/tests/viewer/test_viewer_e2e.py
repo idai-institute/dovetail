@@ -52,3 +52,40 @@ def test_the_author_view_shows_every_step_of_a_session(tmp_path: Path, upstream)
     finally:
         server.shutdown()
     assert errors == []
+
+
+def test_the_conversation_plays_back_message_by_message(counter_run):
+    sync_api = pytest.importorskip("playwright.sync_api")
+    if not (DIST / "index.html").is_file():
+        missing = "viewer/dist is missing: cd viewer && pnpm install && pnpm build"
+        if os.environ.get("CI"):
+            pytest.fail(missing)
+        pytest.skip(missing)
+    server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(Viewer(counter_run[0])))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    errors: list[str] = []
+    try:
+        with sync_api.sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            page = browser.new_page()
+            page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto(f"http://127.0.0.1:{server.server_address[1]}/?run=demo/counter&tab=conversation")
+            rows = page.locator(".convo .convo-row:not(:has(.typing))")
+            expect = sync_api.expect
+            expect(rows.first).to_be_visible()
+            total = rows.count()
+            assert total > 3
+            page.get_by_role("button", name="▶ play conversation").click()
+            expect(page.locator(".bubble.typing")).to_be_visible()
+            expect(rows).to_have_count(1)
+            expect(page.locator(".bubble.typing")).to_have_count(0)
+            page.get_by_role("button", name="next message ▸").click()
+            expect(rows).to_have_count(2)
+            expect(page.get_by_text(f"2 / {total} messages")).to_be_visible()
+            page.get_by_role("button", name="show all").click()
+            expect(rows).to_have_count(total)
+            browser.close()
+    finally:
+        server.shutdown()
+    assert errors == []
