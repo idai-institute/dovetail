@@ -1229,3 +1229,27 @@ All three download addresses were checked to respond (HTTP 200) on 2026-12-01.
 When `cloudflared` is missing, `server.py` now prints the Arch and Ubuntu commands. The
 top README lists the dependency next to the online auctions. The test checks that the
 message gives both.
+
+## A new look for the web interfaces
+
+All three web apps share a new style, in the general spirit of aria.org.uk, with
+nothing copied from it: `webapp/`, `webapp/single-machine/` and
+`webapp/lan-cloudflare/`.
+- **Page and type:** a white editorial page with black type. Headings use a geometric
+  sans-serif with slightly tight letter spacing; the body uses a clean sans-serif. The
+  fonts are only those installed on the computer, since the pages load nothing from
+  other sites.
+- **Shapes:** square corners throughout. Sections are divided by thin rules, and the
+  introduction is set off by a thin vertical rule.
+- **Buttons:** outlined in thin black, filling on hover; a "→" marks the main action.
+- **Highlights:** a faint pastel glow at the top of the page. Theorem names and the
+  "unverified plumbing" label are pastel chips.
+- **Mechanism list:** rows separated by rules, with +/− markers.
+- **Footer:** black.
+- **Dark mode:** the same layout, inverted.
+
+Only `webapp/static/style.css` and `webapp/single-machine/static/auctions.css` changed.
+No HTML, script or server code changed.
+
+Checked in headless Firefox: the main app with a Vickrey result, and the
+single-machine host page, bid page, result page and auction list.
