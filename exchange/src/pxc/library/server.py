@@ -1,4 +1,5 @@
-"""Library MCP server (`/library/mcp`): reading is open, `library_submit` needs a bearer token.
+"""Library MCP server (`/library/mcp`): reading is open, `library_submit` needs a bearer token
+unless the library was started with `open_agent` (`pxc library serve --open-submissions`).
 
 Gateways should not trust the network answer of `library_instantiate`; they import
 `trusted_package_sha256` (or `verify_library_trust`) and recompute digests from their own copy
@@ -17,7 +18,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 
-from pxc.core.auth import require_agent
+from pxc.core.auth import current_agent, require_agent
 from pxc.core.digest import digest
 from pxc.core.models import SpecSource
 
@@ -149,7 +150,7 @@ def build_server(catalog_dir: Path | None = None, library_id: str = DEFAULT_LIBR
         Returns at once with a submission id; a Lean machine check runs in the background and, if it
         passes, the entry is committed as machine-checked only (not human reviewed). Poll with
         library_submission."""
-        agent = require_agent()
+        agent = current_agent.get() or lib.open_agent or require_agent()
         try:
             submission = await asyncio.to_thread(lib.submit, agent, entry, lean_text)
         except (SubmissionError, LibraryError) as error:
