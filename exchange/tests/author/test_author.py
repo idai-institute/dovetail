@@ -297,3 +297,44 @@ def test_the_state_machine_is_complete_enforced_and_documented():
     assert f"```mermaid\n{mermaid()}\n```" in doc, "docs/author.md: paste the output of pxc.author.session.mermaid()"
     keyword = mermaid().split(maxsplit=1)[0]
     assert keyword == keyword.lower(), "some Markdown viewers lowercase diagrams; stateDiagram-v2 then fails to render"
+
+
+def test_a_recorded_session_replays_under_a_new_entry(tmp_path, tree):
+    from pxc.author.replay import Recording, ReplayError
+
+    recorded = make(tmp_path / "recorded", tree, [
+        ["Should a refund be covered too?"],
+        [write(SPEC), [("run_check", {})], "Release only."],
+        [write(PROOF), [("run_check", {})], "By unfolding and omega."],
+    ])
+    s = recorded.start_english("Prove escrow conserves money.", "mini-escrow", "Escrow")
+    recorded.drain()
+    recorded.say(s.session_id, "Release only.")
+    recorded.drain()
+    recorded.agree(s.session_id)
+    recorded.implement(s.session_id)
+    recorded.drain()
+    original = recorded.get(s.session_id)
+    recording = Recording({"session_id": s.session_id, "runs": original.runs})
+    assert recording.namespace == NS
+
+    library = FakeLibrary()
+    replay = Author(tmp_path / "replay", FakeLean(tree), recording.coder, library=library)
+    r = replay.start_english("Prove the escrow is fair.", "demo-escrow", "Escrow, replayed")
+    replay.drain()
+    assert replay.get(r.session_id).messages[-1].text == "Should a refund be covered too?"
+    replay.say(r.session_id, "Whatever you think.")
+    replay.drain()
+    replay.agree(r.session_id)
+    replay.implement(r.session_id)
+    replay.drain()
+    got = replay.get(r.session_id)
+    new_ns = "Dovetail.Library.DemoEscrow"
+    assert got.state == "submitted" and got.module_text == PROOF.replace(NS, new_ns)
+    assert library.submitted[0][1] == PROOF.replace(NS, new_ns)
+    assert [run["stage"] for run in got.runs] == ["draft", "reply", "implement"]
+    assert all(run["backend"].startswith("replay:") and run["offline"] for run in got.runs)
+    with pytest.raises(ReplayError, match="all 3 recorded runs were replayed"):
+        recording.coder(None)
+    with pytest.raises(ReplayError, match="no runs"):
+        Recording({"runs": []})
