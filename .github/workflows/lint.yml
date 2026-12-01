@@ -1,6 +1,6 @@
 name: Lint
 # Every language, every pull request: the comment and docstring rules (scripts/lint.py),
-# ruff, cargo fmt and clippy, shellcheck and Biome. A missing linter is an error here.
+# ruff, shellcheck and Biome (not the stale rust/ prototype). A missing linter is an error here.
 on:
   pull_request:
   push:
@@ -30,9 +30,6 @@ jobs:
         run: |
           python3 -m pip install --quiet 'ruff==0.17.6'
           npm install --global --silent '@biomejs/biome@1.9.4'
-          rustup toolchain install nightly-2026-08-18 --profile minimal \
-            --component rustc-dev --component llvm-tools --component rust-src \
-            --component rustfmt --component clippy
           shellcheck --version | head -2
       - name: Test lint rules
         run: python3 tests/test_lint.py

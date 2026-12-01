@@ -37,8 +37,6 @@ jobs:
           name: full-evidence-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/full-evidence/
           if-no-files-found: warn
-      - name: Check Rust, native nodes and WebAssembly
-        uses: ./.github/actions/rust-checks
       - name: Report disk usage
         if: always()
         run: df -h /
