@@ -19,7 +19,7 @@ from pxc.core.digest import digest
 from pxc.core.fakes import FakeLeanToolkit
 from pxc.core.lean_api import LeanError, candidate_module, module_path, spec_module
 from pxc.core.models import ExecutableBuild, Package, PackageIO, SealResult
-from pxc.lean import native, runner, toolkit as toolkit_module, workspace as workspace_module
+from pxc.lean import native, native_cache, runner, toolkit as toolkit_module, workspace as workspace_module
 from pxc.lean.lock import LOCK_NAME, workspace_lock
 from pxc.lean.runner import Completed
 from pxc.lean.toolkit import LeanToolkit, filter_build_output
@@ -607,3 +607,149 @@ def test_run_executable_runs_only_the_audited_binary(kit, ws, tmp_path, monkeypa
     binary.write_bytes(ELF_X86_64 + b"patched")
     refused = kit.run_executable(build, "{}")
     assert not refused.ok and "not the audited binary" in refused.stderr and len(rec.calls) == 1
+
+
+@pytest.fixture
+def cached_native(kit, ws, monkeypatch):
+    monkeypatch.setattr(native_cache.platform, "machine", lambda: "x86_64")
+    compiler = ws / "compiler"
+    compiler.write_text("compiler and runtime")
+    monkeypatch.setattr(native_cache, "toolchain", lambda workspace: [compiler])
+    monkeypatch.delenv("LEAN_PATH", raising=False)
+    monkeypatch.delenv("LEAN_SRC_PATH", raising=False)
+    monkeypatch.delenv("LEAN_SYSROOT", raising=False)
+    monkeypatch.delenv("ELAN_TOOLCHAIN", raising=False)
+    (ws / "lean-toolchain").write_text("leanprover/lean4:v4.34.1\n")
+    (ws / "lakefile.lean").write_text("import Lake\n")
+    (ws / "lake-manifest.json").write_text('{"version":"1.2.0","packages":[]}\n')
+    package, sha = native_package()
+    recorder = native_build(ELF_X86_64, Completed([], 0, json.dumps(AUDIT_OK), "", 1.0))
+    monkeypatch.setattr(toolkit_module, "run", recorder)
+    build = kit.build_executable(package, sha)
+    assert build.ok and not build.reused and build.inputs_sha256
+    return package, sha, build, recorder
+
+
+def test_native_cache_survives_toolkit_restart_without_lake_or_audit(kit, ws, cached_native):
+    package, sha, first, recorder = cached_native
+    second = LeanToolkit(ws, kit.receipts_dir).build_executable(package, sha)
+    assert second.ok and second.reused and second.sha256 == first.sha256
+    assert second.inputs_sha256 == first.inputs_sha256 and len(recorder.calls) == 3
+
+
+def test_native_cache_miss_does_not_readopt_replaced_executable(kit, ws, cached_native, monkeypatch):
+    package, sha, first, _ = cached_native
+    directory = workspace_module.executables_root(ws) / sha
+    binary = native.executable(directory)
+    binary.write_bytes(ELF_X86_64 + b"replaced executable")
+    recorder = native_build(ELF_X86_64, Completed([], 0, json.dumps(AUDIT_OK), "", 1))
+    compile_output = recorder.results[0]
+
+    def incremental_build(argv):
+        if binary.exists():
+            return Completed(argv, 0, "Existing output is up to date", "", 0.1)
+        return compile_output(argv)
+
+    recorder.results[0] = incremental_build
+    monkeypatch.setattr(toolkit_module, "run", recorder)
+    rebuilt = kit.build_executable(package, sha)
+    assert rebuilt.ok and not rebuilt.reused
+    assert rebuilt.sha256 == first.sha256
+
+
+@pytest.mark.parametrize("mutation", ["binary", "source", "pins", "compiler", "audit", "metadata", "key", "permissions", "symlink"])
+def test_native_cache_invalidates_changed_or_unauthenticated_evidence(kit, ws, cached_native, monkeypatch, mutation):
+    package, sha, first, _ = cached_native
+    directory = workspace_module.executables_root(ws) / sha
+    cache = directory.parent / ".verification-cache"
+    if mutation == "binary":
+        native.executable(directory).write_bytes(ELF_X86_64 + b"patched")
+    elif mutation == "source":
+        (ws / "Dovetail/Changed.lean").write_text("def changed := true\n")
+    elif mutation == "pins":
+        (ws / "lean-toolchain").write_text("changed\n")
+    elif mutation == "compiler":
+        (ws / "compiler").write_text("changed\n")
+    elif mutation == "audit":
+        (ws / ".lake/build/bin/dovetail-audit").write_text("changed")
+    elif mutation == "metadata":
+        record = json.loads((cache / (sha + ".json")).read_text())
+        record["payload"]["build"]["sha256"] = "0" * 64
+        (cache / (sha + ".json")).write_text(json.dumps(record))
+    elif mutation == "key":
+        (cache / "key").write_bytes(b"x" * 32)
+    elif mutation == "permissions":
+        (cache / (sha + ".json")).chmod(0o644)
+    else:
+        original = cache / (sha + ".original")
+        (cache / (sha + ".json")).rename(original)
+        (cache / (sha + ".json")).symlink_to(original)
+    recorder = native_build(ELF_X86_64, Completed([], 0, json.dumps(AUDIT_OK), "", 1.0))
+    monkeypatch.setattr(toolkit_module, "run", recorder)
+    rebuilt = kit.build_executable(package, sha)
+    assert rebuilt.ok and not rebuilt.reused and len(recorder.calls) == 3
+    assert rebuilt.sha256 == first.sha256
+
+
+def test_native_cache_follows_dependency_symlinks_and_isolates_workspaces(ws, tmp_path, cached_native):
+    package, _, _, _ = cached_native
+    dependency = tmp_path / "dependency"
+    dependency.mkdir()
+    source = dependency / "Imported.lean"
+    source.write_text("def x := 1\n")
+    packages = ws / ".lake/packages"
+    packages.mkdir()
+    (packages / "dependency").symlink_to(dependency, target_is_directory=True)
+    (dependency / "cycle").symlink_to(dependency, target_is_directory=True)
+    before = native_cache.inputs(ws, package)
+    source.write_text("def x := 2\n")
+    assert native_cache.inputs(ws, package) != before
+    assert workspace_module.executables_root(ws) != workspace_module.executables_root(ws.with_name("other"))
+
+
+def test_native_cache_rejects_source_changes_during_build(kit, ws, monkeypatch, cached_native):
+    package, sha, _, _ = cached_native
+    (ws / "Dovetail/Changed.lean").write_text("def changed := true\n")
+    recorder = native_build(ELF_X86_64, Completed([], 0, json.dumps(AUDIT_OK), "", 1.0))
+    original = recorder.results[-1]
+
+    def mutate(argv):
+        (ws / "Dovetail/Changed.lean").write_text("def changed := false\n")
+        return original
+
+    recorder.results[-1] = mutate
+    monkeypatch.setattr(toolkit_module, "run", recorder)
+    build = kit.build_executable(package, sha)
+    assert not build.ok and "changed during" in build.diagnostics
+
+
+def test_native_cache_does_not_skip_checks_for_overridden_search_paths(ws, cached_native, monkeypatch):
+    package, _, _, _ = cached_native
+    monkeypatch.setenv("LEAN_PATH", "/another/source/tree")
+    with pytest.raises(OSError, match="external Lean"):
+        native_cache.inputs(ws, package)
+
+
+def test_native_cache_refuses_untracked_external_dependency_sources(ws, cached_native):
+    package, _, _, _ = cached_native
+    (ws / "lake-manifest.json").write_text('{"packages":[{"type":"path","dir":"/outside"}]}')
+    with pytest.raises(OSError, match="external path dependencies"):
+        native_cache.inputs(ws, package)
+
+
+def test_setup_builds_selected_targets_in_one_dependency_graph(ws, monkeypatch):
+    calls = []
+    monkeypatch.setattr(workspace_module, "pinned_commit", lambda source: "a" * 40)
+    monkeypatch.setattr(workspace_module, "clone", lambda *args: "present")
+    monkeypatch.setattr(workspace_module, "populate_lake", lambda *args: "present")
+    monkeypatch.setattr(workspace_module, "sync_exchange", lambda *args: {"changed": [], "removed": []})
+
+    def build(workspace, targets, timeout, log_dir):
+        calls.append(targets)
+        return Completed([], 0, "", "", 1)
+
+    monkeypatch.setattr(workspace_module, "build", build)
+    report = workspace_module.setup(workspace=ws, sibling=ws, exchange_targets=("Dovetail.Exchange.DataAccess",),
+                                    extra_targets=("Dovetail.Exchange.DataAccess",), echo=lambda text: None)
+    assert calls == [[*workspace_module.BASE_TARGETS, "Dovetail.Exchange.DataAccess"]]
+    assert all(step.ok for step in report.steps)

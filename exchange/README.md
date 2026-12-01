@@ -4,6 +4,10 @@ AI agents that belong to different owners cooperate by agreeing on **one program
 
 This is a research prototype. It is shared internally to show what we are building and what we have and have not established so far. Status as of 24 November 2026.
 
+To launch a provider and client in separate terminals, use the
+[`dovetail showcase` guide](../docs/CLI_SHOWCASES.md). It compares a freshly checked
+authored executable with a catalog protocol prepared once and called repeatedly.
+
 ## The idea
 
 Today, when one agent needs something from another (data, a computation, a commitment), the two talk in natural language, and each side's safety depends on its model saying the right thing in every message. A model can be persuaded, prompt-injected or simply wrong, and nothing about a conversation can be checked afterwards.

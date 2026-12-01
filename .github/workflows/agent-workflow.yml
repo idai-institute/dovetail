@@ -8,6 +8,9 @@ on:
       - 'DovetailNodeCore.lean'
       - 'DovetailAudit.lean'
       - 'exchange/src/**'
+      - 'exchange/demo/scenarios/benchmark/**'
+      - 'exchange/lean/**'
+      - 'exchange/tests/lean/test_showcase_lean.py'
       - 'exchange/tests/dovetail/**'
       - 'exchange/pyproject.toml'
       - 'exchange/uv.lock'
@@ -75,6 +78,12 @@ jobs:
           fi
       - name: Verify the resource scope and build the trusted tools
         run: python3 scripts/resource_limited_run.py -- lake build dovetail-audit dovetail-node-core Dovetail.Consensus.UnanimousBallot Dovetail.Runtime.ProjectionProof
+      - name: Prepare the authored showcase checking workspace
+        run: python3 scripts/resource_limited_run.py -- exchange/.venv/bin/dovetail showcase setup --workspace "$RUNNER_TEMP/showcase-checker/dovetail"
+      - name: Compile the authored showcase certificate templates with real Lean
+        env:
+          PXC_DOVETAIL_WORKSPACE: ${{ runner.temp }}/showcase-checker/dovetail
+        run: python3 scripts/resource_limited_run.py -- exchange/.venv/bin/python -m pytest -q exchange/tests/lean/test_showcase_lean.py -m lean --junitxml="$RUNNER_TEMP/showcase-lean.xml"
       - name: Prepare the independent Ethereum proof backend
         working-directory: ethereum
         run: |
@@ -92,5 +101,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: agent-workflow-${{ github.sha }}-${{ github.run_id }}
-          path: ${{ runner.temp }}/agent-workflow.xml
+          path: |
+            ${{ runner.temp }}/agent-workflow.xml
+            ${{ runner.temp }}/showcase-lean.xml
           if-no-files-found: warn

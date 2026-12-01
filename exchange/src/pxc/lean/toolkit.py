@@ -44,7 +44,7 @@ from pxc.core.models import (AGENT_ID, CheckReceipt, CompileResult, ExecutableBu
 from pxc.core.release_ceiling import (CHECK_NAME, axiom_problems, ceiling_check_text, ceiling_digest, parse_axioms,
                                       proof_name, side_module)
 
-from . import native
+from . import native, native_cache
 from .lock import workspace_lock
 from .runner import LIMITER, Completed, limited, run
 from .workspace import executables_root, receipts_root
@@ -116,6 +116,8 @@ def last_json_line(text: str) -> dict[str, Any]:
 
 class LeanToolkit:
     """Real Lean toolkit over a `pxc setup-dovetail` workspace."""
+
+    persistent_native_cache = True
 
     def __init__(self, workspace: Path | None = None, receipts_dir: Path | None = None,
                  clock: Clock | None = None, *, seal_timeout_s: int = 3600,
@@ -288,7 +290,17 @@ class LeanToolkit:
         with workspace_lock(self.workspace):
             for rel, text in package.files.items():
                 self._write(rel, text)
+            try:
+                cache_key = native_cache.inputs(self.workspace, package)
+            except OSError:
+                cache_key = None
+            if cache_key is not None:
+                previous = native_cache.load(directory, package, cache_key)
+                if previous is not None:
+                    return previous.model_copy(update={"duration_s": round(time.monotonic() - started, 3)})
             native.prepare(directory, self.workspace, package.files[entry])
+            # keep: Lake trusts existing outputs when inputs match; a cache miss must replace the executable.
+            native.executable(directory).unlink(missing_ok=True)
             built = self._run_in(directory, ["lake", "build", native.TARGET], timeout_s,
                                  self._log("exec-build", label))
             if not built.ok:
@@ -303,19 +315,31 @@ class LeanToolkit:
             audit_bin = self.workspace / ".lake" / "build" / "bin" / "dovetail-audit"
             audited = self._run_in(directory, ["lake", "env", str(audit_bin), "--code", native.ROOT, "main"],
                                    timeout_s, self._log("exec-audit", label))
-        try:
-            report = last_json_line(audited.stdout) if audited.ok else {}
-        except (LeanError, json.JSONDecodeError):
-            report = {}
-        problems = native.audit_problems(report) if audited.ok else [
-            "the compiled-code audit failed:\n" + BANNER.sub("", audited.output).strip()[-4000:]]
-        if problems:
-            return failed("\n".join(problems), audited.log_path)
-        binary = native.executable(directory)
-        return ExecutableBuild(ok=True, package_sha256=package_sha256, entrypoint=entry, path=str(binary),
-                               sha256=sha256_file(binary), architecture=native.elf_architecture(binary),
-                               audit=report, log_path=audited.log_path,
-                               duration_s=round(time.monotonic() - started, 3))
+            try:
+                report = last_json_line(audited.stdout) if audited.ok else {}
+            except (LeanError, json.JSONDecodeError):
+                report = {}
+            problems = native.audit_problems(report) if audited.ok else [
+                "the compiled-code audit failed:\n" + BANNER.sub("", audited.output).strip()[-4000:]]
+            if problems:
+                return failed("\n".join(problems), audited.log_path)
+            if cache_key is not None:
+                try:
+                    if native_cache.inputs(self.workspace, package) != cache_key:
+                        return failed("verification inputs changed during the native build", audited.log_path)
+                except OSError:
+                    return failed("verification inputs disappeared during the native build", audited.log_path)
+            binary = native.executable(directory)
+            build = ExecutableBuild(ok=True, package_sha256=package_sha256, entrypoint=entry, path=str(binary),
+                                    sha256=sha256_file(binary), architecture=native.elf_architecture(binary),
+                                    audit=report, log_path=audited.log_path, inputs_sha256=cache_key,
+                                    duration_s=round(time.monotonic() - started, 3))
+            if cache_key is not None:
+                try:
+                    native_cache.save(directory, package, cache_key, build)
+                except (OSError, ValueError):
+                    pass
+            return build
 
     def run_executable(self, build: ExecutableBuild, stdin: str, timeout_s: int = 600,
                        env: dict[str, Any] | None = None) -> RunResult:

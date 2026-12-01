@@ -11,6 +11,8 @@ commands remain available for the earlier exchange workflows.
 For a ready-to-present three-node voting or local-Ethereum scenario, use the
 [live demo runner](LIVE_DEMOS.md). To contribute a new protocol through the same
 tool interface, follow [library submissions](LIBRARY_CONTRIBUTIONS.md#submit-through-dovetail).
+For separate terminal participants demonstrating a custom executable and a fast
+catalog protocol, use the [CLI showcases](CLI_SHOWCASES.md).
 
 ## Setup and discovery
 
