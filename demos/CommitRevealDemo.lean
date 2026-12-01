@@ -8,7 +8,11 @@ open Dovetail.Examples.CommitReveal
 group with three elements, on the specified installation and on three that each
 break one premise. For every sum of the other values it prints the output under
 revealing and under the rule that withholds when the sum already is the target,
-and the last revealer's totals for a prize of two on the output zero. -/
+and the last revealer's totals for a prize of two on the output zero. It then
+runs the rule that drops a withholder and runs the round again: over every sum
+and every output of the round run again, how often withholding on a miss
+reaches the target with one rerun and with two, and the totals. A last
+installation has a deposit of one, half the prize. -/
 
 def sums : List (ZMod 3) := [0, 1, 2]
 
@@ -30,6 +34,31 @@ def total (s : Installation) (rule : ZMod 3 → Bool) : Int :=
     (if s.emit rule h == 0 then (2 : Int) else 0) -
       (if rule h then (s.forfeited : Int) else 0)).foldl (· + ·) 0
 
+/-- Every sum of the other values with every output of a round run again. -/
+def pairs : List (ZMod 3 × ZMod 3) := sums.flatMap fun h => sums.map fun fresh => (h, fresh)
+
+/-- The same with the output of a second round run again. -/
+def triples : List (ZMod 3 × ZMod 3 × ZMod 3) :=
+  sums.flatMap fun h => sums.flatMap fun fresh => sums.map fun last => (h, fresh, last)
+
+def rerunHits (s : Installation) : Nat :=
+  (pairs.filter fun d => s.rerunEmit missRule d.1 d.2 == 0).length
+
+def rerunTwiceHits (s : Installation) : Nat :=
+  (triples.filter fun d => s.rerunEmitTwice missRule d.1 d.2.1 d.2.2 == 0).length
+
+/-- The last revealer's total over the nine pairs when it withholds on a miss
+with one rerun: a prize of two when the output is zero, less what it forfeits
+when it withholds. -/
+def rerunTotal (s : Installation) : Int :=
+  (pairs.map fun d =>
+    (if s.rerunEmit missRule d.1 d.2 == 0 then (2 : Int) else 0) -
+      (if missRule (s.emit reveal d.1) then (s.forfeited : Int) else 0)).foldl (· + ·) 0
+
+/-- Its total over the nine pairs when it never withholds. -/
+def quietTotal (s : Installation) : Int :=
+  (pairs.map fun d => if s.emit reveal d.1 == 0 then (2 : Int) else 0).foldl (· + ·) 0
+
 def installationJson (s : Installation) : Lean.Json :=
   Lean.Json.mkObj [
     ("posted", Lean.toJson s.posted),
@@ -39,7 +68,13 @@ def installationJson (s : Installation) : Lean.Json :=
     ("reveal_target_hits", Lean.toJson (targetHits s reveal)),
     ("greedy_target_hits", Lean.toJson (targetHits s greedyRule)),
     ("reveal_total", Lean.toJson (total s reveal)),
-    ("greedy_total", Lean.toJson (total s greedyRule))]
+    ("greedy_total", Lean.toJson (total s greedyRule)),
+    ("rerun_draws", Lean.toJson pairs.length),
+    ("rerun_target_hits", Lean.toJson (rerunHits s)),
+    ("rerun_twice_draws", Lean.toJson triples.length),
+    ("rerun_twice_target_hits", Lean.toJson (rerunTwiceHits s)),
+    ("rerun_quiet_total", Lean.toJson (quietTotal s)),
+    ("rerun_total", Lean.toJson (rerunTotal s))]
 
 def main : IO Unit := do
   let output := Lean.Json.mkObj [
@@ -50,5 +85,6 @@ def main : IO Unit := do
     ("specified", installationJson specified),
     ("leaky", installationJson leaky),
     ("unbound", installationJson unbound),
-    ("unenforced", installationJson unenforced)]
+    ("unenforced", installationJson unenforced),
+    ("modest", installationJson modest)]
   IO.println output.compress

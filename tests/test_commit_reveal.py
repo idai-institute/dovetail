@@ -10,6 +10,7 @@ MANIFEST = "protocols/commit-reveal-beacon.json"
 COMMITMENTS = "sound-commitments"
 ENTROPY = "honest-entropy"
 DEPOSIT = "enforced-deposit"
+RERUN = "dropped-withholder"
 
 
 class CommitRevealTests(unittest.TestCase):
@@ -52,6 +53,40 @@ class CommitRevealTests(unittest.TestCase):
         self.assertEqual(unenforced["reveal_total"], 2)
         self.assertEqual(unenforced["greedy_total"], 4)
 
+    def test_one_rerun_reaches_the_target_less_often_than_leaving_out(self):
+        specified = self.demo["specified"]
+        self.assertEqual(specified["rerun_draws"], 9)
+        self.assertEqual(specified["rerun_target_hits"], 5)
+        # Leaving the value out reaches the target at two sums of three, six draws of nine.
+        self.assertLess(specified["rerun_target_hits"],
+                        3 * specified["greedy_target_hits"])
+
+    def test_a_withholder_that_is_not_dropped_does_better(self):
+        specified = self.demo["specified"]
+        self.assertEqual(specified["rerun_twice_draws"], 27)
+        self.assertEqual(specified["rerun_twice_target_hits"], 19)
+        self.assertGreater(specified["rerun_twice_target_hits"],
+                           3 * specified["rerun_target_hits"])
+
+    def test_enforced_deposit_makes_rerunning_cost(self):
+        specified = self.demo["specified"]
+        self.assertEqual(specified["rerun_quiet_total"], 6)
+        self.assertEqual(specified["rerun_total"], -2)
+
+    def test_uncollected_deposit_makes_rerunning_pay(self):
+        unenforced = self.demo["unenforced"]
+        self.assertEqual(unenforced["rerun_quiet_total"], 6)
+        self.assertEqual(unenforced["rerun_total"], 10)
+
+    def test_a_smaller_deposit_deters_rerunning_and_not_leaving_out(self):
+        modest = self.demo["modest"]
+        self.assertEqual(modest["posted"], 1)
+        self.assertEqual(modest["forfeited"], 1)
+        self.assertEqual(modest["reveal_total"], 2)
+        self.assertEqual(modest["greedy_total"], 3)
+        self.assertEqual(modest["rerun_quiet_total"], 6)
+        self.assertEqual(modest["rerun_total"], 4)
+
     def check_policy(self, *args):
         return subprocess.run([sys.executable, "scripts/dovetail.py", "check", MANIFEST,
                                "--json", "--strict-assumptions", *args],
@@ -79,6 +114,32 @@ class CommitRevealTests(unittest.TestCase):
             "--ban-assumption", "commitment/hiding")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("commitment/hiding", result.stdout + result.stderr)
+
+
+    def test_rerun_bound_requires_no_deposit(self):
+        result = self.check_policy(
+            "--claim", "deployment/one-rerun-bounds-the-probability-of-every-set-of-outputs",
+            "--allow-package", COMMITMENTS, "--allow-package", ENTROPY,
+            "--allow-package", RERUN,
+            "--ban-assumption", "deposit/forfeited-as-posted")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_rerun_incentive_requires_only_the_deposit(self):
+        result = self.check_policy(
+            "--claim", "deployment/no-rerun-pays-when-the-posted-deposit-covers-the-average-gain",
+            "--allow-package", DEPOSIT,
+            "--ban-package", RERUN,
+            "--ban-assumption", "commitment/hiding")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_a_withholder_that_may_stay_rejects_the_rerun_bound(self):
+        result = self.check_policy(
+            "--claim", "deployment/one-rerun-bounds-the-probability-of-every-set-of-outputs",
+            "--allow-package", COMMITMENTS, "--allow-package", ENTROPY,
+            "--allow-package", RERUN,
+            "--ban-assumption", "rerun/withholder-is-dropped")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("rerun/withholder-is-dropped", result.stdout + result.stderr)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,7 @@
 import Dovetail.Finance.Swap.Plans
 import Dovetail.Finance.Swap.Frictions
 import Dovetail.Finance.Swap.Contract
+import Dovetail.Finance.Swap.Completion
 import Dovetail.Protocol.Verification
 
 /-! Certificate for a hashed timelock swap with a moving price.
@@ -29,6 +30,28 @@ plan where honest play is not an equilibrium.
 
 Frictions, at the level of the payoffs and not of the arena: a cost of waiting
 for tokens that return only at a timeout, and a pledge from the participant.
+
+Completing against walking away: whatever plan the players follow, there is a
+range of rates at which completing on every price path leaves the initiator at
+least the same gain over keeping its tokens and the participant at least as
+much, and the range has an interior when a premium is positive and the plan
+fails to complete on a path of positive probability. A collateral and a pledge
+make each decision of completing right. On the second instance a rate of
+ninety-two with a collateral of twelve and a pledge of five is better for both
+than the plan with walking away. The pledge is in the payoffs and not in the
+arena, and without it honest play at that rate is not a Nash profile. A
+collateral alone at the unchanged rate makes honest play a Nash profile and
+costs the initiator five; without a pledge no terms at which honest play is a
+Nash profile on that market leave the initiator as well off as the plan with
+walking away. The improvement at ninety-two survives a cost of locked capital
+of up to a quarter of the amount locked.
+
+No pledge is needed when the participant's premium on the new rate covers the
+expected price after a rise: honest play at the new terms is then a Nash
+profile of the arena's game and is no worse for either party. With the
+participant's premium at three tenths, a rate of ninety-four with a collateral
+of fourteen is such terms, and both parties do strictly better than under the
+plan with walking away.
 
 The contract as a component: the two locks as a service, with an invariant
 that holds after every client program.
@@ -132,6 +155,277 @@ theorem volatile_completion : completionChance volatile.market cautious = 3 / 4 
   show (1 / 2 : ℝ) * (1 / 2) * 1 + 1 / 2 * (1 - 1 / 2) * 1 + (1 - 1 / 2) * (1 / 2) * 1 +
     (1 - 1 / 2) * (1 - 1 / 2) * 0 = 3 / 4
   norm_num
+
+/-- The second swap at a rate of ninety-two with a collateral of twelve. -/
+def settledTerms : Terms :=
+  ⟨92, 12, 1 / 4, 1 / 4, by norm_num, by norm_num, by norm_num, by norm_num⟩
+
+def settled : Setting := ⟨settledTerms, volatileMarket⟩
+
+/-- No cost of waiting and a pledge of five from the participant. -/
+def settledPledge : Frictions := pledged 5 (by norm_num)
+
+/-- The initiator's payoff from the plan with walking away. -/
+theorem cautious_initiator (θ : (arena volatile).Types) :
+    ((context volatile).game θ (environment volatile) (environment_mem volatile)).payoff
+      (planned volatile cautious) 0 = 130 := by
+  rw [plan_initiator_payoff, expect_eq]
+  show (1 / 2 : ℝ) * (1 / 2) * ((1 + 1 / 4) * (100 * (6 / 5) * (6 / 5))) +
+      1 / 2 * (1 - 1 / 2) * ((1 + 1 / 4) * (100 * (6 / 5) * (4 / 5))) +
+      (1 - 1 / 2) * (1 / 2) * ((1 + 1 / 4) * (100 * (4 / 5) * (6 / 5))) +
+      (1 - 1 / 2) * (1 - 1 / 2) * (100 - 0) = 130
+  norm_num
+
+/-- The participant's payoff from the plan with walking away. -/
+theorem cautious_participant (θ : (arena volatile).Types) :
+    ((context volatile).game θ (environment volatile) (environment_mem volatile)).payoff
+      (planned volatile cautious) 1 = 439 / 4 := by
+  rw [plan_participant_expect, expect_eq]
+  show (1 / 2 : ℝ) * (1 / 2) * ((1 + 1 / 4) * 100) +
+      1 / 2 * (1 - 1 / 2) * ((1 + 1 / 4) * 100) +
+      (1 - 1 / 2) * (1 / 2) * ((1 + 1 / 4) * 100) +
+      (1 - 1 / 2) * (1 - 1 / 2) * (100 * (4 / 5) * (4 / 5) + 0) = 439 / 4
+  norm_num
+
+/-- Completing on every path at the new terms is better for both than the plan
+with walking away at the old ones. -/
+theorem settled_better (θ : (arena volatile).Types) :
+    ((context volatile).game θ (environment volatile) (environment_mem volatile)).payoff
+          (planned volatile cautious) 0 - volatile.terms.rate <
+        expect volatile.market
+            (fun x => initiatorNet settledTerms settledPledge (price volatile.market x)
+              completed) - settledTerms.rate ∧
+      ((context volatile).game θ (environment volatile) (environment_mem volatile)).payoff
+          (planned volatile cautious) 1 <
+        expect volatile.market
+          (fun x => participantNet settledTerms settledPledge (price volatile.market x)
+            completed) := by
+  refine completion_better volatile θ cautious settledTerms settledPledge rfl rfl ?_ ?_
+  · rw [cautious_participant]
+    show (439 / 4 : ℝ) < (1 + 1 / 4) * 92
+    norm_num
+  · rw [cautious_initiator]
+    show (92 : ℝ) < (1 + 1 / 4) * (100 * (1 / 2 * (6 / 5) + (1 - 1 / 2) * (4 / 5)) *
+      (1 / 2 * (6 / 5) + (1 - 1 / 2) * (4 / 5))) + 100 - 130
+    norm_num
+
+/-- At the new terms each decision of completing is right. -/
+theorem settled_right : CompletingRight volatile.market settledTerms settledPledge := by
+  refine completion_enforced volatile.market settledTerms 5 (by norm_num) ?_ ?_
+  · show (92 : ℝ) - (1 + 1 / 4) * (100 * (4 / 5) * (4 / 5)) ≤ 12
+    norm_num
+  · show (100 : ℝ) * (6 / 5) * (1 / 2 * (6 / 5) + (1 - 1 / 2) * (4 / 5)) - (1 + 1 / 4) * 92 ≤ 5
+    norm_num
+
+/-- Without the pledge, honest play at the new terms is not a Nash profile of
+the arena's game: the participant keeps its token after a rise. -/
+theorem settled_needs_pledge (θ : (arena settled).Types) :
+    ¬ ((context settled).game θ (environment settled) (environment_mem settled)).Nash
+      (honest settled) := by
+  refine participant_option_breaks settled θ ?_ ?_
+  · show (0 : ℝ) < 1 / 2
+    norm_num
+  · show (1 + 1 / 4 : ℝ) * 92 < 100 * (6 / 5) * (1 / 2 * (6 / 5) + (1 - 1 / 2) * (4 / 5))
+    norm_num
+
+/-- The second swap at its rate of one hundred with a collateral of twenty and
+no pledge: the remedy of a deposit from the initiator, at an unchanged rate. -/
+def remedyTerms : Terms :=
+  ⟨100, 20, 1 / 4, 1 / 4, by norm_num, by norm_num, by norm_num, by norm_num⟩
+
+def remedy : Setting := ⟨remedyTerms, volatileMarket⟩
+
+/-- With the collateral alone, honest play is a Nash profile of the arena's
+game and the swap completes on every path. The initiator's gain over keeping
+its tokens is twenty-five, below the thirty of the plan with walking away, and
+the participant's payoff is one hundred and twenty-five. -/
+theorem remedy_completes (θ : (arena remedy).Types) :
+    ((context remedy).game θ (environment remedy) (environment_mem remedy)).Nash
+        (honest remedy) ∧
+      ((context remedy).game θ (environment remedy) (environment_mem remedy)).payoff
+          (honest remedy) 0 - remedy.terms.rate = 25 ∧
+      ((context remedy).game θ (environment remedy) (environment_mem remedy)).payoff
+          (honest remedy) 1 = 125 := by
+  refine ⟨honest_nash_expected remedy θ ?_ ?_, ?_, ?_⟩
+  · refine (collateral_covers_iff remedy.market remedy.terms).mpr ?_
+    show (100 : ℝ) - (1 + 1 / 4) * (100 * (4 / 5) * (4 / 5)) ≤ 20
+    norm_num
+  · show (100 : ℝ) * (6 / 5) * (1 / 2 * (6 / 5) + (1 - 1 / 2) * (4 / 5)) ≤ (1 + 1 / 4) * 100
+    norm_num
+  · rw [honest_initiator_payoff]
+    show (1 + 1 / 4 : ℝ) * (100 * (1 / 2 * (6 / 5) + (1 - 1 / 2) * (4 / 5)) *
+      (1 / 2 * (6 / 5) + (1 - 1 / 2) * (4 / 5))) - 100 = 25
+    norm_num
+  · rw [honest_participant_payoff]
+    show (1 + 1 / 4 : ℝ) * 100 = 125
+    norm_num
+
+/-- The second market at any terms. -/
+def volatileAt (t : Terms) : Setting := ⟨t, volatileMarket⟩
+
+/-- Without a pledge, at any terms with the same premiums at which honest play
+is a Nash profile on the second market, the initiator's gain over keeping its
+tokens is at most twenty-nine, below the thirty of the plan with walking away. -/
+theorem bare_completion_costs (t : Terms) (θ : (arena (volatileAt t)).Types)
+    (sameInitiator : t.initiatorPremium = 1 / 4)
+    (sameParticipant : t.participantPremium = 1 / 4)
+    (nash : ((context (volatileAt t)).game θ (environment (volatileAt t))
+      (environment_mem (volatileAt t))).Nash (honest (volatileAt t))) :
+    ((context (volatileAt t)).game θ (environment (volatileAt t))
+      (environment_mem (volatileAt t))).payoff (honest (volatileAt t)) 0 - t.rate ≤ 29 := by
+  have canRise : (0 : ℝ) < 1 / 2 := by norm_num
+  have canFall : (1 / 2 : ℝ) < 1 := by norm_num
+  have conditions := (honest_nash_iff (volatileAt t) θ canRise canFall).mp nash
+  have upper : (100 : ℝ) * (6 / 5) * (1 / 2 * (6 / 5) + (1 - 1 / 2) * (4 / 5)) ≤
+      (1 + t.participantPremium) * t.rate := conditions.2
+  have rise : (100 : ℝ) * (6 / 5) * (1 / 2 * (6 / 5) + (1 - 1 / 2) * (4 / 5)) = 120 := by
+    norm_num
+  have full : (1 + 1 / 4 : ℝ) * (100 * (1 / 2 * (6 / 5) + (1 - 1 / 2) * (4 / 5)) *
+      (1 / 2 * (6 / 5) + (1 - 1 / 2) * (4 / 5))) = 125 := by
+    norm_num
+  rw [rise, sameParticipant] at upper
+  rw [honest_initiator_payoff]
+  show (1 + t.initiatorPremium) * (100 * (1 / 2 * (6 / 5) + (1 - 1 / 2) * (4 / 5)) *
+    (1 / 2 * (6 / 5) + (1 - 1 / 2) * (4 / 5))) - t.rate ≤ 29
+  rw [sameInitiator, full]
+  linarith [upper]
+
+/-- The improvement at ninety-two survives a cost of locked capital of up to a
+quarter of the amount locked, charged to the initiator on its collateral and to
+the participant on its pledge. -/
+theorem settled_with_capital_cost (θ : (arena volatile).Types) (cost : ℝ)
+    (within : cost ≤ 1 / 4) :
+    ((context volatile).game θ (environment volatile) (environment_mem volatile)).payoff
+          (planned volatile cautious) 0 - volatile.terms.rate ≤
+        expect volatile.market
+            (fun x => initiatorNet settledTerms settledPledge (price volatile.market x)
+              completed) - settledTerms.rate - cost * settledTerms.collateral ∧
+      ((context volatile).game θ (environment volatile) (environment_mem volatile)).payoff
+          (planned volatile cautious) 1 <
+        expect volatile.market
+            (fun x => participantNet settledTerms settledPledge (price volatile.market x)
+              completed) - cost * settledPledge.pledge := by
+  have full : (1 + 1 / 4 : ℝ) * (100 * (1 / 2 * (6 / 5) + (1 - 1 / 2) * (4 / 5)) *
+      (1 / 2 * (6 / 5) + (1 - 1 / 2) * (4 / 5))) = 125 := by
+    norm_num
+  have premium : (1 + 1 / 4 : ℝ) * 92 = 115 := by norm_num
+  rw [cautious_initiator, cautious_participant, initiatorNet_expected, participantNet_expected]
+  show (130 : ℝ) - 100 ≤ (1 + 1 / 4) * (100 * (1 / 2 * (6 / 5) + (1 - 1 / 2) * (4 / 5)) *
+      (1 / 2 * (6 / 5) + (1 - 1 / 2) * (4 / 5))) - 92 - cost * 12 ∧
+    (439 / 4 : ℝ) < (1 + 1 / 4) * 92 - cost * 5
+  rw [full, premium]
+  constructor
+  · linarith [within]
+  · linarith [within]
+
+/-- The second instance with a participant that values the initiator's tokens
+three tenths above the market. -/
+def keenTerms : Terms :=
+  ⟨100, 0, 1 / 4, 3 / 10, by norm_num, le_refl 0, by norm_num, by norm_num⟩
+
+def keen : Setting := ⟨keenTerms, volatileMarket⟩
+
+/-- A rate of ninety-four with a collateral of fourteen and no pledge. -/
+def keenSecuredTerms : Terms :=
+  ⟨94, 14, 1 / 4, 3 / 10, by norm_num, by norm_num, by norm_num, by norm_num⟩
+
+def keenSecured : Setting := ⟨keenSecuredTerms, volatileMarket⟩
+
+theorem keen_initiator_right : InitiatorRight keen.terms keen.market cautious := by
+  intro x _
+  rcases x with ⟨first, second⟩
+  cases first with
+  | false =>
+    cases second with
+    | false =>
+      refine ⟨fun h => absurd h (by decide), fun _ => ?_⟩
+      show (1 + 1 / 4 : ℝ) * (100 * (4 / 5) * (4 / 5)) ≤ 100 - 0
+      norm_num
+    | true =>
+      refine ⟨fun _ => ?_, fun h => absurd h (by decide)⟩
+      show (100 : ℝ) - 0 ≤ (1 + 1 / 4) * (100 * (4 / 5) * (6 / 5))
+      norm_num
+  | true =>
+    cases second with
+    | false =>
+      refine ⟨fun _ => ?_, fun h => absurd h (by decide)⟩
+      show (100 : ℝ) - 0 ≤ (1 + 1 / 4) * (100 * (6 / 5) * (4 / 5))
+      norm_num
+    | true =>
+      refine ⟨fun _ => ?_, fun h => absurd h (by decide)⟩
+      show (100 : ℝ) - 0 ≤ (1 + 1 / 4) * (100 * (6 / 5) * (6 / 5))
+      norm_num
+
+theorem keen_participant_right : ParticipantRight keen.terms keen.market cautious := by
+  intro rise
+  cases rise with
+  | false =>
+    refine ⟨fun _ => ?_, fun h => absurd h (by decide)⟩
+    show (100 : ℝ) * (4 / 5) * (1 / 2 * (6 / 5) + (1 - 1 / 2) * (4 / 5)) ≤
+      1 / 2 * ((1 + 3 / 10) * 100) + (1 - 1 / 2) * (100 * (4 / 5) * (4 / 5) + 0)
+    norm_num
+  | true =>
+    refine ⟨fun _ => ?_, fun h => absurd h (by decide)⟩
+    show (100 : ℝ) * (6 / 5) * (1 / 2 * (6 / 5) + (1 - 1 / 2) * (4 / 5)) ≤
+      1 / 2 * ((1 + 3 / 10) * 100) + (1 - 1 / 2) * ((1 + 3 / 10) * 100)
+    norm_num
+
+theorem keen_honest_fails (θ : (arena keen).Types) :
+    ¬ ((context keen).game θ (environment keen) (environment_mem keen)).Nash
+      (honest keen) := by
+  refine initiator_option_breaks keen θ ?_ ?_
+  · show (1 / 2 : ℝ) < 1
+    norm_num
+  · show (1 + 1 / 4 : ℝ) * (100 * (4 / 5) * (4 / 5)) < 100 - 0
+    norm_num
+
+/-- The initiator's gain over keeping its tokens under the plan with walking away. -/
+theorem keen_cautious_gain (θ : (arena keen).Types) :
+    ((context keen).game θ (environment keen) (environment_mem keen)).payoff
+      (planned keen cautious) 0 - keen.terms.rate = 30 := by
+  rw [plan_initiator_payoff, expect_eq]
+  show (1 / 2 : ℝ) * (1 / 2) * ((1 + 1 / 4) * (100 * (6 / 5) * (6 / 5))) +
+      1 / 2 * (1 - 1 / 2) * ((1 + 1 / 4) * (100 * (6 / 5) * (4 / 5))) +
+      (1 - 1 / 2) * (1 / 2) * ((1 + 1 / 4) * (100 * (4 / 5) * (6 / 5))) +
+      (1 - 1 / 2) * (1 - 1 / 2) * (100 - 0) - 100 = 30
+  norm_num
+
+/-- The participant's payoff under the plan with walking away. -/
+theorem keen_cautious_participant (θ : (arena keen).Types) :
+    ((context keen).game θ (environment keen) (environment_mem keen)).payoff
+      (planned keen cautious) 1 = 227 / 2 := by
+  rw [plan_participant_expect, expect_eq]
+  show (1 / 2 : ℝ) * (1 / 2) * ((1 + 3 / 10) * 100) +
+      1 / 2 * (1 - 1 / 2) * ((1 + 3 / 10) * 100) +
+      (1 - 1 / 2) * (1 / 2) * ((1 + 3 / 10) * 100) +
+      (1 - 1 / 2) * (1 - 1 / 2) * (100 * (4 / 5) * (4 / 5) + 0) = 227 / 2
+  norm_num
+
+/-- At ninety-four with a collateral of fourteen and no pledge, honest play is
+a Nash profile of the arena's game, the initiator's gain is thirty-one and the
+participant ends with 122.2. -/
+theorem keenSecured_completes (θ : (arena keenSecured).Types) :
+    ((context keenSecured).game θ (environment keenSecured)
+        (environment_mem keenSecured)).Nash (honest keenSecured) ∧
+      ((context keenSecured).game θ (environment keenSecured)
+          (environment_mem keenSecured)).payoff (honest keenSecured) 0 -
+        keenSecured.terms.rate = 31 ∧
+      ((context keenSecured).game θ (environment keenSecured)
+          (environment_mem keenSecured)).payoff (honest keenSecured) 1 = 611 / 5 := by
+  refine ⟨honest_nash_expected keenSecured θ ?_ ?_, ?_, ?_⟩
+  · refine (collateral_covers_iff keenSecured.market keenSecured.terms).mpr ?_
+    show (94 : ℝ) - (1 + 1 / 4) * (100 * (4 / 5) * (4 / 5)) ≤ 14
+    norm_num
+  · show (100 : ℝ) * (6 / 5) * (1 / 2 * (6 / 5) + (1 - 1 / 2) * (4 / 5)) ≤
+      (1 + 3 / 10) * 94
+    norm_num
+  · rw [honest_initiator_payoff]
+    show (1 + 1 / 4 : ℝ) * (100 * (1 / 2 * (6 / 5) + (1 - 1 / 2) * (4 / 5)) *
+      (1 / 2 * (6 / 5) + (1 - 1 / 2) * (4 / 5))) - 94 = 31
+    norm_num
+  · rw [honest_participant_payoff]
+    show (1 + 3 / 10 : ℝ) * 94 = 611 / 5
+    norm_num
 
 abbrev model : Verification.Model 2 := ⟨arena typical, context typical, honest typical,
   "A hashed timelock swap between an initiator, who holds token a and wants token b, and a participant, who holds one unit of token b. They have agreed a rate. The initiator has locked its tokens, with any collateral, under the hash of a secret only it knows. The participant may lock its token under the same hash; the initiator may then show the secret, which takes the participant's token if it is locked; the participant may then use the secret to take the initiator's tokens. Whatever is still locked returns to its owner, and collateral goes to the participant if it locked and the secret was never shown. The price of token b moves twice, up or down by fixed factors with a fixed probability, and each party sees the price so far before it decides. Each party values the token it wants a fixed fraction above the market. Hashes cannot be inverted, transactions confirm before the deadlines, refunds are collected, and there are no fees and no discounting. The certified instance has a rate of one hundred, no collateral, premiums of a quarter and moves of a tenth with equal chance. Requirements that quantify over settings hold for every rate, collateral, premium and price behaviour."⟩
@@ -313,7 +607,148 @@ def requirements : List (Verification.Requirement model) := [
       phases (outcomeOfEscrow (afterRequests sampleLocks abandonRequests)) = phases abandoned ∧
       phases (outcomeOfEscrow (afterRequests sampleLocks declineRequests)) = phases declined ∧
       phases (outcomeOfEscrow (afterRequests sampleLocks lateRequests)) = phases abandoned ∧
-      phases (outcomeOfEscrow (afterRequests sampleLocks wrongRequests)) = phases abandoned⟩]
+      phases (outcomeOfEscrow (afterRequests sampleLocks wrongRequests)) = phases abandoned⟩,
+  ⟨"completion/any-plan-leaves-a-range-of-rates-at-which-completing-is-no-worse",
+    ∀ (s : Setting) (θ : (arena s).Types) (p : Plan),
+      ((context s).game θ (environment s) (environment_mem s)).payoff (planned s p) 1 ≤
+          (1 + s.terms.participantPremium) *
+            ((1 + s.terms.initiatorPremium) *
+                (s.market.start * drift s.market * drift s.market) + s.terms.rate -
+              ((context s).game θ (environment s) (environment_mem s)).payoff
+                (planned s p) 0) ∧
+        0 ≤ (1 + s.terms.initiatorPremium) *
+              (s.market.start * drift s.market * drift s.market) + s.terms.rate -
+            ((context s).game θ (environment s) (environment_mem s)).payoff (planned s p) 0⟩,
+  ⟨"completion/the-range-has-an-interior-when-the-plan-stalls-on-a-likely-path",
+    ∀ (s : Setting) (θ : (arena s).Types) (p : Plan) (x : Moves),
+      0 < s.terms.initiatorPremium + s.terms.participantPremium → 0 < weight s.market x →
+      (p.lock x.1 && p.reveal x) = false →
+      ((context s).game θ (environment s) (environment_mem s)).payoff (planned s p) 1 <
+        (1 + s.terms.participantPremium) *
+          ((1 + s.terms.initiatorPremium) *
+              (s.market.start * drift s.market * drift s.market) + s.terms.rate -
+            ((context s).game θ (environment s) (environment_mem s)).payoff
+              (planned s p) 0)⟩,
+  ⟨"completion/completing-at-a-rate-in-the-range-is-no-worse-for-either",
+    ∀ (s : Setting) (θ : (arena s).Types) (p : Plan) (t : Terms) (f : Frictions),
+      t.initiatorPremium = s.terms.initiatorPremium →
+      t.participantPremium = s.terms.participantPremium →
+      ((context s).game θ (environment s) (environment_mem s)).payoff (planned s p) 1 ≤
+        (1 + s.terms.participantPremium) * t.rate →
+      t.rate ≤ (1 + s.terms.initiatorPremium) *
+          (s.market.start * drift s.market * drift s.market) + s.terms.rate -
+        ((context s).game θ (environment s) (environment_mem s)).payoff (planned s p) 0 →
+      ((context s).game θ (environment s) (environment_mem s)).payoff (planned s p) 0 -
+            s.terms.rate ≤
+          expect s.market (fun x => initiatorNet t f (price s.market x) completed) - t.rate ∧
+        ((context s).game θ (environment s) (environment_mem s)).payoff (planned s p) 1 ≤
+          expect s.market (fun x => participantNet t f (price s.market x) completed)⟩,
+  ⟨"completion/completing-at-a-rate-strictly-inside-is-better-for-both",
+    ∀ (s : Setting) (θ : (arena s).Types) (p : Plan) (t : Terms) (f : Frictions),
+      t.initiatorPremium = s.terms.initiatorPremium →
+      t.participantPremium = s.terms.participantPremium →
+      ((context s).game θ (environment s) (environment_mem s)).payoff (planned s p) 1 <
+        (1 + s.terms.participantPremium) * t.rate →
+      t.rate < (1 + s.terms.initiatorPremium) *
+          (s.market.start * drift s.market * drift s.market) + s.terms.rate -
+        ((context s).game θ (environment s) (environment_mem s)).payoff (planned s p) 0 →
+      ((context s).game θ (environment s) (environment_mem s)).payoff (planned s p) 0 -
+            s.terms.rate <
+          expect s.market (fun x => initiatorNet t f (price s.market x) completed) - t.rate ∧
+        ((context s).game θ (environment s) (environment_mem s)).payoff (planned s p) 1 <
+          expect s.market (fun x => participantNet t f (price s.market x) completed)⟩,
+  ⟨"completion/collateral-and-pledge-make-each-decision-of-completing-right",
+    ∀ (k : Market) (t : Terms) (amount : ℝ) (nonneg : 0 ≤ amount),
+      t.rate - (1 + t.initiatorPremium) * (k.start * k.down * k.down) ≤ t.collateral →
+      k.start * k.up * drift k - (1 + t.participantPremium) * t.rate ≤ amount →
+      CompletingRight k t (pledged amount nonneg)⟩,
+  ⟨"instance/volatile-swap-at-ninety-two-with-collateral-and-pledge-is-better-for-both",
+    ∀ θ : (arena volatile).Types,
+      ((context volatile).game θ (environment volatile) (environment_mem volatile)).payoff
+          (planned volatile cautious) 0 = 130 ∧
+        ((context volatile).game θ (environment volatile) (environment_mem volatile)).payoff
+          (planned volatile cautious) 1 = 439 / 4 ∧
+        (((context volatile).game θ (environment volatile) (environment_mem volatile)).payoff
+              (planned volatile cautious) 0 - volatile.terms.rate <
+            expect volatile.market
+                (fun x => initiatorNet settledTerms settledPledge (price volatile.market x)
+                  completed) - settledTerms.rate ∧
+          ((context volatile).game θ (environment volatile) (environment_mem volatile)).payoff
+              (planned volatile cautious) 1 <
+            expect volatile.market
+              (fun x => participantNet settledTerms settledPledge (price volatile.market x)
+                completed)) ∧
+        CompletingRight volatile.market settledTerms settledPledge⟩,
+  ⟨"boundary/without-the-pledge-honest-play-at-ninety-two-is-not-nash",
+    ∀ θ : (arena settled).Types,
+      ¬ ((context settled).game θ (environment settled) (environment_mem settled)).Nash
+        (honest settled)⟩,
+  ⟨"instance/collateral-alone-at-the-same-rate-completes-and-costs-the-initiator",
+    ∀ θ : (arena remedy).Types,
+      ((context remedy).game θ (environment remedy) (environment_mem remedy)).Nash
+          (honest remedy) ∧
+        ((context remedy).game θ (environment remedy) (environment_mem remedy)).payoff
+            (honest remedy) 0 - remedy.terms.rate = 25 ∧
+        ((context remedy).game θ (environment remedy) (environment_mem remedy)).payoff
+            (honest remedy) 1 = 125⟩,
+  ⟨"boundary/without-a-pledge-terms-that-always-complete-leave-the-initiator-below-thirty",
+    ∀ (t : Terms) (θ : (arena (volatileAt t)).Types),
+      t.initiatorPremium = 1 / 4 → t.participantPremium = 1 / 4 →
+      ((context (volatileAt t)).game θ (environment (volatileAt t))
+        (environment_mem (volatileAt t))).Nash (honest (volatileAt t)) →
+      ((context (volatileAt t)).game θ (environment (volatileAt t))
+        (environment_mem (volatileAt t))).payoff (honest (volatileAt t)) 0 - t.rate ≤ 29⟩,
+  ⟨"instance/the-improvement-at-ninety-two-survives-a-capital-cost-of-a-quarter",
+    ∀ (θ : (arena volatile).Types) (cost : ℝ), cost ≤ 1 / 4 →
+      ((context volatile).game θ (environment volatile) (environment_mem volatile)).payoff
+            (planned volatile cautious) 0 - volatile.terms.rate ≤
+          expect volatile.market
+              (fun x => initiatorNet settledTerms settledPledge (price volatile.market x)
+                completed) - settledTerms.rate - cost * settledTerms.collateral ∧
+        ((context volatile).game θ (environment volatile) (environment_mem volatile)).payoff
+            (planned volatile cautious) 1 <
+          expect volatile.market
+              (fun x => participantNet settledTerms settledPledge (price volatile.market x)
+                completed) - cost * settledPledge.pledge⟩,
+  ⟨"completion/without-a-pledge-honest-play-at-a-rate-in-the-range-is-nash-and-no-worse",
+    ∀ (s : Setting) (θ : (arena s).Types) (p : Plan) (t : Terms)
+      (θ' : (arena (s.withTerms t)).Types),
+      t.initiatorPremium = s.terms.initiatorPremium →
+      t.participantPremium = s.terms.participantPremium →
+      t.rate - (1 + t.initiatorPremium) *
+        (s.market.start * s.market.down * s.market.down) ≤ t.collateral →
+      s.market.start * s.market.up * drift s.market ≤ (1 + t.participantPremium) * t.rate →
+      ((context s).game θ (environment s) (environment_mem s)).payoff (planned s p) 1 ≤
+        (1 + s.terms.participantPremium) * t.rate →
+      t.rate ≤ (1 + s.terms.initiatorPremium) *
+          (s.market.start * drift s.market * drift s.market) + s.terms.rate -
+        ((context s).game θ (environment s) (environment_mem s)).payoff (planned s p) 0 →
+      ((context (s.withTerms t)).game θ' (environment (s.withTerms t))
+          (environment_mem (s.withTerms t))).Nash (honest (s.withTerms t)) ∧
+        ((context s).game θ (environment s) (environment_mem s)).payoff (planned s p) 0 -
+            s.terms.rate ≤
+          ((context (s.withTerms t)).game θ' (environment (s.withTerms t))
+            (environment_mem (s.withTerms t))).payoff (honest (s.withTerms t)) 0 - t.rate ∧
+        ((context s).game θ (environment s) (environment_mem s)).payoff (planned s p) 1 ≤
+          ((context (s.withTerms t)).game θ' (environment (s.withTerms t))
+            (environment_mem (s.withTerms t))).payoff (honest (s.withTerms t)) 1⟩,
+  ⟨"instance/collateral-alone-at-a-lower-rate-is-an-equilibrium-and-better-for-both",
+    ∀ (θ : (arena keen).Types) (θ' : (arena keenSecured).Types),
+      ¬ ((context keen).game θ (environment keen) (environment_mem keen)).Nash
+          (honest keen) ∧
+        ((context keen).game θ (environment keen) (environment_mem keen)).Nash
+          (planned keen cautious) ∧
+        ((context keen).game θ (environment keen) (environment_mem keen)).payoff
+          (planned keen cautious) 0 - keen.terms.rate = 30 ∧
+        ((context keen).game θ (environment keen) (environment_mem keen)).payoff
+          (planned keen cautious) 1 = 227 / 2 ∧
+        ((context keenSecured).game θ' (environment keenSecured)
+          (environment_mem keenSecured)).Nash (honest keenSecured) ∧
+        ((context keenSecured).game θ' (environment keenSecured)
+            (environment_mem keenSecured)).payoff (honest keenSecured) 0 -
+          keenSecured.terms.rate = 31 ∧
+        ((context keenSecured).game θ' (environment keenSecured)
+          (environment_mem keenSecured)).payoff (honest keenSecured) 1 = 611 / 5⟩]
 
 abbrev bundle : Verification.Bundle 2 := ⟨model, requirements, List.cons_ne_nil _ _, by decide⟩
 
@@ -323,7 +758,8 @@ theorem certificate : Verification.Certificate bundle := by
     or_false] at member
   rcases member with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
     rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+    rfl | rfl | rfl | rfl | rfl | rfl
   · exact fun s θ σ conforming h reached =>
       initiator_safe_against_any s θ σ conforming h reached
   · exact fun s θ σ conforming h reached =>
@@ -366,5 +802,27 @@ theorem certificate : Verification.Certificate bundle := by
   · exact fun Secret Hash inst L s c x =>
       ⟨@claim_needs Secret Hash inst L s c x, @refund_needs Secret Hash L s c⟩
   · exact request_outcomes
+  · exact fun s θ p => plan_room s θ p
+  · exact fun s θ p x wide likely stalls => plan_room_strict s θ p wide x likely stalls
+  · exact fun s θ p t f sameInitiator sameParticipant low high =>
+      completion_no_worse s θ p t f sameInitiator sameParticipant low high
+  · exact fun s θ p t f sameInitiator sameParticipant low high =>
+      completion_better s θ p t f sameInitiator sameParticipant low high
+  · exact fun k t amount nonneg collateral pledge =>
+      completion_enforced k t amount nonneg collateral pledge
+  · exact fun θ => ⟨cautious_initiator θ, cautious_participant θ, settled_better θ,
+      settled_right⟩
+  · exact fun θ => settled_needs_pledge θ
+  · exact fun θ => remedy_completes θ
+  · exact fun t θ sameInitiator sameParticipant nash =>
+      bare_completion_costs t θ sameInitiator sameParticipant nash
+  · exact fun θ cost within => settled_with_capital_cost θ cost within
+  · exact fun s θ p t θ' sameInitiator sameParticipant collateral locks low high =>
+      completion_nash_no_worse s θ p t θ' sameInitiator sameParticipant collateral locks
+        low high
+  · exact fun θ θ' => ⟨keen_honest_fails θ,
+      plan_nash keen θ cautious keen_initiator_right keen_participant_right,
+      keen_cautious_gain θ, keen_cautious_participant θ, (keenSecured_completes θ').1,
+      (keenSecured_completes θ').2.1, (keenSecured_completes θ').2.2⟩
 
 end Dovetail.Examples.TimelockSwap

@@ -375,6 +375,7 @@ import Dovetail.Finance.Swap.Expected
 import Dovetail.Finance.Swap.Frictions
 import Dovetail.Finance.Swap.Plans
 import Dovetail.Finance.Swap.Contract
+import Dovetail.Finance.Swap.Completion
 import Dovetail.Examples.MarketMaker
 import Dovetail.Examples.MarketMakerAssumptions
 import Dovetail.Consensus.CommitReveal
@@ -382,6 +383,7 @@ import Dovetail.Consensus.CommitRevealConsumer
 import Dovetail.Consensus.CommitRevealService
 import Dovetail.Consensus.CommitRevealBoundaries
 import Dovetail.Consensus.CommitRevealRestart
+import Dovetail.Consensus.CommitRevealRerun
 import Dovetail.Examples.CommitReveal
 import Dovetail.Examples.CommitRevealCertificate
 import Dovetail.Examples.CommitRevealAssumptions

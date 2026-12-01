@@ -39,9 +39,13 @@ Results on the pledge:
   right given what is then known.
 
 These are statements about payoffs. The arena of `Arena` has neither friction,
-so no equilibrium of an arena is claimed here. The form of both frictions is
-mine; it was not checked against the collateral sections of the papers the
-plan cites, which were not read. -/
+so no equilibrium of an arena is claimed here. The pledge has the triggers of
+the collateral that the published analysis with a deposit from each party has
+the participant post: it goes to the initiator if the participant does not
+lock, and is the participant's again once it has locked. There the two
+deposits are equal, are held by a trusted party and are discounted while held;
+here the amounts may differ and the holding is not modelled. The cost of
+waiting is a simplification of discounting. -/
 noncomputable section
 namespace Dovetail.Finance.Swap
 

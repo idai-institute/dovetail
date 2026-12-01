@@ -1,6 +1,7 @@
 import Dovetail.Examples.CommitReveal
 import Dovetail.Consensus.CommitRevealService
 import Dovetail.Consensus.CommitRevealRestart
+import Dovetail.Consensus.CommitRevealRerun
 import Dovetail.Examples.LeaderElection
 import Dovetail.Protocol.Verification
 import Mathlib.Data.ZMod.Basic
@@ -38,7 +39,23 @@ participants reveal last and act together, the bound is four times and their
 stakes add. If a withheld value restarts the round, the bias grows with the
 number of restarts and tends to certainty, and the deposit needed is only the
 prize divided by the size of the group. The restart rule is analysed as a
-decision problem for the last revealer, not in the arena. -/
+decision problem for the last revealer, not in the arena.
+
+The requirements named `rerun/` compare the main model's rule, which leaves a
+withheld value out, with a variant in which a withholder is dropped and the
+round run again, so that a coalition of `c` participants causes at most `c`
+reruns. Any deposit that deters withholding in the main model deters it under
+rerun, and for a prize the deposit needed is smaller by the size of the group.
+With one rerun no rule gives a set of outputs more than the main model's rule
+gives it for some withheld value, and a single target gets strictly less. The
+comparison is over the withheld value: a set that subtracting the withheld
+value carries to itself cannot be favoured in the main model and is favoured by
+a rerun. The rerun rule is analysed as a decision problem, not in the arena.
+When nothing is withheld the output is uniform and no round is rerun, so a
+deposit that deters leaves the extra rounds to participants that fail to reveal
+for other reasons; what such a round costs is not modelled. Against the rule
+that replaces a withheld value by a default, which lets the last revealer
+obtain the default at every sum, one rerun reaches no output as often. -/
 noncomputable section
 namespace Dovetail.Examples.CommitReveal
 open Consensus.CommitReveal
@@ -67,6 +84,56 @@ theorem restart_instance :
   rw [first] at one
   rw [second] at two
   constructor <;> linarith
+
+/-- For some withheld value, leaving it out gives a set of outputs at least the
+probability that any rule gives it with one rerun. -/
+theorem exclusion_matches_rerun {G : Type} [AddCommGroup G] [Fintype G] [DecidableEq G]
+    (W : Finset G) :
+    ∃ x : G, ∀ rule : ℕ → G → Bool, rerunValue (landsIn W) 0 rule 1 ≤
+      (Fintype.card G : ℝ)⁻¹ * ((hits x (greedyOn W) W).card : ℝ) := by
+  obtain ⟨x, enough⟩ := exclusion_some_value W
+  refine ⟨x, fun rule => ?_⟩
+  have bound := rerun_event_le W rule 1
+  have same : (1 - density W) ^ (1 + 1) = (1 - density W) ^ 2 := by norm_num
+  rw [same] at bound
+  exact le_trans bound enough
+
+/-- Modulo five and with no deposit, two reruns reach the target less often
+than two late revealers who act together do when their values are left out. -/
+theorem rerun_pair_instance (rule : ℕ → ZMod 5 → Bool) :
+    rerunValue (prize 1 (0 : ZMod 5)) 0 rule 2 <
+      (5 : ℝ)⁻¹ * ((hitsPair (1 : ZMod 5) 2 (greedyPair 0 1 2) {0}).card : ℝ) := by
+  have size : (Fintype.card (ZMod 5) : ℝ) = 5 := by simp [ZMod.card]
+  have three : (((2 : ℕ) : ℝ) + 1) * (5 : ℝ)⁻¹ = 3 / 5 := by norm_num
+  have four : (5 : ℝ)⁻¹ * ((4 : ℕ) : ℝ) = 4 / 5 := by norm_num
+  have bound := rerun_target_le_linear (0 : ZMod 5) rule 2
+  rw [size, three] at bound
+  rw [pair_quadruples, four]
+  linarith [bound]
+
+/-- Modulo four, the set of the outputs zero and two and the withheld value
+two: leaving the value out reaches the set at no more than two of the four
+sums whatever the rule, and one rerun gives it three quarters. -/
+theorem invariant_instance :
+    (∀ rule : ZMod 4 → Bool, (hits (2 : ZMod 4) rule {0, 2}).card ≤ 2) ∧
+      rerunValue (landsIn ({0, 2} : Finset (ZMod 4))) 0
+        (retryRule ({0, 2} : Finset (ZMod 4))) 1 = 3 / 4 := by
+  have size : (Fintype.card (ZMod 4) : ℝ) = 4 := by simp [ZMod.card]
+  have count : ({0, 2} : Finset (ZMod 4)).card = 2 := by decide +kernel
+  have invariant : ({0, 2} : Finset (ZMod 4)).image (fun w => w - 2) = {0, 2} := by
+    decide +kernel
+  have dense : density ({0, 2} : Finset (ZMod 4)) = 1 / 2 := by
+    show (Fintype.card (ZMod 4) : ℝ)⁻¹ * ((({0, 2} : Finset (ZMod 4)).card : ℕ) : ℝ) = 1 / 2
+    rw [size, count]
+    norm_num
+  have miss := retryRule_miss ({0, 2} : Finset (ZMod 4)) 1
+  rw [dense] at miss
+  have square : ((1 : ℝ) - 1 / 2) ^ (1 + 1) = 1 / 4 := by norm_num
+  rw [square] at miss
+  refine ⟨fun rule => ?_, by linarith [miss]⟩
+  have bound := hits_invariant_card_le (2 : ZMod 4) rule {0, 2} invariant
+  rw [count] at bound
+  exact bound
 
 theorem typical_not_nash (θ : (arena typical).Types) (nonzero : θ 0 ≠ 0) :
     ¬ ((context typical).game θ (environment typical) (environment_mem typical)).Nash
@@ -244,7 +311,75 @@ def requirements : List (Verification.Requirement model) := [
         1 - (restarted (retry t) k t).toReal = (1 - (Fintype.card G : ℝ)⁻¹) ^ (k + 1)⟩,
   ⟨"boundary/modulo-five-one-restart-is-below-the-doubling-and-two-above",
     (restarted (retry (0 : ZMod 5)) 1 0).toReal < 2 / 5 ∧
-      2 / 5 < (restarted (retry (0 : ZMod 5)) 2 0).toReal⟩]
+      2 / 5 < (restarted (retry (0 : ZMod 5)) 2 0).toReal⟩,
+  ⟨"rerun/a-rule-fixed-across-rounds-gives-the-restart-recursion",
+    ∀ (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G] (u : G → ℝ) (D : ℝ)
+      (again : G → Bool) (k : ℕ),
+      rerunValue u D (fun _ => again) k = restartValue u D again k⟩,
+  ⟨"rerun/a-deposit-that-deters-under-exclusion-deters-under-rerun",
+    ∀ (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G] (u : G → ℝ) (D : ℝ),
+      (∀ g g', u g - u g' ≤ D) → ∀ (rule : ℕ → G → Bool) (k : ℕ),
+        rerunValue u D rule k ≤ rerunValue u D (fun _ _ => false) k⟩,
+  ⟨"rerun/the-prize-over-the-group-size-deters-rerun-and-not-exclusion",
+    ∀ (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G] (V : ℝ) (x t : G),
+      0 < V → 1 < Fintype.card G → x ≠ 0 →
+        (∀ (rule : ℕ → G → Bool) (k : ℕ),
+          rerunValue (prize V t) ((Fintype.card G : ℝ)⁻¹ * V) rule k ≤
+            rerunValue (prize V t) ((Fintype.card G : ℝ)⁻¹ * V) (fun _ _ => false) k) ∧
+          ∑ h, payoff (prize V t) ((Fintype.card G : ℝ)⁻¹ * V) x (fun _ => false) h <
+            ∑ h, payoff (prize V t) ((Fintype.card G : ℝ)⁻¹ * V) x (greedy t) h⟩,
+  ⟨"rerun/no-rule-exceeds-the-bound-for-any-set-of-outputs",
+    ∀ (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G] (W : Finset G)
+      (rule : ℕ → G → Bool) (k : ℕ),
+      rerunValue (landsIn W) 0 rule k ≤ 1 - (1 - density W) ^ (k + 1) ∧
+        ∑ g ∈ W, (rerunLaw rule k g).toReal ≤ 1 - (1 - density W) ^ (k + 1)⟩,
+  ⟨"rerun/withholding-on-every-miss-attains-the-bound",
+    ∀ (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G] (W : Finset G) (k : ℕ),
+      1 - rerunValue (landsIn W) 0 (retryRule W) k = (1 - density W) ^ (k + 1) ∧
+        1 - ∑ g ∈ W, (rerunLaw (retryRule W) k g).toReal = (1 - density W) ^ (k + 1)⟩,
+  ⟨"rerun/exclusion-averaged-over-the-withheld-value-equals-one-rerun",
+    ∀ (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G] (W : Finset G),
+      (Fintype.card G : ℝ)⁻¹ *
+          ∑ x, (Fintype.card G : ℝ)⁻¹ * ((hits x (greedyOn W) W).card : ℝ) =
+        1 - (1 - density W) ^ 2⟩,
+  ⟨"rerun/some-withheld-value-does-as-well-under-exclusion-as-any-rule-with-one-rerun",
+    ∀ (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G] (W : Finset G),
+      ∃ x : G, ∀ rule : ℕ → G → Bool, rerunValue (landsIn W) 0 rule 1 ≤
+        (Fintype.card G : ℝ)⁻¹ * ((hits x (greedyOn W) W).card : ℝ)⟩,
+  ⟨"rerun/a-single-target-is-reached-less-often-than-under-exclusion",
+    ∀ (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G] (x t : G), x ≠ 0 →
+      ∀ rule : ℕ → G → Bool, rerunValue (prize 1 t) 0 rule 1 <
+        (Fintype.card G : ℝ)⁻¹ * ((hits x (greedy t) {t}).card : ℝ)⟩,
+  ⟨"rerun/k-reruns-make-a-target-at-most-k-plus-one-times-as-likely",
+    ∀ (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G] (t : G)
+      (rule : ℕ → G → Bool) (k : ℕ),
+      rerunValue (prize 1 t) 0 rule k ≤ ((k : ℝ) + 1) * (Fintype.card G : ℝ)⁻¹ ∧
+        (rerunLaw rule k t).toReal ≤ 1 - (1 - (Fintype.card G : ℝ)⁻¹) ^ (k + 1)⟩,
+  ⟨"rerun/modulo-five-two-reruns-are-below-the-colluding-pair",
+    ∀ rule : ℕ → ZMod 5 → Bool, rerunValue (prize 1 (0 : ZMod 5)) 0 rule 2 <
+      (5 : ℝ)⁻¹ * ((hitsPair (1 : ZMod 5) 2 (greedyPair 0 1 2) {0}).card : ℝ)⟩,
+  ⟨"boundary/exclusion-cannot-favour-a-set-the-withheld-value-preserves",
+    ∀ (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G] (x : G) (rule : G → Bool)
+      (W : Finset G), W.image (fun w => w - x) = W → (hits x rule W).card ≤ W.card⟩,
+  ⟨"boundary/one-rerun-favours-every-set-that-is-neither-empty-nor-everything",
+    ∀ (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G] (W : Finset G),
+      0 < density W → density W < 1 →
+        density W < rerunValue (landsIn W) 0 (retryRule W) 1⟩,
+  ⟨"boundary/modulo-four-exclusion-leaves-a-half-where-one-rerun-gives-three-quarters",
+    (∀ rule : ZMod 4 → Bool, (hits (2 : ZMod 4) rule {0, 2}).card ≤ 2) ∧
+      rerunValue (landsIn ({0, 2} : Finset (ZMod 4))) 0
+        (retryRule ({0, 2} : Finset (ZMod 4))) 1 = 3 / 4⟩,
+  ⟨"rerun/without-withholding-the-output-is-uniform-and-no-round-is-rerun",
+    ∀ (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G] (k : ℕ),
+      rerunLaw (fun (_ : ℕ) (_ : G) => false) k = PMF.uniformOfFintype G ∧
+        rerunRounds (fun (_ : ℕ) (_ : G) => false) k = 0⟩,
+  ⟨"rerun/no-rule-causes-more-reruns-than-are-possible",
+    ∀ (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G] (rule : ℕ → G → Bool) (k : ℕ),
+      0 ≤ rerunRounds rule k ∧ rerunRounds rule k ≤ (k : ℝ)⟩,
+  ⟨"rerun/a-default-output-is-forced-where-one-rerun-reaches-no-output-as-often",
+    ∀ (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G], 1 < Fintype.card G →
+      ∀ (d x : G) (rule : ℕ → G → Bool), rerunValue (prize 1 d) 0 rule 1 <
+        (Fintype.card G : ℝ)⁻¹ * ((hitsDefault d x (fun _ => true) {d}).card : ℝ)⟩]
 
 abbrev bundle : Verification.Bundle 1 :=
   ⟨model, requirements, List.cons_ne_nil _ _, by decide⟩
@@ -255,7 +390,8 @@ theorem certificate : Verification.Certificate bundle := by
     or_false] at member
   rcases member with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
     rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact fun _ _ _ _ s rule θ => run_policy s rule θ
   · exact fun _ _ _ _ s rule θ => payoff_policy s rule θ
   · exact fun _ _ _ _ c => honest_uniform c
@@ -301,5 +437,27 @@ theorem certificate : Verification.Certificate bundle := by
   · exact fun _ _ _ _ V D t several cheap => restart_pays V D t several cheap
   · exact fun _ _ _ _ t k => ⟨retry_miss t k, restarted_miss t k⟩
   · exact restart_instance
+  · exact fun _ _ _ _ u D again k => rerunValue_const u D again k
+  · exact fun _ _ _ _ u D bounded rule k =>
+      le_of_le_of_eq (rerun_deterred_of_bounded u D bounded rule k) (rerun_never u D k).symm
+  · exact fun _ _ _ _ V _ t positive several nonzero =>
+      ⟨fun rule k => le_of_le_of_eq
+          ((rerun_deposit_smaller positive several nonzero t).1 rule k)
+          (rerun_never (prize V t) _ k).symm,
+        (rerun_deposit_smaller positive several nonzero t).2⟩
+  · exact fun _ _ _ _ W rule k => ⟨rerun_event_le W rule k, rerunLaw_event_le W rule k⟩
+  · exact fun _ _ _ _ W k => ⟨retryRule_miss W k, rerunLaw_retry_miss W k⟩
+  · exact fun _ _ _ _ W => exclusion_average W
+  · exact fun _ _ _ _ W => exclusion_matches_rerun W
+  · exact fun _ _ _ _ _ t nonzero rule => rerun_target_lt_exclusion nonzero t rule
+  · exact fun _ _ _ _ t rule k =>
+      ⟨rerun_target_le_linear t rule k, rerunLaw_target_le t rule k⟩
+  · exact rerun_pair_instance
+  · exact fun _ _ _ _ x rule W invariant => hits_invariant_card_le x rule W invariant
+  · exact fun _ _ _ _ W present proper => rerun_gains W present proper
+  · exact invariant_instance
+  · exact fun _ _ _ _ k => ⟨rerunLaw_never k, rerunRounds_never k⟩
+  · exact fun _ _ _ _ rule k => rerunRounds_le rule k
+  · exact fun _ _ _ _ several d x rule => rerun_target_lt_default several d x rule
 
 end Dovetail.Examples.CommitReveal

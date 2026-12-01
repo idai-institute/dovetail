@@ -35,6 +35,24 @@ initiator's tokens having locked nothing; with collateral that is not
 collected, walking away after two falls beats completing although the posted
 collateral covers that price.
 
+A fifth premise is about the terms with a pledge from the participant: what
+the initiator receives of the pledge when the participant does not lock is the
+pledge posted.
+
+* With the pledge collected as posted, the participant does at least as well
+  locking as not after either first price move, against an initiator that
+  completes, exactly when the pledge posted covers the expected price after a
+  rise less its premium rate.
+* With the collateral and the pledge both collected as posted, and both at
+  those levels, each decision of completing is right.
+
+A fifth deployment shows that this premise is not redundant: at a rate of
+ninety-two with a pledge of five posted and nothing taken, the participant
+does better keeping its token after a rise.
+
+The payoffs of two swaps are also given in rational numbers, for the demo to
+run, with a proof that they are the model's payoffs.
+
 The premises are obligations on a deployment. Nothing here shows that a hash
 function or a chain meets them. Fees, the time a transaction takes to confirm
 and clocks that disagree are not modelled; the locks share one clock. -/
@@ -148,7 +166,142 @@ theorem claim_follows (L : Locks Secret Hash) (shared : L.target Chain.a = L.tar
 
 end
 
+/-- The three ways a swap ends under the plans considered here. -/
+inductive Ending where
+  | completed
+  | abandoned
+  | declined
+
+/-- A swap in rational numbers, for the demo: the rate, what is in fact
+collected of the collateral and of the pledge, and the two premiums. -/
+structure Deal where
+  rate : ℚ
+  collateral : ℚ
+  pledge : ℚ
+  initiatorPremium : ℚ
+  participantPremium : ℚ
+
+namespace Deal
+
+/-- What the initiator ends with at a final price. -/
+def initiator (d : Deal) (P : ℚ) : Ending → ℚ
+  | Ending.completed => (1 + d.initiatorPremium) * P
+  | Ending.abandoned => d.rate - d.collateral
+  | Ending.declined => d.rate + d.pledge
+
+/-- What the participant ends with at a final price. -/
+def participant (d : Deal) (P : ℚ) : Ending → ℚ
+  | Ending.completed => (1 + d.participantPremium) * d.rate
+  | Ending.abandoned => P + d.collateral
+  | Ending.declined => P - d.pledge
+
+end Deal
+
+/-- The second instance's terms. -/
+def originalDeal : Deal := ⟨100, 0, 0, 1 / 4, 1 / 4⟩
+
+/-- The terms at ninety-two, with the collateral and the pledge collected. -/
+def settledDeal : Deal := ⟨92, 12, 5, 1 / 4, 1 / 4⟩
+
+/-- The same with the pledge posted and not collected. -/
+def unpledgedDeal : Deal := ⟨92, 12, 0, 1 / 4, 1 / 4⟩
+
+/-- The final prices on the four price paths of the second instance's market,
+each with chance one quarter, and how the plan with walking away ends on each. -/
+def volatilePaths : List (ℚ × Ending) :=
+  [(144, Ending.completed), (96, Ending.completed), (96, Ending.completed),
+    (64, Ending.abandoned)]
+
+/-- The same paths when the swap completes on each. -/
+def completedPaths : List (ℚ × Ending) := volatilePaths.map fun x => (x.1, Ending.completed)
+
+/-- The expectation of a quantity over four equally likely paths. -/
+def expectedOver (f : ℚ → Ending → ℚ) (paths : List (ℚ × Ending)) : ℚ :=
+  (paths.map fun x => f x.1 x.2 / 4).sum
+
+/-- What keeping its token is worth to the participant after a first rise, in
+expectation over the second move. -/
+def keepAfterRise (d : Deal) : ℚ :=
+  (d.participant 144 Ending.declined + d.participant 96 Ending.declined) / 2
+
+/-- The figures the demo prints: under the plan with walking away the
+initiator's gain is thirty and the participant ends with 109.75; completing on
+every path at ninety-two gives thirty-three and one hundred and fifteen. -/
+theorem demo_figures :
+    expectedOver (fun P e => originalDeal.initiator P e - originalDeal.rate)
+        volatilePaths = 30 ∧
+      expectedOver originalDeal.participant volatilePaths = 439 / 4 ∧
+      expectedOver (fun P e => settledDeal.initiator P e - settledDeal.rate)
+        completedPaths = 33 ∧
+      expectedOver settledDeal.participant completedPaths = 115 ∧
+      keepAfterRise settledDeal = 115 ∧ keepAfterRise unpledgedDeal = 120 := by
+  decide +kernel
+
+/-- The second instance with a participant's premium of three tenths. -/
+def keenDeal : Deal := ⟨100, 0, 0, 1 / 4, 3 / 10⟩
+
+/-- A rate of ninety-four with a collateral of fourteen and no pledge. -/
+def keenSecuredDeal : Deal := ⟨94, 14, 0, 1 / 4, 3 / 10⟩
+
+/-- Further figures the demo prints. With a participant's premium of three
+tenths, the plan with walking away gives a gain of thirty and a payoff of
+113.5; completing on every path at ninety-four with a collateral alone gives
+thirty-one and 122.2, and after a rise locking is worth more than the 120 of
+keeping, with no pledge. -/
+theorem keen_figures :
+    expectedOver (fun P e => keenDeal.initiator P e - keenDeal.rate) volatilePaths = 30 ∧
+      expectedOver keenDeal.participant volatilePaths = 227 / 2 ∧
+      expectedOver (fun P e => keenSecuredDeal.initiator P e - keenSecuredDeal.rate)
+        completedPaths = 31 ∧
+      expectedOver keenSecuredDeal.participant completedPaths = 611 / 5 ∧
+      keepAfterRise keenSecuredDeal = 120 ∧
+      keepAfterRise keenSecuredDeal < keenSecuredDeal.participant 144 Ending.completed := by
+  decide +kernel
+
 noncomputable section
+
+/-- The outcome of the model for an ending. -/
+def Ending.outcome : Ending → Outcome
+  | Ending.completed => Finance.Swap.completed
+  | Ending.abandoned => Finance.Swap.abandoned
+  | Ending.declined => Finance.Swap.declined
+
+/-- The initiator's rational payoff is the model's, with no cost of waiting. -/
+theorem Deal.initiator_cast (d : Deal) (t : Terms) (f : Frictions)
+    (rate : (d.rate : ℝ) = t.rate) (collateral : (d.collateral : ℝ) = t.collateral)
+    (pledge : (d.pledge : ℝ) = f.pledge)
+    (premium : (d.initiatorPremium : ℝ) = t.initiatorPremium) (prompt : f.refund = 1)
+    (P : ℚ) (e : Ending) :
+    ((d.initiator P e : ℚ) : ℝ) = initiatorNet t f (P : ℝ) e.outcome := by
+  cases e with
+  | completed =>
+    show (((1 + d.initiatorPremium) * P : ℚ) : ℝ) = initiatorNet t f (P : ℝ) completed
+    rw [initiatorNet_completed, Rat.cast_mul, Rat.cast_add, Rat.cast_one, premium]
+  | abandoned =>
+    show ((d.rate - d.collateral : ℚ) : ℝ) = initiatorNet t f (P : ℝ) abandoned
+    rw [initiatorNet_abandoned, prompt, one_mul, Rat.cast_sub, rate, collateral]
+  | declined =>
+    show ((d.rate + d.pledge : ℚ) : ℝ) = initiatorNet t f (P : ℝ) declined
+    rw [initiatorNet_declined, prompt, one_mul, Rat.cast_add, rate, pledge]
+
+/-- The participant's rational payoff is the model's, with no cost of waiting. -/
+theorem Deal.participant_cast (d : Deal) (t : Terms) (f : Frictions)
+    (rate : (d.rate : ℝ) = t.rate) (collateral : (d.collateral : ℝ) = t.collateral)
+    (pledge : (d.pledge : ℝ) = f.pledge)
+    (premium : (d.participantPremium : ℝ) = t.participantPremium) (prompt : f.refund = 1)
+    (P : ℚ) (e : Ending) :
+    ((d.participant P e : ℚ) : ℝ) = participantNet t f (P : ℝ) e.outcome := by
+  cases e with
+  | completed =>
+    show (((1 + d.participantPremium) * d.rate : ℚ) : ℝ) =
+      participantNet t f (P : ℝ) completed
+    rw [participantNet_completed, Rat.cast_mul, Rat.cast_add, Rat.cast_one, premium, rate]
+  | abandoned =>
+    show ((P + d.collateral : ℚ) : ℝ) = participantNet t f (P : ℝ) abandoned
+    rw [participantNet_abandoned, prompt, one_mul, Rat.cast_add, collateral]
+  | declined =>
+    show ((P - d.pledge : ℚ) : ℝ) = participantNet t f (P : ℝ) declined
+    rw [participantNet_declined, Rat.cast_sub, pledge]
 
 /-- A deployment. -/
 structure Platform where
@@ -161,6 +314,10 @@ structure Platform where
   /-- What the participant receives of the collateral when it locked and the
   secret was never shown. -/
   collected : ℝ
+  /-- The pledge the participant posts. -/
+  pledge : ℝ
+  /-- What the initiator receives of the pledge when the participant does not lock. -/
+  taken : ℝ
 
 namespace Platform
 
@@ -190,6 +347,63 @@ theorem completes_iff (p : Platform) (enforced : p.collected = p.terms.collatera
   rw [enforced]
   exact collateral_covers_iff k p.terms
 
+/-- What not locking is worth to the participant after a first price move, in
+expectation over the second: the expected final price less what is taken of its
+pledge. -/
+def keeps (p : Platform) (k : Market) (rise : Bool) : ℝ :=
+  k.start * factor k rise * drift k - p.taken
+
+/-- What the participant ends with when the swap completes. -/
+def locksFor (p : Platform) : ℝ := (1 + p.terms.participantPremium) * p.terms.rate
+
+/-- With the pledge collected as posted these are the model's payoffs. -/
+theorem keeps_eq (p : Platform) (enforced : p.taken = p.pledge) (nonneg : 0 ≤ p.pledge)
+    (k : Market) (rise : Bool) :
+    p.keeps k rise =
+      k.chance * participantNet p.terms (pledged p.pledge nonneg) (price k (rise, true))
+          declined +
+        (1 - k.chance) * participantNet p.terms (pledged p.pledge nonneg)
+          (price k (rise, false)) declined := by
+  rw [declined_expected]
+  show k.start * factor k rise * drift k - p.taken =
+    k.start * factor k rise * drift k - p.pledge
+  rw [enforced]
+
+/-- With the pledge collected as posted, the participant does at least as well
+locking as not after either first price move, against an initiator that
+completes, exactly when the pledge posted covers the expected price after a
+rise less its premium rate. -/
+theorem locks_iff (p : Platform) (enforced : p.taken = p.pledge) (k : Market) :
+    (∀ rise : Bool, p.keeps k rise ≤ p.locksFor) ↔
+      k.start * k.up * drift k - (1 + p.terms.participantPremium) * p.terms.rate ≤
+        p.pledge := by
+  constructor
+  · intro covers
+    have highest : k.start * k.up * drift k - p.taken ≤
+        (1 + p.terms.participantPremium) * p.terms.rate := covers true
+    rw [enforced] at highest
+    linarith [highest]
+  · intro enough rise
+    have lower : k.start * factor k rise ≤ k.start * k.up :=
+      mul_le_mul_of_nonneg_left (factor_le k rise) k.start_pos.le
+    have scaled := mul_le_mul_of_nonneg_right lower (drift_ge_zero k)
+    show k.start * factor k rise * drift k - p.taken ≤
+      (1 + p.terms.participantPremium) * p.terms.rate
+    rw [enforced]
+    linarith [scaled, enough]
+
+/-- With the collateral and the pledge both collected as posted and both at
+their least levels, each decision of completing is right. -/
+theorem both_right (p : Platform) (collateralEnforced : p.collected = p.terms.collateral)
+    (pledgeEnforced : p.taken = p.pledge) (k : Market)
+    (collateral : p.terms.rate - (1 + p.terms.initiatorPremium) *
+      (k.start * k.down * k.down) ≤ p.terms.collateral)
+    (pledge : k.start * k.up * drift k - (1 + p.terms.participantPremium) * p.terms.rate ≤
+      p.pledge) :
+    (∀ x, p.walkAway ≤ p.complete (price k x)) ∧ ∀ rise : Bool, p.keeps k rise ≤ p.locksFor :=
+  ⟨(p.completes_iff collateralEnforced k).mpr collateral,
+    (p.locks_iff pledgeEnforced k).mpr pledge⟩
+
 end Platform
 
 /-- The certified terms with a collateral of twenty: a rate of one hundred and
@@ -199,10 +413,28 @@ def securedTerms : Terms :=
 
 /-- The sample locks, a participant whose candidate secret is zero, and the
 collateral collected as posted. -/
-def ideal : Platform := ⟨sampleLocks, 0, securedTerms, securedTerms.collateral⟩
+def ideal : Platform := ⟨sampleLocks, 0, securedTerms, securedTerms.collateral, 0, 0⟩
 
 /-- The same with nothing collected. -/
-def unsecured : Platform := ⟨sampleLocks, 0, securedTerms, 0⟩
+def unsecured : Platform := ⟨sampleLocks, 0, securedTerms, 0, 0, 0⟩
+
+/-- The terms at ninety-two with a pledge of five posted and nothing taken. -/
+def unpledged : Platform := ⟨sampleLocks, 0, settledTerms, settledTerms.collateral, 5, 0⟩
+
+/-- On the market whose price moves by a fifth either way, the posted pledge
+covers the expected price after a rise, and with nothing taken the participant
+does better keeping its token after a rise than locking. -/
+theorem unpledged_keeps :
+    volatileMarket.start * volatileMarket.up * drift volatileMarket -
+        (1 + settledTerms.participantPremium) * settledTerms.rate ≤ unpledged.pledge ∧
+      unpledged.locksFor < unpledged.keeps volatileMarket true := by
+  refine ⟨?_, ?_⟩
+  · show (100 : ℝ) * (6 / 5) * (1 / 2 * (6 / 5) + (1 - 1 / 2) * (4 / 5)) -
+      (1 + 1 / 4) * 92 ≤ 5
+    norm_num
+  · show (1 + 1 / 4 : ℝ) * 92 <
+      100 * (6 / 5) * (1 / 2 * (6 / 5) + (1 - 1 / 2) * (4 / 5)) - 0
+    norm_num
 
 /-- On the market whose price moves by a fifth either way, the posted
 collateral covers the lowest price, and with nothing collected walking away
@@ -230,7 +462,10 @@ def premises : List (Premise Platform) := [
     fun p => p.locks.hash p.forged ≠ p.locks.target Chain.a⟩,
   ⟨"collateral/collected-as-posted",
     "A participant that locked and was never shown the secret receives exactly the collateral posted. That the collateral is collected is an obligation on the contract.",
-    fun p => p.collected = p.terms.collateral⟩]
+    fun p => p.collected = p.terms.collateral⟩,
+  ⟨"pledge/collected-as-posted",
+    "A participant that does not lock gives up exactly the pledge it posted, to the initiator. That the pledge is held and paid over is an obligation on whoever holds it; in the published analysis of such a deposit the holder is a trusted contract watched by an oracle.",
+    fun p => p.taken = p.pledge⟩]
 
 def initiatorArgument : Argument Platform premises where
   name := "deployment/no-claim-on-the-initiators-lock-with-a-secret-not-shown"
@@ -287,6 +522,36 @@ def collateralArgument : Argument Platform premises where
       evidence (premises[3]) (by simp [premises]) (by simp [premises])
     exact fun k => p.completes_iff enforced k
 
+def pledgeArgument : Argument Platform premises where
+  name := "deployment/posted-pledge-keeps-the-participant-locking"
+  description := "For every market, the participant does at least as well locking as not after either first price move, in expectation over the second and against an initiator that completes, exactly when the pledge posted is at least the expected price after a rise less its premium rate. Nothing about the locks or the collateral is needed."
+  dependencies := ["pledge/collected-as-posted"]
+  known := by simp [premises]
+  conclusion p := ∀ k : Market, (∀ rise : Bool, p.keeps k rise ≤ p.locksFor) ↔
+    k.start * k.up * drift k - (1 + p.terms.participantPremium) * p.terms.rate ≤ p.pledge
+  proof p evidence := by
+    have enforced : p.taken = p.pledge :=
+      evidence (premises[4]) (by simp [premises]) (by simp [premises])
+    exact fun k => p.locks_iff enforced k
+
+def completingArgument : Argument Platform premises where
+  name := "deployment/posted-collateral-and-pledge-make-each-decision-of-completing-right"
+  description := "For every market, if the collateral posted is at least the rate less the initiator's premium on the lowest price and the pledge posted is at least the expected price after a rise less the participant's premium rate, then the initiator does at least as well completing as walking away on every price path and the participant does at least as well locking as not after either first price move. Each decision is right given what is then known; this is not an equilibrium of an arena."
+  dependencies := ["collateral/collected-as-posted", "pledge/collected-as-posted"]
+  known := by simp [premises]
+  conclusion p := ∀ k : Market,
+    p.terms.rate - (1 + p.terms.initiatorPremium) * (k.start * k.down * k.down) ≤
+      p.terms.collateral →
+    k.start * k.up * drift k - (1 + p.terms.participantPremium) * p.terms.rate ≤ p.pledge →
+    (∀ x, p.walkAway ≤ p.complete (price k x)) ∧ ∀ rise : Bool, p.keeps k rise ≤ p.locksFor
+  proof p evidence := by
+    have collateralEnforced : p.collected = p.terms.collateral :=
+      evidence (premises[3]) (by simp [premises]) (by simp [premises])
+    have pledgeEnforced : p.taken = p.pledge :=
+      evidence (premises[4]) (by simp [premises]) (by simp [premises])
+    exact fun k collateral pledge =>
+      p.both_right collateralEnforced pledgeEnforced k collateral pledge
+
 abbrev assurance : Assurance bundle where
   Subject := Platform
   premises := premises
@@ -309,8 +574,15 @@ abbrev assurance : Assurance bundle where
           (volatileMarket.start * volatileMarket.down * volatileMarket.down) ≤
           securedTerms.collateral ∧
         unsecured.complete (price volatileMarket (false, false)) < unsecured.walkAway,
-      unsecured_walks⟩]
-  arguments := [initiatorArgument, publicArgument, atomicArgument, collateralArgument]
+      unsecured_walks⟩,
+    ⟨"boundary/a-pledge-that-is-not-collected-lets-the-participant-keep-its-token",
+      "With a rate of ninety-two, a posted pledge of five and a price that moves by a fifth either way, the posted pledge covers the expected price after a rise; with nothing taken, the participant does strictly better keeping its token after a rise than locking. The premise on the pledge is not redundant.",
+      volatileMarket.start * volatileMarket.up * drift volatileMarket -
+          (1 + settledTerms.participantPremium) * settledTerms.rate ≤ unpledged.pledge ∧
+        unpledged.locksFor < unpledged.keeps volatileMarket true,
+      unpledged_keeps⟩]
+  arguments := [initiatorArgument, publicArgument, atomicArgument, collateralArgument,
+    pledgeArgument, completingArgument]
   unique_premises := by decide
   unique_established := by decide
   disjoint_names := by decide
@@ -319,10 +591,11 @@ abbrev assurance : Assurance bundle where
     refine ⟨ideal, ?_⟩
     intro premise member
     simp only [premises, List.mem_cons, List.not_mem_nil, or_false] at member
-    rcases member with rfl | rfl | rfl | rfl
+    rcases member with rfl | rfl | rfl | rfl | rfl
     · exact sample_shared
     · exact sample_ordered
     · exact sample_closed
+    · rfl
     · rfl
   certificateDependencies := []
   known_dependencies := by simp
@@ -342,8 +615,12 @@ def collateralPackage : AssumptionPackage premises :=
   ⟨"enforced-collateral", "The collateral posted is collected when it is forfeited.",
     ["collateral/collected-as-posted"], by decide, by simp [premises]⟩
 
+def pledgePackage : AssumptionPackage premises :=
+  ⟨"enforced-pledge", "The pledge posted is paid over when the participant does not lock.",
+    ["pledge/collected-as-posted"], by decide, by simp [premises]⟩
+
 def assumptionAudit : AssumptionAudit bundle :=
-  ⟨assurance, [locksPackage, hashPackage, collateralPackage], by decide⟩
+  ⟨assurance, [locksPackage, hashPackage, collateralPackage, pledgePackage], by decide⟩
 
 end
 end Dovetail.Examples.TimelockSwap

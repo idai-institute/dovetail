@@ -37,6 +37,7 @@ instantiated across models, but matching names do not establish matching semanti
 | `commit-reveal-beacon.json` | `sound-commitments` | `commitment/hiding`, `commitment/binding` |
 | Same | `honest-entropy` | `others/sum-of-the-other-values-uniform` |
 | Same | `enforced-deposit` | `deposit/forfeited-as-posted` |
+| Same | `dropped-withholder` | `rerun/withholder-is-dropped`, `rerun/fresh-values-in-a-round-run-again` |
 | `transaction-fee.json` | `binding-bids` | `payment/included-user-pays-its-bid` |
 | Same | `enforced-burn` | `burn/base-fee-burned` |
 | Same | `demand-within-capacity` | `demand/honest-block-fits` |
@@ -46,6 +47,7 @@ instantiated across models, but matching names do not establish matching semanti
 | `timelock-swap.json` | `sound-locks` | `locks/same-hash`, `deadlines/participants-lock-expires-first` |
 | Same | `one-way-hash` | `hash/no-secret-before-it-is-shown` |
 | Same | `enforced-collateral` | `collateral/collected-as-posted` |
+| Same | `enforced-pledge` | `pledge/collected-as-posted` |
 | `schelling-oracle.json` | `collected-stake` | `stake/collected-as-posted` |
 | Same | `kept-promise` | `bribe/paid-as-promised` |
 | Same | `informed-voters` | `voters/know-the-answer` |
