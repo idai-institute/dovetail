@@ -5,6 +5,8 @@ on:
       - 'ethereum/**'
       - 'exchange/src/pxc/dovetail/*.py'
       - 'exchange/tests/dovetail/test_ethereum*.py'
+      - 'exchange/tests/dovetail/test_sepolia.py'
+      - 'exchange/tests/dovetail/test_end_to_end.py'
       - 'Dovetail/Ethereum/**'
       - 'Dovetail/Consensus/UnanimousBallot.lean'
       - 'Dovetail/Runtime/Ballot.lean'
@@ -17,6 +19,8 @@ on:
       - 'ethereum/**'
       - 'exchange/src/pxc/dovetail/*.py'
       - 'exchange/tests/dovetail/test_ethereum*.py'
+      - 'exchange/tests/dovetail/test_sepolia.py'
+      - 'exchange/tests/dovetail/test_end_to_end.py'
       - 'Dovetail/Ethereum/**'
       - 'Dovetail/Consensus/UnanimousBallot.lean'
       - 'Dovetail/Runtime/Ballot.lean'
@@ -31,7 +35,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   replay:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.CI_RUNNER || 'idai-box1' }}
     timeout-minutes: 90
     env:
       LEAN_NUM_THREADS: '1'

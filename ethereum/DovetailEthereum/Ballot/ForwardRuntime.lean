@@ -1,3 +1,4 @@
+import DovetailEthereum.StorageSteps
 import DovetailEthereum.Ballot.ForwardWrapper
 
 /-! Sufficient-gas progress for the exact deployed runtime. -/
@@ -6,11 +7,11 @@ namespace DovetailEthereum.Ballot
 
 open Jaune Blanc Blanc.Lift Blanc.Lift.AccumulatedWalk
 
-/-- Actual ABI guards and accepted model fields have a successful runtime execution within 250,000 frame gas. -/
+/-- Actual ABI guards and accepted model fields have a successful runtime execution within 1,000,000 frame gas. -/
 theorem runtime_forward (config : Dovetail.Ethereum.Ballot.Config)
     (state : Dovetail.Ethereum.Ballot.State) (call : Dovetail.Ethereum.Ballot.Attestation)
     (environment : Sevm) (before : Devm) (chain : Nat) (valid : config.Valid chain)
-    (fork : CoveredFork environment.benvStat.fork) (frame : FrameStart before)
+    (fork : SupportedFork environment.benvStat.fork) (frame : FrameStart before)
     (represented : Represents config state environment before)
     (codeMatches : environment.code = code) (zeroValue : environment.value = 0)
     (dynamic : environment.isStatic = false)
@@ -21,7 +22,7 @@ theorem runtime_forward (config : Dovetail.Ethereum.Ballot.Config)
     (decoderGuard : B256.sltCheck (environment.data.length.toB256 - 4) 64 = 0)
     (rootRead : Sevm.dataWord environment 4 = call.root.val.toB256)
     (choiceRead : Sevm.dataWord environment 36 = call.choice.val.toB256)
-    (enough : 250000 ≤ before.gasLeft) :
+    (enough : 1000000 ≤ before.gasLeft) :
     let updated := Dovetail.Ethereum.Ballot.record config state call
     let oldDone := (state.signed 0 && state.signed 1) && state.signed 2
     let newDone := (updated.signed 0 && updated.signed 1) && updated.signed 2
@@ -29,7 +30,7 @@ theorem runtime_forward (config : Dovetail.Ethereum.Ballot.Config)
       Represents config updated environment after ∧
       after.logs = [attestedLog environment call.root.val.toB256 call.choice.val.toB256] ++
         (if newDone && !oldDone then [finalizedLog environment call.root.val.toB256 call.choice.val.toB256] else []) := by
-  obtain ⟨cw, bw, after, outputMemory, representedAfter, logs, wrapper⟩ :=
+  obtain ⟨cw, bw, credit, after, outputMemory, representedAfter, logs, wrapper⟩ :=
     wrapper_forward config state call environment before chain valid fork dynamic represented caller accepted
       decoderGuard rootRead choiceRead
   obtain ⟨cd, bd, dispatcher⟩ := dispatch_forward environment before fork zeroValue lengthGuard selector
@@ -43,14 +44,14 @@ theorem runtime_forward (config : Dovetail.Ethereum.Ballot.Config)
   · change after.logs = _
     simpa only [frame.2.2.1, List.nil_append] using logs
 
-/-- Every accepted bounded canonical call succeeds with a conservative 250,000 frame-gas allowance. -/
+/-- Every accepted bounded canonical call succeeds with a conservative 1,000,000 frame-gas allowance. -/
 theorem attestation_progress_bounded
     (config : Dovetail.Ethereum.Ballot.Config) (state : Dovetail.Ethereum.Ballot.State)
     (call : Dovetail.Ethereum.Ballot.Attestation) (environment : Sevm) (before : Devm)
-    (configured : ∃ chain, config.Valid chain) (fork : CoveredFork environment.benvStat.fork)
+    (configured : ∃ chain, config.Valid chain) (fork : SupportedFork environment.benvStat.fork)
     (frame : FrameStart before) (represented : Represents config state environment before)
     (input : CallInput environment call) (accepted : Dovetail.Ethereum.Ballot.Accepts config state call)
-    (bounded : environment.data.length ≤ 1_048_576) (enough : 250000 ≤ before.gasLeft) :
+    (bounded : environment.data.length ≤ 1_048_576) (enough : 1000000 ≤ before.gasLeft) :
     ∃ after, Nonempty (Exec 0 environment before (.ok after)) ∧
       Represents config (Dovetail.Ethereum.Ballot.step config state call) environment after := by
   obtain ⟨chain, valid⟩ := configured

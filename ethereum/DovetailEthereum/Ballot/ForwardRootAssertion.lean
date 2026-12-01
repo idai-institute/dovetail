@@ -1,3 +1,5 @@
+import DovetailEthereum.StorageForward
+import DovetailEthereum.StorageSteps
 import DovetailEthereum.Ballot.ForwardDecoder
 import DovetailEthereum.Ballot.ForwardSupport
 
@@ -10,15 +12,14 @@ open Jaune Blanc Blanc.Lift Blanc.Lift.AccumulatedWalk
 set_option maxRecDepth 4096
 
 private theorem load_world (environment : Sevm) (before : Devm) (key : B256) :
-    (afterSload environment before key).state = before.state := by
-  unfold afterSload
-  split <;> rfl
+    (readStorage environment before key).state = before.state := by
+  exact DovetailEthereum.readStorage_state _ _ _
 
 /-- A nonzero stored root passes the last assertion and reaches event emission. -/
 theorem root_assertion_forward (environment : Sevm) (before : Devm) (memory : Mem)
     (finalized : Bool) (wasFinalized oldC oldB oldA oldChoice oldRoot choice root : B256)
     (tail : List B256) (room : tail.length ≤ 980)
-    (fork : CoveredFork environment.benvStat.fork)
+    (fork : SupportedFork environment.benvStat.fork)
     (nonzero : before.getStorVal environment.currentTarget 4 ≠ 0) :
     ∃ charge, charge ≤ 2500 ∧ ∃ after,
       after.state = before.state ∧ after.logs = before.logs ∧ ∀ gas outcome,
@@ -38,8 +39,8 @@ theorem root_assertion_forward (environment : Sevm) (before : Devm) (memory : Me
       repeat
         first
         | xcontinue continuation
-        | xs
+        | bxs
         | simp only [show Bytes.toB256 [4] = (4 : B256) from rfl, rootFlag]⟩
-  all_goals first | xcost [] | simp [load_world, afterSload_logs]
+  all_goals first | xcost [] | simp [load_world, readStorage_logs]
 
 end DovetailEthereum.Ballot

@@ -1,3 +1,4 @@
+import DovetailEthereum.StorageSteps
 import DovetailEthereum.Ballot.Creation.Guards
 import DovetailEthereum.Ballot.Creation.Stores
 
@@ -11,7 +12,7 @@ open Jaune Blanc
 and returns the proved runtime; no endpoint storage or output is assumed. -/
 theorem constructor_refinement (config : Dovetail.Ethereum.Ballot.Config)
     (environment : Sevm) (before after : Devm)
-    (fork : CoveredFork environment.benvStat.fork)
+    (fork : SupportedFork environment.benvStat.fork)
     (valid : config.Valid environment.benvStat.chainId.toNat)
     (codeMatches : environment.code = inputCode config)
     (emptyStack : before.stack = []) (emptyMemory : before.memory = Mem.empty)

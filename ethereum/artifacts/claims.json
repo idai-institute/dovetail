@@ -16,7 +16,10 @@
     "DovetailEthereum.Ballot.runtime_other_preserves_logs",
     "DovetailEthereum.Ballot.Creation.constructor_preserves_logs",
     "DovetailEthereum.Ballot.Creation.deployment_preserves_logs",
-    "DovetailEthereum.Ballot.transaction_events"
+    "DovetailEthereum.Ballot.transaction_events",
+    "DovetailEthereum.Ballot.transaction_refinement",
+    "DovetailEthereum.Ballot.transaction_trace_refinement",
+    "DovetailEthereum.Ballot.finalized_transaction_tally"
   ],
   "declarations": {
     "Blanc.CoveredFork": {
@@ -245,11 +248,11 @@
     },
     "DovetailEthereum.Ballot.AttestationProgress": {
       "module": "DovetailEthereum.Ballot.Specification",
-      "sha256": "89527e6ab9e4e5f1ec73a5056dac4caff6419b55822027645cb1d04ebd3ab6a8"
+      "sha256": "78e1c285053deebf866d2141dcbbc43c631881f0e377b5cde09db31935715a87"
     },
     "DovetailEthereum.Ballot.AttestationRefinement": {
       "module": "DovetailEthereum.Ballot.Specification",
-      "sha256": "d1cbfa0d51323ab557484888d7980c0f9d1f6d53eca8ba0893fa808b80d4967d"
+      "sha256": "0f8293c046e88d4f4493edcb5ef5c345a70004c37f52023c1edfcd49bb6c44ce"
     },
     "DovetailEthereum.Ballot.CallInput": {
       "module": "DovetailEthereum.Ballot.Specification",
@@ -273,15 +276,15 @@
     },
     "DovetailEthereum.Ballot.Creation.constructor_refinement": {
       "module": "DovetailEthereum.Ballot.Creation.Refinement",
-      "sha256": "bff26c01380305dc989bd1d263e1413d2672af74274ab98f18b3baa2ad50ca54"
+      "sha256": "4f9ba22eda1bf8ecc34a3ebf9b0a17f48a93449c5d9ad32f244b1e84dae0e269"
     },
     "DovetailEthereum.Ballot.Creation.deployment_preserves_logs": {
       "module": "DovetailEthereum.Ballot.Creation.Events",
-      "sha256": "e5258456dd18c3dfe7508a7dd58653f7854c178414ade20e887faf859ef3549e"
+      "sha256": "cfa16d6fa52a2e81ba5236e53b0d050dd49615cd2098cf15138f47c7a8f7847f"
     },
     "DovetailEthereum.Ballot.Creation.deployment_refinement": {
       "module": "DovetailEthereum.Ballot.Creation.Settlement",
-      "sha256": "bc42e40370d4dd3ccaacdce996d83a3cae2bf208920709890df54091fd8323b2"
+      "sha256": "10d4421e1237413f80930fc1d0c69db08d9b3aeb40209fa7b64a27a66aeb6e9e"
     },
     "DovetailEthereum.Ballot.Creation.inputCode": {
       "module": "DovetailEthereum.Ballot.Creation.Input",
@@ -353,7 +356,7 @@
     },
     "DovetailEthereum.Ballot.MessageTrace.call": {
       "module": "DovetailEthereum.Ballot.Trace",
-      "sha256": "bf5d35eb309d0f29cf9b2355f5fd33385be1f93d5aa8053f6d45092596860595"
+      "sha256": "120a170e98590d7b291109c66f68aeb86540311c5edbca116911e834a8d5474c"
     },
     "DovetailEthereum.Ballot.MessageTrace.nil": {
       "module": "DovetailEthereum.Ballot.Trace",
@@ -371,17 +374,33 @@
       "module": "DovetailEthereum.Ballot.Trace",
       "sha256": "6a457b2ff53acee58612d3f628c588b15740ff92d32f9c67f6744bd1862ea2ce"
     },
+    "DovetailEthereum.Ballot.TransactionTrace": {
+      "module": "DovetailEthereum.Ballot.TransactionTrace",
+      "sha256": "79dcaa0b90ee034d2e4e3fb681725196d139d5dab48864c9bc0dd4503131f19f"
+    },
+    "DovetailEthereum.Ballot.TransactionTrace.ambient": {
+      "module": "DovetailEthereum.Ballot.TransactionTrace",
+      "sha256": "7b99aeee9a882b6445b7fb4008224cc7d502ed2331593250dc8f147469c9eeae"
+    },
+    "DovetailEthereum.Ballot.TransactionTrace.call": {
+      "module": "DovetailEthereum.Ballot.TransactionTrace",
+      "sha256": "8698366079c16a22a1be14f998a4da4c9db24197c9f4b5b6ba914918c405bf06"
+    },
+    "DovetailEthereum.Ballot.TransactionTrace.nil": {
+      "module": "DovetailEthereum.Ballot.TransactionTrace",
+      "sha256": "63381042a08b83377d42f410c0049c5f2347add76259e660007b9a959db0918b"
+    },
     "DovetailEthereum.Ballot.abiBool": {
       "module": "DovetailEthereum.Ballot.GetterWords",
       "sha256": "e19ce2cea0f3f4a62adff45f9ad63b57b77d47eaa823bc5f766ec4fd8e5ce572"
     },
     "DovetailEthereum.Ballot.arbitrary_attestation_events": {
       "module": "DovetailEthereum.Ballot.Events",
-      "sha256": "79936686de04a2d7f10e5a1aea5078bee87214b98acffe6090d359ec392c388e"
+      "sha256": "e7a0a28f104d13132b3e70abf66433e2f62369217306e29358d27bf10c844fea"
     },
     "DovetailEthereum.Ballot.arbitrary_attestation_refinement": {
       "module": "DovetailEthereum.Ballot.Arbitrary",
-      "sha256": "7272cc29132fbf889c6018f44af0188ad1863c93ed44186d8d46f72ea9dcd802"
+      "sha256": "cbe2baa5d94cb57e15f2f03733df8070751bb6fa8b925c52311d5371f03886f1"
     },
     "DovetailEthereum.Ballot.attestation_progress": {
       "module": "DovetailEthereum.Ballot.ForwardRuntime",
@@ -389,7 +408,7 @@
     },
     "DovetailEthereum.Ballot.attestation_progress_bounded": {
       "module": "DovetailEthereum.Ballot.ForwardRuntime",
-      "sha256": "219b5bec40aab8d0a48facc0d49c48cf5f62067d12f758f3353ec2e5e009ee51"
+      "sha256": "f4dcade8f16705adc62ff442a003cd862a2f0f10983413f65f42d33eddc3a950"
     },
     "DovetailEthereum.Ballot.attestation_refinement": {
       "module": "DovetailEthereum.Ballot.Refinement",
@@ -403,6 +422,10 @@
       "module": "DovetailEthereum.Ballot.Cert",
       "sha256": "ea6f98ac5a966262845ea3c0a6adcea7f4a20262100a73f86f715424c86e87f9"
     },
+    "DovetailEthereum.Ballot.committedCalls": {
+      "module": "DovetailEthereum.Ballot.Transaction",
+      "sha256": "9224e3fc5ecaa1f3412892d31c2ae91af7220db0d16e980dcb465f53b0d8b24e"
+    },
     "DovetailEthereum.Ballot.eventLog": {
       "module": "DovetailEthereum.Ballot.Events",
       "sha256": "8f683eaf7e84045e854a716dedb4773bf836a24d0241a40e5f209245689a4456"
@@ -413,15 +436,19 @@
     },
     "DovetailEthereum.Ballot.failed_frame_rollback": {
       "module": "DovetailEthereum.Ballot.Settlement",
-      "sha256": "6806f9424c9e536d0a8363c95c1991cff66149fc9eeb3d90f34bcb089fdc68de"
+      "sha256": "70063a2c8c6bcff883893c1eff8f031870e10ec21784824fbd6f3a8ffdbcdce3"
     },
     "DovetailEthereum.Ballot.finalized_trace_tally": {
       "module": "DovetailEthereum.Ballot.Trace",
       "sha256": "3702400356a02c470dd570858009ff1ddecac99def190022b8095b0b3d51e35a"
     },
+    "DovetailEthereum.Ballot.finalized_transaction_tally": {
+      "module": "DovetailEthereum.Ballot.TransactionTrace",
+      "sha256": "e8004d440910605bed7abbdd149978d3656468aed300e97483085670ef1c7ae1"
+    },
     "DovetailEthereum.Ballot.getter_refinement": {
       "module": "DovetailEthereum.Ballot.Getters",
-      "sha256": "df72f5436e17e17db9e286cbeb96e636bf07093b723ab3a5a0bb255e555e9a86"
+      "sha256": "36c6fe040846d9d6855e4e3fc83219914c19afe4ae8ae68c7add2214f4296858"
     },
     "DovetailEthereum.Ballot.instFintypeGetter._proof_1": {
       "module": "DovetailEthereum.Ballot.GetterTypes",
@@ -429,7 +456,7 @@
     },
     "DovetailEthereum.Ballot.message_refinement": {
       "module": "DovetailEthereum.Ballot.Settlement",
-      "sha256": "413a147fb511c7c711285e89d5b1c06f04be8e7aeb8606ec2039616c7310a54e"
+      "sha256": "a3af60c379dc57a66c21e9ca0539882c225011c23850a1362494e79be13e21a4"
     },
     "DovetailEthereum.Ballot.observedCall": {
       "module": "DovetailEthereum.Ballot.Arbitrary",
@@ -471,9 +498,25 @@
       "module": "DovetailEthereum.Ballot.Trace",
       "sha256": "d6ca2c7b7e8fe39203dbfbd33f8dc54efd277876e72d5c08a31d15ca5a5a931b"
     },
+    "DovetailEthereum.Ballot.transactionTraceCalls": {
+      "module": "DovetailEthereum.Ballot.TransactionTrace",
+      "sha256": "65cb8f9f0f30704a648337e466c7991ea42de14c24e3c11a1593d5e8b25aee99"
+    },
     "DovetailEthereum.Ballot.transaction_events": {
       "module": "DovetailEthereum.Ballot.MessageEvents",
-      "sha256": "29cb11c1d6e7f9a447628545662200bfa7f5494f4f6ee30c107400ea1074c1be"
+      "sha256": "9ec9a7f21ce652bf813e93ccc47f126a55ff4c987ca607fd28e65fa84022912c"
+    },
+    "DovetailEthereum.Ballot.transaction_refinement": {
+      "module": "DovetailEthereum.Ballot.Transaction",
+      "sha256": "dd21625f4a417523d8a98654cbe8218101bf587b0e8dad03cde6aeae2661347c"
+    },
+    "DovetailEthereum.Ballot.transaction_trace_refinement": {
+      "module": "DovetailEthereum.Ballot.TransactionTrace",
+      "sha256": "bde4a40f9d8233d321c4ddbb5035b68763c47686cf3123525c0aa1d7c8488acb"
+    },
+    "DovetailEthereum.SupportedFork": {
+      "module": "DovetailEthereum.Forks",
+      "sha256": "d53e91ee00c281ce4d848b47fdfc1b4dfcce4731fcbe6d3b9280cd5895bd6a5d"
     },
     "Jaune.AccessSchedule": {
       "module": "Jaune.Fork",

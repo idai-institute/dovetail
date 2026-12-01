@@ -1,3 +1,4 @@
+import DovetailEthereum.StorageSteps
 import DovetailEthereum.Ballot.Creation.Storage
 import Blanc.Lift.AccumulatedWalk
 
@@ -37,7 +38,7 @@ private theorem empty_read (slot : B256) : Stor.empty.get slot = 0 := by
 /-- The actual four constructor stores initialize every slot and return the verified runtime. -/
 theorem constructor_stores (config : Dovetail.Ethereum.Ballot.Config)
     {environment : Sevm} {before after : Devm} {memory : Mem} {gas : Nat}
-    (fork : CoveredFork environment.benvStat.fork)
+    (fork : SupportedFork environment.benvStat.fork)
     (valid : config.Valid environment.benvStat.chainId.toNat)
     (codeMatches : environment.code = inputCode config)
     (empty : before.getStor environment.currentTarget = Stor.empty)
@@ -50,26 +51,26 @@ theorem constructor_stores (config : Dovetail.Ethereum.Ballot.Config)
   have run := SFunc.Run.cut execution
   unfold t_0244_c7 at run
   winv 5 at run
-  istep run
+  bstep run
   winv 2 at run
-  istep run
+  bstep run
   winv 20 at run
-  istep run
+  bstep run
   winv 2 at run
-  istep run
+  bstep run
   winv 13 at run
-  istep run
+  bstep run
   winv 2 at run
-  istep run
+  bstep run
   winv 27 at run
-  istep run
+  bstep run
   winv 1 at run
   obtain ⟨_, run⟩ := ric_jump (by simp) (show cert.prog[9]? = some t_032a_c9 from rfl) run
   have effect := constructor_return config codeMatches (SFunc.RunCut.uncut run)
   refine ⟨?_, effect.2⟩
   rw [effect.1]
-  simp only [afterSstore_getStor_self, afterSload_getStor, empty]
-  simp only [getStorVal_eq_getStor, afterSstore_getStor_self, afterSload_getStor, empty,
+  simp only [writeStorage_getStor_self, readStorage_getStor, empty]
+  simp only [getStorVal_eq_getStor, writeStorage_getStor_self, readStorage_getStor, empty,
     show Bytes.toB256 [0] = (0 : B256) from rfl,
     show Bytes.toB256 [1] = (1 : B256) from rfl,
     show Bytes.toB256 [2] = (2 : B256) from rfl,

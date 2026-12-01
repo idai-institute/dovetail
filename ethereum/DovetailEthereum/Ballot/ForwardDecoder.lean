@@ -1,3 +1,5 @@
+import DovetailEthereum.StorageForward
+import DovetailEthereum.StorageSteps
 import DovetailEthereum.Ballot.Inputs
 import DovetailEthereum.Ballot.GetterWords
 import Blanc.Lift.WalkCost
@@ -30,15 +32,15 @@ theorem decoder_forward (environment : Sevm) (before : Devm) (memory : Mem)
         t_0616_c34 (.returned (St before (choice :: root :: tail) memory gas)) := by
   refine ⟨_, ?_, by
     intro gas
-    xrun
+    bxrun
     apply rk
     refine rx_signed_less (value := 0) lengthGuard (by xroom) ?_
-    xrun
+    bxrun
     simp only [show Bytes.toB256 [32] = (32 : B256) from rfl,
       show (4 : B256) + 32 = (36 : B256) from rfl,
       show Bytes.toB256 [255] = (255 : B256) from rfl,
       rootRead, choiceRead, canonical, B256.eqCheck, ite_true]
-    xrun⟩
+    bxrun⟩
   xcost []
 
 end DovetailEthereum.Ballot

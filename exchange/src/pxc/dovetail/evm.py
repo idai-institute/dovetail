@@ -142,7 +142,7 @@ def regression_tests(store, workspace: Path, artifact: dict, *, fork: str | None
         for account in accounts:
             rpc.call("anvil_setBalance", [account.address, hex(10**19)])
         creation = creation_data(artifact, "a" * 64, [account.address for account in accounts[:3]], 3)
-        deployment = send_local(rpc, accounts[0], creation)
+        deployment = send_local(rpc, accounts[0], creation, gas=5_000_000 if fork == "amsterdam" else 2_000_000)
         receipt = rpc.receipt(deployment, 1)
         require(receipt["state"] == "confirmed", "evm_test_failed", "Contract deployment did not succeed on the local EVM.")
         address = receipt["receipt"]["contractAddress"]
@@ -167,7 +167,7 @@ def regression_tests(store, workspace: Path, artifact: dict, *, fork: str | None
         root = bytes.fromhex("b" * 64)
         valid = calldata("attest(bytes32,uint8)", ["bytes32", "uint8"], [root, 2])
         from .ethereum_strict import attestation_gas
-        gas = attestation_gas(valid) if fork else 2_000_000
+        gas = attestation_gas(valid, fork) if fork else 2_000_000
         stranger = send_local(rpc, accounts[3], valid, address)
         require(rpc.receipt(stranger, 1)["state"] == "reverted", "evm_test_failed", "An unregistered account was allowed to attest.")
         logs(stranger, [])

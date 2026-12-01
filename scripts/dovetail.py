@@ -207,7 +207,7 @@ def input_digest():
                              'which is outside the report fingerprint')
     paths = {*sources,
                     *ROOT.joinpath('protocols').rglob('*.json'), ROOT/'scripts/dovetail.py',
-                    ROOT/'scripts/kernel_replay.py', ROOT/'scripts/specification.py',
+                    ROOT/'scripts/kernel_replay.py', ROOT/'scripts/lean_run.py', ROOT/'scripts/specification.py',
                     ROOT/'lean-toolchain', ROOT/'lake-manifest.json'}
     for lakefile in ('lakefile.toml', 'lakefile.lean'):
         if (ROOT/lakefile).is_file():

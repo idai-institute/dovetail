@@ -1,3 +1,4 @@
+import DovetailEthereum.StorageSteps
 import DovetailEthereum.Ballot.GetterReturns
 import DovetailEthereum.Ballot.GetterWords
 
@@ -13,7 +14,7 @@ set_option maxRecDepth 4096
 theorem participant_0_getter (config : Dovetail.Ethereum.Ballot.Config) (state : Dovetail.Ethereum.Ballot.State)
     (chain : Nat) (valid : config.Valid chain)
     {environment : Sevm} {before after : Devm} {memory : Mem} {gas : Nat} {tail : List B256}
-    (fork : CoveredFork environment.benvStat.fork)
+    (fork : SupportedFork environment.benvStat.fork)
     (represented : Represents config state environment before)
     (layout : FpM 128 96 memory)
     (execution : SFunc.Run cert.prog environment (St before tail memory gas) t_00b9_c44 (.halted after)) :
@@ -21,7 +22,7 @@ theorem participant_0_getter (config : Dovetail.Ethereum.Ballot.Config) (state :
   have run := SFunc.Run.cut execution
   unfold t_00b9_c44 at run
   winv 2 at run
-  istep run
+  bstep run
   winv 9 at run
   obtain ⟨_, run⟩ := ric_jump (by simp) (show cert.prog[1]? = some t_00cc_c1 from rfl) run
   have effect := address_return _ layout (SFunc.RunCut.uncut run)
@@ -41,7 +42,7 @@ theorem participant_0_getter (config : Dovetail.Ethereum.Ballot.Config) (state :
 theorem participant_1_getter (config : Dovetail.Ethereum.Ballot.Config) (state : Dovetail.Ethereum.Ballot.State)
     (chain : Nat) (valid : config.Valid chain)
     {environment : Sevm} {before after : Devm} {memory : Mem} {gas : Nat} {tail : List B256}
-    (fork : CoveredFork environment.benvStat.fork)
+    (fork : SupportedFork environment.benvStat.fork)
     (represented : Represents config state environment before)
     (layout : FpM 128 96 memory)
     (execution : SFunc.Run cert.prog environment (St before tail memory gas) t_01a3_c42 (.halted after)) :
@@ -49,7 +50,7 @@ theorem participant_1_getter (config : Dovetail.Ethereum.Ballot.Config) (state :
   have run := SFunc.Run.cut execution
   unfold t_01a3_c42 at run
   winv 2 at run
-  istep run
+  bstep run
   winv 9 at run
   obtain ⟨_, run⟩ := ric_jump (by simp) (show cert.prog[1]? = some t_00cc_c1 from rfl) run
   have effect := address_return _ layout (SFunc.RunCut.uncut run)
@@ -69,7 +70,7 @@ theorem participant_1_getter (config : Dovetail.Ethereum.Ballot.Config) (state :
 theorem participant_2_getter (config : Dovetail.Ethereum.Ballot.Config) (state : Dovetail.Ethereum.Ballot.State)
     (chain : Nat) (valid : config.Valid chain)
     {environment : Sevm} {before after : Devm} {memory : Mem} {gas : Nat} {tail : List B256}
-    (fork : CoveredFork environment.benvStat.fork)
+    (fork : SupportedFork environment.benvStat.fork)
     (represented : Represents config state environment before)
     (layout : FpM 128 96 memory)
     (execution : SFunc.Run cert.prog environment (St before tail memory gas) t_0190_c41 (.halted after)) :
@@ -77,7 +78,7 @@ theorem participant_2_getter (config : Dovetail.Ethereum.Ballot.Config) (state :
   have run := SFunc.Run.cut execution
   unfold t_0190_c41 at run
   winv 2 at run
-  istep run
+  bstep run
   winv 9 at run
   obtain ⟨_, run⟩ := ric_jump (by simp) (show cert.prog[1]? = some t_00cc_c1 from rfl) run
   have effect := address_return _ layout (SFunc.RunCut.uncut run)
@@ -96,7 +97,7 @@ theorem participant_2_getter (config : Dovetail.Ethereum.Ballot.Config) (state :
 /-- The executed specification getter returns the complete model word. -/
 theorem specification_getter (config : Dovetail.Ethereum.Ballot.Config) (state : Dovetail.Ethereum.Ballot.State)
     {environment : Sevm} {before after : Devm} {memory : Mem} {gas : Nat} {tail : List B256}
-    (fork : CoveredFork environment.benvStat.fork)
+    (fork : SupportedFork environment.benvStat.fork)
     (represented : Represents config state environment before)
     (layout : FpM 128 96 memory)
     (execution : SFunc.Run cert.prog environment (St before tail memory gas) t_0132_c47 (.halted after)) :
@@ -104,7 +105,7 @@ theorem specification_getter (config : Dovetail.Ethereum.Ballot.Config) (state :
   have run := SFunc.Run.cut execution
   unfold t_0132_c47 at run
   winv 3 at run
-  istep run
+  bstep run
   winv 1 at run
   obtain ⟨_, run⟩ := ric_jump (by simp) (show cert.prog[5]? = some t_013b_c5 from rfl) run
   have effect := word_return _ layout (SFunc.RunCut.uncut run)
@@ -115,7 +116,7 @@ theorem specification_getter (config : Dovetail.Ethereum.Ballot.Config) (state :
 /-- The executed root getter returns the complete model word. -/
 theorem root_getter (config : Dovetail.Ethereum.Ballot.Config) (state : Dovetail.Ethereum.Ballot.State)
     {environment : Sevm} {before after : Devm} {memory : Mem} {gas : Nat} {tail : List B256}
-    (fork : CoveredFork environment.benvStat.fork)
+    (fork : SupportedFork environment.benvStat.fork)
     (represented : Represents config state environment before)
     (layout : FpM 128 96 memory)
     (execution : SFunc.Run cert.prog environment (St before tail memory gas) t_016a_c38 (.halted after)) :
@@ -123,7 +124,7 @@ theorem root_getter (config : Dovetail.Ethereum.Ballot.Config) (state : Dovetail
   have run := SFunc.Run.cut execution
   unfold t_016a_c38 at run
   winv 3 at run
-  istep run
+  bstep run
   winv 1 at run
   obtain ⟨_, run⟩ := ric_jump (by simp) (show cert.prog[5]? = some t_013b_c5 from rfl) run
   have effect := word_return _ layout (SFunc.RunCut.uncut run)
@@ -135,7 +136,7 @@ theorem root_getter (config : Dovetail.Ethereum.Ballot.Config) (state : Dovetail
 theorem choices_getter (config : Dovetail.Ethereum.Ballot.Config) (state : Dovetail.Ethereum.Ballot.State)
     (chain : Nat) (valid : config.Valid chain)
     {environment : Sevm} {before after : Devm} {memory : Mem} {gas : Nat} {tail : List B256}
-    (fork : CoveredFork environment.benvStat.fork)
+    (fork : SupportedFork environment.benvStat.fork)
     (represented : Represents config state environment before)
     (layout : FpM 128 96 memory)
     (execution : SFunc.Run cert.prog environment (St before tail memory gas) t_00e9_c45 (.halted after)) :
@@ -143,7 +144,7 @@ theorem choices_getter (config : Dovetail.Ethereum.Ballot.Config) (state : Dovet
   have run := SFunc.Run.cut execution
   unfold t_00e9_c45 at run
   winv 2 at run
-  istep run
+  bstep run
   winv 10 at run
   have value : Bytes.toB256 [255] &&& (before.getStorVal environment.currentTarget (Bytes.toB256 [3]) /
       (Bytes.toB256 [1] <<< (Bytes.toB256 [160]).toNat)) =
@@ -161,7 +162,7 @@ theorem choices_getter (config : Dovetail.Ethereum.Ballot.Config) (state : Dovet
 /-- The executed winning-choice getter returns the model result. -/
 theorem winning_choice_getter (config : Dovetail.Ethereum.Ballot.Config) (state : Dovetail.Ethereum.Ballot.State)
     {environment : Sevm} {before after : Devm} {memory : Mem} {gas : Nat} {tail : List B256}
-    (fork : CoveredFork environment.benvStat.fork)
+    (fork : SupportedFork environment.benvStat.fork)
     (represented : Represents config state environment before)
     (layout : FpM 128 96 memory)
     (execution : SFunc.Run cert.prog environment (St before tail memory gas) t_015d_c49 (.halted after)) :
@@ -169,7 +170,7 @@ theorem winning_choice_getter (config : Dovetail.Ethereum.Ballot.Config) (state 
   have run := SFunc.Run.cut execution
   unfold t_015d_c49 at run
   winv 2 at run
-  istep run
+  bstep run
   winv 5 at run
   have value : Bytes.toB256 [255] &&& before.getStorVal environment.currentTarget (Bytes.toB256 [5]) = state.choice.val.toB256 := by
     rw [Blanc.B256.and_comm]
@@ -185,7 +186,7 @@ theorem winning_choice_getter (config : Dovetail.Ethereum.Ballot.Config) (state 
 /-- The executed signer 0 getter returns exactly its model Boolean. -/
 theorem signed_0_getter (config : Dovetail.Ethereum.Ballot.Config) (state : Dovetail.Ethereum.Ballot.State)
     {environment : Sevm} {before after : Devm} {memory : Mem} {gas : Nat} {tail : List B256}
-    (fork : CoveredFork environment.benvStat.fork)
+    (fork : SupportedFork environment.benvStat.fork)
     (represented : Represents config state environment before)
     (layout : FpM 128 96 memory)
     (execution : SFunc.Run cert.prog environment (St before tail memory gas) t_01b6_c43 (.halted after)) :
@@ -193,7 +194,7 @@ theorem signed_0_getter (config : Dovetail.Ethereum.Ballot.Config) (state : Dove
   have run := SFunc.Run.cut execution
   unfold t_01b6_c43 at run
   winv 2 at run
-  istep run
+  bstep run
   winv 8 at run
   have value : Bytes.toB256 [255] &&& (before.getStorVal environment.currentTarget (Bytes.toB256 [5]) /
       Bytes.toB256 [1, 0]) = abiBool (state.signed 0) := by
@@ -210,7 +211,7 @@ theorem signed_0_getter (config : Dovetail.Ethereum.Ballot.Config) (state : Dove
 /-- The executed signer 1 getter returns exactly its model Boolean. -/
 theorem signed_1_getter (config : Dovetail.Ethereum.Ballot.Config) (state : Dovetail.Ethereum.Ballot.State)
     {environment : Sevm} {before after : Devm} {memory : Mem} {gas : Nat} {tail : List B256}
-    (fork : CoveredFork environment.benvStat.fork)
+    (fork : SupportedFork environment.benvStat.fork)
     (represented : Represents config state environment before)
     (layout : FpM 128 96 memory)
     (execution : SFunc.Run cert.prog environment (St before tail memory gas) t_010f_c46 (.halted after)) :
@@ -218,7 +219,7 @@ theorem signed_1_getter (config : Dovetail.Ethereum.Ballot.Config) (state : Dove
   have run := SFunc.Run.cut execution
   unfold t_010f_c46 at run
   winv 2 at run
-  istep run
+  bstep run
   winv 8 at run
   have value : Bytes.toB256 [255] &&& (before.getStorVal environment.currentTarget (Bytes.toB256 [5]) /
       Bytes.toB256 [1, 0, 0]) = abiBool (state.signed 1) := by
@@ -235,7 +236,7 @@ theorem signed_1_getter (config : Dovetail.Ethereum.Ballot.Config) (state : Dove
 /-- The executed signer 2 getter returns exactly its model Boolean. -/
 theorem signed_2_getter (config : Dovetail.Ethereum.Ballot.Config) (state : Dovetail.Ethereum.Ballot.State)
     {environment : Sevm} {before after : Devm} {memory : Mem} {gas : Nat} {tail : List B256}
-    (fork : CoveredFork environment.benvStat.fork)
+    (fork : SupportedFork environment.benvStat.fork)
     (represented : Represents config state environment before)
     (layout : FpM 128 96 memory)
     (execution : SFunc.Run cert.prog environment (St before tail memory gas) t_0149_c48 (.halted after)) :
@@ -243,7 +244,7 @@ theorem signed_2_getter (config : Dovetail.Ethereum.Ballot.Config) (state : Dove
   have run := SFunc.Run.cut execution
   unfold t_0149_c48 at run
   winv 2 at run
-  istep run
+  bstep run
   winv 8 at run
   have value : Bytes.toB256 [255] &&& (before.getStorVal environment.currentTarget (Bytes.toB256 [5]) /
       Bytes.toB256 [1, 0, 0, 0]) = abiBool (state.signed 2) := by

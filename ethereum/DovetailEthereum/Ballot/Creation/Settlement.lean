@@ -1,3 +1,4 @@
+import DovetailEthereum.StorageSteps
 import DovetailEthereum.Ballot.Creation.Refinement
 import DovetailEthereum.Ballot.Settlement
 
@@ -28,7 +29,7 @@ private theorem bytes_rebuild (bytes : ByteArray) : (⟨⟨bytes.toList⟩⟩ : 
   rw [ByteArray.toList_eq_toList_data]
 
 private theorem clean_deposit (msg : Msg) (raw post : Devm)
-    (fork : CoveredFork msg.benv.stat.fork)
+    (_fork : SupportedFork msg.benv.stat.fork)
     (settled : processCreateMessage.settle msg (.ok raw) = .ok post)
     (clean : post.error = none) :
     raw.error = none ∧ ∃ charged,
@@ -55,17 +56,17 @@ private theorem clean_deposit (msg : Msg) (raw post : Devm)
           obtain ⟨error, charged⟩ := error
           cases error with
           | halt reason =>
-              simp only [fork.rules_stateGas_none] at settled
-              cases settled
-              change some (SettledHalt.halt reason) = none at clean
-              cases clean
+              cases selected : msg.benv.stat.rules.stateGas <;> simp only [selected] at settled
+              all_goals cases settled
+              all_goals change some (SettledHalt.halt reason) = none at clean
+              all_goals cases clean
           | revert => cases settled
           | crypto reason => cases settled
           | internal reason => cases settled
 
 /-- Clean code-deposit settlement retains the constructor's storage and installs its exact output. -/
 theorem deployment_settlement (msg : Msg) (raw post : Devm)
-    (fork : CoveredFork msg.benv.stat.fork)
+    (fork : SupportedFork msg.benv.stat.fork)
     (settled : processCreateMessage.settle msg (.ok raw) = .ok post)
     (clean : post.error = none)
     (output : raw.output = DovetailEthereum.Ballot.code.toList) :
@@ -100,7 +101,7 @@ theorem deployment_settlement (msg : Msg) (raw post : Devm)
 with the empty represented registry, including CREATE preparation and code-deposit settlement. -/
 theorem deployment_refinement (config : Dovetail.Ethereum.Ballot.Config)
     (msg : Msg) (post : Devm)
-    (fork : CoveredFork msg.benv.stat.fork)
+    (fork : SupportedFork msg.benv.stat.fork)
     (valid : config.Valid msg.benv.stat.chainId.toNat)
     (codeMatches : msg.code = inputCode config)
     (codeAddress : msg.codeAddress = none) (zero : msg.value = 0)
@@ -108,7 +109,7 @@ theorem deployment_refinement (config : Dovetail.Ethereum.Ballot.Config)
     post.getCode msg.currentTarget = DovetailEthereum.Ballot.code ∧
       Represents config {} (initSevm msg) post := by
   let creation := processCreateMessage.msg msg
-  have creationFork : CoveredFork creation.benv.stat.fork := fork
+  have creationFork : SupportedFork creation.benv.stat.fork := fork
   have transfer : creation.benvAfterTransfer = .ok creation.benv :=
     Msg.benvAfterTransfer_of_value_zero zero
   have self : creation.withBenv creation.benv = creation := by
@@ -141,7 +142,7 @@ theorem deployment_refinement (config : Dovetail.Ethereum.Ballot.Config)
             (initial_creation_storage msg) execution
           have same : inner = raw.recordTouch creation.benv.stat.rules true creation.currentTarget := by
             simp only [Frame.settle, Frame.settleMsg, Frame.ofCall, Bool.false_eq_true, ite_false,
-              creationFork.rules_stateGas_none, executeCode.handleErrorWith, executeCode.handleError,
+              handle_success,
               processMessage.settle, Except.bind_ok, rawClean, Option.isSome_none,
               Except.ok.injEq] at innerEq
             exact innerEq.symm

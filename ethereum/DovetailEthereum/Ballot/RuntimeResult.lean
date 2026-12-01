@@ -1,3 +1,4 @@
+import DovetailEthereum.StorageSteps
 import DovetailEthereum.Ballot.Internal
 import DovetailEthereum.Ballot.Decoder
 import DovetailEthereum.Ballot.Dynamic
@@ -12,7 +13,7 @@ open Jaune Blanc Blanc.Lift
 persistent effects of the internal body, measured against its initial world. -/
 theorem runtime_attest_result {environment : Sevm} {before after : Devm}
     (codeMatches : environment.code = code) (emptyStack : before.stack = [])
-    (fork : CoveredFork environment.benvStat.fork)
+    (fork : SupportedFork environment.benvStat.fork)
     (selector : Sevm.selector environment = (0xd1143450 : B256))
     (execution : Exec 0 environment before (.ok after)) :
     environment.isStatic = false ∧

@@ -1,3 +1,4 @@
+import DovetailEthereum.StorageSteps
 import Dovetail.Ethereum.BallotStorage
 import DovetailEthereum.Ballot.Cert
 import Blanc.HistoricalFork
@@ -38,7 +39,7 @@ This includes authorization and result validation; it does not assume acceptance
 def AttestationRefinement : Prop :=
   ∀ (config : Dovetail.Ethereum.Ballot.Config) (state : Dovetail.Ethereum.Ballot.State) (call : Dovetail.Ethereum.Ballot.Attestation)
     (environment : Sevm) (before after : Devm),
-    (∃ chain, config.Valid chain) → Blanc.CoveredFork environment.benvStat.fork →
+    (∃ chain, config.Valid chain) → SupportedFork environment.benvStat.fork →
     FrameStart before → Represents config state environment before →
     CallInput environment call → Exec 0 environment before (.ok after) →
     Dovetail.Ethereum.Ballot.Accepts config state call ∧
@@ -51,7 +52,7 @@ from being satisfied by universal reversion. -/
 def AttestationProgress : Prop :=
   ∀ (config : Dovetail.Ethereum.Ballot.Config) (state : Dovetail.Ethereum.Ballot.State) (call : Dovetail.Ethereum.Ballot.Attestation)
     (environment : Sevm) (before : Devm),
-    (∃ chain, config.Valid chain) → Blanc.CoveredFork environment.benvStat.fork →
+    (∃ chain, config.Valid chain) → SupportedFork environment.benvStat.fork →
     FrameStart before → Represents config state environment before →
     CallInput environment call → Dovetail.Ethereum.Ballot.Accepts config state call →
     environment.data.length ≤ 1_048_576 → 2_000_000 ≤ before.gasLeft →

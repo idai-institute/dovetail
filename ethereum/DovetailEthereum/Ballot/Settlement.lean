@@ -1,3 +1,4 @@
+import DovetailEthereum.StorageSteps
 import DovetailEthereum.Ballot.Arbitrary
 import Jaune.MessageExecution
 
@@ -7,41 +8,47 @@ namespace DovetailEthereum.Ballot
 
 open Jaune Blanc
 
-/-- The selected forks initialize every contract frame with the fresh local state
-required by the runtime theorem. No initial access-list contents are assumed. -/
-theorem initial_frame (msg : Msg) (fork : CoveredFork msg.benv.stat.fork) :
+/-- Zero-value frames start without transfer logs on every supported fork. No initial access-list contents are assumed. -/
+theorem initial_frame (msg : Msg) (_fork : SupportedFork msg.benv.stat.fork) (zero : msg.value = 0) :
     FrameStart (initDevm msg) := by
   refine ⟨rfl, rfl, ?_, rfl, rfl, rfl⟩
   change (match msg.benv.stat.rules.stateGas with
     | none => []
     | some _ => _) = []
-  rw [fork.rules_stateGas_none]
+  cases selected : msg.benv.stat.rules.stateGas
+  · rfl
+  · simp [zero, Devm.emitTransferLog, Devm.logs]
 
 /-- On the selected forks, a failed raw frame rolls persistent state back to the
 message entry snapshot. This follows the EVM settlement, not a local model convention. -/
 theorem failed_frame_rollback (msg : Msg) (raw post : Devm) (error : EvmError)
-    (fork : CoveredFork msg.benv.stat.fork)
+    (_fork : SupportedFork msg.benv.stat.fork)
     (settled : (Frame.ofCall msg).settle (.error (error, raw)) = .ok post) :
     post.state = msg.benv.state ∧ post.error.isSome = true := by
-  simp only [Frame.settle, Frame.settleMsg, Frame.ofCall, Bool.false_eq_true, ite_false,
-    fork.rules_stateGas_none, executeCode.handleErrorWith] at settled
-  cases error <;>
-    simp only [executeCode.handleError, processMessage.settle, Except.bind_ok,
-      Except.bind_error, Devm.withError, Devm.withGasLeft, Devm.setMeta, Devm.error,
+  cases selected : msg.benv.stat.rules.stateGas <;>
+    simp only [Frame.settle, Frame.settleMsg, Frame.ofCall, Bool.false_eq_true, ite_false,
+      selected, executeCode.handleErrorWith] at settled
+  all_goals cases error <;>
+    simp only [executeCode.handleError, executeCode.handleErrorAmsterdam, processMessage.settle,
+      Except.bind_ok, Except.bind_error, Devm.withError, Devm.withGasLeft, Devm.setMeta, Devm.error,
       Option.isSome_some, ite_true, Except.ok.injEq] at settled
   all_goals cases settled
   all_goals rw [Devm.recordTouch_state, Devm.recordTouch_error]; exact ⟨rfl, rfl⟩
 
+/-- Clean raw success passes through either fork's error handler unchanged. -/
+theorem handle_success (rules : Option StateGasRules) (raw : Devm) :
+    executeCode.handleErrorWith rules (.ok raw) = .ok raw := by
+  cases rules <;> rfl
+
 /-- Clean raw settlement keeps its executed state; dirty raw settlement restores
 entry state even if the raw execution happened to return an `.ok` constructor. -/
 theorem successful_frame_settlement (msg : Msg) (raw post : Devm)
-    (fork : CoveredFork msg.benv.stat.fork)
+    (_fork : SupportedFork msg.benv.stat.fork)
     (settled : (Frame.ofCall msg).settle (.ok raw) = .ok post) :
     post.error = raw.error ∧
       post.state = if raw.error.isSome then msg.benv.state else raw.state := by
   simp only [Frame.settle, Frame.settleMsg, Frame.ofCall, Bool.false_eq_true, ite_false,
-    fork.rules_stateGas_none, executeCode.handleErrorWith, executeCode.handleError,
-    processMessage.settle, Except.bind_ok] at settled
+    handle_success, processMessage.settle, Except.bind_ok] at settled
   split at settled <;> simp only [Except.ok.injEq] at settled <;> subst post
   · rw [Devm.recordTouch_error, Devm.recordTouch_state, ite_eq_left ‹_›]
     exact ⟨rfl, rfl⟩
@@ -60,7 +67,7 @@ prevents entry transfers from creating a replacement for the deployed account. -
 theorem message_refinement
     (config : Dovetail.Ethereum.Ballot.Config) (state : Dovetail.Ethereum.Ballot.State)
     (msg : Msg) (post : Devm) (configured : ∃ chain, config.Valid chain)
-    (fork : CoveredFork msg.benv.stat.fork) (codeMatches : msg.code = code)
+    (fork : SupportedFork msg.benv.stat.fork) (codeMatches : msg.code = code)
     (codeAddress : msg.codeAddress = some msg.currentTarget)
     (ordinary : ¬ msg.benv.stat.rules.isPrecomp msg.currentTarget)
     (preserved : msg.value = 0 ∨ State.Protected msg.benv.state msg.currentTarget)
@@ -76,8 +83,8 @@ theorem message_refinement
       cases processed
   | ok benv =>
       have stat : benv.stat = msg.benv.stat := benvAfterTransfer_stat transfer
-      have fork' : CoveredFork (msg.withBenv benv).benv.stat.fork := by
-        change CoveredFork benv.stat.fork
+      have fork' : SupportedFork (msg.withBenv benv).benv.stat.fork := by
+        change SupportedFork benv.stat.fork
         rw [stat]
         exact fork
       rw [MessageExecution.processMessage_eq_settle_exec_afterTransfer_of_notPrecompile
@@ -112,8 +119,9 @@ theorem message_refinement
           | none =>
               obtain ⟨execution⟩ := (exec_iff_exec_eq 0 (initSevm (msg.withBenv benv))
                 (initDevm (msg.withBenv benv)) (.ok raw)).mpr rawEq
+              have zero := runtime_requires_zero_value codeMatches rfl execution
               have result := runtime_refinement config state (initSevm (msg.withBenv benv))
-                (initDevm (msg.withBenv benv)) raw configured fork' (initial_frame _ fork')
+                (initDevm (msg.withBenv benv)) raw configured fork' (initial_frame _ fork' zero)
                 preRep codeMatches execution
               have sameCall : observedCall (initSevm (msg.withBenv benv)) = observedCall (initSevm msg) := rfl
               have sameSelector : Sevm.selector (initSevm (msg.withBenv benv)) = Sevm.selector (initSevm msg) := rfl

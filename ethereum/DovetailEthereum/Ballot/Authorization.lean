@@ -1,3 +1,4 @@
+import DovetailEthereum.StorageSteps
 import DovetailEthereum.Ballot.Cert
 import Blanc.Lift.InvWalkStep
 import Blanc.Lift.WalkInvKit
@@ -23,7 +24,7 @@ its caller against one of the three stored addresses before any storage write.
 The theorem permits arbitrary argument and continuation stack contents. -/
 theorem attest_entry_authorized {environment : Sevm} {before : Devm}
     {stack : List B256} {memory : Mem} {gas : Nat} {outcome : Outcome}
-    (fork : CoveredFork environment.benvStat.fork)
+    (fork : SupportedFork environment.benvStat.fork)
     (execution : SFunc.Run cert.prog environment (St before stack memory gas)
       t_0204_c35 outcome) :
     ∃ slot ∈ ([1, 2, 3] : List B256),
@@ -31,28 +32,28 @@ theorem attest_entry_authorized {environment : Sevm} {before : Devm}
   have run := execution.cut
   unfold t_0204_c35 at run
   winv 2 at run
-  istep run
+  bstep run
   winv 10 at run
   rcases ric_branchTo (by simp) (show cert.prog[8]? = some t_0227_c8 from rfl) run with
     ⟨_, _, run⟩ | ⟨matched, _, _⟩
   · unfold t_0218_c35 at run
     winv 2 at run
-    istep run
+    bstep run
     winv 11 at run
     rcases ric_branchTo (by simp) (show cert.prog[9]? = some t_023c_c9 from rfl) run with
       ⟨_, _, run⟩ | ⟨matched, _, _⟩
     · unfold t_022d_c8 at run
       winv 2 at run
-      istep run
+      bstep run
       winv 10 at run
       rcases ric_branch run with ⟨_, _, run⟩ | ⟨matched, _, _⟩
       · exact (SFunc.RunCutP.false_of_noOk run (by decide +kernel)).elim
       · refine ⟨3, by simp, ?_⟩
         change B256.eqCheck environment.caller.toB256 (addressSlotReadWord _) ≠ 0 at matched
-        simpa only [afterSload_getStorVal, show Bytes.toB256 [3] = (3 : B256) from rfl] using caller_match matched
+        simpa only [readStorage_getStorVal, show Bytes.toB256 [3] = (3 : B256) from rfl] using caller_match matched
     · refine ⟨2, by simp, ?_⟩
       change B256.eqCheck environment.caller.toB256 (addressSlotReadWord _) ≠ 0 at matched
-      simpa only [afterSload_getStorVal, show Bytes.toB256 [2] = (2 : B256) from rfl] using caller_match matched
+      simpa only [readStorage_getStorVal, show Bytes.toB256 [2] = (2 : B256) from rfl] using caller_match matched
   · refine ⟨1, by simp, ?_⟩
     change B256.eqCheck environment.caller.toB256 (addressSlotReadWord _) ≠ 0 at matched
     exact caller_match matched

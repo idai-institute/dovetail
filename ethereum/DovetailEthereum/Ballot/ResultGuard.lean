@@ -1,3 +1,4 @@
+import DovetailEthereum.StorageSteps
 import DovetailEthereum.Ballot.Cert
 import Blanc.Lift.InvWalkStep
 import Blanc.Lift.WalkInvKit
@@ -29,7 +30,7 @@ below the configured count. Both uint8 operands are the low bytes the code reads
 The caller and ABI entry bridges are separate from this segment theorem. -/
 theorem attest_result_validated {environment : Sevm} {before : Devm}
     {root choice : B256} {stack : List B256} {memory : Mem} {gas : Nat} {outcome : Outcome}
-    (fork : CoveredFork environment.benvStat.fork)
+    (fork : SupportedFork environment.benvStat.fork)
     (execution : SFunc.Run cert.prog environment (St before (choice :: root :: stack) memory gas)
       t_0281_c9 outcome) :
     root ≠ 0 ∧
@@ -43,7 +44,7 @@ theorem attest_result_validated {environment : Sevm} {before : Devm}
   · have rootNonzero : root ≠ 0 := B256.eqCheck_eq_zero_iff.mp rootFlag
     unfold t_028b_c9 at run
     winv 2 at run
-    istep run
+    bstep run
     winv 13 at run
     have validated := result_guard run
     refine ⟨rootNonzero, ?_⟩

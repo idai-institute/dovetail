@@ -1,3 +1,4 @@
+import DovetailEthereum.StorageSteps
 import DovetailEthereum.Ballot.ForwardRuntime
 import DovetailEthereum.Ballot.GasBehavior
 import DovetailEthereum.Ballot.SuccessfulGuards
@@ -45,7 +46,7 @@ theorem model_logs (config : Dovetail.Ethereum.Ballot.Config) (state : Dovetail.
 theorem attestation_fields_events
     (config : Dovetail.Ethereum.Ballot.Config) (state : Dovetail.Ethereum.Ballot.State)
     (call : Dovetail.Ethereum.Ballot.Attestation) (environment : Sevm) (before after : Devm)
-    (configured : ∃ chain, config.Valid chain) (fork : CoveredFork environment.benvStat.fork)
+    (configured : ∃ chain, config.Valid chain) (fork : SupportedFork environment.benvStat.fork)
     (frame : FrameStart before) (represented : Represents config state environment before)
     (codeMatches : environment.code = code)
     (selector : Sevm.selector environment = (0xd1143450 : B256))
@@ -67,12 +68,12 @@ theorem attestation_fields_events
     · rfl
     · rw [h] at enabled
       cases enabled
-  have otherFrame : FrameStart (before.withGasLeft 250000) := frame
-  have otherRepresents : Represents config state environment (before.withGasLeft 250000) := represented
+  have otherFrame : FrameStart (before.withGasLeft 1000000) := frame
+  have otherRepresents : Represents config state environment (before.withGasLeft 1000000) := represented
   obtain ⟨result, ⟨witness⟩, _, logs⟩ := runtime_forward config state call environment
-    (before.withGasLeft 250000) chain valid fork otherFrame otherRepresents codeMatches zeroValue dynamic
+    (before.withGasLeft 1000000) chain valid fork otherFrame otherRepresents codeMatches zeroValue dynamic
     caller accepted selector lengthGuard decoderGuard rootRead choiceRead (by rfl)
-  have equal := runtime_logs_gas_independent codeMatches fork (Devm.EqModGas.withGasLeft before 250000)
+  have equal := runtime_logs_gas_independent codeMatches fork (Devm.EqModGas.withGasLeft before 1000000)
     executed witness
   exact equal.trans (logs.trans (model_logs config state call environment caller accepted))
 
@@ -80,7 +81,7 @@ theorem attestation_fields_events
 theorem arbitrary_attestation_events
     (config : Dovetail.Ethereum.Ballot.Config) (state : Dovetail.Ethereum.Ballot.State)
     (environment : Sevm) (before after : Devm)
-    (configured : ∃ chain, config.Valid chain) (fork : CoveredFork environment.benvStat.fork)
+    (configured : ∃ chain, config.Valid chain) (fork : SupportedFork environment.benvStat.fork)
     (frame : FrameStart before) (represented : Represents config state environment before)
     (codeMatches : environment.code = code)
     (selector : Sevm.selector environment = (0xd1143450 : B256))

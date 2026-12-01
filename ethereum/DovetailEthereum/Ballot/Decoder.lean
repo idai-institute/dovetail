@@ -1,3 +1,4 @@
+import DovetailEthereum.StorageSteps
 import DovetailEthereum.Ballot.Dispatch
 import DovetailEthereum.Ballot.Authorization
 
@@ -73,7 +74,7 @@ registered address in the original storage, even for arbitrary calldata. This
 composes the exact dispatcher, ABI decoder and internal authorization proofs. -/
 theorem runtime_attest_authorized {environment : Sevm} {before after : Devm}
     (codeMatches : environment.code = code) (emptyStack : before.stack = [])
-    (fork : CoveredFork environment.benvStat.fork)
+    (fork : SupportedFork environment.benvStat.fork)
     (selector : Sevm.selector environment = (0xd1143450 : B256))
     (execution : Exec 0 environment before (.ok after)) :
     ∃ slot ∈ ([1, 2, 3] : List B256),

@@ -1,3 +1,4 @@
+import DovetailEthereum.StorageSteps
 import DovetailEthereum.Ballot.Settlement
 import Dovetail.Ethereum.BallotComposition
 
@@ -26,7 +27,7 @@ inductive MessageTrace (address : Adr) :
       MessageTrace address before entries final
   | call {msg post rest final}
       (target : msg.currentTarget = address)
-      (fork : CoveredFork msg.benv.stat.fork)
+      (fork : SupportedFork msg.benv.stat.fork)
       (bytes : msg.code = code)
       (codeAddress : msg.codeAddress = some address)
       (ordinary : ¬ msg.benv.stat.rules.isPrecomp address)

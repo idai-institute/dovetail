@@ -18,7 +18,7 @@ class EvidenceTests(unittest.TestCase):
         self.base = Path(temporary.name)
         self.root = self.base / 'repo'
         (self.root / 'scripts').mkdir(parents=True)
-        for name in ('dovetail.py', 'kernel_replay.py', 'specification.py'):
+        for name in ('dovetail.py', 'kernel_replay.py', 'lean_run.py', 'specification.py'):
             (self.root / 'scripts' / name).write_text('# fixture, never executed\n')
         (self.root / 'lean-toolchain').write_text('leanprover/lean4:v4.34.1\n')
         (self.root / 'lake-manifest.json').write_text('{}\n')

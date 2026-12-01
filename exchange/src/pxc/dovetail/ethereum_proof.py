@@ -10,19 +10,19 @@ from .errors import DovetailError, require
 from .profiles import ETHEREUM_PROFILES, profile_named
 
 SCHEMA = "dovetail-ethereum-module-check-v4"
-FORKS = ["prague", "osaka", "bpo1", "bpo2"]
+FORKS = ["prague", "osaka", "bpo1", "bpo2", "amsterdam"]
 CLAIMS = ["DovetailEthereum.Ballot." + name for name in (
     "attestation_refinement", "arbitrary_attestation_refinement", "runtime_other_preserves_state",
     "failed_frame_rollback", "message_refinement", "trace_refinement", "finalized_trace_tally",
     "Creation.constructor_refinement", "Creation.deployment_refinement", "getter_refinement",
     "attestation_progress", "attestation_progress_bounded", "arbitrary_attestation_events",
     "runtime_other_preserves_logs", "Creation.constructor_preserves_logs", "Creation.deployment_preserves_logs",
-    "transaction_events")]
+    "transaction_events", "transaction_refinement", "transaction_trace_refinement", "finalized_transaction_tally")]
 REMAINING = []
-PROGRESS = {"frame_gas": 250000, "max_calldata_bytes": 1048576}
+PROGRESS = {"frame_gas": 1000000, "max_calldata_bytes": 1048576}
 BOUNDARY = ("The backend proves exact runtime storage and events, accepted-call progress, constructor initialization "
             "and code installation, all getter values, settled-call rollback and conditional voting safety. "
-            "Coverage is limited to the listed EVM forks; Amsterdam is unsupported. Constructor success and transaction "
+            "Coverage is limited to the listed EVM forks, including Amsterdam. Constructor success and transaction "
             "inclusion are not guaranteed. A standalone proof receipt does not authorize deployment or change "
             "ethereum-ballot-v1's approved compiler and solver assumptions.")
 

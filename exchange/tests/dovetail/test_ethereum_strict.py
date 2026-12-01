@@ -38,7 +38,9 @@ def test_legacy_approvals_remain_distinct_from_strict_profile():
     assert "evm-refinement" in strict.required_axes and "solidity" not in strict.required_axes
     assert "evm-semantics" in strict.assumptions and "kernel-foundations" in strict.assumptions
     assert EthereumParameters(chain_id=11155111).chain_id == 11155111
-    for parameters in ({"chain_id": 11155111}, {"fork": "amsterdam"}, {"max_gas": 250000},
+    assert EthereumVerifiedParameters(chain_id=11155111).fork == "amsterdam"
+    assert EthereumVerifiedParameters(chain_id=11155111).rpc_url == "https://sepolia.gateway.tenderly.co"
+    for parameters in ({"chain_id": 11155111, "fork": "prague"}, {"fork": "bogota"}, {"max_gas": 250000},
                        {"accounts": {"alice": "0x" + "0" * 40}}):
         with pytest.raises(ValidationError):
             EthereumVerifiedParameters(**parameters)
@@ -58,17 +60,17 @@ def test_active_fork_is_checked_and_unknown_or_forked_nodes_are_rejected():
         with pytest.raises(DovetailError):
             ethereum_strict.check_fork(rpc, "prague")
         info[key] = previous
-    rpc.chain_id = 11155111
-    with pytest.raises(DovetailError, match="Amsterdam"):
+    rpc.chain_id = 1
+    with pytest.raises(DovetailError, match="Sepolia"):
         ethereum_strict.check_fork(rpc, "prague")
 
 
 def test_gas_floor_and_proof_identity_cannot_be_removed_from_a_plan():
     data = evm.calldata("attest(bytes32,uint8)", ["bytes32", "uint8"], [b"x" * 32, 1])
     raw = bytes.fromhex(data[2:])
-    minimum = 250000 + 21000 + sum(4 if byte == 0 else 16 for byte in raw)
-    assert ethereum_strict.attestation_gas(data) == minimum
-    assert ethereum_strict.attestation_gas("0x" + "ff" * 100000) == 4021000
+    minimum = 1000000 + 21000 + sum(4 if byte == 0 else 16 for byte in raw)
+    assert ethereum_strict.attestation_gas(data, "prague") == minimum
+    assert ethereum_strict.attestation_gas("0x" + "ff" * 100000, "prague") == 4021000
     spec = SimpleNamespace(parameters={"fork": "prague"})
     value = ethereum_tools.TransactionPlan(schema_version="dovetail-ethereum-plan-v2", fork="prague",
         proof_artifact_digest="a" * 64, action="attest", project="vote", actor="alice", spec_digest="b" * 64,
@@ -161,7 +163,7 @@ def test_public_approval_and_submission_recheck_proof_scope(project, monkeypatch
     monkeypatch.setattr(ethereum_tools, "configuration", lambda *_args: (row, spec, None, proof, artifact, rpc))
     prepared = call(project, "ethereum.plan-deploy", project="vote")
     assert prepared["plan"]["schema_version"] == "dovetail-ethereum-plan-v2"
-    assert prepared["plan"]["fork"] == "prague" and prepared["plan"]["proof_artifact_digest"] == proof
+    assert prepared["plan"]["fork"] == "amsterdam" and prepared["plan"]["proof_artifact_digest"] == proof
     call(project, "ethereum.approve", project="vote", plan_digest=prepared["plan_digest"])
     for mutation in ({"fork": "osaka"}, {"proof_artifact_digest": "e" * 64},
                      {"schema_version": "dovetail-ethereum-plan-v1"}):

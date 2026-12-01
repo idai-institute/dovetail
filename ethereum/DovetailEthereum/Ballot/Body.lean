@@ -1,3 +1,4 @@
+import DovetailEthereum.StorageSteps
 import DovetailEthereum.Ballot.StorageBridge
 
 /-! Result locking and validation before the signer updates. -/
@@ -7,15 +8,13 @@ namespace DovetailEthereum.Ballot
 open Jaune Blanc Blanc.Lift
 
 private theorem load_state (environment : Sevm) (before : Devm) (key : B256) :
-    (afterSload environment before key).state = before.state := by
-  unfold afterSload
-  split <;> rfl
+    (readStorage environment before key).state = before.state := by
+  exact DovetailEthereum.readStorage_state _ _ _
 
 private theorem store_state (environment : Sevm) (before : Devm) (key value : B256) :
-    (afterSstore environment before key value).state =
+    (writeStorage environment before key value).state =
       before.state.setStorVal environment.currentTarget key value := by
-  unfold afterSstore
-  split <;> rfl
+  exact DovetailEthereum.writeStorage_state _ _ _ _
 
 /-- The cumulative world update performed by the three signer segments. -/
 def markAll (environment : Sevm) (world : Jaune.State) : Jaune.State :=
@@ -24,7 +23,7 @@ def markAll (environment : Sevm) (world : Jaune.State) : Jaune.State :=
 
 private theorem result_gate {environment : Sevm} {before : Devm} {flag : B256}
     {stack : List B256} {memory : Mem} {gas : Nat} {outcome : Outcome}
-    (fork : CoveredFork environment.benvStat.fork)
+    (fork : SupportedFork environment.benvStat.fork)
     (execution : SFunc.Run cert.prog environment
       (St before (flag :: stack) memory gas) t_034d_c14 outcome) :
     flag ≠ 0 ∧ outcome.devm.state = markAll environment before.state := by
@@ -43,7 +42,7 @@ choice before the signer updates, and has exactly their persistent effects. -/
 theorem result_agreement {environment : Sevm} {before : Devm}
     {wasFinalized oldC oldB oldA oldChoice oldRoot choice root : B256}
     {stack : List B256} {memory : Mem} {gas : Nat} {outcome : Outcome}
-    (fork : CoveredFork environment.benvStat.fork)
+    (fork : SupportedFork environment.benvStat.fork)
     (execution : SFunc.Run cert.prog environment
       (St before (wasFinalized :: oldC :: oldB :: oldA :: oldChoice :: oldRoot :: choice :: root :: stack)
         memory gas) t_0335_c13 outcome) :
@@ -53,19 +52,19 @@ theorem result_agreement {environment : Sevm} {before : Devm}
   have run := SFunc.Run.cut execution
   unfold t_0335_c13 at run
   winv 3 at run
-  istep run
+  bstep run
   winv 4 at run
   rcases ric_branchTo (by simp) (show cert.prog[14]? = some t_034d_c14 from rfl) run with
     ⟨matched, _, run⟩ | ⟨differs, _, run⟩
   · have rootMatch := B256.eq_of_eqCheck_ne_zero (B256.eqCheck_eq_zero_iff.mp matched)
     unfold t_0341_c13 at run
     winv 2 at run
-    istep run
+    bstep run
     winv 7 at run
     obtain ⟨choiceMatch, effect⟩ := result_gate fork (SFunc.RunCut.uncut run)
     refine ⟨?_, ?_, ?_⟩
     · simpa only [show Bytes.toB256 [4] = (4 : B256) from rfl] using rootMatch.symm
-    · simpa only [afterSload_getStorVal, show Bytes.toB256 [5] = (5 : B256) from rfl,
+    · simpa only [readStorage_getStorVal, show Bytes.toB256 [5] = (5 : B256) from rfl,
         show Bytes.toB256 [255] = (255 : B256) from rfl, Blanc.B256.and_comm]
         using (B256.eq_of_eqCheck_ne_zero choiceMatch).symm
     · simpa only [load_state] using effect
@@ -86,7 +85,7 @@ writes followed by the three signer updates. -/
 theorem result_lock_effect {environment : Sevm} {before : Devm}
     {wasFinalized dummy oldC oldB oldA oldChoice oldRoot choice root : B256}
     {stack : List B256} {memory : Mem} {gas : Nat} {outcome : Outcome}
-    (fork : CoveredFork environment.benvStat.fork)
+    (fork : SupportedFork environment.benvStat.fork)
     (execution : SFunc.Run cert.prog environment
       (St before (wasFinalized :: dummy :: oldC :: oldB :: oldA :: oldChoice :: oldRoot :: choice :: root :: stack)
         memory gas) t_0316_c12 outcome) :
@@ -94,17 +93,17 @@ theorem result_lock_effect {environment : Sevm} {before : Devm}
   have run := SFunc.Run.cut execution
   unfold t_0316_c12 at run
   winv 2 at run
-  istep run
+  bstep run
   winv 4 at run
   rcases ric_branchTo (by simp) (show cert.prog[13]? = some t_0335_c13 from rfl) run with
     ⟨empty, _, run⟩ | ⟨locked, _, run⟩
   · unfold t_0321_c12 at run
     winv 3 at run
-    istep run
+    bstep run
     winv 2 at run
-    istep run
+    bstep run
     winv 8 at run
-    istep run
+    bstep run
     have effect := (result_agreement fork (SFunc.RunCut.uncut run)).2.2
     simp only [Devm.getStorVal, Devm.getAcct, store_state, load_state,
       show Bytes.toB256 [4] = (4 : B256) from rfl,
@@ -128,7 +127,7 @@ an already locked result. -/
 theorem result_lock_compatible {environment : Sevm} {before : Devm}
     {wasFinalized dummy oldC oldB oldA oldChoice oldRoot choice root : B256}
     {stack : List B256} {memory : Mem} {gas : Nat} {outcome : Outcome}
-    (fork : CoveredFork environment.benvStat.fork)
+    (fork : SupportedFork environment.benvStat.fork)
     (execution : SFunc.Run cert.prog environment
       (St before (wasFinalized :: dummy :: oldC :: oldB :: oldA :: oldChoice :: oldRoot :: choice :: root :: stack)
         memory gas) t_0316_c12 outcome) :
@@ -136,7 +135,7 @@ theorem result_lock_compatible {environment : Sevm} {before : Devm}
   have run := SFunc.Run.cut execution
   unfold t_0316_c12 at run
   winv 2 at run
-  istep run
+  bstep run
   winv 4 at run
   rcases ric_branchTo (by simp) (show cert.prog[13]? = some t_0335_c13 from rfl) run with
     ⟨empty, _, _⟩ | ⟨_, _, run⟩
@@ -156,7 +155,7 @@ specified root, choice and signer effects. -/
 theorem result_lock_result {environment : Sevm} {before : Devm}
     {wasFinalized dummy oldC oldB oldA oldChoice oldRoot choice root : B256}
     {stack : List B256} {memory : Mem} {gas : Nat} {outcome : Outcome}
-    (fork : CoveredFork environment.benvStat.fork)
+    (fork : SupportedFork environment.benvStat.fork)
     (execution : SFunc.Run cert.prog environment
       (St before (wasFinalized :: dummy :: oldC :: oldB :: oldA :: oldChoice :: oldRoot :: choice :: root :: stack)
         memory gas) t_0316_c12 outcome) :

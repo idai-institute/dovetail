@@ -1,3 +1,4 @@
+import DovetailEthereum.StorageSteps
 import DovetailEthereum.Ballot.Creation.Settlement
 import DovetailEthereum.Ballot.MessageEvents
 
@@ -9,7 +10,7 @@ open Jaune Blanc
 open private clean_deposit from DovetailEthereum.Ballot.Creation.Settlement
 
 private theorem deposit_logs (msg : Msg) (raw post : Devm)
-    (fork : CoveredFork msg.benv.stat.fork)
+    (fork : SupportedFork msg.benv.stat.fork)
     (settled : processCreateMessage.settle msg (.ok raw) = .ok post) (clean : post.error = none) :
     post.logs = raw.logs := by
   obtain ⟨_, charged, charge, same⟩ := clean_deposit msg raw post fork settled clean
@@ -22,12 +23,12 @@ private theorem deposit_logs (msg : Msg) (raw post : Devm)
 
 /-- Clean execution and CREATE code deposit of the exact approved input emits no deployment logs. -/
 theorem deployment_preserves_logs (config : Dovetail.Ethereum.Ballot.Config)
-    (msg : Msg) (post : Devm) (fork : CoveredFork msg.benv.stat.fork)
+    (msg : Msg) (post : Devm) (fork : SupportedFork msg.benv.stat.fork)
     (codeMatches : msg.code = inputCode config)
     (codeAddress : msg.codeAddress = none) (zero : msg.value = 0)
     (processed : processCreateMessage msg = .ok post) (clean : post.error = none) : post.logs = [] := by
   let creation := processCreateMessage.msg msg
-  have creationFork : CoveredFork creation.benv.stat.fork := fork
+  have creationFork : SupportedFork creation.benv.stat.fork := fork
   have transfer : creation.benvAfterTransfer = .ok creation.benv := Msg.benvAfterTransfer_of_value_zero zero
   have self : creation.withBenv creation.benv = creation := by cases creation; rfl
   rw [processCreateMessage_eq] at processed
@@ -54,6 +55,6 @@ theorem deployment_preserves_logs (config : Dovetail.Ethereum.Ballot.Config)
           obtain ⟨execution⟩ := (exec_iff_exec_eq 0 (initSevm creation)
             (initDevm creation) (.ok raw)).mpr rawEq
           have silent := constructor_preserves_logs config codeMatches execution
-          exact deposited.trans (settled.trans (silent.trans (initial_frame creation creationFork).2.2.1))
+          exact deposited.trans (settled.trans (silent.trans (initial_frame creation creationFork zero).2.2.1))
 
 end DovetailEthereum.Ballot.Creation
