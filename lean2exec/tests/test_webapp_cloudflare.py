@@ -204,11 +204,13 @@ def main():
 
         port = free_port()
         proc, out = start(['--port', str(port), '--public-url', 'https://auctions.example.org',
-                           '--cloudflared', str(tmp / 'missing')])
+                           '--cloudflared', str(tmp / 'missing'), '--client-header', ''])
         try:
             ok('public:       https://auctions.example.org/' in out and '?key=' in out, f'--public-url:\n{out}')
             ok(request(port, 'GET', '/api/meta', host='auctions.example.org')[0] == 200, 'its Host is accepted')
             ok(request(port, 'GET', '/api/meta', host=PUBLIC)[0] == 403, 'another tunnel address is refused')
+            codes = [request(port, 'GET', '/api/meta', host='auctions.example.org', ip=f'192.0.2.{i}')[0] for i in range(240)]
+            ok(codes == [200] * 239 + [429], f'with no client header, CF-Connecting-IP does not pick the limit: {sorted(set(codes))}')
         finally:
             ok(stop(proc) == 0, 'stopped')
 

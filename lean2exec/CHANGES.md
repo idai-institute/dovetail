@@ -1172,3 +1172,23 @@ nothing copied from it.
   serve `/theme.js`, and the three web tests check it.
 
 Only colours, layout and the switch changed; no page content or behaviour.
+
+## Review follow-ups for the web servers
+
+Three fixes from the review of the multi-participant servers. All are unverified
+plumbing; no page content changed.
+- **Bad `Content-Length`:** a negative or non-numeric value is now refused with 400.
+  Before, a negative one made the handler wait for a body that never came. The check
+  is `body_length` in `webapp/server.py`, used by that server and by
+  `webapp/single-machine/server.py`.
+- **A program that cannot be run:** if running the executable fails for a reason other
+  than the time limit, the auction now ends as `failed` with the error. Before, it
+  stayed `running` and no page ever got a result.
+- **Rate-limit identity:** the online server takes the client's address from the header
+  given by the new `--client-header` option, by default `CF-Connecting-IP`. That
+  default is safe with a Cloudflare tunnel, which sets the header itself. With a
+  `--public-url` tunnel that is not Cloudflare's, a client could send the header and
+  pick its own identity; name the tunnel's own header there, or pass an empty value so
+  all clients share one limit. The single-computer server reads no such header.
+
+The three web tests cover each fix.

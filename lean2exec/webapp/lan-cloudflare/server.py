@@ -13,7 +13,8 @@ device through a free Cloudflare quick tunnel (no Cloudflare account needed):
 
 Online, the server also:
 - gives the host a secret host link: only it can create auctions;
-- limits each client (by Cloudflare's CF-Connecting-IP) to RATE requests a minute;
+- limits each client (by Cloudflare's CF-Connecting-IP, or --client-header) to RATE
+  requests a minute;
 - forgets auctions 24 hours after their creation.
 
 The executable computes every result, as in the single-machine demo. Each result
@@ -84,6 +85,10 @@ def main():
     parser.add_argument('--binary', default=str(auctions.webapp.DEFAULT_BINARY))
     parser.add_argument('--public-url', help='use a tunnel you run yourself, instead of starting a quick tunnel')
     parser.add_argument('--cloudflared', default='cloudflared', help='the cloudflared program')
+    parser.add_argument('--client-header', default='CF-Connecting-IP', metavar='NAME',
+                        help='the header in which the tunnel names the real client, for the rate limit. Cloudflare '
+                             'sets CF-Connecting-IP itself. For a --public-url tunnel that is not Cloudflare\'s, name '
+                             'the header it sets, or pass an empty value: all clients then share one limit')
     parser.add_argument('--no-browser', action='store_true')
     args = parser.parse_args()
 
@@ -103,7 +108,8 @@ def main():
         sys.exit('--public-url must be an https:// address with no path, e.g. https://auctions.example.org')
 
     host_key = secrets.token_urlsafe(24)
-    program = auctions.configure(args.binary, where='online', host_key=host_key, rate_limit=RATE)
+    program = auctions.configure(args.binary, where='online', host_key=host_key, rate_limit=RATE,
+                                 client_header=args.client_header)
     server = auctions.serve(args.port)
     port = server.server_port
     if args.public_url is None:
