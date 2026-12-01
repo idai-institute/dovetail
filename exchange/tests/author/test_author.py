@@ -254,3 +254,24 @@ def test_every_model_run_is_kept_and_inspectable(tmp_path, tree):
         assert http.get("/author/inspector.css").headers["content-type"].startswith("text/css")
         assert http.get("/author/rest.py").status_code == 404
         assert http.get("/", follow_redirects=False).headers["location"] == "/author/"
+
+
+def test_the_author_may_ask_before_writing_a_statement(tmp_path, tree):
+    question = "Should a refund also be covered? I would cover both release and refund."
+    author = make(tmp_path, tree, [
+        [question],
+        [write(SPEC), [("run_check", {})], "Covered release only, as you said."],
+    ])
+    s = author.start_english("Prove escrow conserves money.", "mini-escrow", "Escrow")
+    author.drain()
+    s = author.get(s.session_id)
+    assert s.state == "drafting" and not s.spec_ok and s.spec_check is None and not s.spec_text
+    assert s.messages[-1].role == "author" and s.messages[-1].text == question
+    with pytest.raises(AuthorError, match="no statement written"):
+        author.agree(s.session_id)
+    author.say(s.session_id, "Release only.")
+    author.drain()
+    s = author.get(s.session_id)
+    assert s.state == "drafting" and s.spec_ok and s.messages[-1].text == "Covered release only, as you said."
+    assert [r["stage"] for r in s.runs] == ["draft", "reply"] and "check" not in s.runs[0]
+    assert author.agree(s.session_id).state == "agreed"

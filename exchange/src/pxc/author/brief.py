@@ -31,17 +31,22 @@ def draft_prompt(session: Session, ws: Workspace) -> tuple[str, str]:
         "every assumption explicit in the Lean, not hidden in names. Do not prove anything and do not write "
         "`theorem holds`.\n\n"
         + RULES.format(ns=session.namespace) + "\n\n" + _tools(ws) + "\n\n"
-        "Run run_check after editing. When it says ok, answer the requester in plain English, without calling a "
-        "tool: what the statement says, every modelling choice or assumption they should confirm, and any question "
-        "you need answered. Keep it short. If the request is unclear, ask instead of guessing.")
+        "First decide whether the request pins down the claim. If it leaves open a choice that changes what would "
+        "be proved (what is modelled, which quantities, bounds, who may act, what happens on failure or over "
+        "time), do not write the file yet: ask the requester the few specific questions that settle it, each "
+        "with the options you see and the one you would pick, and stop there, without calling a tool. They "
+        "answer, and you continue. Otherwise write the statement, run run_check after editing and, when it says "
+        "ok, answer in plain English without calling a tool: what the statement says, every modelling choice or "
+        "assumption they should confirm, and any question still open. Keep it short; never guess silently.")
     user = (f"Library entry `{session.entry_id}`: {session.title}\n\nRequest from {session.requester}:\n"
             f"{session.english.strip()}\n\nWorkspace:\n{ws.listing()}\n")
     return system, user
 
 
 def reply_prompt(text: str, ws: Workspace) -> str:
-    return (f"The requester answers:\n{text.strip()}\n\nRevise {FILE} if needed, run run_check, then answer them. "
-            f"Workspace now:\n{ws.listing()}\n")
+    return (f"The requester answers:\n{text.strip()}\n\nWrite or revise {FILE} as far as the answers settle the claim, "
+            "run run_check, then answer them. If something that changes the claim is still unclear, ask about it "
+            f"instead of guessing. Workspace now:\n{ws.listing()}\n")
 
 
 def implement_prompt(session: Session, ws: Workspace) -> tuple[str, str]:
