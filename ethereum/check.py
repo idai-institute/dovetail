@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Check pinned Ethereum proof modules with dependency-ordered kernel replay.
 
-Use the repository resource limiter on shared hosts. This command deliberately
-reports partial assurance until the complete registry obligations are proved.
+Use the repository resource limiter on shared hosts. Reports bind the complete
+registry claims to the covered forks and the exact creation/runtime artifacts.
 """
 from __future__ import annotations
 
@@ -25,8 +25,12 @@ TARGET = "DovetailEthereum.Audit"
 CLAIMS = ["DovetailEthereum.Ballot." + name for name in (
     "attestation_refinement", "arbitrary_attestation_refinement", "runtime_other_preserves_state",
     "failed_frame_rollback", "message_refinement", "trace_refinement", "finalized_trace_tally",
-    "Creation.constructor_refinement", "Creation.deployment_refinement", "getter_refinement")]
-REMAINING = ["event correspondence", "sufficient-gas progress"]
+    "Creation.constructor_refinement", "Creation.deployment_refinement", "getter_refinement",
+    "attestation_progress", "attestation_progress_bounded", "arbitrary_attestation_events",
+    "runtime_other_preserves_logs", "Creation.constructor_preserves_logs", "Creation.deployment_preserves_logs",
+    "transaction_events")]
+REMAINING = []
+PROGRESS = {"frame_gas": 250000, "max_calldata_bytes": 1048576}
 
 
 def canonical_digest(value) -> str:
@@ -264,16 +268,18 @@ def check() -> dict:
                 raise ValueError(kind.capitalize() + " artifact was not bound to the checked code literal")
     if snapshot(artifacts(rows)) != before or snapshot(sources()) != source_snapshot:
         raise ValueError("Proof source or compiled artifacts changed during replay; no evidence issued")
-    return {"schema_version": "dovetail-ethereum-module-check-v3", "status": "partial",
+    return {"schema_version": "dovetail-ethereum-module-check-v4", "status": "verified",
             "runtime_sha256": hashlib.sha256(bytes.fromhex(runtime)).hexdigest(),
             "creation_sha256": hashlib.sha256(bytes.fromhex(creation)).hexdigest(),
             "replay_scope": SCOPE, "covered_forks": ["prague", "osaka", "bpo1", "bpo2"],
             "compiled_artifacts": before, "sources": source_snapshot, "claim_binding": claim_binding,
             "modules": reports, "elapsed_seconds": round(time.time() - started, 3),
-            "complete_registry_refinement": False,
+            "complete_registry_refinement": True,
+            "attestation_progress": PROGRESS, "constructor_progress_proved": False,
             "remaining_obligations": REMAINING,
-            "boundary": "Kernel replay of dependency-bound modules is not a proof of the outstanding obligations. "
-                        "Pinned Lean and Mathlib imports remain trusted foundations."}
+            "boundary": "Exact registry refinement and accepted-call progress on the listed EVM forks. "
+                        "Constructor success is conditional; transaction inclusion, RPC integrity and finality are not proved. "
+                        "Pinned Lean, Mathlib and the EVM semantics remain trusted foundations."}
 
 
 def main() -> None:

@@ -53,8 +53,8 @@ the tally. The model admits three colluding accounts finalizing a fabricated
 result. `tests/EthereumBallotRegressions.lean` includes this witness and the
 malicious-first-attestation blocking case.
 
-Progress also requires a separate sufficient-gas execution argument and eventual
-transaction inclusion. The cooperative state-machine theorem supplies neither.
+Progress requires both sufficient frame gas and eventual transaction inclusion.
+The bytecode backend below proves the first; inclusion remains an assumption.
 
 ## Existing deployment evidence
 
@@ -87,12 +87,27 @@ getter returns the exact model value, including the derived finalization flag.
 These are proofs of actual instruction execution and settlement, not checks of
 Solidity assertions alone.
 
-This is **partial contract assurance**. Event correspondence and sufficient-gas
-progress remain separate obligations. `attestation_refinement` proves `AttestationRefinement`;
-`AttestationProgress` is still an unproved requirement. Trace composition starts
-from represented storage and requires exact code identity, supported forks and
-storage-preserving ambient activity. No strict deployment profile is enabled
-by these results.
+The backend now also proves exact event correspondence and accepted-call
+progress. `attestation_progress_bounded` guarantees a successful execution from
+a represented state for every accepted canonical call with at most 1 MiB of
+calldata and at least **250,000 frame gas**. It implies the original
+`AttestationProgress` obligation. Frame gas excludes transaction intrinsic
+costs; the transaction gas limit must cover both.
+
+`arbitrary_attestation_events` covers arbitrary successful calldata with the
+attest selector and any gas allowance: exactly one `Attested`, followed by one
+`Finalized` only on the first completion. The address, topics, ABI data and order
+match the model. Getters and constructor execution preserve logs; clean CREATE
+settlement emits none. `transaction_events` connects the result to committed
+transaction output, including removal of failed-call logs, for ordinary calls
+without authorization-list changes. It does not confuse raw frame logs with
+committed receipt logs.
+
+Constructor correctness remains conditional on clean successful deployment.
+There is no constructor progress bound or transaction-inclusion theorem.
+Trace composition requires represented storage, exact code, covered forks and
+storage-preserving ambient activity. The existing profile's deployment approval
+is not changed by a standalone proof check. Amsterdam remains unsupported.
 
 The independent checker copies the actual compiled dependency graph to an
 immutable snapshot, replays every in-scope module's proof bodies in dependency
@@ -118,13 +133,14 @@ dovetail call evidence.show --json '{"project":"ballot"}'
 
 `ethereum.check-proofs` uses the approved candidate, source fingerprint, memory,
 CPU, wall-time and attempt budgets. It shares the existing proof lock and job
-recovery/cancellation machinery. It signs a separate partial-evidence receipt
+recovery/cancellation machinery. It signs a separate bytecode-proof receipt
 containing the report and logs; agents can fetch them with `artifacts.read`.
 It does not create a release or overwrite ordinary verification evidence.
-`ethereum.assurance` identifies stale evidence after an implementation change.
+`ethereum.assurance` distinguishes available theorem coverage from a current
+successful local check and identifies stale evidence after implementation changes.
 
 The normal Ethereum verifier now replays the registry/composition model and
 reports `evm-refinement: not_run` explicitly. The existing testnet profile still
 requires its Solidity assertion checks and local EVM regressions and retains
-its approved compiler/solver assumptions. Completing a partial proof job does
+its approved compiler/solver assumptions. Completing a standalone proof job does
 not remove those assumptions or change the deployment gate.

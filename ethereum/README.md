@@ -44,16 +44,27 @@ source digest, compiler settings and storage layout.
   installs that runtime with the complete empty-registry representation.
 - `Ballot/Getters.lean` proves all eleven getters' complete public-call return
   values, including the computed finalization flag, and state preservation.
+- `Ballot/ForwardRuntime.lean` proves accepted-call progress with 250,000 frame
+  gas and at most 1 MiB of calldata, including storage-write gas sentries.
+- `Ballot/Events.lean` proves exact event topics, data, emitting address and order
+  for arbitrary successful attestation calldata, without a minimum-gas premise.
+  `Ballot/OtherLogs.lean` covers getters and constructor execution.
+- `Ballot/MessageEvents.lean` connects logs to actual transaction output, including
+  failed-call log removal, for ordinary non-creation transactions without
+  authorization-list changes. `Ballot/Creation/Events.lean` proves that clean
+  CREATE settlement emits no deployment logs.
 - `Audit.lean` audits the actual dependency bodies of every imported first-party
   declaration; only the three standard Lean logical axioms are allowed.
 - `Ballot/Specification.lean` defines the required storage refinement and
   successful-execution propositions. A proposition definition is not a proof.
 
-**Event correspondence and sufficient-gas progress remain unproved.** The
-constructor theorem proves the result of a clean deployment; it does not assert
-that every deployment attempt succeeds. Storage safety does not imply that
-accepted calls succeed. This package does not currently authorize a stronger deployment
-claim than `ethereum-ballot-v1`.
+The storage, getter, event and accepted-call progress obligations are proved on
+Prague, Osaka, BPO1 and BPO2. Constructor correctness is conditional on clean
+successful deployment; no constructor gas bound or transaction inclusion proof
+is claimed. The 250,000-gas bound applies inside the contract frame, after
+transaction intrinsic costs. It must not be interpreted as a transaction gas limit.
+The existing `ethereum-ballot-v1` approval and deployment policy is unchanged;
+a standalone proof receipt does not authorize deployment.
 
 ## Reproduce artifacts
 
@@ -83,7 +94,7 @@ This obeys the repository's 2 GiB process-tree limit. Do not raise the limit or
 retry without the limiter after a resource failure. Initial dependency builds
 can take substantially longer than subsequent checks.
 
-The internal storage proofs cover Jaune's Prague, Osaka, BPO1 and BPO2 fork
+The proofs cover Jaune's Prague, Osaka, BPO1 and BPO2 fork
 rules. Amsterdam is not covered. This is distinct from solc's Paris instruction
 target. The EVM specification, selected fork rules, Lean kernel and standard logical
 axioms are explicit foundations. A proof over this specification does not prove
@@ -102,7 +113,7 @@ graph, freezes independent copies of its modules, and rechecks each module in
 dependency order. Kernel replay and the axiom walk run in separate processes;
 this avoids retaining two imported environments in one process. It also checks
 that the compiled runtime and constructor literals equal their respective
-artifact files. It compares ten expected theorem types and their complete in-scope semantic dependency
+artifact files. It compares seventeen expected theorem types and their complete in-scope semantic dependency
 closure with `artifacts/claims.json`. This binds definitions, inductive
 constructors and recursors as well as theorem names: a valid proof of a
 redefined specification must fail. Theorem proof bodies may change while their
@@ -120,8 +131,10 @@ python3 ../scripts/resource_limited_run.py -- python3 check.py --propose-claims 
 This command does not overwrite the committed manifest or issue a proof report.
 The ordinary checker never updates its own expected claims.
 
-A successful report has `status: partial` and
-`complete_registry_refinement: false`. Individual `--single` results trust their
+A successful v4 report has `status: verified` and
+`complete_registry_refinement: true`, scoped to its exact covered-fork list. It
+also records the proved attestation frame-gas and calldata bounds and explicitly
+sets `constructor_progress_proved: false`. Individual `--single` results trust their
 imports and require a separate axiom walk; neither is a complete-graph result.
 The wrapper supplies those checks. Lean and Mathlib remain trusted foundations.
 The target modules' initializers are not executed during independent replay.

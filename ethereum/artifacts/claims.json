@@ -9,7 +9,14 @@
     "DovetailEthereum.Ballot.finalized_trace_tally",
     "DovetailEthereum.Ballot.Creation.constructor_refinement",
     "DovetailEthereum.Ballot.Creation.deployment_refinement",
-    "DovetailEthereum.Ballot.getter_refinement"
+    "DovetailEthereum.Ballot.getter_refinement",
+    "DovetailEthereum.Ballot.attestation_progress",
+    "DovetailEthereum.Ballot.attestation_progress_bounded",
+    "DovetailEthereum.Ballot.arbitrary_attestation_events",
+    "DovetailEthereum.Ballot.runtime_other_preserves_logs",
+    "DovetailEthereum.Ballot.Creation.constructor_preserves_logs",
+    "DovetailEthereum.Ballot.Creation.deployment_preserves_logs",
+    "DovetailEthereum.Ballot.transaction_events"
   ],
   "declarations": {
     "Blanc.CoveredFork": {
@@ -128,6 +135,26 @@
       "module": "Dovetail.Ethereum.Ballot",
       "sha256": "6d293416e9bc7083314f16945e12f2c36bc66b31f5fe3c48c4652e35b656c877"
     },
+    "Dovetail.Ethereum.Ballot.Event": {
+      "module": "Dovetail.Ethereum.Ballot",
+      "sha256": "b313869ae04ea4888a4459433d4e92a241f78af9b2665660a657f9993e792b69"
+    },
+    "Dovetail.Ethereum.Ballot.Event.attested": {
+      "module": "Dovetail.Ethereum.Ballot",
+      "sha256": "56505aae8dfbe206261792cc3dbcb95d710580084a08eb67e946934a3692bd5a"
+    },
+    "Dovetail.Ethereum.Ballot.Event.casesOn": {
+      "module": "Dovetail.Ethereum.Ballot",
+      "sha256": "235b678374872277891f3f030283efa60c4649944ef0fc69610e891aa0f5eb84"
+    },
+    "Dovetail.Ethereum.Ballot.Event.finalized": {
+      "module": "Dovetail.Ethereum.Ballot",
+      "sha256": "e4623a57c2f67972d779d74abe9f9181616d781be1b5cdf3a6e70232183cf181"
+    },
+    "Dovetail.Ethereum.Ballot.Event.rec": {
+      "module": "Dovetail.Ethereum.Ballot",
+      "sha256": "c6500004e4b91ef8ca79eb1492a49fa6a89b37024d2f2a721f6ce7cd00f80ec2"
+    },
     "Dovetail.Ethereum.Ballot.Participant": {
       "module": "Dovetail.Ethereum.Ballot",
       "sha256": "1fc883ab7f112bb32864f4869bff1e16b9c5e7dadf3d70fb6813a65da2d1d10d"
@@ -163,6 +190,10 @@
     "Dovetail.Ethereum.Ballot.boolWord": {
       "module": "Dovetail.Ethereum.BallotStorage",
       "sha256": "cdb3e5e18e980b238da38fb8c70dee20cfef562f462e8326ad284195074b6cf0"
+    },
+    "Dovetail.Ethereum.Ballot.events": {
+      "module": "Dovetail.Ethereum.Ballot",
+      "sha256": "ce6fde5158d1b3f38f79b6d7298dfbcc90c9363ab1bfd0b14a40e9add94d9011"
     },
     "Dovetail.Ethereum.Ballot.instDecidableAccepts": {
       "module": "Dovetail.Ethereum.Ballot",
@@ -212,6 +243,10 @@
       "module": "Dovetail.Ethereum.BallotStorage",
       "sha256": "02b75b3a5646e24e895cf81af45f396397707d164332c58bf4d07986aa916b10"
     },
+    "DovetailEthereum.Ballot.AttestationProgress": {
+      "module": "DovetailEthereum.Ballot.Specification",
+      "sha256": "89527e6ab9e4e5f1ec73a5056dac4caff6419b55822027645cb1d04ebd3ab6a8"
+    },
     "DovetailEthereum.Ballot.AttestationRefinement": {
       "module": "DovetailEthereum.Ballot.Specification",
       "sha256": "d1cbfa0d51323ab557484888d7980c0f9d1f6d53eca8ba0893fa808b80d4967d"
@@ -232,9 +267,17 @@
       "module": "DovetailEthereum.Ballot.Creation.Cert",
       "sha256": "38851faba06ecd11b38cb3955c50e01115dbe4aa927fdd551dee94d184bd0214"
     },
+    "DovetailEthereum.Ballot.Creation.constructor_preserves_logs": {
+      "module": "DovetailEthereum.Ballot.OtherLogs",
+      "sha256": "4350ca717438ad9c84867cb3d05021beaa7f87efebc1e2ecd79a476cfbedb638"
+    },
     "DovetailEthereum.Ballot.Creation.constructor_refinement": {
       "module": "DovetailEthereum.Ballot.Creation.Refinement",
       "sha256": "bff26c01380305dc989bd1d263e1413d2672af74274ab98f18b3baa2ad50ca54"
+    },
+    "DovetailEthereum.Ballot.Creation.deployment_preserves_logs": {
+      "module": "DovetailEthereum.Ballot.Creation.Events",
+      "sha256": "e5258456dd18c3dfe7508a7dd58653f7854c178414ade20e887faf859ef3549e"
     },
     "DovetailEthereum.Ballot.Creation.deployment_refinement": {
       "module": "DovetailEthereum.Ballot.Creation.Settlement",
@@ -332,9 +375,21 @@
       "module": "DovetailEthereum.Ballot.GetterWords",
       "sha256": "e19ce2cea0f3f4a62adff45f9ad63b57b77d47eaa823bc5f766ec4fd8e5ce572"
     },
+    "DovetailEthereum.Ballot.arbitrary_attestation_events": {
+      "module": "DovetailEthereum.Ballot.Events",
+      "sha256": "79936686de04a2d7f10e5a1aea5078bee87214b98acffe6090d359ec392c388e"
+    },
     "DovetailEthereum.Ballot.arbitrary_attestation_refinement": {
       "module": "DovetailEthereum.Ballot.Arbitrary",
       "sha256": "7272cc29132fbf889c6018f44af0188ad1863c93ed44186d8d46f72ea9dcd802"
+    },
+    "DovetailEthereum.Ballot.attestation_progress": {
+      "module": "DovetailEthereum.Ballot.ForwardRuntime",
+      "sha256": "11283a381f5182a540dc5668e2155c657ba41c3949b55cb0ea140d1fd322b933"
+    },
+    "DovetailEthereum.Ballot.attestation_progress_bounded": {
+      "module": "DovetailEthereum.Ballot.ForwardRuntime",
+      "sha256": "219b5bec40aab8d0a48facc0d49c48cf5f62067d12f758f3353ec2e5e009ee51"
     },
     "DovetailEthereum.Ballot.attestation_refinement": {
       "module": "DovetailEthereum.Ballot.Refinement",
@@ -347,6 +402,14 @@
     "DovetailEthereum.Ballot.code": {
       "module": "DovetailEthereum.Ballot.Cert",
       "sha256": "ea6f98ac5a966262845ea3c0a6adcea7f4a20262100a73f86f715424c86e87f9"
+    },
+    "DovetailEthereum.Ballot.eventLog": {
+      "module": "DovetailEthereum.Ballot.Events",
+      "sha256": "8f683eaf7e84045e854a716dedb4773bf836a24d0241a40e5f209245689a4456"
+    },
+    "DovetailEthereum.Ballot.eventLog.match_1": {
+      "module": "DovetailEthereum.Ballot.Events",
+      "sha256": "aeb43a5d43da124efeca10474241b04f9010af195bb3a27b47b6244a147bcd1c"
     },
     "DovetailEthereum.Ballot.failed_frame_rollback": {
       "module": "DovetailEthereum.Ballot.Settlement",
@@ -388,6 +451,10 @@
       "module": "DovetailEthereum.Ballot.Arbitrary",
       "sha256": "98825b7be325e0a555269f735fbf183edbb2ecd1be2454645999ec951aff1339"
     },
+    "DovetailEthereum.Ballot.runtime_other_preserves_logs": {
+      "module": "DovetailEthereum.Ballot.OtherLogs",
+      "sha256": "d28b58f30972869a0c0e9a6f6ca0e986b7eab4fc0f18f47cfa1d1733d1803dcd"
+    },
     "DovetailEthereum.Ballot.runtime_other_preserves_state": {
       "module": "DovetailEthereum.Ballot.Arbitrary",
       "sha256": "552e90ffad93fc79c3fe17a66ccde20bdc430a1a2b90d163d5643da34052dfb7"
@@ -403,6 +470,10 @@
     "DovetailEthereum.Ballot.trace_refinement": {
       "module": "DovetailEthereum.Ballot.Trace",
       "sha256": "d6ca2c7b7e8fe39203dbfbd33f8dc54efd277876e72d5c08a31d15ca5a5a931b"
+    },
+    "DovetailEthereum.Ballot.transaction_events": {
+      "module": "DovetailEthereum.Ballot.MessageEvents",
+      "sha256": "29cb11c1d6e7f9a447628545662200bfa7f5494f4f6ee30c107400ea1074c1be"
     },
     "Jaune.AccessSchedule": {
       "module": "Jaune.Fork",
@@ -540,9 +611,33 @@
       "module": "Jaune.Machine",
       "sha256": "8e6fdcb2888a0ff8695aaf1b1371a9f3b7069cbc1a6d83e24850df80dca26baa"
     },
+    "Jaune.Auth.address": {
+      "module": "Jaune.Machine",
+      "sha256": "603f9906a22564db39c1181a9e1e7f56904a40d17e0652cf734a1a744e5947a4"
+    },
+    "Jaune.Auth.chainId": {
+      "module": "Jaune.Machine",
+      "sha256": "b60c53175e888055e82101702dbc5f6cf615e64254b242544a1b49948fe373f2"
+    },
     "Jaune.Auth.mk": {
       "module": "Jaune.Machine",
       "sha256": "0b73b42866d02dfddb6c7ddd9473c695174d3abd90f106d8e7cbb558c1f532ba"
+    },
+    "Jaune.Auth.nonce": {
+      "module": "Jaune.Machine",
+      "sha256": "98c6be43497fa77129992dc873140e94a69b0bdbd940b47ac50e2df02c8f4c6a"
+    },
+    "Jaune.Auth.r": {
+      "module": "Jaune.Machine",
+      "sha256": "4c7ec4c63cd3bc3814f9e1b753cc4a06aefe833982b07370f555b63f070eaf35"
+    },
+    "Jaune.Auth.s": {
+      "module": "Jaune.Machine",
+      "sha256": "ac576b23b5e0051b44d5f8c6a10cf2a58a2ec61aef8a9e783bb83648278a7018"
+    },
+    "Jaune.Auth.yParity": {
+      "module": "Jaune.Machine",
+      "sha256": "2d01497fc57dd04dee4f4ca09d417b0723b9a3e7d1f4a528e1799ed3ca33437b"
     },
     "Jaune.B128": {
       "module": "Jaune.Basic",
@@ -1432,6 +1527,10 @@
       "module": "Jaune.Basic",
       "sha256": "16d4fd7cc9743f9886bcb5380d76863799f555addadc537e7303bcc60c0d4032"
     },
+    "Jaune.Bytes.toByteArray": {
+      "module": "Jaune.Execution",
+      "sha256": "f7f304e1fa70aaa058cd2d2e1bcb0b0ddca3de93da5e37b3b4a4e3882f835b76"
+    },
     "Jaune.Bytes.toExBLSF": {
       "module": "Jaune.Precompiles",
       "sha256": "3a30a927e1dfff6734571d84371834f2874006196e06247469ad09deb32266e2"
@@ -1524,6 +1623,14 @@
       "module": "Jaune.Machine",
       "sha256": "105f497df79121b03377be87ae4984744e4e5d2bb6f459f2b66b54ed4be561f3"
     },
+    "Jaune.CryptoError.casesOn": {
+      "module": "Jaune.Machine",
+      "sha256": "ca3157a546b00695c182e3b84ebd90fc4e5534891e4f9c2cb30b7845ed971196"
+    },
+    "Jaune.CryptoError.ctorIdx": {
+      "module": "Jaune.Machine",
+      "sha256": "c7a3b55be24d5c69a03fe5c38455e1083218159f3c7247258149d98f66394fdf"
+    },
     "Jaune.CryptoError.invalidSignature": {
       "module": "Jaune.Machine",
       "sha256": "d3d240a2f52d7c92b5aeacdec0b7bb2bc3407ebdfdd55b7d9339f0bc08e5f88e"
@@ -1531,6 +1638,10 @@
     "Jaune.CryptoError.pointCompression": {
       "module": "Jaune.Machine",
       "sha256": "519daeb2f438b3b869ec01c279da9c418ce05a1b8ac6da5627484133a1aa7d27"
+    },
+    "Jaune.CryptoError.rec": {
+      "module": "Jaune.Machine",
+      "sha256": "250df53fbae4f335e3157ae0c6c7b8dd07cb844f80921092d17395f39d2d322e"
     },
     "Jaune.CryptoError.value": {
       "module": "Jaune.Machine",
@@ -1579,6 +1690,10 @@
     "Jaune.Devm.clearStorageWritesIfEmpty": {
       "module": "Jaune.Machine",
       "sha256": "7b1b449b3d879d3dd5cc43e01ae236e72fb605e53cb5bb1587d41cd703346545"
+    },
+    "Jaune.Devm.commitStateGas": {
+      "module": "Jaune.Machine",
+      "sha256": "b62a98ca5f0a11f32828e6abc92bbb1315055d3ae3364acbd3919af321dc2c35"
     },
     "Jaune.Devm.createdAccounts": {
       "module": "Jaune.Machine",
@@ -1739,6 +1854,10 @@
     "Jaune.Devm.restoreStateGas": {
       "module": "Jaune.Machine",
       "sha256": "784871d0b9930905eea64407c25ee0825fbc96ec9d5e89ccfd0b0a4107b78f3d"
+    },
+    "Jaune.Devm.restoreStateGasToEntry": {
+      "module": "Jaune.Machine",
+      "sha256": "f8367cf4887504d73fe3737e4bea718ad34306e6f12dcb1305b5d9d8cfbb3d01"
     },
     "Jaune.Devm.returnData": {
       "module": "Jaune.Machine",
@@ -2051,6 +2170,14 @@
     "Jaune.Except.assert": {
       "module": "Jaune.Basic",
       "sha256": "dc4648fb2443fdcbea13180e8ef5018d382ea9a0d806c0206c490f80913db71e"
+    },
+    "Jaune.Except.bimap": {
+      "module": "Jaune.Execution",
+      "sha256": "318f98d0774161793a07353b7ddafacff977b222f1e2e25488893d7ab2fb4624"
+    },
+    "Jaune.Except.bimap.match_1": {
+      "module": "Jaune.Execution",
+      "sha256": "eda6e0826d8a7b4f155a27482e1c3672d34a076b41dcfe7756bf00d0a38b30b9"
     },
     "Jaune.ExceptionalHalt": {
       "module": "Jaune.Machine",
@@ -2483,6 +2610,10 @@
     "Jaune.ForkRules.creation": {
       "module": "Jaune.Fork",
       "sha256": "8467e3cd3c557667a31b43f695a57d617bb8c192a0aa4bbed9f5a4b0afa30cee"
+    },
+    "Jaune.ForkRules.delegatedCodeAddress": {
+      "module": "Jaune.Execution",
+      "sha256": "1c5fcaf3ecd5e6ed242f232e567338655c95ac256f24917abdbc3a3c789c0cd9"
     },
     "Jaune.ForkRules.delegationCost": {
       "module": "Jaune.Execution",
@@ -3524,6 +3655,10 @@
       "module": "Jaune.Machine",
       "sha256": "969e80cddbb7a9e8b8afef39c05b2367b3f071487dee9f88cf6d188163180e90"
     },
+    "Jaune.Mach.commitStateGas": {
+      "module": "Jaune.Machine",
+      "sha256": "6f0a553c66f84b49ee8a04f2a36f81706ce2a7e85f05b087c0b3f6cbcdff8ac8"
+    },
     "Jaune.Mach.creditStateGasRefund": {
       "module": "Jaune.Machine",
       "sha256": "9601896f170ba6f63f4b0d5478ca49b3804616d41b304ba5ded4ec0534119703"
@@ -3615,6 +3750,10 @@
     "Jaune.Mach.restoreStateGas": {
       "module": "Jaune.Machine",
       "sha256": "cd6fc4559a1d9fd3f96eacc0f1277cc6febf5569c5a61beeb202b80b79f62ccc"
+    },
+    "Jaune.Mach.restoreStateGasToEntry": {
+      "module": "Jaune.Machine",
+      "sha256": "c641c58b4cc406848abe6be3268bd1fb32fefa192ebe974ad370f9d0bd86d658"
     },
     "Jaune.Mach.stack": {
       "module": "Jaune.Machine",
@@ -3848,6 +3987,10 @@
       "module": "Jaune.Machine",
       "sha256": "8d765fbf69bb53d05eed23dedc4dedc5389ad2ab58dcc3c483ba5ab3ace18a89"
     },
+    "Jaune.Msg.incrNonce": {
+      "module": "Jaune.Machine",
+      "sha256": "892508df0b67b943afba503fb96d543ce7de1b97202cd8595b812ea2d37ebf07"
+    },
     "Jaune.Msg.inheritedDeletions": {
       "module": "Jaune.Machine",
       "sha256": "5b1c40a81b80747c723cfbf6ad291ec372ecb1561adcaa78242ef4feccf63af0"
@@ -3859,6 +4002,14 @@
     "Jaune.Msg.mk": {
       "module": "Jaune.Machine",
       "sha256": "a7a714ff9b13045a4169576d0c62b48d7e95cf07596e46ea93ef2f3f8eb7d099"
+    },
+    "Jaune.Msg.resolveCodeDelegation": {
+      "module": "Jaune.Transaction",
+      "sha256": "a229cb5eff7542daa5f005d8202692157da122ab6cb68d1274b96e2846e85c0c"
+    },
+    "Jaune.Msg.setCode": {
+      "module": "Jaune.Machine",
+      "sha256": "bdc4a8ca23ca5841bd7bf59bb4b3ebdcc904c1b699b3599b37b3c2556eb3f568"
     },
     "Jaune.Msg.shouldTransferValue": {
       "module": "Jaune.Machine",
@@ -3884,6 +4035,22 @@
       "module": "Jaune.Machine",
       "sha256": "8facfefe411d563ec11288814731911cfe763047b785f143796c2e951e56b061"
     },
+    "Jaune.MsgCallOutput": {
+      "module": "Jaune.Execution",
+      "sha256": "bd87e642e94e979ce3b3db4d1a4568ba17e80d730d20a03388d0be833ad0a4d5"
+    },
+    "Jaune.MsgCallOutput.error": {
+      "module": "Jaune.Execution",
+      "sha256": "7b4f2ac0d77032d59e4f06165490070d541142ecdfd69c66e22ffd14ed904d49"
+    },
+    "Jaune.MsgCallOutput.logs": {
+      "module": "Jaune.Execution",
+      "sha256": "425be6f6d34409498bf1baaea392fae356d8eb3019c30ec4253868a2eca91c0d"
+    },
+    "Jaune.MsgCallOutput.mk": {
+      "module": "Jaune.Execution",
+      "sha256": "5a6c927715968ff82da308ae16f36136aa586ac9251e402a87d974f22f95a8cb"
+    },
     "Jaune.Nat.powMod": {
       "module": "Jaune.Basic",
       "sha256": "ff1460c63a7a2a24484fd7773ad73ce221be0d3835f5cebe67bcfb1f375ca356"
@@ -3899,6 +4066,14 @@
     "Jaune.Nat.toB256": {
       "module": "Jaune.Basic",
       "sha256": "c8772c02ebbd588ad51bde518c3170dcd023638f7e50e8673d43b165d909760b"
+    },
+    "Jaune.Nat.toBool": {
+      "module": "Jaune.Basic",
+      "sha256": "537d13dd197d773aa0c0f7f13ed1c7c4a027ce3c1b01331943d84df1e8c10418"
+    },
+    "Jaune.Nat.toBool.match_1": {
+      "module": "Jaune.Basic",
+      "sha256": "699f6f94f07ba023070d90f085a3ef7be34e2068b3b70f17633f3a65ed128a9e"
     },
     "Jaune.Nat.toBytes": {
       "module": "Jaune.Basic",
@@ -4936,6 +5111,10 @@
       "module": "Jaune.Execution",
       "sha256": "0124c35f78570b036ddf21026735307f11a322098e547b2385ef69a4646f2495"
     },
+    "Jaune.State.getNonce": {
+      "module": "Jaune.Execution",
+      "sha256": "7a664edd7af70cc3cae0cfa63e795f6aa9e1804d63de0bad398889e5e900334f"
+    },
     "Jaune.State.getStor": {
       "module": "Jaune.Execution",
       "sha256": "a7783e52fa003c7eaa5b8a28b3a3e88995c446d8d31f48625ad8f807b5e9293a"
@@ -5012,6 +5191,10 @@
       "module": "Jaune.Fork",
       "sha256": "1d82c13ccd774038bf1dc164d5f4e5a3f27a812d991dc4a90503e3c16a2cb6d0"
     },
+    "Jaune.StateGasRules.authBase": {
+      "module": "Jaune.Fork",
+      "sha256": "3ea446363bde0384abdf8be794417b3ddca7510a0202ab3a55fda27d8e85d46f"
+    },
     "Jaune.StateGasRules.costPerStateByte": {
       "module": "Jaune.Fork",
       "sha256": "38cee34c1359411a6433fdcf2603d88b9f45eb0f8e15c6088e4bdba94f089470"
@@ -5023,6 +5206,10 @@
     "Jaune.StateGasRules.newAccount": {
       "module": "Jaune.Fork",
       "sha256": "360f32709eed737f9fd5b39d4b093649c3786214256edbc9e8713b5de61fa6b1"
+    },
+    "Jaune.StateGasRules.stateBytesPerAuthBase": {
+      "module": "Jaune.Fork",
+      "sha256": "1c43ff1cf543fb1905d26bfa623c9b91dc0b6686a5758f8bd582149725ca1abd"
     },
     "Jaune.StateGasRules.stateBytesPerNewAccount": {
       "module": "Jaune.Fork",
@@ -5127,6 +5314,10 @@
     "Jaune.TenvStat": {
       "module": "Jaune.Machine",
       "sha256": "486a473745c7efbcf7ac4ced1956c15f5eb2bad87f906f2f8fe232b0a32f1fd9"
+    },
+    "Jaune.TenvStat.auths": {
+      "module": "Jaune.Machine",
+      "sha256": "cd18a5b522a09d4dbda4ce873fe7f213ced1232e00ea8114f6d2de42f13d59e1"
     },
     "Jaune.TenvStat.blobVersionedHashes": {
       "module": "Jaune.Machine",
@@ -5503,6 +5694,10 @@
     "Jaune.accountExistsAndIsEmpty": {
       "module": "Jaune.Machine",
       "sha256": "71e0c32c855ddffb4eb4261b1d399bc9b5606ad0dbdd6345b86d867c30b643e9"
+    },
+    "Jaune.accountHasCodeOrNonce": {
+      "module": "Jaune.Execution",
+      "sha256": "383817ad8453d2f148d0035b8bf5a00eab210e62206742675b5e54dc8fd17600"
     },
     "Jaune.addAccessedAddress": {
       "module": "Jaune.Machine",
@@ -7116,6 +7311,10 @@
       "module": "Jaune.EC",
       "sha256": "248482a67193e2fc2996c6d5385e076514d1bb8030b66e5d70858d4694bd8daf"
     },
+    "Jaune.instOneBool_jaune": {
+      "module": "Jaune.Basic",
+      "sha256": "9a7569cde65b0496999f7736e1a8ee7728369df1e539311908100ddf51d12585"
+    },
     "Jaune.instOrdAdr": {
       "module": "Jaune.Types",
       "sha256": "35e5224f04435663f10cf5ae91a36f9b7aab12b667e25c5ba97c5a8d309c23a6"
@@ -7139,6 +7338,10 @@
     "Jaune.instToStringGaloisField": {
       "module": "Jaune.EC",
       "sha256": "7b07cbd390308807b91241472618165000ce056589b11f8d4500d0ed54aa7a80"
+    },
+    "Jaune.instZeroBool_jaune": {
+      "module": "Jaune.Basic",
+      "sha256": "9dcdb86694aa2b05e6185c8c6e0138d479e971592f006f4877a0979557ac3627"
     },
     "Jaune.isValidDelegation": {
       "module": "Jaune.Execution",
@@ -7428,6 +7631,10 @@
       "module": "Jaune.Fork",
       "sha256": "4569ace3908f4f8522a31c29e785c8aaff37b1f7bcec8ead6e16b2377c411adf"
     },
+    "Jaune.perAuthBaseCost": {
+      "module": "Jaune.Machine",
+      "sha256": "21386d82af66444e0f97e0f9954a649dca2b305b1ba5ebb3ff6a0475a458ea77"
+    },
     "Jaune.petersburgOpcodeRules": {
       "module": "Jaune.Fork",
       "sha256": "1dada72f037555716f4258dc1f17ae911c6ad5a0a75b8ebf0ff3f42f56c64f53"
@@ -7520,6 +7727,10 @@
       "module": "Jaune.Precompiles",
       "sha256": "63c88171380c5b83a1eaff93c27f57ce714c3541cb6cdf0bd0675bd02aac8d47"
     },
+    "Jaune.prepareTopLevelAmsterdam": {
+      "module": "Jaune.Transaction",
+      "sha256": "3dd758844c9748d6728b47b4aead9361ea399528daaf10567acfb9d0f2e7291d"
+    },
     "Jaune.processCreateMessage": {
       "module": "Jaune.Sufficiency",
       "sha256": "1214ad58de6533ad9764f3bc6b4322551c4db91b333675655d3953d8e52ede99"
@@ -7564,6 +7775,42 @@
       "module": "Jaune.Execution",
       "sha256": "6ad329b531e889dd0467d48f34725b010a70c22ac71dbd9319cb6238e75b2fb8"
     },
+    "Jaune.processMessageCall": {
+      "module": "Jaune.Transaction",
+      "sha256": "7ec30803a37e5ddcd8771ee2893781a2f4e5911e22dbf8407f4d0b8c8198e00f"
+    },
+    "Jaune.processMessageCall.call": {
+      "module": "Jaune.Transaction",
+      "sha256": "e8d1ccd085a64517f86bcc0dfe2e224f1c6c7b3774a35ddce948b844952edce2"
+    },
+    "Jaune.processMessageCall.call.match_1": {
+      "module": "Jaune.Transaction",
+      "sha256": "729a0ac51833249cf0176435bafeac0f605665ab971227a5e29c9757c46e8fe7"
+    },
+    "Jaune.processMessageCall.create": {
+      "module": "Jaune.Transaction",
+      "sha256": "e865c65a5f9d05f9bffe5ac002b6dfd75ac4b16b1287d4e0bd9f77da2f5733ed"
+    },
+    "Jaune.processMessageCall.create.match_1": {
+      "module": "Jaune.Transaction",
+      "sha256": "32b2a680a2b63a5d468b5a481723d2f2029cb3e69ed69520a50193a1c6777853"
+    },
+    "Jaune.processMessageCall.legacyAuthorization": {
+      "module": "Jaune.Transaction",
+      "sha256": "71ef8d68a923746910c65878b34e068eb0cf5ed53b2f7614244a50b14761b743"
+    },
+    "Jaune.processMessageCall.legacyAuthorization.match_1": {
+      "module": "Jaune.Transaction",
+      "sha256": "452e9d4b72cb49d41478b4c1f25b8a5742c20aeb00de37c44f3ff9faf56929b8"
+    },
+    "Jaune.processTopLevelAmsterdam": {
+      "module": "Jaune.Transaction",
+      "sha256": "063ab2c32ac9fc5cd85b24841d62b888af35aaad81ef03c028f405a0d6125359"
+    },
+    "Jaune.processTopLevelAmsterdam.match_1": {
+      "module": "Jaune.Transaction",
+      "sha256": "d366fb58e29a2f409d81a7f8d553750e8a36fde61516cb74902b551e2baa2993"
+    },
     "Jaune.pseudoBinaryEncoding": {
       "module": "Jaune.EC",
       "sha256": "4122ace36d3e920ee0eb35ff698e8382448f087e08fafea466b852bbc78ab865"
@@ -7583,6 +7830,10 @@
     "Jaune.readLeUInt64Words.match_1": {
       "module": "Jaune.Precompiles",
       "sha256": "e9dbaade475b294353881bd8b22ad0e18edaae2c3f6733ce4af40acecce635f5"
+    },
+    "Jaune.recoverAuthority": {
+      "module": "Jaune.Execution",
+      "sha256": "4a2a416ede7def1a8432f76d9ab9908b930c53290c6b0d98aaffeff0babee721"
     },
     "Jaune.ripemd160Address": {
       "module": "Jaune.Machine",
@@ -7671,6 +7922,50 @@
     "Jaune.secp256r1.verify": {
       "module": "Jaune.EC",
       "sha256": "ad6a795f9772a8a73ea85b4cf724b9dd51de785041ebd38550dd9046a366dce9"
+    },
+    "Jaune.setCodeTxMagic": {
+      "module": "Jaune.Machine",
+      "sha256": "f1a3ef9c52daccb366d452684a011b85f22e03f47fa3a905dd20851f8c0f266a"
+    },
+    "Jaune.setDelegation": {
+      "module": "Jaune.Execution",
+      "sha256": "c9b2af81077376704cbe935713ffdd7699123548b9e872050241e531ed8a55a0"
+    },
+    "Jaune.setDelegationLoop": {
+      "module": "Jaune.Execution",
+      "sha256": "7d43c4358d242dbb07ff1cad4141cabf011b6b952fc41f497f09fb1982e35cb0"
+    },
+    "Jaune.setDelegationLoop._f": {
+      "module": "Jaune.Execution",
+      "sha256": "c6418d1094f66f44b3f2a09cd774212cc8ca77c5ae5c21d2296d42eb0ec522f7"
+    },
+    "Jaune.setDelegationLoop.match_1": {
+      "module": "Jaune.Execution",
+      "sha256": "530c51f57cb3b53fd674b6fdcad6ac6d57380f7501468b923206ac23a8cc6cf2"
+    },
+    "Jaune.setDelegationLoop.match_3": {
+      "module": "Jaune.Execution",
+      "sha256": "7f938b05e9018cc331a57742e4cbad9cb33cdb414b88847e6d50d87bceeec50b"
+    },
+    "Jaune.setDelegationStep": {
+      "module": "Jaune.Execution",
+      "sha256": "dc62989f1cdeff2074cf27865dfd90a144232f81abfbad826799964e5d985318"
+    },
+    "Jaune.setDelegationStep._sparseCasesOn_1": {
+      "module": "Jaune.Execution",
+      "sha256": "85b514d3a57041709a904665cd6746d7371cd325a2827da1d78f2a9745792ce7"
+    },
+    "Jaune.setDelegationStep.match_1": {
+      "module": "Jaune.Execution",
+      "sha256": "9e229483a2577ca2228d64fb5e767b809e5df541f20d68192a622068ae46f754"
+    },
+    "Jaune.settleTopLevelPreparationFailure": {
+      "module": "Jaune.Transaction",
+      "sha256": "0b2a622d604213298842c8cb7eed0b8a2474af5f3690d6d19f72967126406bf8"
+    },
+    "Jaune.settleTopLevelPreparationFailure.match_1": {
+      "module": "Jaune.Transaction",
+      "sha256": "9e041ad16341945bc6291984d8b4511002b3f1665e971eb7b267010e4d5709b2"
     },
     "Jaune.shanghaiCreation": {
       "module": "Jaune.Fork",
@@ -7899,6 +8194,106 @@
     "_private.Jaune.Precompiles.0.Jaune.Blake2.roundsVec.match_1": {
       "module": "Jaune.Precompiles",
       "sha256": "9cff8582bd15ebf1affa75a2c23bf39b3fe036a7cb283129e323e91079f24ef2"
+    },
+    "_private.Jaune.Transaction.0.Jaune.AmsterdamDelegationResult": {
+      "module": "Jaune.Transaction",
+      "sha256": "797c70a473a7ddace0cf70b50753e8d504904251aa694e5e37fa573d9b792cef"
+    },
+    "_private.Jaune.Transaction.0.Jaune.applyValidatedDelegationAmsterdam": {
+      "module": "Jaune.Transaction",
+      "sha256": "417f441e2fda981ec79dc16c8d0e1d16e4f14fb109dfd623f53fb864133f6876"
+    },
+    "_private.Jaune.Transaction.0.Jaune.applyValidatedDelegationAmsterdam.match_1": {
+      "module": "Jaune.Transaction",
+      "sha256": "974d6d3c40c18d3d8db713a28f49428f84c084a2214893455a02f0b9726f0a8c"
+    },
+    "_private.Jaune.Transaction.0.Jaune.applyValidatedDelegationAmsterdam.match_3": {
+      "module": "Jaune.Transaction",
+      "sha256": "e8e357d31f7fd94d5ec54fbb6e7934d3113be314c0c4f059f85e8a961970e5b0"
+    },
+    "_private.Jaune.Transaction.0.Jaune.chargeAuthBaseAmsterdam": {
+      "module": "Jaune.Transaction",
+      "sha256": "5cd2b7346038942699286f9f54886ff921e72fbb31cd9b50bb3af9f2fa4a7e62"
+    },
+    "_private.Jaune.Transaction.0.Jaune.chargeNewAuthorityAmsterdam": {
+      "module": "Jaune.Transaction",
+      "sha256": "65f07525e108cda6377195ef68d8dce2e3c9a595e7bc955b1afdda264ebebc33"
+    },
+    "_private.Jaune.Transaction.0.Jaune.chargePaidAccountWriteAmsterdam": {
+      "module": "Jaune.Transaction",
+      "sha256": "0c26063babfadafc13c76bd3df017792c26339eb885e6020e2ad5faa46cb4b1a"
+    },
+    "_private.Jaune.Transaction.0.Jaune.dispatchTopLevelAmsterdam": {
+      "module": "Jaune.Transaction",
+      "sha256": "384d14b04a73c3ed9252116ce3e1a545b04fa7a15b0e60bb197b51d1eb0c7b22"
+    },
+    "_private.Jaune.Transaction.0.Jaune.finishTopLevelAmsterdam": {
+      "module": "Jaune.Transaction",
+      "sha256": "d94538b642f9467eabb08886e25dffba6977b6e6bbf5696588bd23352127e093"
+    },
+    "_private.Jaune.Transaction.0.Jaune.msgCallOutputAmsterdam": {
+      "module": "Jaune.Transaction",
+      "sha256": "31337ecbacf6b667f8aa9a435599bcce9b5e74eef908c918121b781c2feda087"
+    },
+    "_private.Jaune.Transaction.0.Jaune.preparedTopLevelMsg": {
+      "module": "Jaune.Transaction",
+      "sha256": "dc85e52cb03f9411825e836f6406ec88b5e331869eb3994cdbf8d507933ed860"
+    },
+    "_private.Jaune.Transaction.0.Jaune.resolveTopLevelCallAmsterdam": {
+      "module": "Jaune.Transaction",
+      "sha256": "0fd319aa09545d3578dc30a1357f3255fceb925e933dd4152224551e081479a5"
+    },
+    "_private.Jaune.Transaction.0.Jaune.resolveTopLevelCallAmsterdam.match_1": {
+      "module": "Jaune.Transaction",
+      "sha256": "91efe40a6f717cd7f40333b0e10adf36910d37bb3c728c1745d727dc72722a26"
+    },
+    "_private.Jaune.Transaction.0.Jaune.resolveTopLevelCallAmsterdam.match_3": {
+      "module": "Jaune.Transaction",
+      "sha256": "14e24e1fac8fcef32e1af37726213b5ee92820f8fd1ce7cfcc49d886bbda27b8"
+    },
+    "_private.Jaune.Transaction.0.Jaune.runPreparedTopFrame": {
+      "module": "Jaune.Transaction",
+      "sha256": "93972c7efea53aef6a0f69cc45efa8e2f8e549d2a6d5d83d2e97d74bfc72982f"
+    },
+    "_private.Jaune.Transaction.0.Jaune.runPreparedTopFrame.match_1": {
+      "module": "Jaune.Transaction",
+      "sha256": "bdbbf5e12425eda4db3a211f5d2323b9c9472fcea26f80020e08c3392bc70dff"
+    },
+    "_private.Jaune.Transaction.0.Jaune.runPreparedTopFrame.match_3": {
+      "module": "Jaune.Transaction",
+      "sha256": "8f0e9444603e3ac08423053b6effc934c6e4bd645d1297236953ca1dc3c33ca2"
+    },
+    "_private.Jaune.Transaction.0.Jaune.setDelegationAmsterdam": {
+      "module": "Jaune.Transaction",
+      "sha256": "a51e058f5f8d12b0101d324e0c616807231fda66c06a4b234c63e636ded23ad6"
+    },
+    "_private.Jaune.Transaction.0.Jaune.setDelegationAmsterdamLoop": {
+      "module": "Jaune.Transaction",
+      "sha256": "5ce5567421125ffd45a2cf1bf9c521797b81588206e0a384dc865b8d54d2d993"
+    },
+    "_private.Jaune.Transaction.0.Jaune.setDelegationAmsterdamLoop._f": {
+      "module": "Jaune.Transaction",
+      "sha256": "e8c88094cf6d4a29bbabd1c6e9c1e77c194bbba75f1719fe08e8ed7b9143262d"
+    },
+    "_private.Jaune.Transaction.0.Jaune.setDelegationAmsterdamLoop.match_1": {
+      "module": "Jaune.Transaction",
+      "sha256": "0b54e0fd205bf806d1c03da62a9d4df746ec281137900722bf8013e74772deff"
+    },
+    "_private.Jaune.Transaction.0.Jaune.setDelegationAmsterdamLoop.match_3": {
+      "module": "Jaune.Transaction",
+      "sha256": "a8898ce1a3a434b785e966cc2c0eff96dbc65d77701eb87c2ef1931855331cd0"
+    },
+    "_private.Jaune.Transaction.0.Jaune.setDelegationAmsterdamStep": {
+      "module": "Jaune.Transaction",
+      "sha256": "d22b1b92e6340ce4fd3f533a7a7c4735fb2cd62b06a2d7e21a2933311cd3a137"
+    },
+    "_private.Jaune.Transaction.0.Jaune.setDelegationAmsterdamStep._sparseCasesOn_1": {
+      "module": "Jaune.Transaction",
+      "sha256": "cdfc5769f40fbae2916e75213347732b6ea583218917ec56cafb48d2c366a336"
+    },
+    "_private.Jaune.Transaction.0.Jaune.setDelegationAmsterdamStep.match_1": {
+      "module": "Jaune.Transaction",
+      "sha256": "1dbcfd43314942dde5d75f59b6a384d543073c624ce568f3b9c62c6cf11497f9"
     }
   },
   "foundations": {
@@ -8062,6 +8457,10 @@
       "module": "Init.Prelude",
       "sha256": "ecd6bc27e4cb413865bf235e92de1ab5ec1df7ddea2692bb44c84fd9c515c710"
     },
+    "ByteArray.empty": {
+      "module": "Init.Prelude",
+      "sha256": "7653f24cbc10d5bfb2181f07ce77d710e3e0fa8fb0b6aa2c603ee491d61c90f8"
+    },
     "ByteArray.instAppend": {
       "module": "Init.Data.ByteArray.Basic",
       "sha256": "90d5530d858297f1b5b8bef5db747d6fcff6fc746a2f9805d6a90ab6a391a326"
@@ -8069,6 +8468,10 @@
     "ByteArray.instGetElemNatUInt8LtSize": {
       "module": "Init.Data.ByteArray.Basic",
       "sha256": "3d245c45d5d72eaeaa303f749065f9048398c6004208ad2d3b549c35dd668dc5"
+    },
+    "ByteArray.isEmpty": {
+      "module": "Init.Data.ByteArray.Basic",
+      "sha256": "bc0c958b0257882efc9a7fbbe16194bd9a0beaddbd3397370da6a66817de0537"
     },
     "ByteArray.mk": {
       "module": "Init.Prelude",
@@ -8502,6 +8905,10 @@
       "module": "Init.Data.Int.Basic",
       "sha256": "bf32a0b3de6c37ed78a639286634134005a7b3cade517fc45e6546c0cbf879e2"
     },
+    "Int.toNat?": {
+      "module": "Init.Data.Int.Basic",
+      "sha256": "756e9f6e9abb68c95fae74ec5567b412048b6d9f5942d68bd7ff4239bd420450"
+    },
     "Inv": {
       "module": "Init.Prelude",
       "sha256": "762f81c5dceb5d0534799c4257ed23c546e1770d070b2f88d59fd3638ce3365a"
@@ -8561,6 +8968,10 @@
     "List.all": {
       "module": "Init.Data.List.Basic",
       "sha256": "0d71ff7f3e5e3d72819c5ddbb19f0f2870e2710e70bd8853310edeed476990d6"
+    },
+    "List.append": {
+      "module": "Init.Prelude",
+      "sha256": "e53f8259cb657daac43d58f59938e9cd984b1dbb19fe41739b3ad4650bd0edcb"
     },
     "List.attach": {
       "module": "Init.Data.List.Attach",
@@ -8962,6 +9373,10 @@
       "module": "Init.Prelude",
       "sha256": "5e7df903d1225c6dd721168e480c1d19e940d455d940429988fde128dbc1b66b"
     },
+    "Nonempty": {
+      "module": "Init.Prelude",
+      "sha256": "312692e1137d27ed2b6c2a81fd5a4afb8961141546b8becc47933820cb1e14de"
+    },
     "Not": {
       "module": "Init.Prelude",
       "sha256": "1cabe797244b98b5318e0d70f9fa4cc7a0186b6bd2989e990067e089ea5f4444"
@@ -8977,6 +9392,18 @@
     "OfNat.ofNat": {
       "module": "Init.Prelude",
       "sha256": "21851a01fc1820d25c7f8ed9a554fbea8bdb30a2dd1ad608d45bb2d66e0d4782"
+    },
+    "One": {
+      "module": "Init.Prelude",
+      "sha256": "f34fab07bcfb125eb3e6371e536ff86232c93a86df393922244a923296fd5aeb"
+    },
+    "One.mk": {
+      "module": "Init.Prelude",
+      "sha256": "d3408095402030663a6277a6c3f9e8abf8c278bfd23b2ec23b6f8757b5f88bf2"
+    },
+    "One.toOfNat1": {
+      "module": "Init.Data.Zero",
+      "sha256": "e949dfbc9ab0356c6e29469e2206ba5bb6d67008d833c14f9e83536cd626eadf"
     },
     "Option": {
       "module": "Init.Prelude",
@@ -9114,6 +9541,10 @@
       "module": "Init.Prelude",
       "sha256": "ed07ceee73d28653c55531bed44576b85764ab7b2942771301ce3a0455cc222b"
     },
+    "Singleton.singleton": {
+      "module": "Init.Core",
+      "sha256": "4a91b77589fc86f9e57c762cb85c761672cd6e36525b2926dbfb6d12ddb4a67e"
+    },
     "SizeOf": {
       "module": "Init.SizeOf",
       "sha256": "da9df83f3391970f6798e970f3f48d55ee7a56d7f549790db6235d25792b0c34"
@@ -9153,6 +9584,10 @@
     "Std.HashSet.instMembership": {
       "module": "Std.Data.HashSet.Basic",
       "sha256": "702e66fa37191718fe8d9953810a5d145d94ec3cdebd3573d0dfe851599819d2"
+    },
+    "Std.HashSet.instSingleton": {
+      "module": "Std.Data.HashSet.Basic",
+      "sha256": "cc43b9d01759fe4df15c98252a036050b8f7ce0638d2b0689564fb638d086a53"
     },
     "Std.HashSet.union": {
       "module": "Std.Data.HashSet.Basic",
@@ -9449,6 +9884,10 @@
     "Zero": {
       "module": "Init.Prelude",
       "sha256": "67ab223f97429a76352615c54036a23963bb7a6a94afbb3bd22fa663aa261be9"
+    },
+    "Zero.mk": {
+      "module": "Init.Prelude",
+      "sha256": "71e071e4d9635f26f3ac028b6edb02a49166c19b1f66a11b8ba32eae9f78fd5d"
     },
     "Zero.ofOfNat0": {
       "module": "Init.Data.Zero",
