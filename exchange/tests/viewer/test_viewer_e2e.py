@@ -54,7 +54,7 @@ def test_the_author_view_shows_every_step_of_a_session(tmp_path: Path, upstream)
     assert errors == []
 
 
-def test_the_conversation_plays_back_message_by_message(counter_run):
+def test_the_conversation_plays_back_and_the_code_that_runs_is_shown(counter_run):
     sync_api = pytest.importorskip("playwright.sync_api")
     if not (DIST / "index.html").is_file():
         missing = "viewer/dist is missing: cd viewer && pnpm install && pnpm build"
@@ -85,6 +85,10 @@ def test_the_conversation_plays_back_message_by_message(counter_run):
             expect(page.get_by_text(f"2 / {total} messages")).to_be_visible()
             page.get_by_role("button", name="show all").click()
             expect(rows).to_have_count(total)
+            page.goto(f"http://127.0.0.1:{server.server_address[1]}/?run=demo/counter&tab=code")
+            executed = page.locator(".executed")
+            expect(executed).to_contain_text("The code that runs")
+            expect(executed.locator(".code").first).to_contain_text("def code")
             browser.close()
     finally:
         server.shutdown()
