@@ -149,3 +149,42 @@ def test_benchmarks(tmp_path: Path):
             assert error.value.code == 404
     finally:
         server.shutdown()
+
+
+def test_library_and_author_through_their_rest_apis(tmp_path: Path, upstream):
+    base_up, asked = upstream
+    viewer = Viewer(tmp_path, library_url=f"{base_up}/library/api", author_url=f"{base_up}/author/api")
+    server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(viewer))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{server.server_address[1]}"
+
+    def get(path):
+        return json.load(urllib.request.urlopen(base + path))
+
+    try:
+        library = get("/api/library?q=escrow&reviewed=no")
+        assert library["info"]["library_id"] == "idai" and library["results"][0]["id"] == "escrow"
+        assert any(p.startswith("/library/api/entries?") and "reviewed=false" in p for p in asked)
+        assert get("/api/library/entries/escrow")["status_label"] == "Machine-checked only"
+        assert get("/api/author/info")["coder"] == "axonhub:gpt-6-astra"
+        assert get("/api/author/sessions")["sessions"][0]["session_id"] == "au_1a"
+        assert get("/api/author/sessions/au_1a")["run_count"] == 1
+        assert "/author/api/sessions/au_1a?full=true" in asked
+        assert get("/api/author/sessions/au_1a/runs")["runs"][0]["stage"] == "draft"
+        for bad in ("/api/library/entries/nope", "/api/author/sessions/au_2b", "/api/author/sessions/x/../../etc",
+                    "/api/author/doc", "/api/author/sessions/au_1a/agree"):
+            with pytest.raises(urllib.error.HTTPError) as error:
+                urllib.request.urlopen(base + bad)
+            assert error.value.code == 404, bad
+        assert not any("agree" in p or "doc" in p or "etc" in p for p in asked)
+    finally:
+        server.shutdown()
+
+    no_author = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(Viewer(tmp_path)))
+    threading.Thread(target=no_author.serve_forever, daemon=True).start()
+    try:
+        with pytest.raises(urllib.error.HTTPError) as error:
+            urllib.request.urlopen(f"http://127.0.0.1:{no_author.server_address[1]}/api/author/sessions")
+        assert error.value.code == 404 and b"--author-url" in error.value.read()
+    finally:
+        no_author.shutdown()

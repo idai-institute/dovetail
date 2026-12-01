@@ -256,6 +256,16 @@ From `exchange/`, install the locked dependencies and build the frontend once:
 # frontend development with hot reload: cd viewer && RUNS=runs pnpm dev   -> http://localhost:5174
 ```
 
+Besides the runs, the viewer has a **Library** view and an **Author** view. With `--library-url` it reads the
+library through its REST API instead of a local worktree, and with `--author-url` the Author view lists the
+author's sessions: the conversation, the statement, the proof and every model run step by step. Both are
+read-only:
+
+```sh
+.venv/bin/pxc viewer serve --runs runs --library-url http://10.6.0.1:8702/library/api \
+    --author-url http://10.6.0.1:8703/author/api
+```
+
 | Tab | Shows |
 |---|---|
 | Overview | State stepper, the client's request and each counter in English, the agreement, and the executor's released outputs as tables |

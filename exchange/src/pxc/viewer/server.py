@@ -10,6 +10,8 @@ Endpoints (all JSON):
   GET /api/library?q=&kind=&reviewed=yes|no&checked=   Dovetail library: info + ranked search results
   GET /api/library/entries/<id>          one library entry (review and machine-check status included)
   GET /api/library/module?name=<M>       Lean source of a library module
+  GET /api/author/info, /api/author/sessions, /api/author/sessions/<id>, /api/author/sessions/<id>/runs
+                                         the author's sessions and every model run (with --author-url)
   GET /api/module?run=<name>&name=<M>    source of Lean module M (run tree, pxc lean/, work tree, Dovetail)
   GET /api/benchmarks                    every benchmark (a dir with report/episodes.json): name, episodes, generated
   GET /api/benchmarks/<name>             its report/episodes.json
@@ -21,11 +23,14 @@ from __future__ import annotations
 
 import json
 import mimetypes
+import re
 import traceback
+import urllib.error
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
-from urllib.parse import parse_qs, unquote, urlparse
+from urllib.parse import parse_qs, unquote, urlencode, urlparse
 
 from ..core.config import PROJECT_ROOT
 from . import data
@@ -33,14 +38,80 @@ from . import data
 DIST = PROJECT_ROOT / "viewer" / "dist"
 
 
+AUTHOR_PATHS = re.compile(r"^/(info|sessions|sessions/au_[0-9a-f]+(/runs)?)$")
+
+
+class Remote:
+    """GETs JSON from another pxc service's REST API (the library or the author), read-only."""
+
+    def __init__(self, base: str, timeout_s: float = 15):
+        self.base, self.timeout_s = base.rstrip("/"), timeout_s
+
+    def get(self, path: str, query: dict[str, Any] | None = None) -> Any:
+        url = self.base + path + (f"?{urlencode(query)}" if query else "")
+        try:
+            with urllib.request.urlopen(url, timeout=self.timeout_s) as response:
+                return json.load(response)
+        except urllib.error.HTTPError as error:
+            if error.code == 404:
+                raise FileNotFoundError(path) from None
+            raise RuntimeError(f"{url}: HTTP {error.code}") from None
+
+
+class RemoteEntry:
+    """A library entry fetched from the REST API: already its `view()`."""
+
+    def __init__(self, data: dict[str, Any]):
+        self.data = data
+
+    def view(self) -> dict[str, Any]:
+        return self.data
+
+
+class RemoteLibrary:
+    """The library through its REST API, with the interface the viewer uses from `Library`."""
+
+    root = None
+
+    def __init__(self, url: str):
+        self.remote = Remote(url)
+
+    def info(self) -> dict[str, Any]:
+        return self.remote.get("/info")
+
+    def search(self, query: str = "", *, kind: str = "", reviewed: bool | None = None, checked: str = "") -> list:
+        params = {"q": query, "kind": kind, "checked": checked, "limit": 500}
+        if reviewed is not None:
+            params["reviewed"] = str(reviewed).lower()
+        return self.remote.get("/entries", params)["entries"]
+
+    def get(self, entry_id: str) -> RemoteEntry | None:
+        try:
+            return RemoteEntry(self.remote.get(f"/entries/{entry_id}"))
+        except FileNotFoundError:
+            return None
+
+
 class Viewer:
-    def __init__(self, root: Path):
+    def __init__(self, root: Path, library_url: str | None = None, author_url: str | None = None):
         self.root = root.resolve()
-        self._library: Any = None
+        self._library: Any = RemoteLibrary(library_url) if library_url else None
+        self._author = Remote(author_url) if author_url else None
+
+    def author(self, path: str, query: str) -> Any:
+        """The author's sessions and runs (`--author-url`); only the read-only paths in AUTHOR_PATHS."""
+        if self._author is None:
+            raise FileNotFoundError("no author: start the viewer with --author-url")
+        if not AUTHOR_PATHS.fullmatch(path):
+            raise FileNotFoundError(path)
+        full = "true" if path.startswith("/sessions/") and not path.endswith("/runs") else None
+        params = {k: v[0] for k, v in parse_qs(query).items() if k == "limit"} | ({"full": full} if full else {})
+        return self._author.get(path, params or None)
 
     @property
     def library(self) -> Any:
-        """The Dovetail-backed library, read-only (the worktree if `pxc library init` ran)."""
+        """The Dovetail-backed library, read-only: its REST API (`--library-url`), else the worktree if
+        `pxc library init` ran here."""
         if self._library is None:
             from ..library.gitstore import default_worktree
             from ..library.service import Library
@@ -134,6 +205,8 @@ def make_handler(viewer: Viewer) -> type[BaseHTTPRequestHandler]:
                     if entry is None:
                         raise FileNotFoundError(url.path)
                     return self.send_json(entry.view())
+                if url.path.startswith("/api/author/"):
+                    return self.send_json(viewer.author(url.path[len("/api/author"):], url.query))
                 if url.path == "/api/library/module":
                     return self.send_json(library_module(viewer, parse_qs(url.query)["name"][0]))
                 if url.path == "/api/module":
@@ -170,8 +243,9 @@ def make_handler(viewer: Viewer) -> type[BaseHTTPRequestHandler]:
     return Handler
 
 
-def serve(root: Path, host: str = "127.0.0.1", port: int = 8780) -> None:
-    server = ThreadingHTTPServer((host, port), make_handler(Viewer(root)))
+def serve(root: Path, host: str = "127.0.0.1", port: int = 8780, library_url: str | None = None,
+          author_url: str | None = None) -> None:
+    server = ThreadingHTTPServer((host, port), make_handler(Viewer(root, library_url, author_url)))
     print(f"pxc viewer: {root} on http://{host}:{port}", flush=True)
     try:
         server.serve_forever()

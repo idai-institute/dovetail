@@ -1,4 +1,4 @@
-"""`pxc viewer serve --runs DIR`: browse demo and live worlds."""
+"""`pxc viewer serve --runs DIR`: browse demo and live worlds, the library and the author's sessions."""
 from __future__ import annotations
 
 import argparse
@@ -12,10 +12,12 @@ def register(sub: argparse._SubParsersAction) -> None:
     serve.add_argument("--runs", type=Path, default=Path("runs"), help="directory containing runs (default runs/)")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8780)
+    serve.add_argument("--library-url", help="read the library from its REST API, e.g. http://10.6.0.1:8702/library/api")
+    serve.add_argument("--author-url", help="show the author's sessions, e.g. http://10.6.0.1:8703/author/api")
     serve.set_defaults(func=cmd_serve)
 
 
 def cmd_serve(args: argparse.Namespace) -> int:
     from .server import serve
-    serve(args.runs, args.host, args.port)
+    serve(args.runs, args.host, args.port, args.library_url, args.author_url)
     return 0
