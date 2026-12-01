@@ -2,7 +2,7 @@
 
     pxc coder prompt --model openai:gpt-6-luna --workspace state/bob/workspace [--task TEXT] [--target MODULE]
     pxc coder models
-    pxc coder codex-models [--write]
+    pxc coder codex-models [--write] [--source CODEX_RS]
 """
 
 from __future__ import annotations
@@ -37,6 +37,7 @@ def register(subparsers: argparse._SubParsersAction) -> None:
 
     p = sub.add_parser("codex-models", help="scrape the installed Codex's model metadata (the codex_models.json snapshot)")
     p.add_argument("--write", action="store_true", help="overwrite the snapshot instead of only summarizing it")
+    p.add_argument("--source", type=Path, help="a Codex checkout's codex-rs/ (default: the npm-installed Codex)")
     p.set_defaults(func=cmd_codex_models)
 
 
@@ -92,7 +93,7 @@ def cmd_models(args: argparse.Namespace) -> int:
 def cmd_codex_models(args: argparse.Namespace) -> int:
     """Scrape the installed Codex and print what changed against the snapshot; with --write, replace the snapshot."""
     try:
-        fresh = codex.scrape()
+        fresh = codex.scrape(args.source, previous=codex.snapshot_data())
     except (FileNotFoundError, ValueError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
@@ -102,7 +103,9 @@ def cmd_codex_models(args: argparse.Namespace) -> int:
         if old.get(model, {}).get("apply_patch_tool_type") != new.get(model, {}).get("apply_patch_tool_type"):
             print(f"{model}: {old.get(model, {}).get('apply_patch_tool_type')} -> "
                   f"{new.get(model, {}).get('apply_patch_tool_type')}")
-    print(f"{len(new)} models scraped ({fresh['sources']['codex_rs']})")
+    kept = fresh["sources"]["kept_from_earlier_snapshot"]
+    print(f"{len(new) - len(kept)} models scraped ({fresh['sources']['codex_rs']})"
+          + (f", {len(kept)} kept from the earlier snapshot: {', '.join(kept)}" if kept else ""))
     if args.write:
         codex.write(fresh)
         print(f"wrote {codex.SNAPSHOT}")

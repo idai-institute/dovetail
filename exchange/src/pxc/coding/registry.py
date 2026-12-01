@@ -127,6 +127,18 @@ VERIFIED_OPENAI: dict[str, str] = {
                   "Lean, Responses API through AxonHub, effort high) with Codex's freeform apply_patch: one freeform "
                   "patch wrote the statement, run_check ok, then the proof passed the library's checks; 8 model calls, "
                   "40194 input tokens, $0.08988",
+    "gpt-6.1-terra": "2026-12-01: pxc author end to end (dovetail exchange/, eval/check_coders.py: English request "
+                  "escrow-conservation, real Lean, Responses API through AxonHub, effort high; Codex 0.172.0 model "
+                  "metadata) with Codex's freeform apply_patch: one freeform patch wrote the statement, run_check ok, "
+                  "then the proof passed the library's checks; 7 model calls, 10975 input tokens, $0.02661",
+    "gpt-6.2-astra": "2026-12-01: pxc author end to end (dovetail exchange/, eval/check_coders.py: English request "
+                  "escrow-conservation, real Lean, Responses API through AxonHub, effort high; Codex 0.172.0 model "
+                  "metadata) with Codex's freeform apply_patch: one freeform patch wrote the statement, run_check ok, "
+                  "then the proof passed the library's checks; 8 model calls, 11453 input tokens, $0.02702",
+    "gpt-6.2-sol": "2026-12-01: pxc author end to end (dovetail exchange/, eval/check_coders.py: English request "
+                  "escrow-conservation, real Lean, Responses API through AxonHub, effort high; Codex 0.172.0 model "
+                  "metadata) with Codex's freeform apply_patch: one freeform patch wrote the statement, run_check ok, "
+                  "then the proof passed the library's checks; 9 model calls, 24303 input tokens, $0.05479",
 }
 
 REGISTRY: tuple[CoderEntry, ...] = (
