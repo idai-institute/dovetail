@@ -12,6 +12,10 @@ export const api = {
   run: (name: string) => get<Run>(`/runs/${name.split("/").map(encodeURIComponent).join("/")}`),
   transcript: (run: string, path: string) =>
     get<Obj[]>(`/transcript?run=${encodeURIComponent(run)}&path=${encodeURIComponent(path)}`),
+  authorInfo: () => get<Obj>("/author/info"),
+  authorSessions: () => get<{ sessions: Obj[] }>("/author/sessions?limit=500"),
+  authorSession: (id: string) => get<Obj>(`/author/sessions/${encodeURIComponent(id)}`),
+  authorRuns: (id: string) => get<{ prompt: Obj; runs: Obj[] }>(`/author/sessions/${encodeURIComponent(id)}/runs`),
 };
 
 export interface ModuleSource { name: string; path: string; origin: string; text: string }

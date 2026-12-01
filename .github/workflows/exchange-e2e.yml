@@ -1,12 +1,15 @@
 name: "exchange: browser e2e"
-# Pages of the exchange in headless Chromium (Playwright): the author inspector shows every step of a
-# session without JavaScript errors. The runner host needs Chromium's system libraries (on idai-box1 they
+# Pages of the exchange in headless Chromium (Playwright): the author inspector and the viewer's Author view
+# show every step of a session without JavaScript errors. The runner host needs Chromium's system libraries (on idai-box1 they
 # come from infra/dev-tools); Playwright downloads its pinned Chromium into the runner's cache.
 on:
   pull_request:
     paths:
       - 'exchange/src/pxc/author/**'
+      - 'exchange/src/pxc/viewer/**'
+      - 'exchange/viewer/**'
       - 'exchange/tests/author/**'
+      - 'exchange/tests/viewer/**'
       - 'exchange/tests/conftest.py'
       - 'exchange/pyproject.toml'
       - 'exchange/uv.lock'
@@ -15,7 +18,10 @@ on:
     branches: [main]
     paths:
       - 'exchange/src/pxc/author/**'
+      - 'exchange/src/pxc/viewer/**'
+      - 'exchange/viewer/**'
       - 'exchange/tests/author/**'
+      - 'exchange/tests/viewer/**'
       - 'exchange/tests/conftest.py'
       - 'exchange/pyproject.toml'
       - 'exchange/uv.lock'
@@ -44,6 +50,14 @@ jobs:
         run: python3 -m pip install --quiet 'uv==0.13.10'
       - name: Install the exchange with the browser test tools
         run: uv sync --locked --all-extras --group e2e --python 3.13
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22.23.4'
+      - name: Install pinned package manager
+        run: npm install --global pnpm@10.34.9
+      - name: Build the viewer
+        working-directory: exchange/viewer
+        run: pnpm install --frozen-lockfile && pnpm build
       - name: Install Playwright's Chromium
         run: .venv/bin/playwright install chromium
       - name: Browser tests

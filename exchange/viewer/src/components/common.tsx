@@ -52,6 +52,7 @@ export function Digest({ sha, expect }: { sha?: string | null; expect?: string |
 
 const STATE_CLASS: Record<string, string> = {
   accepted: "good", closed: "good", completed: "good", declined: "bad", expired: "bad", failed: "bad", withdrawn: "warn",
+  committed: "good", implemented: "good", rejected: "bad",
 };
 
 export function StateBadge({ state }: { state?: string | null }) {
