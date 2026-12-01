@@ -295,3 +295,5 @@ def test_the_state_machine_is_complete_enforced_and_documented():
     assert session.state == "drafting"
     doc = (Path(__file__).parents[2] / "docs" / "author.md").read_text()
     assert f"```mermaid\n{mermaid()}\n```" in doc, "docs/author.md: paste the output of pxc.author.session.mermaid()"
+    keyword = mermaid().split(maxsplit=1)[0]
+    assert keyword == keyword.lower(), "some Markdown viewers lowercase diagrams; stateDiagram-v2 then fails to render"
