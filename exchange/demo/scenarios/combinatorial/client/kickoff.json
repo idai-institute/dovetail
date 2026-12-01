@@ -1,0 +1,31 @@
+{
+  "steps": [
+    {
+      "tool": "draft_spec",
+      "args": {
+        "provider": "${provider}",
+        "title": "${title}",
+        "english": "${task}",
+        "library_entry": "auction/combinatorial",
+        "params": {
+          "bidders": 3,
+          "items": 3,
+          "bound": 10,
+          "properties": [
+            "combinatorial/truthful",
+            "combinatorial/individually-rational",
+            "combinatorial/efficient"
+          ]
+        }
+      },
+      "save": "draft"
+    },
+    {
+      "tool": "pose_problem",
+      "args": {
+        "neg_id": "${draft.neg_id}"
+      }
+    }
+  ],
+  "final": "posed ${draft.neg_id}"
+}

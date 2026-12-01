@@ -94,7 +94,7 @@ Negotiations are durable and can last days: every state has a deadline, and agen
 | `lean/Dovetail/Exchange/` | Our Lean definitions and proofs: data access, capabilities, release ceiling, differential privacy |
 | `../` | The Dovetail library: this directory lives inside its repository; the exchange pins the last library commit (see [`docs/lean.md`](docs/lean.md)) |
 | `library/catalog/` | Request templates with reference packages |
-| `demo/scenarios/` | The nine scripted scenarios |
+| `demo/scenarios/` | The eleven scripted scenarios |
 | `eval/` | The evaluation: `pxbench` (pxc against A2A baselines), the attack harnesses, `converse`, and `results/` |
 | `viewer/` | The web viewer for runs and evaluation results |
 | `skills/` | Instructions given to the negotiating agents |
@@ -130,6 +130,8 @@ Each scenario writes `evidence.json` containing the timeline, the final negotiat
 | `session` | The provider's terms allow 2 runs in 7 days. The client runs twice; a third run is refused (`all 2 runs of the agreement are used`); the clock jumps 8 days and the agreement expires | `expired`, 2 runs |
 | `ceiling` | The provider's owner set a release ceiling (group means, k = 5). The client asks for every name and salary; the provider's package proves it, but `propose` is refused (no ceiling proof) and the provider declines with `exceeds_ceiling`. The client re-poses exactly the ceiling; the package proves it and `respectsCeiling`; reviewed, accepted, one run, closed | `closed`, 1 run, outputs only `eng` and `sales` |
 | `benchmark` | No library entry fits, so both sides invent. The client writes its own spec (per-department headcount and mean salary rounded to 1,000, only for departments with ≥ 3 usable salaries, smaller ones not even revealed to exist). The provider's first draft marks small departments "suppressed"; its privacy proof cannot be finished and its self-check fails. It proposes a fixed package that also proves the draft leaks (`naive_leaks`). The client's human rejects k = 3 for a 3-person legal team; the client counters with spec v2 (k = 5); the provider re-proves; the human approves; run 1 asks for all departments and `eng`, run 2 only for `sales`; closed | `closed`, 2 runs; outputs show only `eng` and `sales` |
+| `auction` | The client bids in a 4-bidder, 5-good combinatorial auction (SATS GSVM bids) and asks for a truthful, individually rational, efficient mechanism with a public outcome (`auction/sats-open`); the provider proposes the library reference (Dovetail's VCG); the client accepts, which builds and audits the native executable; three runs with new bids, each showing every bidder's goods and payment; closed | `closed`, 3 runs |
+| `combinatorial` | lean2exec's `combinatorial` mechanism: the client negotiates a 3-bidder, 3-item auction with values up to 10 (`auction/combinatorial`, whose size the negotiation sets) and lean2exec's bid forms; run 1 is lean2exec's own example (`docs/examples/combinatorial.json`), runs 2 and 3 change the client's bid; every run shows the whole outcome | `closed`, 3 runs |
 
 `benchmark` is the scenario to run with real models: no template covers it, so the client has to write the requirement itself and the provider has to find code and a proof. The scripted version shows one path that works; see [Inventing a spec](#inventing-a-spec-the-benchmark-scenario).
 

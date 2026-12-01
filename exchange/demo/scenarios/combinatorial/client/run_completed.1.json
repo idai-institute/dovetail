@@ -1,0 +1,29 @@
+{
+  "steps": [
+    {
+      "tool": "get_output",
+      "args": {
+        "neg_id": "${neg_id}",
+        "run": 1
+      },
+      "save": "out"
+    },
+    {
+      "tool": "start_run",
+      "args": {
+        "neg_id": "${neg_id}",
+        "inputs": {
+          "bid": {
+            "wants": [
+              0,
+              1
+            ],
+            "value": 7
+          }
+        }
+      },
+      "save": "run"
+    }
+  ],
+  "final": "run 1 outcome: ${out}; started run ${run.run}: we value items 0 and 1 together at 7 now"
+}

@@ -39,7 +39,8 @@ async def test_mcp_tools_on_real_catalog():
         assert info["entry_ids"] == sorted(catalog)
 
         found = (await client.call("library_search", family="auction"))["entries"]
-        assert sorted(e["entry_id"] for e in found) == ["auction/sats", "auction/sats-open", "auction/sealed"]
+        assert sorted(e["entry_id"] for e in found) == ["auction/combinatorial", "auction/sats", "auction/sats-open",
+                                                             "auction/sealed"]
         sealed = next(e for e in found if e["entry_id"] == "auction/sealed")
         assert sealed["has_reference"] is True and sealed["kind"] == "template"
         assert sealed["template_kind"] == "certified" and "Not machine-checked" in sealed["status_label"]

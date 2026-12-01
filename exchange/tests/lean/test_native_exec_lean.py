@@ -120,3 +120,40 @@ def test_implemented_by_in_the_executed_code_fails_the_audit(tmp_path):
     kit.materialize("pxctest_client", "Requests", inst["spec_source"].files)
     build = kit.build_executable(package, digest(package))
     assert not build.ok and "implemented_by replacement" in build.diagnostics, build.diagnostics
+
+
+LEAN2EXEC_EXAMPLE = json.loads((PROJECT_ROOT / "demo" / "scenarios" / "combinatorial" / "lean2exec-example.json")
+                               .read_text())
+LEAN2EXEC_OUTCOME = {"assignment": [0, 0, 2], "bundles": [[0, 1], [], [2]], "payments": ["8", "0", "0"],
+                     "welfare": "12"}
+
+
+def test_combinatorial_reference_runs_lean2exec_example_from_the_audited_binary(tmp_path):
+    """The `auction/combinatorial` reference, sized by the negotiation, compiles with its certificate, passes the
+    audit and gives lean2exec's documented outcome on lean2exec's own example (docs/USER_GUIDE.md)."""
+    entry = json.loads((PROJECT_ROOT / "library" / "catalog" / "auction-combinatorial.json").read_text())
+    size = {k: LEAN2EXEC_EXAMPLE[k] for k in ("bidders", "items", "bound")}
+    inst = instantiate_models(entry, {**size, "properties": ["combinatorial/truthful", "combinatorial/efficient"]},
+                              "pxctest_client", "ng_00000000c0b1", 1, "pxctest_provider", 1)
+    package = inst["package"]
+    kit = LeanToolkit(receipts_dir=tmp_path / "receipts")
+    kit.materialize("pxctest_client", "Requests", inst["spec_source"].files)
+    build = kit.build_executable(package, digest(package))
+    assert build.ok, build.diagnostics
+    bids = LEAN2EXEC_EXAMPLE["bids"]
+    run = kit.run_executable(build, json.dumps({"bid": bids[0], "bids": bids[1:]}))
+    assert run.ok, run.stderr
+    assert json.loads(run.stdout) == {"items": [0, 1], "payment": "8", "outcome": LEAN2EXEC_OUTCOME}
+    refused = kit.run_executable(build, json.dumps({"bid": {"wants": [3], "value": 1}, "bids": bids[1:]}))
+    assert not refused.ok and "out of range" in refused.stderr
+
+
+@pytest.mark.skipif(not LEAN2EXEC.is_file(), reason="lean2exec is not built (cd lean2exec && lake build)")
+def test_lean2exec_gives_the_same_outcome_on_its_example(tmp_path):
+    request = tmp_path / "combinatorial.json"
+    request.write_text(json.dumps(LEAN2EXEC_EXAMPLE))
+    done = subprocess.run([str(LEAN2EXEC), "run", "combinatorial", "--input", str(request), "--json"],
+                          capture_output=True, text=True, timeout=120, check=True)
+    result = json.loads(done.stdout)["result"]
+    assert result["bundles"] == LEAN2EXEC_OUTCOME["bundles"]
+    assert [str(p) for p in result["payments"]] == LEAN2EXEC_OUTCOME["payments"]

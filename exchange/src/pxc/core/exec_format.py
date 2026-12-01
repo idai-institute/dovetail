@@ -43,6 +43,11 @@ AUCTION_OPEN_IO: dict[str, dict[str, str]] = {
     "outputs": {"bundle": "client", "payment": "client", "outcome": "both"},
 }
 
+COMBINATORIAL_IO: dict[str, dict[str, str]] = {
+    "inputs": {"bids": "provider", "bid": "client"},
+    "outputs": {"items": "client", "payment": "client", "outcome": "both"},
+}
+
 
 @dataclass(frozen=True)
 class Family:
@@ -76,7 +81,13 @@ AUCTION_OPEN = Family("auction-open", AUCTION_OPEN_IO, "Dovetail.Exchange.Auctio
                       '{"bundle": [good, ...], "payment": "p", "outcome": {"bundles": [[good, ...], ...], '
                       '"payments": ["p", ...], "welfare": "w"}}: the client\'s outcome, and the whole outcome '
                       'for both parties.', serve="serveOpen")
-FAMILIES: tuple[Family, ...] = (DATA_ACCESS, AUCTION, AUCTION_OPEN)
+COMBINATORIAL = Family("combinatorial", COMBINATORIAL_IO, "Dovetail.Exchange.Combinatorial",
+                       '{"bids": [bid of bidder 1, ...], "bid": bid of bidder 0}, each bid null, '
+                       '{"wants": [item, ...], "value": v} or {"bundles": [{"items": [...], "value": v}, ...]}',
+                       '{"items": [item, ...], "payment": "p", "outcome": {"assignment": [bidder or null, ...], '
+                       '"bundles": [[item, ...], ...], "payments": ["p", ...], "welfare": "w"}}: the client\'s '
+                       'outcome, and the whole outcome for both parties.')
+FAMILIES: tuple[Family, ...] = (DATA_ACCESS, AUCTION, AUCTION_OPEN, COMBINATORIAL)
 
 
 def family_named(name: str | None) -> Family:

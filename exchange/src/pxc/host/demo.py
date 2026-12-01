@@ -147,6 +147,19 @@ AUCTION_TASK = (
     "and efficient, so that bidding our true values is safe for us. The outcome is public: everyone sees who gets "
     "which goods and who pays what; the bids stay private. We will bid more than once.")
 
+COMBINATORIAL_TASK = (
+    "We are bidder 0 in the marketplace's sealed-bid combinatorial auction of 3 items among 3 bidders, with values "
+    "from 0 to 10: each bid says what a set of items is worth to its bidder. The other two bids stay with the "
+    "marketplace. The mechanism must be truthful, individually rational and efficient, so that bidding our true "
+    "values is safe for us. The outcome is public: everyone sees who gets which items and who pays what; the bids "
+    "stay private. We will bid more than once.")
+
+
+def lean2exec_example() -> dict[str, Any]:
+    """lean2exec's own `combinatorial` example input (`lean2exec/docs/examples/combinatorial.json`, copied)."""
+    return json.loads((SCENARIOS_DIR / "combinatorial" / "lean2exec-example.json").read_text())
+
+
 ENG = {"dept": "eng", "count": "6", "avg_salary": "109000"}
 SALES = {"dept": "sales", "count": "5", "avg_salary": "75000"}
 NAME_AGE = frozenset({"name", "age"})
@@ -182,6 +195,8 @@ SCENARIOS = {s.name: s for s in [
              expect_declines=("exceeds_ceiling",), expect_refused=("propose",)),
     Scenario("auction", AUCTION_TASK, "Sealed-bid auction of 5 goods", State.CLOSED, expect_runs=3,
              inputs={PROVIDER: {"others": sats_bids("gsvm-004")[1:]}, CLIENT: {"bid": sats_bids("gsvm-004")[0]}}),
+    Scenario("combinatorial", COMBINATORIAL_TASK, "Combinatorial auction of 3 items", State.CLOSED, expect_runs=3,
+             inputs={PROVIDER: {"bids": lean2exec_example()["bids"][1:]}, CLIENT: {"bid": lean2exec_example()["bids"][0]}}),
 ]}
 
 

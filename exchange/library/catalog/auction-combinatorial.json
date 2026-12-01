@@ -1,0 +1,110 @@
+{
+ "entry_id": "auction/combinatorial",
+ "kind": "request",
+ "title": "Combinatorial auction of any size (lean2exec's combinatorial) with chosen incentive properties and a public outcome",
+ "family": "auction",
+ "english": "The client is bidder 0 of a sealed-bid combinatorial auction; the negotiation fixes the number of bidders, the number of items and the largest value a bid may give. The marketplace holds the other bidders' bids. Bids use lean2exec's forms: abstain (null), a value for any bundle containing some items ({\"wants\": [...], \"value\": v}), or values for exact bundles ({\"bundles\": [{\"items\": [...], \"value\": v}, ...]}). The marketplace's code assigns the items and sets payments; the executor returns the client's items and payment and, to both parties, the whole outcome: who gets each item, every bidder's payment and the reported welfare (the bids themselves stay private). The client picks which properties the code must have: combinatorial/truthful (bidding true values is every bidder's best strategy whatever the others bid), combinatorial/individually-rational (a truthful bidder never pays more than its items are worth to it), combinatorial/efficient (the assignment maximises the reported welfare), combinatorial/exact-vcg (the code is exactly Dovetail's VCG over every assignment, the mechanism lean2exec runs).",
+ "properties": [
+  "Dovetail.Verification.Specification",
+  "Dovetail.Exchange.Combinatorial.Truthful",
+  "Dovetail.Exchange.Combinatorial.IndividuallyRational",
+  "Dovetail.Exchange.Combinatorial.Efficient",
+  "Dovetail.Exchange.Combinatorial.ExactVCG"
+ ],
+ "cost": "minutes",
+ "validated": false,
+ "params_schema": {
+  "type": "object",
+  "properties": {
+   "bidders": {
+    "type": "integer",
+    "minimum": 2,
+    "maximum": 5,
+    "description": "Number of bidders, the client included (bidder 0)."
+   },
+   "items": {
+    "type": "integer",
+    "minimum": 1,
+    "maximum": 5,
+    "description": "Number of items, numbered from 0."
+   },
+   "bound": {
+    "type": "integer",
+    "minimum": 1,
+    "maximum": 1000,
+    "description": "Largest value a bid may give; also each bidder's deposit."
+   },
+   "properties": {
+    "type": "array",
+    "uniqueItems": true,
+    "minItems": 1,
+    "items": {
+     "type": "string",
+     "enum": [
+      "combinatorial/truthful",
+      "combinatorial/individually-rational",
+      "combinatorial/efficient",
+      "combinatorial/exact-vcg"
+     ]
+    },
+    "description": "Properties the mechanism code must have."
+   }
+  },
+  "required": [
+   "bidders",
+   "items",
+   "bound",
+   "properties"
+  ],
+  "additionalProperties": false,
+  "examples": [
+   {
+    "bidders": 3,
+    "items": 3,
+    "bound": 10,
+    "properties": [
+     "combinatorial/truthful",
+     "combinatorial/individually-rational",
+     "combinatorial/efficient"
+    ]
+   }
+  ]
+ },
+ "spec": {
+  "files": {
+   "@@spec_path@@": "import Dovetail.Exchange.Combinatorial.Format\n\n/-! Library entry `auction/combinatorial`: requester specification of client `@@client@@` for\nnegotiation `@@neg@@`, spec version @@version@@.\n\nThe client (bidder 0 of a combinatorial auction of @@param.bidders@@ bidders, @@param.items@@ items and\nvalues from 0 to @@param.bound@@) asks for mechanism code with the properties @@param_json.properties@@\n(see `Dovetail.Exchange.Combinatorial.Spec`). The first requirement fixes the size and the model, so\nonly the mechanism code varies. -/\nnoncomputable section\nnamespace @@spec_module@@\n\n/-- The sealed requirement family. -/\ndef specification : Dovetail.Verification.Specification 1 :=\n  Dovetail.Exchange.Combinatorial.request @@param.bidders@@ @@param.items@@ @@param.bound@@ @@param.properties@@\n    (by decide)\n\nend @@spec_module@@\n"
+  },
+  "module": "@@spec_module@@",
+  "declaration": "@@spec_module@@.specification"
+ },
+ "reference": {
+  "files": {
+   "@@candidate_path@@": "import @@spec_module@@\nimport Dovetail.Exchange.Combinatorial.Reference\n\n/-! Library reference candidate for `auction/combinatorial`, proposed by `@@provider@@` in round @@round@@\nof negotiation `@@neg@@`: Dovetail's VCG over every assignment (Clarke pivot, Dovetail's tie order), the\nmechanism lean2exec runs as `combinatorial`. `Dovetail.Exchange.Combinatorial.certificate` proves\nevery request of the family, with Dovetail's `dominant`, `participation` and `efficient`. -/\nnoncomputable section\nnamespace @@candidate_module@@\n\n/-- The mechanism code the executor runs (see the entrypoint). -/\ndef code : Dovetail.Exchange.Combinatorial.Code @@param.bidders@@ @@param.items@@ @@param.bound@@ :=\n  Dovetail.Exchange.Combinatorial.reference @@param.bidders@@ @@param.items@@ @@param.bound@@\n\n/-- The client's sealed family applied to the model of `code`. -/\ndef bundle : Dovetail.Verification.Bundle 1 :=\n  Dovetail.Verification.Specification.bundle @@spec_module@@.specification\n    (Dovetail.Exchange.Combinatorial.model code)\n\ntheorem certificate : Dovetail.Verification.Certificate bundle :=\n  Dovetail.Exchange.Combinatorial.certificate _ _ _ _ _ (by decide)\n\nend @@candidate_module@@\n",
+   "@@candidate_dir@@/@@neg@@R@@round@@Exec.lean": "import @@candidate_module@@\nimport Dovetail.Exchange.Combinatorial.Exec\n\n/-! Executor entrypoint, generated by the party gateway (`lake env lean --run`).\nstdin:  {\"bids\": [bid of bidder 1, ...], \"bid\": bid of bidder 0}, each bid null, {\"wants\": [item, ...], \"value\": v} or {\"bundles\": [{\"items\": [...], \"value\": v}, ...]}\nstdout: {\"items\": [item, ...], \"payment\": \"p\", \"outcome\": {\"assignment\": [bidder or null, ...], \"bundles\": [[item, ...], ...], \"payments\": [\"p\", ...], \"welfare\": \"w\"}}: the client's outcome, and the whole outcome for both parties. -/\n\n/-- The executed code is the certified code: elaboration (hence execution) fails otherwise. -/\nexample : @@candidate_module@@.bundle =\n    Dovetail.Verification.Specification.bundle @@spec_module@@.specification\n      (Dovetail.Exchange.Combinatorial.model @@candidate_module@@.code) := rfl\n\ndef main : IO UInt32 := Dovetail.Exchange.Combinatorial.Exec.serve @@candidate_module@@.code\n"
+  },
+  "manifest": {
+   "schema": "dovetail-verification-v1",
+   "module": "@@candidate_module@@",
+   "bundle": "@@candidate_module@@.bundle",
+   "certificate": "@@candidate_module@@.certificate",
+   "assumptions": [
+    "The requester fixes the auction interface (@@param.bidders@@ bidders, @@param.items@@ items, whole-number values from 0 to @@param.bound@@, lean2exec's bid forms, the client is bidder 0) and a one-role model whose only free part is the mechanism code.",
+    "Truthfulness and individual rationality are about every bidder with quasi-linear utility; efficiency is about reported welfare. Collusion, shill bids and the honesty of the marketplace's inputs are out of scope.",
+    "The executor glue (Dovetail.Exchange.Combinatorial.Exec: JSON parsing and IO) is trusted and outside the certificate; the entrypoint checks by rfl that it runs the certified code.",
+    "The outcome is public: both parties see who gets each item, every bidder's payment and the reported welfare; the bids stay private."
+   ]
+  },
+  "entrypoint": "@@candidate_dir@@/@@neg@@R@@round@@Exec.lean",
+  "io": {
+   "inputs": {
+    "bids": "provider",
+    "bid": "client"
+   },
+   "outputs": {
+    "items": "client",
+    "payment": "client",
+    "outcome": "both"
+   }
+  }
+ }
+}

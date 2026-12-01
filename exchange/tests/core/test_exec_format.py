@@ -101,4 +101,21 @@ def test_every_catalog_reference_package_has_a_registered_format():
             continue
         assert structural_problems(result.package, result.spec_source.declaration) == [], entry_id
         checked.append(entry_id)
-    assert {"auction/sats", "auction/sats-open", "data-access/projection", "data-access/row-filter"} <= set(checked)
+    assert {"auction/sats", "auction/sats-open", "auction/combinatorial", "data-access/projection",
+            "data-access/row-filter"} <= set(checked)
+
+
+def test_combinatorial_family_renders_its_size_into_the_package():
+    from pxc.core.config import PROJECT_ROOT
+    from pxc.core.exec_format import COMBINATORIAL, family_of_io
+    from pxc.library.catalog import load_catalog
+    from pxc.library.render import instantiate
+    entry = load_catalog(PROJECT_ROOT / "library" / "catalog")["auction/combinatorial"]
+    params = {"bidders": 4, "items": 2, "bound": 20, "properties": ["combinatorial/truthful"]}
+    result = instantiate(entry, params, "alice", "ng_0123456789ab", 1, "bob", 1)
+    package = result.package
+    assert package is not None and family_of_io(package.io.model_dump()) is COMBINATORIAL
+    spec_text = next(iter(result.spec_source.files.values()))
+    assert 'Combinatorial.request 4 2 20 ["combinatorial/truthful"]' in spec_text
+    assert "Combinatorial.Code 4 2 20" in package.files[package.manifest["module"].replace(".", "/") + ".lean"]
+    assert any("4 bidders, 2 items" in a for a in package.manifest["assumptions"])
