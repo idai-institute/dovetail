@@ -8,6 +8,7 @@ type Side = "client" | "provider" | "center";
 interface Entry {
   at: string; side: Side; tone: "msg" | "note" | "system" | "good" | "bad" | "human";
   icon: string; head: string; text?: string; chips?: string[]; detail?: () => JSX.Element;
+  body?: () => JSX.Element;  // shown in the bubble, below the text (a run's public outcome)
   run?: RunRow;  // one run of the agreement, folded from its opened / served / started / completed events
 }
 
@@ -132,8 +133,8 @@ export function buildConversation(run: Run, sel: Selected): Entry[] {
     const ok = row.status === "completed";
     out.push({ at: row.at, side: "center", tone: ok ? "good" : row.status === "failed" ? "bad" : "system", icon: ok ? "▶️" : "💥",
                head: `run ${n}${row.label ? ` · ${row.label}` : ""} · ${row.status}${row.seconds !== null ? ` in ${row.seconds.toFixed(1)} s` : ""}`,
-               text: `${row.by} started it → ${served.length ? `${served.join(", ")}'s gateway served its inputs automatically (no model turn)` : "inputs submitted"} → executor ${row.executor} ran the agreed package${ok ? " → each party got only its own outputs" : ""}.`,
-               chips: ok ? runChips(ex) : undefined,
+               text: `${row.by} started it → ${served.length ? `${served.join(", ")}'s gateway served its inputs automatically (no model turn)` : "inputs submitted"} → executor ${row.executor} ran the agreed package${!ok ? "" : publicOutcome(ex) ? " → each party got its outputs, and both see the whole outcome" : " → each party got only its own outputs"}.`,
+               chips: ok ? runChips(ex) : undefined, body: ok && publicOutcome(ex) ? () => <OutcomeTable outcome={publicOutcome(ex)!} /> : undefined,
                run: row, detail: ex?.outputs_json ? () => <Outputs run={ex} /> : undefined });
   }
   for (const party of run.parties) {
@@ -160,10 +161,38 @@ export function buildConversation(run: Run, sel: Selected): Entry[] {
 const TYPING_MS = 900;
 const AUTO_GAP_MS = 1400;
 
+/** The output slot of an auction whose result is public (`Exec.serveOpen`): every bidder's goods and payment. */
+const OUTCOME_SLOT = "outcome";
+
+interface Outcome { bundles: number[][]; payments: string[]; welfare?: string }
+
+function publicOutcome(ex?: Obj): Outcome | null {
+  const o = ex?.outputs_json?.[OUTCOME_SLOT];
+  return o && Array.isArray(o.bundles) && Array.isArray(o.payments) ? o : null;
+}
+
+/** Who gets which goods and who pays what: the whole outcome of a run, when the agreement makes it public. */
+function OutcomeTable({ outcome }: { outcome: Outcome }) {
+  return (
+    <table className="outcome">
+      <thead><tr><th>bidder</th><th>goods</th><th>pays</th></tr></thead>
+      <tbody>
+        {outcome.bundles.map((goods, i) => (
+          <tr key={`bidder-${i}`} className={goods.length ? "won" : undefined}>
+            <td>{i === 0 ? "0 (client)" : i}</td><td>{goods.length ? goods.join(", ") : "nothing"}</td><td>{outcome.payments[i]}</td>
+          </tr>
+        ))}
+      </tbody>
+      {outcome.welfare !== undefined && <tfoot><tr><td colSpan={3}>reported welfare {outcome.welfare}</td></tr></tfoot>}
+    </table>
+  );
+}
+
 /** A completed run at a glance: each released output (shortened) and the native binary that served it. */
 function runChips(ex?: Obj): string[] {
   const short = (v: unknown) => { const t = JSON.stringify(v); return t.length > 40 ? `${t.slice(0, 37)}…` : t; };
-  const outputs = Object.entries(ex?.outputs_json ?? {}).map(([slot, v]) => `${slot}: ${short(v)}`);
+  const outputs = Object.entries(ex?.outputs_json ?? {}).filter(([slot]) => slot !== OUTCOME_SLOT)
+    .map(([slot, v]) => `${slot}: ${short(v)}`);
   return ex?.executable_sha256 ? [...outputs, `native binary ${String(ex.executable_sha256).slice(0, 8)}…`] : outputs;
 }
 
@@ -249,6 +278,7 @@ export function Conversation({ run, sel, onTechnical }: { run: Run; sel: Selecte
             <div className="bubble-head"><span className="icon">{e.icon}</span><span>{e.head}</span>
               <span className="time" title={fmtTime(e.at)}>{ago(start, e.at)}</span></div>
             {e.text && <div className="bubble-text">{e.text}</div>}
+            {e.body?.()}
             {e.chips && <div className="bubble-chips">{e.chips.filter(Boolean).map((c) => <span className="chip" key={c}>{c}</span>)}</div>}
             {e.detail && <div className="bubble-more">{open.has(i) ? "▾ hide details" : "▸ show what was sent"}</div>}
           </div>
