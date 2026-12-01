@@ -209,6 +209,7 @@ nav:
   - Protocol exchange:
       - exchange/index.md
       - Lean workspace and toolkit: exchange/docs/lean.md
+      - Author sessions and states: exchange/docs/author.md
       - Negotiation loop design: exchange/docs/design/negotiation-loop.md
       - Statements awaiting review: exchange/docs/needs-human-review.md
   - Verified executable:
