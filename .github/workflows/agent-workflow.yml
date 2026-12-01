@@ -41,7 +41,7 @@ concurrency:
 jobs:
   independent-deployments:
     runs-on: ${{ vars.CI_RUNNER || 'idai-box1' }}
-    timeout-minutes: 120
+    timeout-minutes: 180
     env:
       LEAN_NUM_THREADS: '1'
       DOVETAIL_E2E: '1'
@@ -86,7 +86,7 @@ jobs:
           exchange/.venv/bin/dovetail --home "$RUNNER_TEMP/tool-setup" call toolchain.install --json '{"tool":"z3"}'
           exchange/.venv/bin/dovetail --home "$RUNNER_TEMP/tool-setup" call toolchain.install --json '{"tool":"anvil"}'
       - name: Independent builds, adversarial claims, actual nodes and local EVM
-        run: python3 scripts/resource_limited_run.py -- exchange/.venv/bin/python -m pytest -q exchange/tests/dovetail --junitxml="$RUNNER_TEMP/agent-workflow.xml"
+        run: python3 scripts/resource_limited_run.py -- exchange/.venv/bin/python -m pytest -q exchange/tests/dovetail --basetemp="$RUNNER_TEMP/dovetail-tests" --junitxml="$RUNNER_TEMP/agent-workflow.xml"
       - name: Upload test results without node homes or private keys
         if: always()
         uses: actions/upload-artifact@v7

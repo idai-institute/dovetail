@@ -42,6 +42,11 @@ class SyncArgs(Contract):
     peers: list[Peer] = Field(min_length=1, max_length=3)
 
 
+class ExchangeArgs(Contract):
+    context: Digest
+    messages: list[dict] = Field(default_factory=list, max_length=16)
+
+
 def process_identity(pid: int) -> dict:
     try:
         stat = Path(f"/proc/{pid}/stat").read_text()
@@ -206,10 +211,29 @@ def install(service) -> None:
                     results.append({"identity": peer.identity, "error": {"code": "peer_unavailable", "retryable": True}})
         return {"context": args.context, "peers": results, "status": node.status()}
 
+    def exchange(args: ExchangeArgs):
+        require(service.local_control, "local_control_required", "Relay public peer messages through the local operator session.")
+        state = status(None)
+        require(state["state"] == "running", "node_not_running", "Start this participant's node before relaying messages.")
+        require(len(canonical(args.messages)) <= 262144, "message_limit", "A relay batch cannot exceed 256 KiB.")
+        url = peer_url(state["url"]) + "/v1/peer/" + args.context
+        try:
+            with httpx2.Client(timeout=10, trust_env=False, follow_redirects=False) as client:
+                public = get_json(client, "GET", url)
+                require(public.get("identity") == service._actor() and public.get("context") == args.context
+                        and public.get("public_key") == service.keys.public(service._actor())["public_key"],
+                        "peer_identity_mismatch", "The local endpoint does not match this participant and session.")
+                if args.messages:
+                    public["delivery"] = get_json(client, "POST", url, {"messages": args.messages})
+                return public
+        except httpx2.HTTPError:
+            raise DovetailError("peer_unavailable", "The local node endpoint could not complete the exchange.", retryable=True) from None
+
     for name, arguments, handler, summary, read_only in [
         ("node.start", StartArgs, start, "Run this participant's local Dovetail node; public peer messages remain signature-checked.", False),
         ("node.stop", Empty, stop, "Stop this node process while preserving deployment state and signing locks.", False),
         ("node.status", Empty, status, "Read this node's process identity, transport URL and lifecycle state.", True),
         ("node.sync", SyncArgs, sync, "Exchange and verify public signed messages with roster peers; transport errors do not imply agreement.", False),
+        ("node.exchange", ExchangeArgs, exchange, "Read or deliver bounded public messages through this running node's HTTP endpoint; receivers independently verify signatures.", False),
     ]:
         service.register(name, arguments, handler, summary, read_only)

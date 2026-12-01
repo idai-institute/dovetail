@@ -61,6 +61,17 @@ def test_cross_origin_oversized_and_ambiguous_json_requests_are_rejected(local):
         assert response.status_code == 400
 
 
+def test_node_exchange_requires_local_control_a_running_node_and_bounded_batches(local):
+    arguments = {"context": "0" * 64}
+    assert local.invoke("node.exchange", arguments)["error"]["code"] == "node_not_running"
+    local.local_control = False
+    assert local.invoke("node.exchange", arguments)["error"]["code"] == "local_control_required"
+    local.local_control = True
+    assert local.invoke("node.exchange", {**arguments, "messages": [{}] * 17})["error"]["code"] == "invalid_arguments"
+    call(local, "node.start")
+    assert local.invoke("node.exchange", {**arguments, "messages": [{"value": "x" * 262145}]})["error"]["code"] == "message_limit"
+
+
 @pytest.mark.parametrize("host", ["127.0.0.1", "127.0.0.2"])
 def test_real_node_process_starts_idempotently_and_stops_without_touching_other_processes(local, host):
     node = call(local, "node.start", host=host)

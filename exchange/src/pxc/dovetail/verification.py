@@ -88,8 +88,10 @@ class Verifier:
         require(remaining > 0, "time_limit", "Verification exhausted the approved total wall-clock budget.")
         return min(maximum, remaining)
 
-    def command(self, command: list[str], *, cwd: Path | None = None, timeout: int = 600) -> dict:
-        result = run(command, cwd=cwd, timeout=self.remaining(timeout), cancelled=self.cancelled, output_limit=self.output_limit)
+    def command(self, command: list[str], *, cwd: Path | None = None, timeout: int = 600,
+                on_output: Callable[[str, bytes], None] | None = None) -> dict:
+        result = run(command, cwd=cwd, timeout=self.remaining(timeout), cancelled=self.cancelled,
+                     output_limit=self.output_limit, on_output=on_output)
         self.logs.append(self.store.put(result))
         require(result["returncode"] == 0, "verification_failed", "A verification step failed. Inspect its bounded log artifact.",
                 log=self.logs[-1], returncode=result["returncode"])
@@ -173,6 +175,8 @@ class Verifier:
         return data
 
     def verify(self, spec: ProjectSpec, candidate: Candidate) -> dict[str, Any]:
+        from .progress import write as progress
+
         self.deadline = time.monotonic() + spec.limits.timeout_seconds
         self.output_limit = spec.limits.max_output_bytes
         started = datetime.now(timezone.utc).isoformat()
@@ -189,9 +193,11 @@ class Verifier:
                         "ethereum-ballot-v1": "Dovetail.Ethereum.BallotComposition",
                         "ethereum-ballot-v2": "Dovetail.Ethereum.BallotComposition"}.get(
                             spec.profile, "Dovetail.Consensus.UnanimousBallot")
+        progress(self.workspace, "trusted-tools")
         self.command(["lake", "build", "dovetail-audit", "dovetail-node-core", proof_module],
                      cwd=self.repository, timeout=spec.limits.timeout_seconds)
         sandbox = LeanSandbox(self.repository)
+        progress(self.workspace, "kernel-replay")
         if spec.profile == "consensus-research-v1" and not candidate.files:
             p = spec.parameters
             source = ("import Mathlib.Data.Nat.Basic\nnamespace Dovetail.Generated\n"
@@ -253,17 +259,20 @@ class Verifier:
                         artifact=self.store.put(contract))
                 else:
                     from .solidity import verify_contract
+                    progress(self.workspace, "solidity-checks")
                     axes["evm-refinement"] = EvidenceAxis(status="not_run",
                         summary="This profile does not run the separate bytecode refinement checker. Use ethereum.check-proofs for covered-fork evidence; the profile retains its Solidity toolchain assumptions.")
                     contract = verify_contract(self.store, cancelled=self.cancelled,
                                                timeout=self.remaining(180), output_limit=self.output_limit)
                     axes["solidity"] = EvidenceAxis(status="passed", summary="All contract assertions passed the pinned Solidity SMTChecker and independent solver query round trip.",
                                                     artifact=self.store.put(contract))
+                progress(self.workspace, "evm-tests")
                 exercised = regression_tests(self.store, self.workspace / "evm", contract, fork=spec.parameters.get("fork"))
                 axes["evm-tests"] = EvidenceAxis(status="passed", summary="Exact bytecode passed deployment, authorization, state and event regressions on the pinned local EVM.",
                                                  artifact=self.store.put(exercised))
         self.remaining()
         require(initial == fingerprint(self.repository), "source_changed", "Trusted verifier source changed during this job. No evidence is issued.")
+        progress(self.workspace, "receipt")
         receipt = VerificationReceipt(spec_digest=digest(spec), candidate_digest=digest(candidate), profile_digest=digest(profile),
                                       verifier_digest=initial, axes=axes, assumptions=spec.accepted_assumptions,
                                       started_at=started, finished_at=datetime.now(timezone.utc).isoformat(), logs=self.logs)
