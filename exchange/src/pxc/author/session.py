@@ -19,6 +19,41 @@ State = Literal["drafting", "thinking", "agreed", "implementing", "implemented",
 Mode = Literal["english", "lean"]
 BUSY: tuple[str, ...] = ("thinking", "implementing")
 FINAL: tuple[str, ...] = ("committed", "rejected", "failed")
+START: State = "thinking"
+TRANSITIONS: dict[str, dict[str, str]] = {
+    "thinking": {
+        "drafting": "English, the author wrote a statement or asked (or the run failed or was interrupted)",
+        "agreed": "Lean, the statement passes the library's checks",
+        "rejected": "Lean, the statement does not pass",
+        "failed": "Lean, the check could not run",
+    },
+    "drafting": {
+        "thinking": "the requester answers",
+        "agreed": "the requester agrees to a passing statement",
+    },
+    "agreed": {"implementing": "the requester asks for the proof"},
+    "implementing": {
+        "implemented": "the proof passes the library's checks here",
+        "agreed": "the proof is unfinished, the run failed or a restart interrupted it",
+    },
+    "implemented": {"submitted": "sent to the library"},
+    "submitted": {
+        "committed": "the library machine-checked and committed it",
+        "rejected": "the library rejected it",
+    },
+}
+
+
+class TransitionError(RuntimeError):
+    """A state change that TRANSITIONS does not allow: a bug in the author, not a requester's mistake."""
+
+
+def mermaid() -> str:
+    """The session state machine as a Mermaid diagram, rendered from TRANSITIONS (docs/author.md shows it)."""
+    lines = ["stateDiagram-v2", f"    [*] --> {START}"]
+    lines += [f"    {src} --> {dst}: {why}" for src, moves in TRANSITIONS.items() for dst, why in moves.items()]
+    lines += [f"    {final} --> [*]" for final in FINAL]
+    return "\n".join(lines)
 STATEMENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_']*$")
 
 MIGRATIONS = ["""
@@ -84,6 +119,12 @@ class Session(Model):
     def agent(self) -> str:
         return "a" + self.session_id.removeprefix("au_")
 
+    def move(self, to: State) -> None:
+        """Change state, only along TRANSITIONS."""
+        if to not in TRANSITIONS.get(self.state, {}):
+            raise TransitionError(f"session {self.session_id}: no transition {self.state} -> {to}")
+        self.state = to
+
     def view(self, full: bool = False) -> dict[str, Any]:
         data = self.model_dump(mode="json", exclude={"history", "prompt", "runs"})
         data["run_count"] = len(self.runs)
@@ -112,7 +153,7 @@ def new_session(mode: Mode, entry_id: str, title: str, now: datetime, **fields: 
     statement = fields.get("statement") or "Statement"
     if not STATEMENT.fullmatch(statement) or statement == "holds":
         raise AuthorError(f"statement must be a plain Lean identifier other than `holds`: {statement!r}")
-    return Session(session_id="au_" + secrets.token_hex(6), mode=mode, state="drafting", entry_id=entry_id,
+    return Session(session_id="au_" + secrets.token_hex(6), mode=mode, state=START, entry_id=entry_id,
                    title=title.strip(), created_at=now, updated_at=now, **{**fields, "statement": statement})
 
 

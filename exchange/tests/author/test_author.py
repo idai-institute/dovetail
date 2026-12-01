@@ -275,3 +275,23 @@ def test_the_author_may_ask_before_writing_a_statement(tmp_path, tree):
     assert s.state == "drafting" and s.spec_ok and s.messages[-1].text == "Covered release only, as you said."
     assert [r["stage"] for r in s.runs] == ["draft", "reply"] and "check" not in s.runs[0]
     assert author.agree(s.session_id).state == "agreed"
+
+
+def test_the_state_machine_is_complete_enforced_and_documented():
+    from typing import get_args
+
+    from pxc.author.session import FINAL, START, TRANSITIONS, State, TransitionError, mermaid
+
+    states = set(get_args(State))
+    targets = {dst for moves in TRANSITIONS.values() for dst in moves}
+    assert set(TRANSITIONS) | targets | {START} == states
+    assert not set(FINAL) & set(TRANSITIONS), "a final state has no way out"
+    assert states - set(FINAL) <= set(TRANSITIONS), "every other state has a way out"
+    session = new_session("english", "mini-escrow", "Escrow", datetime.now(UTC))
+    assert session.state == START
+    with pytest.raises(TransitionError, match="thinking -> committed"):
+        session.move("committed")
+    session.move("drafting")
+    assert session.state == "drafting"
+    doc = (Path(__file__).parents[2] / "docs" / "author.md").read_text()
+    assert f"```mermaid\n{mermaid()}\n```" in doc, "docs/author.md: paste the output of pxc.author.session.mermaid()"
