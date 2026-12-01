@@ -1,4 +1,5 @@
 import asyncio
+import os
 import socket
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -10,6 +11,17 @@ import pytest
 def pytest_configure(config):
     config.addinivalue_line("markers", "lean: runs real Lean through the resource limiter (serial, slow)")
     config.addinivalue_line("markers", "live: calls a real model API")
+    config.addinivalue_line("markers", "e2e: drives a page in headless Chromium (Playwright)")
+
+
+def pytest_collection_modifyitems(config, items):
+    """Browser tests run only with -m e2e (or PXC_E2E_TESTS=1): they need `uv sync --group e2e` and a Chromium."""
+    if "e2e" in (config.getoption("-m") or "") or os.environ.get("PXC_E2E_TESTS") == "1":
+        return
+    skip = pytest.mark.skip(reason="browser test: run with -m e2e or PXC_E2E_TESTS=1")
+    for item in items:
+        if item.get_closest_marker("e2e") is not None:
+            item.add_marker(skip)
 
 
 @pytest.fixture(autouse=True)
