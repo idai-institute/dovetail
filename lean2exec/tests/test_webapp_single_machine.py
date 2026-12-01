@@ -92,7 +92,7 @@ def main():
             except OSError:
                 time.sleep(0.2)
         for path, code in [('/', 200), ('/host/x', 200), ('/bid/x', 200), ('/common.js', 200), ('/host.js', 200),
-                           ('/bid.js', 200), ('/auctions.css', 200), ('/style.css', 200), ('/server.py', 404),
+                           ('/bid.js', 200), ('/auctions.css', 200), ('/style.css', 200), ('/theme.js', 200), ('/server.py', 404),
                            ('/../server.py', 404), ('/static/host.html', 404), ('/api/auctions', 404)]:
             got, _ = call(base, path)
             ok(got == code, f'GET {path}: {got}, expected {code}')

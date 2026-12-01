@@ -268,6 +268,8 @@ class Handler(webapp.Handler):
                 self.send(200, (HERE / 'static' / name).read_bytes(), content_type)
             elif path == '/style.css':
                 self.send(200, (HERE.parent / 'static/style.css').read_bytes(), 'text/css; charset=utf-8')
+            elif path == '/theme.js':
+                self.send(200, (HERE.parent / 'static/theme.js').read_bytes(), 'text/javascript; charset=utf-8')
             elif len(parts) == 2 and parts[0] == 'host':
                 self.page('host.html')
             elif len(parts) == 2 and parts[0] == 'bid':

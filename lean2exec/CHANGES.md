@@ -1151,3 +1151,24 @@ quick tunnel. No account is needed, and no port is opened on this computer.
   - expiry.
 
 `webapp/server.py` and `webapp/static/` are unchanged.
+
+## A new look and a day/night switch for the web interfaces
+
+All three web apps share a new style, in the general spirit of aria.org.uk, with
+nothing copied from it.
+- **Page and type:** a white editorial page with black type. Headings use a geometric
+  sans-serif; only installed fonts are used, since the pages load nothing from other
+  sites.
+- **Shapes and colour:** square corners, thin rules, outlined buttons that fill on
+  hover, a faint pastel glow at the top, and pastel chips for theorem names.
+- **Footer:** black.
+- **Day/night switch:** a "Night mode" switch in every header.
+  - **Day is the default.** Before this, the pages followed the computer's dark-mode
+    setting.
+  - **The choice is remembered** in the browser, separately for each app.
+  - **It applies before the page is drawn:** `webapp/static/theme.js` is loaded in the
+    page head and sets `data-theme`.
+- **Served by both servers:** `webapp/server.py` and `webapp/single-machine/server.py`
+  serve `/theme.js`, and the three web tests check it.
+
+Only colours, layout and the switch changed; no page content or behaviour.
