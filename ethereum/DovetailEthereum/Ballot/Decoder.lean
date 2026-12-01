@@ -47,6 +47,27 @@ theorem decode_attestation {environment : Sevm} {before : Devm} {memory : Mem}
   · simpa only [show Bytes.toB256 [32] = (32 : B256) from rfl,
       show Bytes.toB256 [255] = (255 : B256) from rfl] using validChoice
 
+/-- Successful dispatch through the actual ABI decoder enforces a canonical uint8
+choice even when the caller supplied arbitrary bytes. -/
+theorem runtime_attest_canonical {environment : Sevm} {before after : Devm}
+    (codeMatches : environment.code = code) (emptyStack : before.stack = [])
+    (selector : Sevm.selector environment = (0xd1143450 : B256))
+    (execution : Exec 0 environment before (.ok after)) :
+    Sevm.dataWord environment 36 = (Sevm.dataWord environment 36 &&& 255) := by
+  obtain ⟨_, run⟩ := attest_dispatch codeMatches emptyStack selector execution
+  have run := SFunc.Run.cut run
+  unfold t_017b_c40 at run
+  winv 6 at run
+  obtain ⟨_, decoded | halted⟩ := ric_call
+    (show cert.prog[34]? = some t_0616_c34 from rfl) run
+  · obtain ⟨_, decoded, _⟩ := decoded
+    have canonical := (decode_attestation decoded).choose_spec.2
+    simpa only [show Bytes.toB256 [4] = (4 : B256) from rfl,
+      show (4 : B256) + 32 = (36 : B256) from rfl] using canonical
+  · obtain ⟨_, decoded, _⟩ := halted
+    obtain ⟨_, impossible, _⟩ := decode_attestation decoded
+    cases impossible
+
 /-- Every successful public attest call authenticates its caller against a
 registered address in the original storage, even for arbitrary calldata. This
 composes the exact dispatcher, ABI decoder and internal authorization proofs. -/

@@ -71,25 +71,30 @@ assumptions, even when exact bytecode has a formal correctness proof.
 The separate `ethereum/` Lake package pins Lean 4.35.0, Blanc and Jaune; the main
 library keeps its existing toolchain. Its generated lift certificate is checked
 against the exact 1,634-byte optimized runtime by kernel reduction. The proved
-properties currently include nonpayability, public-call authorization through
-the dispatcher and ABI decoder, internal result guards, getter state
-preservation, and the persistent effects of the three signer-write segments.
-The internal storage proofs require Prague, Osaka, BPO1 or BPO2 semantics;
-Amsterdam is not covered. The packed-word and storage bridges prove that each conditional flag write
-implements its model update without changing other storage slots.
+properties include complete storage refinement for successful attest calls with
+arbitrary calldata: caller authorization, nonpayability, static-mode rejection,
+result checks, root locking and all three signer updates. Other successful
+selectors preserve persistent state. Actual EVM message processing refines the
+model through value transfer and failed-frame rollback, and finite message
+traces inherit the model's voting guarantee when one participant signs only
+independently certified tallies. These proofs cover Prague, Osaka, BPO1 and
+BPO2; Amsterdam is not covered.
 
-This is **partial refinement**. The full body/ABI-to-state-machine theorem,
-constructor initialization, returned values and events, rollback, sufficient-gas
-progress, and final composition over EVM traces remain separate obligations.
-The declarations `AttestationRefinement` and `AttestationProgress` specify two
-of those obligations; defining them does not prove them. No strict deployment
-profile is enabled by these partial results.
+This is **partial contract assurance**. Constructor initialization, getter return
+values, event correspondence and sufficient-gas progress remain separate
+obligations. `attestation_refinement` proves `AttestationRefinement`;
+`AttestationProgress` is still an unproved requirement. Trace composition starts
+from represented storage and requires exact code identity, supported forks and
+storage-preserving ambient activity. No strict deployment profile is enabled
+by these results.
 
 The independent checker copies the actual compiled dependency graph to an
 immutable snapshot, replays every in-scope module's proof bodies in dependency
 order, separately audits its axioms, and binds the checked runtime literal to
-the artifact bytes. Changes to sources or compiled artifacts invalidate the
-report. This extends replay through the pinned Blanc and Jaune dependencies;
+the artifact bytes. It also checks the expected theorem types and their
+semantic dependency closure against a separately reviewed manifest, preventing
+valid proofs of substituted statements or definitions from receiving evidence.
+Changes to sources or compiled artifacts invalidate the report. This extends replay through the pinned Blanc and Jaune dependencies;
 Lean and Mathlib remain trusted foundations. See `ethereum/README.md` for
 maintainer reproduction commands and pinned artifacts.
 

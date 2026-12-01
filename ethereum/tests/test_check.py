@@ -137,3 +137,33 @@ def test_bytecode_manifest_rejects_stale_source_and_modified_artifacts(tmp_path,
         (artifacts / "runtime.hex").write_text(value)
         with pytest.raises(ValueError):
             checker.verify_inputs()
+
+
+def claim_structure():
+    return {"schema_version": "dovetail-ethereum-claim-structure-v1", "claims": checker.CLAIMS,
+            "declarations": [{"name": name, "module": "DovetailEthereum.Ballot.Refinement",
+                              "descriptor": [name, [], ["const", "ExpectedSpecification"], ["theorem"]]}
+                             for name in checker.CLAIMS] +
+                            [{"name": "DovetailEthereum.Specification", "module": "DovetailEthereum.Ballot.Specification",
+                              "descriptor": ["definition", ["forall", "execution", "correct transition"]]}],
+            "foundations": [{"name": "True", "module": "Init.Prelude", "identity": ["str", "True"]}]}
+
+
+def test_claim_binding_rejects_different_theorems_and_semantic_substitution():
+    value = claim_structure()
+    expected = checker.summarize_claims(value)
+    assert checker.check_claims(value, expected)["claims"] == checker.CLAIMS
+    substituted_type = copy.deepcopy(value)
+    substituted_type["declarations"][0]["descriptor"][2] = ["const", "True"]
+    substituted_semantics = copy.deepcopy(value)
+    substituted_semantics["declarations"][-1]["descriptor"] = ["definition", "True"]
+    missing = copy.deepcopy(value)
+    missing["declarations"].pop()
+    duplicate = copy.deepcopy(value)
+    duplicate["declarations"].append(duplicate["declarations"][0])
+    wrong_boundary = copy.deepcopy(value)
+    wrong_boundary["declarations"][-1]["module"] = "Mathlib.Disguised"
+    for changed in (substituted_type, substituted_semantics, missing, duplicate, wrong_boundary,
+                    {**value, "claims": checker.CLAIMS[:-1]}, {**value, "foundations": []}):
+        with pytest.raises(ValueError):
+            checker.check_claims(changed, expected)

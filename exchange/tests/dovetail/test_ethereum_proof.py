@@ -1,6 +1,7 @@
 """Partial bytecode evidence must never become release authorization."""
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -13,6 +14,7 @@ from pxc.dovetail.models import VerificationReceipt
 from pxc.dovetail.service import Service
 
 REPO = Path(__file__).resolve().parents[3]
+EXPECTED_CLAIMS = json.loads((REPO / "ethereum/artifacts/claims.json").read_text())
 
 
 def call(service, tool, **arguments):
@@ -45,18 +47,25 @@ def partial_report(runtime=b"runtime"):
             "remaining_obligations": ethereum_proof.REMAINING, "covered_forks": ethereum_proof.FORKS,
             "replay_scope": ["Dovetail", "DovetailEthereum", "Blanc", "Jaune"],
             "modules": [{"module": "DovetailEthereum.Audit"}], "sources": {"source": "hash"},
-            "compiled_artifacts": {"module": "hash"}}
+            "compiled_artifacts": {"module": "hash"},
+            "claim_binding": {"manifest_sha256": blob_digest(json.dumps(EXPECTED_CLAIMS, sort_keys=True, separators=(",", ":")).encode()),
+                              "claims": ethereum_proof.CLAIMS,
+                              "bound_declarations": len(EXPECTED_CLAIMS["declarations"]),
+                              "foundation_references": len(EXPECTED_CLAIMS["foundations"])}}
 
 
 def test_full_claims_or_different_bytes_are_not_accepted_as_partial_evidence():
     report = partial_report()
-    ethereum_proof.check_report(report, b"runtime")
+    ethereum_proof.check_report(report, b"runtime", EXPECTED_CLAIMS)
     for change in ({"complete_registry_refinement": True}, {"status": "verified"},
                    {"remaining_obligations": []}, {"replay_scope": ["DovetailEthereum"]},
                    {"covered_forks": ["amsterdam"]}, {"modules": []}, {"sources": {}}, {"compiled_artifacts": {}},
-                   {"runtime_sha256": "a" * 64}):
+                   {"runtime_sha256": "a" * 64}, {"claim_binding": None},
+                   {"claim_binding": {**report["claim_binding"], "claims": []}},
+                   {"claim_binding": {**report["claim_binding"], "manifest_sha256": "a" * 64}},
+                   {"claim_binding": {**report["claim_binding"], "bound_declarations": 1}}):
         with pytest.raises(DovetailError, match="partial proof target"):
-            ethereum_proof.check_report({**report, **change}, b"runtime")
+            ethereum_proof.check_report({**report, **change}, b"runtime", EXPECTED_CLAIMS)
 
 
 def test_proof_job_is_idempotent_bounded_and_separate_from_release(project, monkeypatch, tmp_path):
