@@ -137,7 +137,7 @@ def validate_submission(data: Any, lean_text: str | None, agent_id: str, existin
     namespace = f"Dovetail.Library.{pascal(entry.id)}"
     files: dict[str, str] = {}
     if lean_text is not None and lean_text.strip():
-        files[module_path] = _check_lean_text(lean_text, module_path, namespace, tree_root)
+        files[module_path] = check_lean_text(lean_text, module_path, namespace, tree_root)
         index = index_text(lean_text, module_path)
     else:
         index = None
@@ -163,7 +163,7 @@ def validate_submission(data: Any, lean_text: str | None, agent_id: str, existin
     return entry, files
 
 
-def _check_lean_text(text: str, module_path: str, namespace: str, tree_root: Path) -> str:
+def check_lean_text(text: str, module_path: str, namespace: str, tree_root: Path) -> str:
     if len(text) > MAX_LEAN_CHARS:
         raise SubmissionError(f"lean_text is larger than {MAX_LEAN_CHARS} characters")
     from .leanindex import strip_comments

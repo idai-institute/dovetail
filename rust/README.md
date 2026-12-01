@@ -1,5 +1,9 @@
 # Executable Rust channel machines — prototype
 
+> **Stale.** This prototype is a retired direction: kept for reference, not developed,
+> and not checked in CI (the *Rust and WebAssembly* workflow runs only by hand).
+> Do not build new work on it.
+
 This is a partial implementation of the Rust → Dovetail plan, **not the completed
 verified Rust compiler**. It compiles a small async Rust fragment into runnable
 channel machines and emits Lean certificates for structured-source lowering,

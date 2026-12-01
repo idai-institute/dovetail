@@ -1,5 +1,9 @@
 # Rust channel machines: team guide and executable walkthrough
 
+> **Stale.** This prototype is a retired direction: kept for reference, not developed,
+> and not checked in CI (the *Rust and WebAssembly* workflow runs only by hand).
+> Do not build new work on it.
+
 This guide explains the implemented Rust → Dovetail prototype, its machine state,
 its runnable environments, and exactly what its proofs establish. It is intended
 for protocol authors, reviewers and LLM coding agents. No Lean background is

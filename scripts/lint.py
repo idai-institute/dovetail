@@ -10,8 +10,8 @@ Comment rule. Code carries no comments, except:
 - a load-bearing design note marked `keep:` (in a block of consecutive own-line comments, the marker on the
   first line covers the block).
 
-Code-quality linters: ruff (Python), cargo fmt and clippy (Rust), shellcheck (shell), Biome (JavaScript,
-TypeScript, CSS). Lean's own checks are the build (warnings as errors for new code is future work) and
+Code-quality linters: ruff (Python), shellcheck (shell), Biome (JavaScript, TypeScript, CSS). The stale
+Rust prototype in rust/ gets the comment rule only, no cargo fmt or clippy. Lean's own checks are the build (warnings as errors for new code is future work) and
 the docstring ratchet: every public theorem needs a docstring, except those in `lint-baseline.txt`, which
 may only shrink.
 
@@ -429,10 +429,6 @@ def external(require: bool) -> tuple[list[str], list[str]]:
     ruff = shutil.which("ruff") or str(ROOT / "exchange/.venv/bin/ruff")
     python = [str(p.relative_to(ROOT)) for p in tracked({"python"})]
     run_tool("ruff", [ruff, "check", "--output-format", "concise", *python], ROOT, require, errors, skips)
-    if (ROOT / "rust/Cargo.toml").exists():
-        run_tool("cargo fmt", ["cargo", "fmt", "--all", "--check"], ROOT / "rust", require, errors, skips)
-        run_tool("clippy", ["cargo", "clippy", "--all-targets", "--quiet", "--", "-D", "warnings"],
-                 ROOT / "rust", require, errors, skips)
     shell = [str(p.relative_to(ROOT)) for p in tracked({"shell"})]
     if shell:
         run_tool("shellcheck", ["shellcheck", *shell], ROOT, require, errors, skips)
