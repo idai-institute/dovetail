@@ -402,3 +402,19 @@ class RunResult(Model):
     stdout: str
     stderr: str
     duration_s: float = 0.0
+
+
+class ExecutableBuild(Model):
+    """An agreed package's entrypoint compiled to a native executable and audited before any run
+    (`LeanToolkit.build_executable`). `sha256` and `architecture` identify the exact binary;
+    `audit` is the isolated compiled-code audit's report (`dovetail-audit --code`)."""
+    ok: bool
+    package_sha256: str
+    entrypoint: str
+    path: str | None = None
+    sha256: str | None = None
+    architecture: str | None = None
+    audit: dict[str, Any] = Field(default_factory=dict)
+    diagnostics: str = ""
+    log_path: str | None = None
+    duration_s: float = 0.0

@@ -12,7 +12,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Literal, Protocol
 
-from .models import CheckReceipt, CompileResult, Package, ReleaseCeiling, RunResult, SealResult
+from .models import CheckReceipt, CompileResult, ExecutableBuild, Package, ReleaseCeiling, RunResult, SealResult
 
 Area = Literal["Requests", "Candidates"]
 
@@ -87,4 +87,16 @@ class LeanToolkit(Protocol):
     def run_entrypoint(self, entrypoint: str, stdin: str, timeout_s: int = 600,
                        env: dict[str, Any] | None = None) -> RunResult:
         """`lake env lean --run <entrypoint>` through the limiter, feeding stdin."""
+        ...
+
+    def build_executable(self, package: Package, package_sha256: str, timeout_s: int = 3600) -> ExecutableBuild:
+        """Compile the package's entrypoint to a native executable and audit its compiled code from
+        `main`: no `extern`, `implemented_by` or `unsafe` code outside the Lean core, Lean core from
+        the toolchain, standard axioms only. Reuses an earlier build of the same package."""
+        ...
+
+    def run_executable(self, build: ExecutableBuild, stdin: str, timeout_s: int = 600,
+                       env: dict[str, Any] | None = None) -> RunResult:
+        """Run an audited executable through the limiter, feeding stdin. Refuses a binary whose
+        digest is no longer the audited one."""
         ...
