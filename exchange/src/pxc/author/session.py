@@ -91,7 +91,7 @@ class Session(Model):
             data["messages"] = data["messages"][-20:]
         data["namespace"] = self.namespace
         data["next"] = {
-            "drafting": "send a message to refine the statement, or agree to it once spec_ok is true",
+            "drafting": "answer the author's questions or refine the statement; agree once spec_ok is true",
             "thinking": "the author is revising the statement; poll this session",
             "agreed": "start the implementation",
             "implementing": "the author is writing the proof; poll this session",

@@ -262,6 +262,12 @@ class Author:
         answer = self._work(session, stage, system, user, history, ws, tracker, coder)
         session.history = json.loads(json.dumps(history, default=str))
         session.spec_text = self._file(session)
+        if not session.spec_text and answer.strip() and not session.error:
+            session.spec_check, session.spec_ok = None, False
+            session.messages.append(Message(role="author", text=answer.strip(), at=self._now()))
+            session.state = "drafting"
+            self._save(session)
+            return
         verdict = (self.checks.check_statement(session, session.spec_text) if session.spec_text
                    else Verdict(False, f"no statement was written to {FILE}"))
         session.spec_check, session.spec_ok = verdict.text(), verdict.ok
