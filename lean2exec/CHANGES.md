@@ -1087,3 +1087,88 @@ The SHA-256 is the one every fresh-clone build on this machine produced: the ver
 builds, the tamper tests and the dry run. The three check commands were run as written:
 they print `OK` for this executable and `FAILED` for a copy with one byte added.
 Documentation only.
+
+## Multi-participant auctions, on one computer and online
+
+Two new web apps, both UNVERIFIED plumbing like `webapp/`. The executable still
+computes every result.
+
+**How an auction works:**
+- **The host creates an auction** and gets one private link per participant.
+- **Each participant submits one input** on their own page, or abstains where the
+  mechanism allows it. Inputs are final, and hidden until the auction ends.
+- **When all inputs are in,** the server runs `dovetail-auctions run … --mode offline`
+  once. Every page then shows all the inputs, the executable's own output and the
+  command to re-run it.
+- **The host can cancel an open auction.** It then has no result and takes no more bids.
+
+**Auction types:** ten, covering every mechanism except `combinatorial`, whose bids are
+bundles; cost sharing is offered with its two presets. Auctions are kept in memory and
+forgotten 24 hours after their creation.
+
+**`webapp/single-machine/`** runs everything on one computer: the server listens on
+`127.0.0.1:8766` only.
+- **Code:** it uses only Python's standard library, and reuses `webapp/server.py`'s
+  `Program` and request checks.
+- **Pages:** like `webapp/`, they load nothing from other sites and insert text only,
+  never HTML.
+- **Security headers** on every response: a strict Content-Security-Policy, no framing,
+  and no Referer.
+
+**`webapp/lan-cloudflare/`** runs the same server online, through a free Cloudflare
+quick tunnel. No account is needed, and no port is opened on this computer.
+- **The tunnel:** the server stays on `127.0.0.1`. The script starts
+  `cloudflared tunnel --no-autoupdate --url http://127.0.0.1:PORT`, reads the
+  `https://….trycloudflare.com` address from its output, and stops the tunnel with the
+  server.
+- **What it adds for public use:**
+  - a host link with a secret key: only the host creates auctions;
+  - a rate limit of 240 requests a minute per client (`CF-Connecting-IP`);
+  - only the public address accepted as Host, and only its `https://` form as Origin.
+- **`--public-url`** uses a tunnel the user runs instead.
+- **Install steps** for `cloudflared` on Arch (`pacman`) and on Ubuntu and Debian
+  (Cloudflare's apt repository, or the release `.deb` for the machine's architecture).
+  If `cloudflared` is missing, the server prints them.
+
+**Tests,** both in `tests/run_tests.sh`:
+- **`tests/test_webapp_single_machine.py`:**
+  - a full Vickrey auction, whose output equals a direct run of the executable;
+  - inputs hidden until the end;
+  - refused bids: out of range, non-integer, abstaining where not allowed, a second bid,
+    after cancelling;
+  - every auction type at the top of its range, and with everyone abstaining where
+    allowed;
+  - refused cross-site requests;
+  - the security headers.
+- **`tests/test_webapp_cloudflare.py`,** with no network: a stand-in `cloudflared`
+  prints a quick-tunnel address, and requests carry Cloudflare's headers. It covers:
+  - the tunnel starting and stopping;
+  - errors for a missing or failing `cloudflared` and a bad `--public-url`;
+  - the host key;
+  - Origins: `http://`, foreign and look-alike ones refused;
+  - a two-device auction;
+  - the rate limit;
+  - expiry.
+
+`webapp/server.py` and `webapp/static/` are unchanged.
+
+## A new look and a day/night switch for the web interfaces
+
+All three web apps share a new style, in the general spirit of aria.org.uk, with
+nothing copied from it.
+- **Page and type:** a white editorial page with black type. Headings use a geometric
+  sans-serif; only installed fonts are used, since the pages load nothing from other
+  sites.
+- **Shapes and colour:** square corners, thin rules, outlined buttons that fill on
+  hover, a faint pastel glow at the top, and pastel chips for theorem names.
+- **Footer:** black.
+- **Day/night switch:** a "Night mode" switch in every header.
+  - **Day is the default.** Before this, the pages followed the computer's dark-mode
+    setting.
+  - **The choice is remembered** in the browser, separately for each app.
+  - **It applies before the page is drawn:** `webapp/static/theme.js` is loaded in the
+    page head and sets `data-theme`.
+- **Served by both servers:** `webapp/server.py` and `webapp/single-machine/server.py`
+  serve `/theme.js`, and the three web tests check it.
+
+Only colours, layout and the switch changed; no page content or behaviour.
