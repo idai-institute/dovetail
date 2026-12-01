@@ -1087,3 +1087,60 @@ The SHA-256 is the one every fresh-clone build on this machine produced: the ver
 builds, the tamper tests and the dry run. The three check commands were run as written:
 they print `OK` for this executable and `FAILED` for a copy with one byte added.
 Documentation only.
+
+## Multi-participant auction demo (`webapp/lan/`)
+
+Added on request after step 11: a separate web app that shows how an auction with
+several participants will work. It is UNVERIFIED plumbing, like `webapp/`. The
+executable still computes every result.
+
+**How it works:**
+- **The host creates an auction** and gets one private link per participant.
+- **Each participant submits one input** on their own page, or abstains where the
+  mechanism allows it. Inputs are final, and hidden from everyone until the auction
+  ends.
+- **When all inputs are in,** the server runs `dovetail-auctions run … --mode offline`
+  once. Every page then shows all the inputs, the executable's own output and the
+  command to re-run it.
+- **The host can cancel an open auction.** It then has no result and takes no more bids.
+
+**Auction types:** ten, covering every mechanism except `combinatorial`, whose bids are
+bundles. Cost sharing is offered with its two presets.
+
+**Files:**
+- `webapp/lan/server.py`: Python standard library only. It reuses `webapp/server.py`'s
+  `Program` and request checks, loaded by file path; `webapp/server.py` itself is
+  unchanged.
+- `webapp/lan/static/`: the host page and the participant page. Like `webapp/`, they
+  use no external resources and insert text only, never HTML.
+- `webapp/lan/README.md`: how to run it, what it shows, what can be forged, and its
+  security limits.
+- `tests/test_webapp_lan.py`, added to `tests/run_tests.sh`.
+
+**Scope of the demo:**
+- It listens on `127.0.0.1` only, on port 8766, so no port is opened to the network.
+  Each participant's link is opened in its own browser window on the same computer.
+- Auctions are kept in memory only.
+- Joining from other devices (a `--lan` option) is the next step, listed in the
+  README's plan.
+
+**Validation:**
+- `tests/test_webapp_lan.py`: 175 checks pass, covering:
+  - a Vickrey auction from start to finish, whose output equals a direct run of the
+    executable;
+  - inputs hidden until the end;
+  - refused bids: out of range, non-integer, abstaining where not allowed, a second bid,
+    after cancelling;
+  - every auction type at the top of its range, and with everyone abstaining where
+    allowed, accepted by the executable;
+  - refused requests: foreign Host, foreign Origin, non-JSON bodies.
+- The whole flow was also clicked through in headless Firefox, through its WebDriver
+  BiDi interface, with a script outside the repository:
+  - the host creates an auction from the form;
+  - four bidders submit from their own pages;
+  - the result appears on the bidders' and the host's pages;
+  - a second auction is cancelled;
+  - the start page lists both.
+- The fast suite passes.
+
+The verified executable and its hashes are unchanged.

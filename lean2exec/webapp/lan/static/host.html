@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dovetail Auctions · multi-participant demo</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/lan.css">
+</head>
+<body>
+<!-- UNVERIFIED PLUMBING: this page and webapp/lan/server.py are not verified. -->
+<header class="top">
+  <div class="brand">
+    <span class="logo">◆</span>
+    <div>
+      <h1>Dovetail Auctions · multi-participant demo</h1>
+      <p class="sub">Host: create an auction and send each participant their link</p>
+    </div>
+  </div>
+  <div class="meta">
+    <span class="pill warn" title="These pages and their Python server are not verified">UI: unverified plumbing</span>
+    <span class="pill" id="version">…</span>
+    <span class="pill mono" id="hash">…</span>
+  </div>
+</header>
+
+<div class="banner">
+  <strong>How it works:</strong> each participant gets a private link and submits one
+  bid. When everyone has submitted, the server runs the verified
+  <code>dovetail-auctions</code> executable once on all the bids and shows its output.
+  <strong>Not verified:</strong> these pages and the server that collects the bids.
+  For now everything runs on this computer: open each participant's link in its own
+  browser window.
+</div>
+
+<main id="main" class="narrow">
+  <p class="muted">Loading…</p>
+</main>
+
+<footer class="foot">
+  The guarantees are theorems about the Lean functions the executable calls. These pages,
+  the server, the compilers, the runtime and the operating system are not proved.
+  See <code>webapp/lan/README.md</code>.
+</footer>
+<script src="/common.js"></script>
+<script src="/host.js"></script>
+</body>
+</html>

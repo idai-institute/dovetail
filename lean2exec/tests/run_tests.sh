@@ -11,7 +11,7 @@
 # - the verifier, release manifest, verified build and independent verifier tests,
 #   with their cases that fail before any build;
 # - the user guide examples;
-# - the web interface.
+# - both web interfaces (webapp/ and the multi-participant demo, webapp/lan/).
 #
 # --full (about 3 hours; needs a clean working tree): also the tests that build or
 # sign a real release:
@@ -71,6 +71,7 @@ run python3 tests/test_build_verified.py
 run python3 tests/test_verify_release.py
 run python3 tests/test_user_guide.py
 run python3 tests/test_webapp.py
+run python3 tests/test_webapp_lan.py
 if [ "$FULL" = 1 ]; then
   run python3 tests/test_verify_artifacts.py --real
   run python3 tests/test_release_manifest.py --real

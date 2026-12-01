@@ -1,0 +1,14 @@
+/* Multi-participant demo (unverified plumbing); on top of ../static/style.css. */
+.narrow { max-width: 860px; margin: 1.25rem auto; padding: 0 1.5rem; }
+.status { margin: 0.5rem 0 0.75rem; padding: 0.5rem 0.8rem; border-radius: 8px; background: var(--accent-soft); }
+.status.closed { background: var(--ok-soft); }
+.status.failed, .status.cancelled { background: var(--bad-soft); }
+tr.done td { color: var(--ok); }
+.link-cell { white-space: nowrap; }
+button.small { font: inherit; font-size: 0.8rem; padding: 0.15rem 0.6rem; border-radius: 6px; cursor: pointer;
+               border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+button.danger { background: var(--bad-soft); color: var(--bad); border: 1px solid var(--bad); border-radius: 8px;
+                padding: 0.5rem 1.1rem; font: inherit; font-weight: 600; cursor: pointer; }
+.mine { font-size: 1.05rem; }
+pre.out.result { font-size: 0.88rem; }
+form .field input[type=number] { max-width: 12rem; }
