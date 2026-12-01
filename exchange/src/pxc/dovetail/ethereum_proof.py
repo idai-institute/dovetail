@@ -51,6 +51,7 @@ def check_report(report: dict, runtime: bytes, creation: bytes, expected_claims:
 def run_check(verifier, spec, candidate):
     """Replay bytecode proofs within the caller's remaining approved job budget."""
     from .verification import fingerprint
+    from .progress import ReplayProgress, write as progress
 
     require(spec.profile in ETHEREUM_PROFILES, "profile_mismatch", "Bytecode checks require the Ethereum ballot profile.")
     profile = profile_named(spec.profile)
@@ -65,8 +66,9 @@ def run_check(verifier, spec, candidate):
             "ethereum_backend_missing", "Install the pinned Ethereum backend from this repository before checking proofs.")
     verifier.workspace.mkdir(mode=0o700, parents=True, exist_ok=True)
     destination = verifier.workspace / "ethereum-proof.json"
+    progress(verifier.workspace, "evm-build")
     verifier.command([sys.executable, str(root / "check.py"), "--report", str(destination)],
-                     cwd=root, timeout=spec.limits.timeout_seconds)
+                     cwd=root, timeout=spec.limits.timeout_seconds, on_output=ReplayProgress(verifier.workspace))
     require(destination.is_file() and not destination.is_symlink()
             and destination.stat().st_nlink == 1 and destination.stat().st_size <= spec.limits.max_output_bytes,
             "ethereum_proof_report_invalid", "Expected one bounded, independent bytecode proof report.")
@@ -77,6 +79,7 @@ def run_check(verifier, spec, candidate):
     check_report(report, runtime, creation, expected_claims)
     require(initial == fingerprint(verifier.repository), "source_changed",
             "Verifier source changed during the bytecode check; no evidence is issued.")
+    progress(verifier.workspace, "evm-report-checked", claims=len(CLAIMS), modules=len(report["modules"]))
     return report, initial
 
 

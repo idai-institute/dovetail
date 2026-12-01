@@ -208,6 +208,7 @@ nav:
           - Validation evidence: developers/reference/VALIDATION_EVIDENCE.md
   - Protocol exchange:
       - exchange/index.md
+      - Author workflow: exchange/docs/author.md
       - Lean workspace and toolkit: exchange/docs/lean.md
       - Negotiation loop design: exchange/docs/design/negotiation-loop.md
       - Statements awaiting review: exchange/docs/needs-human-review.md

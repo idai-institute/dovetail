@@ -168,11 +168,13 @@ configured Ethereum accounts can attest, and finalization requires all three.
 There is no asset transfer. Transaction plans have explicit gas and fee caps.
 
 Choose `ethereum-ballot-v2` for independently proof-checked bytecode. Its normal
-build job replays all 17 refinement claims and requires that evidence before a
-release can be deployed. It supports the four explicitly covered local EVM forks;
-current Sepolia is unsupported. The v1 profile retains its compiler/solver trust
-and testnet support. See [Ethereum verification boundaries](ETHEREUM_VERIFICATION.md)
-for the exact guarantees and remaining assumptions.
+build job replays the installed refinement claims and requires that evidence before a
+release can be deployed. `ethereum.assurance` reports the exact claim set and covered
+forks. Strict deployment supports fresh local chains and Sepolia when its checked
+fork schedule and RPC observations match the installed proof scope; unknown forks
+fail closed. The v1 profile retains its compiler/solver trust assumptions.
+See [Ethereum verification boundaries](ETHEREUM_VERIFICATION.md) for the exact
+guarantees and remaining assumptions.
 
 Use `toolchain.install` for the pinned `anvil` binary; v1 also needs `solc` and `z3`. Downloads
 are checksum-verified and the installed binaries are checked when resolved. Each
@@ -182,7 +184,7 @@ requirements.
 
 For a disposable local chain, use `evm.start`, put its RPC URL and chain ID 31337
 in the project, then `evm.fund` for the registered test accounts. For v2, pass
-`{"fork":"prague"}` to `evm.start` and approve the same `fork` in the project
+`{"fork":"amsterdam"}` to `evm.start` and approve the same `fork` in the project
 parameters. An already running EVM with different rules is rejected; it is not
 silently restarted or reconfigured. Local chain
 funding and mining tools only operate on Dovetail's managed development chain.
@@ -208,12 +210,12 @@ Signed transaction bytes and nonce reservations are durably recorded before
 broadcast. Retrying the same plan reuses the same transaction hash. An uncertain
 RPC response is reported as uncertain, with a status operation to reconcile it.
 
-The v1 profile also supports Sepolia, chain ID 11155111. The default public endpoint is PublicNode's
-`https://ethereum-sepolia-rpc.publicnode.com`; `chain.probe` checks its chain and
-latest block. A live deployment still requires testnet gas in the participant
-accounts. RPC integrity is an explicit assumption: Dovetail does not claim to
-verify Ethereum light-client proofs. The automated integration tests use local
-EVM execution.
+Both profiles support Sepolia, chain ID 11155111. Use `profiles.show` for the
+installed parameters and `chain.probe` to inspect the RPC connection. Strict v2
+also checks genesis, a fresh head and the pinned fork schedule during deployment.
+A live deployment requires testnet gas in the participant accounts and explicit
+transaction-plan approvals. RPC integrity is an assumption: these checks are not
+Ethereum light-client proofs. The automated integration tests use local EVM execution.
 
 ## Private projection between two agents
 

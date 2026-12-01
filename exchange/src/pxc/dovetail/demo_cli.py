@@ -3,8 +3,10 @@ from __future__ import annotations
 
 import json
 import time
+from pathlib import Path
 
 from .demo import call
+from .encoding import decode
 from .errors import DovetailError, require
 
 
@@ -13,8 +15,10 @@ def configure(commands):
     actions = demo.add_subparsers(dest="demo_action", required=True)
     run = actions.add_parser("run", help="prepare real builds, then drive the voting or local-Ethereum story")
     run.add_argument("demo")
-    run.add_argument("--scenario", choices=["voting", "ethereum"], default="voting")
+    run.add_argument("--scenario", choices=["voting", "ethereum", "research"], default="voting")
     run.add_argument("--manual", action="store_true", help="stop at voting so the operator can cast ballots individually")
+    run.add_argument("--targets", type=Path, help="JSON mapping of alice, bob and carol to three Linux participant hosts")
+    run.add_argument("--simulate-network", action="store_true", help="exercise the relay with three independent local CLI participant environments")
     run.add_argument("--interval", type=float, default=1, help="seconds between progress polls (0.1 to 10)")
     for action in ("status", "stop", "serve"):
         sub = actions.add_parser(action)
@@ -48,7 +52,17 @@ def run(service, args):
                 return state
             time.sleep(0.5)
     require(0.1 <= args.interval <= 10, "invalid_arguments", "Demo polling interval must be between 0.1 and 10 seconds.")
-    state = call(service, "demo.create", demo=args.demo, scenario=args.scenario, accept_demo_assumptions=True)
+    targets = None
+    if args.targets:
+        try:
+            with args.targets.open("rb") as handle:
+                data = handle.read(65537)
+        except OSError:
+            raise DovetailError("demo_targets_invalid", "Cannot read the participant target file.") from None
+        require(len(data) <= 65536, "input_limit", "Participant targets cannot exceed 64 KiB.")
+        targets = decode(data)
+    state = call(service, "demo.create", demo=args.demo, scenario=args.scenario, targets=targets,
+                 simulate_network=args.simulate_network, accept_demo_assumptions=True)
     last = None
     try:
         while state["phase"] not in {"complete", "stopped"}:
