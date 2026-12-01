@@ -58,6 +58,30 @@ class EthereumParameters(VotingParameters):
         return self
 
 
+class EthereumVerifiedParameters(EthereumParameters):
+    chain_id: Literal[31337, 11155111] = 31337
+    fork: Literal["prague", "osaka", "bpo1", "bpo2", "amsterdam"] = "amsterdam"
+    max_gas: int = Field(default=5_000_000, ge=1_022_088, le=5_000_000)
+
+    @model_validator(mode="before")
+    @classmethod
+    def strict_rpc_default(cls, value):
+        if isinstance(value, dict) and value.get("chain_id") == 11155111 and not value.get("rpc_url"):
+            return {**value, "rpc_url": "https://sepolia.gateway.tenderly.co"}
+        return value
+
+    @model_validator(mode="after")
+    def nonzero_accounts(self):
+        if self.chain_id == 11155111 and self.fork != "amsterdam":
+            raise ValueError("Current Sepolia requires the Amsterdam proof profile")
+        if any(int(address, 16) == 0 for address in self.accounts.values()):
+            raise ValueError("The proved contract requires nonzero participant addresses")
+        return self
+
+
+ETHEREUM_PROFILES = {"ethereum-ballot-v1", "ethereum-ballot-v2"}
+
+
 class DataAccessParameters(Contract):
     allowed_fields: list[str] = Field(min_length=1, max_length=64)
     max_rows: int = Field(default=1000, ge=1, le=100000)
@@ -74,6 +98,7 @@ PARAMETERS: dict[str, type[Contract]] = {
     "voting-unanimous-v1": VotingParameters,
     "consensus-research-v1": ConsensusParameters,
     "ethereum-ballot-v1": EthereumParameters,
+    "ethereum-ballot-v2": EthereumVerifiedParameters,
     "data-access-v1": DataAccessParameters,
 }
 
@@ -147,6 +172,27 @@ def catalog() -> dict[str, Profile]:
                 deployment_target="trusted-executor", required_axes=["kernel", "implementation", "protocol-tests"],
                 implementation_version="1"),
     ]
+    original = next(profile for profile in definitions if profile.id == "ethereum-ballot-v1")
+    definitions.append(original.model_copy(update={
+        "id": "ethereum-ballot-v2", "title": "Proof-checked Ethereum ballot",
+        "description": "Three agents independently replay the exact contract bytecode proofs, approve a covered EVM fork and deploy a certified ballot.",
+        "assumptions": {**{key: value for key, value in original.assumptions.items() if key != "solidity-toolchain"},
+                        "local-verifier-trusted": "Each participant trusts its own Dovetail verifier, off-chain runtime, OS and native compiler toolchain.",
+                        "evm-semantics": "The pinned Lean EVM semantics correctly describe the selected fork and the chain executes those rules.",
+                        "fork-identification": "Local chains retain their reported rules and trust their administrator. Sepolia fork checks trust the official Geth schedule, HTTPS, the local clock and the accepted RPC-integrity assumption.",
+                        "kernel-foundations": "Lean's kernel, standard axioms and the explicitly recorded foundational dependencies are trusted."},
+        "guarantees": {**original.guarantees,
+                       "bytecode-refinement": "The exact creation and runtime bytecode refine the approved Lean ballot model on the selected covered fork.",
+                       "event-correspondence": "Successful attestations emit the model's exact events; failed transactions emit none.",
+                       "attestation-progress": "An accepted attestation with the proved frame gas budget completes successfully."},
+        "boundaries": ["Local Ethereum and current Sepolia only; unknown active forks are rejected.",
+                       "Contract execution, constructor settlement and event correspondence are proved for the exact pinned bytecode.",
+                       "Constructor success, transaction inclusion and peer cooperation are not guaranteed.",
+                       "RPC data, signatures, durable locks and off-chain runtime adapters retain their explicit trust assumptions.",
+                       "Ballots and attestations are public; no mainnet or asset transfer."],
+        "parameters_schema": EthereumVerifiedParameters.model_json_schema(),
+        "required_axes": ["kernel", "implementation", "protocol-tests", "evm-refinement", "evm-tests"],
+        "implementation_version": "2"}))
     return {profile.id: profile for profile in definitions}
 
 
@@ -170,13 +216,16 @@ def validate_spec(spec: ProjectSpec) -> ProjectSpec:
     if spec.profile == "data-access-v1":
         require(sorted(participant.role for participant in spec.participants) == ["client", "provider"],
                 "data_roles_invalid", "Private projection requires one provider acting as the trusted executor and one client.")
-    if spec.profile == "ethereum-ballot-v1":
+    if spec.profile in ETHEREUM_PROFILES:
         require(set(parameters.accounts) == {participant.identity for participant in spec.participants},
                 "ethereum_roster_mismatch", "Assign exactly one distinct Ethereum address to each participant before approving requirements.")
     accepted = set(spec.accepted_assumptions)
     require(accepted <= set(profile.assumptions), "assumption_unknown", "The specification names an unknown assumption.",
             unknown=sorted(accepted - set(profile.assumptions)))
-    return spec.model_copy(update={"parameters": parameters.model_dump(mode="json"), "profile_digest": identity})
+    validated = spec.model_copy(update={"parameters": parameters.model_dump(mode="json"), "profile_digest": identity})
+    if spec.profile == "ethereum-ballot-v2":
+        require(int(digest(validated), 16) != 0, "ethereum_configuration_invalid", "The proved constructor requires a nonzero specification digest.")
+    return validated
 
 
 def missing_assumptions(spec: ProjectSpec) -> list[dict[str, Any]]:

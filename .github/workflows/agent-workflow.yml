@@ -2,6 +2,7 @@ name: Agent workflow
 on:
   pull_request:
     paths:
+      - 'ethereum/**'
       - 'Dovetail/**'
       - 'Dovetail.lean'
       - 'DovetailNodeCore.lean'
@@ -19,6 +20,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'ethereum/**'
       - 'Dovetail/**'
       - 'Dovetail.lean'
       - 'DovetailNodeCore.lean'
@@ -38,7 +40,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   independent-deployments:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.CI_RUNNER || 'idai-box1' }}
     timeout-minutes: 120
     env:
       LEAN_NUM_THREADS: '1'
@@ -56,17 +58,28 @@ jobs:
         run: |
           python3 -m pip install --quiet 'uv==0.13.10'
           uv sync --project exchange --all-extras --locked
+          printf 'XDG_RUNTIME_DIR=/run/user/%s\n' "$(id -u)" >> "$GITHUB_ENV"
+          printf 'DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/%s/bus\n' "$(id -u)" >> "$GITHUB_ENV"
+          # A self-hosted runner (infra/gh-runner) has no sudo and already provides
+          # bubblewrap, a lingering user manager and an AppArmor profile for bwrap.
+          if test "$RUNNER_ENVIRONMENT" != github-hosted; then
+            bwrap --unshare-all --ro-bind / / true
+            exit 0
+          fi
           sudo apt-get update -qq
           sudo apt-get install -y bubblewrap dbus-user-session
           sudo loginctl enable-linger "$(id -un)"
           sudo systemctl start "user@$(id -u).service"
-          printf 'XDG_RUNTIME_DIR=/run/user/%s\n' "$(id -u)" >> "$GITHUB_ENV"
-          printf 'DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/%s/bus\n' "$(id -u)" >> "$GITHUB_ENV"
           if test -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns; then
             sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           fi
       - name: Verify the resource scope and build the trusted tools
         run: python3 scripts/resource_limited_run.py -- lake build dovetail-audit dovetail-node-core Dovetail.Consensus.UnanimousBallot Dovetail.Runtime.ProjectionProof
+      - name: Prepare the independent Ethereum proof backend
+        working-directory: ethereum
+        run: |
+          python3 ../scripts/resource_limited_run.py -- lake exe cache get
+          python3 ../scripts/resource_limited_run.py -- lake build DovetailEthereum.Audit
       - name: Install checksum-pinned contract tools through Dovetail
         run: |
           exchange/.venv/bin/dovetail --home "$RUNNER_TEMP/tool-setup" call toolchain.install --json '{"tool":"solc"}'

@@ -365,10 +365,16 @@ On a Linux host with cgroup v2 and a systemd user manager, run proof work throug
 ```sh
 python3 scripts/resource_limited_run.py -- lake build
 python3 scripts/resource_limited_run.py -- python3 -u scripts/validate.py
-python3 scripts/resource_limited_run.py -- lake env lean -t0 -j1 Audit.lean
+python3 scripts/resource_limited_run.py -- python3 scripts/lean_run.py -t0 Audit.lean
 python3 scripts/resource_limited_run.py -- lake build dovetail-audit
 python3 scripts/resource_limited_run.py -- python3 scripts/kernel_replay.py
 ```
+
+`scripts/lean_run.py` resolves the current project's complete Lake environment,
+then replaces itself with the pinned Lean frontend using one worker thread.
+Releasing Lake first leaves more of the process-tree budget for Lean. The helper
+does not enforce limits; keep the outer resource limiter for local proof work.
+The core validator and runtime audit tests use this launcher.
 
 The default scope has `MemoryMax=2048M`, `MemorySwapMax=0`, and `CPUQuota=200%`.
 Nested wrapper calls reuse an enclosing Dovetail scope when its memory, swap

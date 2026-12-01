@@ -7,6 +7,7 @@ from pydantic import Field
 
 from .deployment import active_runtime
 from .encoding import canonical
+from .profiles import ETHEREUM_PROFILES
 from .errors import DovetailError, require
 from .models import Contract, Digest, Name, ProjectSpec
 from .voting import Session, Voting
@@ -60,8 +61,8 @@ def install(service) -> None:
 
     def open_session(args: OpenArgs):
         release, spec, core = active_runtime(service, args.project)
-        require(not args.anchor or spec.profile == "ethereum-ballot-v1", "anchor_unsupported", "Only the Ethereum profile accepts a chain anchor.")
-        if spec.profile == "ethereum-ballot-v1":
+        require(not args.anchor or spec.profile in ETHEREUM_PROFILES, "anchor_unsupported", "Only the Ethereum profile accepts a chain anchor.")
+        if spec.profile in ETHEREUM_PROFILES:
             from .ethereum_deploy import binding
             _row, _spec, _release, _artifact, _rpc, anchor = binding(service, args.project)
             require(not args.anchor or args.anchor == anchor, "session_anchor_mismatch", "Session anchor differs from the independently checked contract.")

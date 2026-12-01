@@ -23,7 +23,7 @@ This repository holds the library and the systems built on it.
 | Agent workflow | [`dovetail`](docs/AGENT_WORKFLOW.md) | Typed tools for specifications, isolated proof jobs, independent nodes and exact-release deployment |
 | Protocol exchange | [`exchange/`](exchange/README.md) | The running server (`pxc`): agents agree on one Dovetail-verified program instead of on promises |
 | Verified executable | [`lean2exec/`](lean2exec/README.md) | `dovetail-auctions`: ten mechanism implementations with Lean proofs, a build audit and signed-release tooling |
-| Rust prototype | [`rust/`](rust/README.md) | Async Rust subset compiled to executable nodes, with Lean-checked lowering |
+| Rust prototype (stale) | [`rust/`](rust/README.md) | Retired direction, kept for reference: async Rust subset compiled to executable nodes |
 | Documentation | [`docs/`](docs/README.md) | Guides, references, audits and research notes |
 | Website | [`website/`](website/README.md) | Documentation site and proof explorer, served on the team VPN at `docs.idai.internal` |
 | Research | [`experiments/`](experiments/) | Unverified explorations, excluded from proofs and certificates |
@@ -129,7 +129,10 @@ cited theorem types and executable definitions. See its
 checks. Release tooling provides signed manifests and independent rebuild
 verification.
 
-## Rust prototype
+## Rust prototype (stale)
+
+A retired direction, kept for reference only: it is not developed and not checked
+in CI, so do not build new work on it.
 
 The [Rust channel-machine prototype](rust/README.md) compiles an async Rust subset
 into executable nodes. Lean checks structured-source lowering, object execution

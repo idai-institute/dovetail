@@ -176,12 +176,7 @@ class Gateway:
         if target is None:
             raise ToolError("no library is configured for this party (library_url)")
         if isinstance(target, str) and auth:
-            name = library_token_env(self.me)
-            token = os.environ.get(name)
-            if not token:
-                raise ToolError(f"environment variable {name} (this party's library token) is not set; "
-                                "ask your owner to run `pxc library add-agent` for you")
-            return McpClient(target, token=token)
+            return McpClient(target, token=os.environ.get(library_token_env(self.me)) or None)
         if isinstance(target, (str, MCPServer)):
             return McpClient(target)
         return target()
@@ -194,7 +189,12 @@ class Gateway:
             async with self._library(auth) as session:
                 return await session.call(tool, **arguments)
         except ToolCallError as error:
-            raise ToolError(f"library refused {tool}: {_inner(tool, error)}") from error
+            hint = ""
+            name = library_token_env(self.me)
+            if auth and "unauthenticated" in str(error) and not os.environ.get(name):
+                hint = (f"; environment variable {name} (this party's library token) is not set: "
+                        "ask your owner to run `pxc library add-agent` for you")
+            raise ToolError(f"library refused {tool}: {_inner(tool, error)}{hint}") from error
         except ToolError:
             raise
         except Exception as error:

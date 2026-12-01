@@ -713,11 +713,11 @@ The executable plurality tally returns a maximal-score in-range choice and break
 
 **Human review.** Not human reviewed.
 
-Three independently operated nodes certify one public ballot and each registered Ethereum account attests its root and result. The fixed-membership contract finalizes only after all three attest. Lean claims describe the off-chain core; Solidity assertion evidence and EVM regressions are issued separately per build.
+Three independently operated nodes certify a public ballot and each registered Ethereum account attests its root and result. Lean proves the off-chain tally, a separate registry state machine, and conditional composition through one account enforcing the certificate policy. Solidity assertion evidence and EVM regressions remain separate from a bytecode refinement proof.
 
-**Boundary.** Testnets only. No asset transfer. Ethereum finality, RPC integrity, Solidity compiler and SMT solver are explicit assumptions. Contract finalization is distinct from consensus finality.
+**Boundary.** Testnets only; no asset transfer. Registry proofs describe a Lean state machine, not Solidity or EVM semantics. The tally composition requires one account to enforce the off-chain certificate policy. Ethereum finality, RPC integrity, the Solidity compiler and SMT solver remain explicit assumptions in ethereum-ballot-v1.
 
-**Lean references.** [`Dovetail.Consensus.UnanimousBallot.unanimous_agreement`](../Dovetail/Consensus/UnanimousBallot.lean) (declaration)
+**Lean references.** [`Dovetail.Consensus.UnanimousBallot.unanimous_agreement`](../Dovetail/Consensus/UnanimousBallot.lean) (declaration), [`Dovetail.Ethereum.Ballot.run_locked`](../Dovetail/Ethereum/Ballot.lean) (declaration), [`Dovetail.Ethereum.Ballot.signer_provenance`](../Dovetail/Ethereum/Ballot.lean) (declaration), [`Dovetail.Ethereum.Ballot.withholding_prevents_finalization`](../Dovetail/Ethereum/Ballot.lean) (declaration), [`Dovetail.Ethereum.Ballot.cooperating_finalizes`](../Dovetail/Ethereum/Ballot.lean) (declaration), [`Dovetail.Ethereum.Ballot.finalized_tally`](../Dovetail/Ethereum/BallotComposition.lean) (declaration)
 
 **Related entries.** `agreement`
 

@@ -140,6 +140,7 @@ nav:
       - Quickstart: guide/quickstart.md
       - Agent protocol workflow: developers/AGENT_WORKFLOW.md
       - Live voting and Ethereum demos: developers/LIVE_DEMOS.md
+      - Ethereum verification: developers/ETHEREUM_VERIFICATION.md
       - Core concepts: guide/concepts.md
       - Writing a protocol: guide/writing-a-protocol.md
       - What a result means: guide/trust-and-scope.md

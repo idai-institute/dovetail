@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   lean:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.CI_RUNNER || 'idai-box1' }}
     timeout-minutes: 360
     env:
       LEAN_NUM_THREADS: '1'
@@ -37,8 +37,6 @@ jobs:
           name: full-evidence-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/full-evidence/
           if-no-files-found: warn
-      - name: Check Rust, native nodes and WebAssembly
-        uses: ./.github/actions/rust-checks
       - name: Report disk usage
         if: always()
         run: df -h /

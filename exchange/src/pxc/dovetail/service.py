@@ -19,7 +19,7 @@ from .encoding import digest
 from .errors import DovetailError, require
 from .identity import KeyStore, verify
 from .models import Candidate, Contract, Digest, Limits, Name, Participant, ProjectSpec, Requirement, SignedRecord, SourceFile
-from .profiles import catalog, missing_assumptions, profile_named, validate_spec
+from .profiles import ETHEREUM_PROFILES, catalog, missing_assumptions, profile_named, validate_spec
 from .store import Store
 
 
@@ -107,7 +107,7 @@ class JobArgs(Contract):
 
 
 class SubmitJobArgs(ProjectArgs):
-    kind: Literal["verify", "build", "experiment"]
+    kind: Literal["verify", "build", "experiment", "ethereum-proof"]
     idempotency_key: str = Field(min_length=1, max_length=120)
     options: dict[str, Any] = Field(default_factory=dict)
 
@@ -165,10 +165,11 @@ class Service:
             ("jobs.cancel", JobArgs, self.jobs_cancel, "Request cancellation without converting incomplete evidence into success.", False),
         ):
             self.register(name, arguments, handler, summary, read_only)
-        from . import auth, data_access, demo, deployment, ethereum_tools, library_submission, library_tools, node, releases, toolchain, voting_tools, workflow
+        from . import auth, data_access, demo, deployment, ethereum_proof, ethereum_tools, library_submission, library_tools, node, releases, toolchain, voting_tools, workflow
         auth.install(self)
         deployment.install(self)
         ethereum_tools.install(self)
+        ethereum_proof.install(self)
         node.install(self)
         toolchain.install(self)
         voting_tools.install(self)
@@ -282,6 +283,8 @@ class Service:
         commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.repository,
                                 capture_output=True, text=True, check=True).stdout.strip()
         data = args.model_dump()
+        if args.profile == "ethereum-ballot-v2" and "timeout_seconds" not in args.limits.model_fields_set:
+            data["limits"]["timeout_seconds"] = 1800
         if not data["requirements"]:
             data["requirements"] = [{"id": identity, "description": description}
                                     for identity, description in profile_named(args.profile).guarantees.items()]
@@ -338,7 +341,7 @@ class Service:
         missing = missing_assumptions(spec)
         require(not missing, "assumptions_unaccepted", "Review and explicitly accept the profile assumptions before approving.",
                 assumptions=missing)
-        if spec.profile == "ethereum-ballot-v1":
+        if spec.profile in ETHEREUM_PROFILES:
             from .wallet import public
             require(public(self.store.home, self._actor())["address"] == spec.parameters["accounts"][self._actor()],
                     "wallet_roster_mismatch", "The approved Ethereum roster must contain this identity's own locally controlled account.")
@@ -514,6 +517,8 @@ class Service:
         row, spec = self._project(args.project)
         self._require_approved(spec)
         require(bool(row["candidate_digest"]), "candidate_missing", "Create a candidate before submitting a job.")
+        if args.kind == "ethereum-proof":
+            require(spec.profile in ETHEREUM_PROFILES, "profile_mismatch", "Bytecode checks require the Ethereum ballot profile.")
         require(not args.options, "job_options_unsupported", "Set resource limits in the approved specification; this worker accepts no untyped job overrides.")
         pending = self.store.db.execute("SELECT COUNT(*) FROM jobs WHERE project=? AND state IN ('queued','running')",
                                        (args.project,)).fetchone()[0]

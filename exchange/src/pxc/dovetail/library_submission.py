@@ -199,7 +199,9 @@ def install(service):
             current = state(args.submission)
             require(current["state"] in {"prepared", "published"}, "submission_not_prepared", "Call library.prepare and inspect the patch before publishing.")
             require(current["commit"] == args.expected_commit, "submission_changed", "Publication must name the inspected preparation commit.")
-            remote = command(service.repository, "git", "remote", "get-url", "--push", args.remote)
+            remotes = command(service.repository, "git", "remote", "get-url", "--push", "--all", args.remote).splitlines()
+            require(len(remotes) == 1, "repository_mismatch", "Publication requires exactly one push destination.")
+            remote = remotes[0]
             match = re.fullmatch(r"(?:https://github.com/|git@github.com:)([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+?)(?:\.git)?", remote)
             require(match is not None and match[1].casefold() == args.expected_repository.casefold(), "repository_mismatch", "The push remote must match the explicitly selected GitHub repository.")
             require(command(service.repository, "git", "rev-parse", current["branch"]) == current["commit"],

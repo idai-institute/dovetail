@@ -30,6 +30,8 @@ if ARGS.require_clean and ARGS.evidence_dir is None:
 RECORDER = None
 
 def command(args, log=None, check=None):
+    if args[:3] == ['lake', 'env', 'lean']:
+        args = [sys.executable, 'scripts/lean_run.py', *args[3:]]
     result = (RECORDER.run(args) if RECORDER else
               subprocess.run(args, cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT))
     if log:
@@ -83,6 +85,7 @@ def validate():
     command(['lake','build'], 'review/build-output.txt', check='production_build')
     command(['lake','env','lean','Audit.lean'], 'review/audit-output.txt', check='axiom_audit')
     command(['lake','env','lean','tests/LibraryReferences.lean'], check='library_references')
+    command(['lake', 'env', 'lean', 'tests/EthereumBallotRegressions.lean'], check='ethereum_registry_regressions')
     command(['lake','build','dovetail-audit'])
     command([sys.executable, 'tests/test_library_templates.py'], check='template_instances')
     if ARGS.core:

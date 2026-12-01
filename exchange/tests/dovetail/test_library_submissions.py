@@ -118,3 +118,26 @@ def test_publish_checks_destination_and_uses_only_prepared_branch(service, monke
     body = Path(prepared["patch"]).with_name("pr-body.md").read_text()
     assert "Validation has not run" in body
     assert json.loads((Path(prepared["worktree"]) / "library/entries/proofs/new-protocol.json").read_text())["review"]["human_reviewed"] is False
+
+
+def test_publish_rejects_multiple_push_destinations_before_network_actions(service, monkeypatch):
+    from pxc.dovetail import library_submission
+
+    identity = call(service, "library.submit", **proposal())["submission"]
+    prepared = call(service, "library.prepare", submission=identity)
+    subprocess.run(["git", "remote", "add", "origin", "https://github.com/example/library.git"],
+                   cwd=service.repository, check=True)
+    for url in ("https://github.com/example/library.git", "https://github.com/other/repo.git"):
+        subprocess.run(["git", "remote", "set-url", "--add", "--push", "origin", url],
+                       cwd=service.repository, check=True)
+    actual = library_submission.command
+
+    def local_only(cwd, *args):
+        assert args[0] != "gh" and args[:2] != ("git", "push")
+        return actual(cwd, *args)
+
+    monkeypatch.setattr(library_submission, "command", local_only)
+    result = service.invoke("library.publish", {"submission": identity, "expected_repository": "example/library",
+                                                "expected_commit": prepared["commit"]})
+    assert result["error"]["code"] == "repository_mismatch"
+    assert call(service, "library.submission", submission=identity)["state"] == "prepared"

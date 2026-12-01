@@ -9,6 +9,7 @@ from pydantic import Field
 
 from . import evm, wallet
 from .encoding import digest
+from .profiles import ETHEREUM_PROFILES
 from .errors import DovetailError, require
 from .ethereum_deploy import binding, check_contract, configuration
 from .ethereum_rpc import RPC, SEPOLIA_RPC
@@ -24,11 +25,16 @@ class Empty(Contract):
     pass
 
 
+class EvmStartArgs(Contract):
+    fork: Literal["prague", "osaka", "bpo1", "bpo2", "amsterdam"] | None = None
+
+
 class ProjectArgs(Contract):
     project: Name
 
 
 class ProbeArgs(Contract):
+    fork: Literal["prague", "osaka", "bpo1", "bpo2", "amsterdam"] | None = None
     rpc_url: str = Field(default=SEPOLIA_RPC, max_length=2048)
     chain_id: Literal[31337, 11155111] = 11155111
 
@@ -50,7 +56,7 @@ class PlanArgs(ProjectArgs):
 
 
 class TransactionPlan(Contract):
-    schema_version: Literal["dovetail-ethereum-plan-v1"] = "dovetail-ethereum-plan-v1"
+    schema_version: Literal["dovetail-ethereum-plan-v1", "dovetail-ethereum-plan-v2"] = "dovetail-ethereum-plan-v1"
     action: Literal["deploy", "attest"]
     project: Name
     actor: Name
@@ -58,6 +64,8 @@ class TransactionPlan(Contract):
     release_digest: Digest
     chain_id: Literal[31337, 11155111]
     genesis_hash: Hash | None = None
+    fork: Literal["prague", "osaka", "bpo1", "bpo2", "amsterdam"] | None = None
+    proof_artifact_digest: Digest | None = None
     sender: Address
     nonce: int = Field(ge=0, le=2**63 - 1)
     to: Address | None = None
@@ -79,16 +87,24 @@ def install(service) -> None:
         rpc.check_chain()
         return chain, rpc
 
+    def probe(args: ProbeArgs):
+        rpc = RPC(args.rpc_url, args.chain_id)
+        result = rpc.probe()
+        if args.fork is not None:
+            from .ethereum_strict import check_fork
+            result["fork_check"] = check_fork(rpc, args.fork)
+        return result
+
     def create_wallet(_args):
         return wallet.create(service.store.home, service._actor())
 
     def show_wallet(_args):
         return wallet.public(service.store.home, service._actor())
 
-    def start_evm(_args):
+    def start_evm(args):
         require(service.local_control, "local_control_required", "Manage the disposable EVM through a local Dovetail session.")
         service._actor()
-        return evm.start(service.store.home)
+        return evm.start(service.store.home, args.fork)
 
     def stop_evm(_args):
         require(service.local_control, "local_control_required", "Manage the disposable EVM through a local Dovetail session.")
@@ -102,7 +118,7 @@ def install(service) -> None:
     def fund(args: ProjectArgs):
         chain, rpc = local_evm()
         _row, spec = service._project(args.project)
-        require(spec.profile == "ethereum-ballot-v1" and spec.parameters["chain_id"] == 31337
+        require(spec.profile in ETHEREUM_PROFILES and spec.parameters["chain_id"] == 31337
                 and spec.parameters["rpc_url"] == chain["rpc_url"],
                 "test_chain_required", "Development funding is restricted to this managed disposable chain.")
         for address in spec.parameters["accounts"].values():
@@ -110,7 +126,7 @@ def install(service) -> None:
         return {"chain_id": 31337, "funded": list(spec.parameters["accounts"].values()), "test_wei_per_account": str(10**19)}
 
     def expected_payload(project: str, action: str, context: str | None = None):
-        row, spec, release, _artifact_digest, artifact, rpc = configuration(service, project)
+        row, spec, release, artifact_digest, artifact, rpc = configuration(service, project)
         account = wallet.public(service.store.home, service._actor())
         require(spec.parameters["accounts"][service._actor()] == account["address"], "wallet_roster_mismatch",
                 "The local Ethereum account differs from this participant's approved address.")
@@ -135,10 +151,10 @@ def install(service) -> None:
             data = evm.calldata("attest(bytes32,uint8)", ["bytes32", "uint8"],
                                 [bytes.fromhex(digest(certificate.proposal)), certificate.proposal.winner])
             to = anchor["contract_address"]
-        return row, spec, release, rpc, account, data, to
+        return row, spec, release, rpc, account, data, to, artifact_digest
 
     def make_plan(project: str, action: str, context: str | None = None):
-        row, spec, _release, rpc, account, data, to = expected_payload(project, action, context)
+        row, spec, _release, rpc, account, data, to, artifact_digest = expected_payload(project, action, context)
         rpc.check_chain()
         genesis = rpc.genesis()
         maximum = spec.parameters["max_gas"]
@@ -148,9 +164,15 @@ def install(service) -> None:
             transaction["to"] = to
         estimate = int(rpc.call("eth_estimateGas", [transaction]), 16)
         gas = max(21000, (estimate * 12 + 9) // 10)
+        strict = spec.profile == "ethereum-ballot-v2"
+        if strict and action == "attest":
+            from .ethereum_strict import attestation_gas
+            gas = max(gas, attestation_gas(data, spec.parameters["fork"]))
         require(gas <= maximum, "gas_budget_exceeded", "Estimated transaction gas exceeds the approved protocol budget.", estimate=gas, maximum=maximum)
         now = time.time()
-        value = TransactionPlan(action=action, project=project, actor=service._actor(), spec_digest=digest(spec),
+        proof = {"schema_version": "dovetail-ethereum-plan-v2", "fork": spec.parameters["fork"],
+                 "proof_artifact_digest": artifact_digest} if strict else {}
+        value = TransactionPlan(**proof, action=action, project=project, actor=service._actor(), spec_digest=digest(spec),
                                 release_digest=row["release_digest"], chain_id=rpc.chain_id, genesis_hash=genesis, sender=account["address"],
                                 nonce=int(rpc.call("eth_getTransactionCount", [account["address"], "pending"]), 16),
                                 to=to, data=data, gas=gas, max_fee_per_gas=fees,
@@ -165,7 +187,7 @@ def install(service) -> None:
     def read_plan(args: PlanArgs):
         value = TransactionPlan.model_validate(service.store.get(args.plan_digest))
         require(value.project == args.project and value.actor == service._actor(), "plan_mismatch", "Transaction plan belongs to another project or identity.")
-        row, spec, _release, rpc, account, data, to = expected_payload(args.project, value.action, value.context)
+        row, spec, _release, rpc, account, data, to, artifact_digest = expected_payload(args.project, value.action, value.context)
         require(value.genesis_hash == rpc.genesis(), "chain_changed", "The chain was reset or changed after planning; inspect it and prepare a new plan.")
         require(value.spec_digest == row["spec_digest"] and value.release_digest == row["release_digest"]
                 and value.chain_id == rpc.chain_id and value.sender == account["address"] and value.to == to and value.data == data,
@@ -173,6 +195,9 @@ def install(service) -> None:
         require(value.gas <= spec.parameters["max_gas"] and value.max_fee_per_gas <= spec.parameters["max_fee_gwei"] * 10**9
                 and value.max_priority_fee_per_gas <= value.max_fee_per_gas,
                 "transaction_budget_exceeded", "Transaction exceeds approved gas or fee limits.")
+        if spec.profile == "ethereum-ballot-v2":
+            from .ethereum_strict import check_plan
+            check_plan(spec, value, artifact_digest)
         return value, spec, rpc
 
     def approve(args: PlanArgs):
@@ -233,7 +258,7 @@ def install(service) -> None:
                                          (args.plan_digest, args.project, service._actor())).fetchone()
         require(value is not None, "transaction_missing", "This node has not signed a transaction for this plan.")
         plan = TransactionPlan.model_validate(service.store.get(args.plan_digest))
-        require(spec.profile == "ethereum-ballot-v1" and value["chain_id"] == spec.parameters["chain_id"],
+        require(spec.profile in ETHEREUM_PROFILES and value["chain_id"] == spec.parameters["chain_id"],
                 "chain_mismatch", "Current project belongs to a different chain; inspect its original revision.")
         rpc = RPC(spec.parameters["rpc_url"], value["chain_id"])
         require(plan.genesis_hash is None or plan.genesis_hash == rpc.genesis(), "chain_changed", "This transaction belongs to another chain instance.")
@@ -272,8 +297,8 @@ def install(service) -> None:
     for name, arguments, handler, summary, read_only in [
         ("wallet.create", Empty, create_wallet, "Create this participant's local testnet signing account; return only its address.", False),
         ("wallet.show", Empty, show_wallet, "Read this participant's public Ethereum address and opaque key reference.", True),
-        ("chain.probe", ProbeArgs, lambda a: RPC(a.rpc_url, a.chain_id).probe(), "Check a testnet RPC's chain identity and current block without signing or spending gas.", True),
-        ("evm.start", Empty, start_evm, "Start the pinned disposable local EVM, bound to loopback with no unlocked accounts.", False),
+        ("chain.probe", ProbeArgs, probe, "Check testnet identity and its current block; optionally require a covered execution fork without signing or spending gas.", True),
+        ("evm.start", EvmStartArgs, start_evm, "Start the pinned disposable local EVM, bound to loopback with no unlocked accounts.", False),
         ("evm.stop", Empty, stop_evm, "Stop and discard this local test chain; node keys and protocol locks are retained.", False),
         ("evm.mine", MineArgs, mine, "Advance only this locally managed test chain for confirmation tests.", False),
         ("evm.fund", ProjectArgs, fund, "Give the approved roster disposable local test funds; never calls a public-chain faucet.", False),

@@ -14,7 +14,7 @@ class LeanSandbox:
         self.repository = repository.resolve()
         require(shutil.which("bwrap") is not None, "sandbox_unavailable",
                 "Bubblewrap is required for untrusted Lean. Install it before running authored candidates.")
-        result = subprocess.run(["elan", "which", "lean"], capture_output=True, text=True, timeout=10, check=True)
+        result = subprocess.run(["elan", "which", "lean"], cwd=self.repository, capture_output=True, text=True, timeout=10, check=True)
         self.lean = Path(result.stdout.strip()).resolve()
         self.toolchain = self.lean.parent.parent
         self.libraries = sorted({path.resolve() for path in (repository / ".lake/packages").glob("*/.lake/build/lib/lean")

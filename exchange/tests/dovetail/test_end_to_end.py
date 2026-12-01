@@ -34,7 +34,7 @@ def gossip(services, endpoints, context):
 def build(service, project, key):
     result = call(service, "candidate.build", project=project, idempotency_key=key)
     job = result["id"]
-    deadline = time.monotonic() + 720
+    deadline = time.monotonic() + call(service, "project.show", project=project)["specification"]["limits"]["timeout_seconds"] + 120
     while True:
         state = call(service, "jobs.show", job=job)
         if state["state"] not in {"queued", "running"}:
@@ -46,7 +46,7 @@ def build(service, project, key):
     return state["result"]["release_digest"]
 
 
-@pytest.mark.parametrize("ethereum", [False, True], ids=["public-ballot", "ethereum-ballot"])
+@pytest.mark.parametrize("ethereum", [False, True, "strict"], ids=["public-ballot", "ethereum-ballot", "ethereum-proof-checked"])
 def test_independent_nodes_build_deploy_and_certify(tmp_path, ethereum):
     services = {name: Service(tmp_path / name, name, repository=REPO) for name in ("alice", "bob", "carol")}
     alice = services["alice"]
@@ -55,9 +55,11 @@ def test_independent_nodes_build_deploy_and_certify(tmp_path, ethereum):
         parameters = {"choices": ["experiment-a", "experiment-b", "experiment-c"]}
         if ethereum:
             wallets = {name: call(service, "wallet.create")["address"] for name, service in services.items()}
-            chain = call(alice, "evm.start")
+            chain = call(alice, "evm.start", **({"fork": "amsterdam"} if ethereum == "strict" else {}))
+            if ethereum == "strict":
+                assert chain["fork"] == "amsterdam"
             parameters.update(chain_id=31337, rpc_url=chain["rpc_url"], accounts=wallets)
-        profile_id = "ethereum-ballot-v1" if ethereum else "voting-unanimous-v1"
+        profile_id = "ethereum-ballot-v2" if ethereum == "strict" else "ethereum-ballot-v1" if ethereum else "voting-unanimous-v1"
         profile = call(alice, "profiles.show", profile=profile_id)
         project = call(alice, "project.create", project="vote", goal="Choose the next experiment.",
                        profile=profile_id, participants=roster, parameters=parameters,
@@ -76,6 +78,16 @@ def test_independent_nodes_build_deploy_and_certify(tmp_path, ethereum):
         endpoints, releases, deployments = {}, {}, {}
         for name, service in services.items():
             releases[name] = build(service, "vote", "first")
+            if ethereum == "strict":
+                release = service.store.get(releases[name])
+                receipt = service.store.get(release["receipt_digest"])
+                assert receipt["axes"]["evm-refinement"]["status"] == "passed" and "solidity" not in receipt["axes"]
+                artifact = service.store.get(receipt["axes"]["evm-refinement"]["artifact"])
+                proof_report = service.store.get(artifact["report_digest"])
+                assert proof_report["status"] == "verified" and len(proof_report["claim_binding"]["claims"]) == 20
+                assurance = call(service, "ethereum.assurance", project="vote")
+                assert assurance["complete_registry_refinement"] and assurance["local_release"]["status"] == "verified"
+                assert call(service, "artifacts.read", project="vote", digest=artifact["report_digest"])["digest"] == artifact["report_digest"]
             plan = call(service, "deploy.plan", project="vote", release_digest=releases[name])["plan_digest"]
             call(service, "deploy.approve", project="vote", plan_digest=plan)
             applied = call(service, "deploy.apply", project="vote", plan_digest=plan)
@@ -119,6 +131,16 @@ def test_independent_nodes_build_deploy_and_certify(tmp_path, ethereum):
         if ethereum:
             for name, service in services.items():
                 plan = call(service, "ethereum.plan-attest", project="vote", context=context)["plan_digest"]
+                if ethereum == "strict":
+                    value = service.store.get(plan)
+                    from pxc.dovetail.ethereum_strict import attestation_gas
+                    for change, code in [({"gas": attestation_gas(value["data"], value["fork"]) - 1}, "transaction_gas_insufficient"),
+                                         ({"proof_artifact_digest": "f" * 64}, "transaction_proof_mismatch"),
+                                         ({"fork": "osaka"}, "transaction_proof_mismatch")]:
+                        altered = service.store.put({**value, **change})
+                        for tool in ("ethereum.approve", "ethereum.submit"):
+                            refused = service.invoke(tool, {"project": "vote", "plan_digest": altered})
+                            assert refused["error"]["code"] == code, refused
                 call(service, "ethereum.approve", project="vote", plan_digest=plan)
                 transaction = call(service, "ethereum.submit", project="vote", plan_digest=plan)
                 repeated = call(service, "ethereum.submit", project="vote", plan_digest=plan)

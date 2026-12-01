@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Kernel-replay every production Dovetail module in a separate process.
 
+Lake's selected environment is resolved once before replay, releasing the Lake
+process so it does not compete with each checker for the memory budget.
+
 Modules are independent, so several replay processes run at once. The number of
 parallel jobs is chosen from this machine: usable CPUs and available memory,
 both capped by any enclosing cgroup (for example the systemd scope created by
@@ -19,6 +22,8 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+
+from lean_run import lake_environment
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -99,9 +104,9 @@ def choose_jobs(cpus, memory_mib, modules):
     return max(1, min(cpus, by_memory, modules))
 
 
-def replay(module):
-    command = ['lake', 'env', './.lake/build/bin/dovetail-audit', '--module', module]
-    return subprocess.run(command, cwd=ROOT, text=True,
+def replay(module, environment):
+    command = [str(ROOT / ".lake/build/bin/dovetail-audit"), "--module", module]
+    return subprocess.run(command, cwd=ROOT, text=True, env=environment,
                           stdout=subprocess.PIPE, stderr=subprocess.PIPE)
 
 
@@ -132,11 +137,12 @@ def main():
                   f"{'unknown' if memory is None else f'{memory} MiB'} memory available")
     print(f'Kernel replay: {jobs} parallel jobs ({reason})', file=sys.stderr, flush=True)
 
+    environment = lake_environment(cwd=ROOT)
     reports = []
     all_roots = set()
     declaration_entries = 0
     with ThreadPoolExecutor(max_workers=jobs) as pool:
-        futures = [pool.submit(replay, module) for module in modules]
+        futures = [pool.submit(replay, module, environment) for module in modules]
         try:
             for index, (module, future) in enumerate(zip(modules, futures)):
                 result = future.result()

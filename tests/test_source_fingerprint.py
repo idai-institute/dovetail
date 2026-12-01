@@ -26,6 +26,7 @@ class SourceFingerprintTests(unittest.TestCase):
             'lake-manifest.json': '{}\n',
             'scripts/dovetail.py': '# verifier input\n',
             'scripts/kernel_replay.py': '# proof-body replay input\n',
+            'scripts/lean_run.py': '# selected Lake environment input\n',
             'scripts/specification.py': '# trusted request input\n',
             'Auxiliary/Protocol.lean': 'import Auxiliary.Helpers\n',
             'Auxiliary/Helpers.lean': 'def statement : Prop := True\n',
@@ -67,6 +68,9 @@ class SourceFingerprintTests(unittest.TestCase):
         self.assertNotEqual(before, cli.input_digest())
         before = cli.input_digest()
         self.write('scripts/kernel_replay.py', '# changed replay input\n')
+        self.assertNotEqual(before, cli.input_digest())
+        before = cli.input_digest()
+        self.write('scripts/lean_run.py', '# changed environment resolver\n')
         self.assertNotEqual(before, cli.input_digest())
         before = cli.input_digest()
         self.write('lakefile.toml', 'name = "fixture"\n')

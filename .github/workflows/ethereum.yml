@@ -1,0 +1,77 @@
+name: Ethereum proofs
+on:
+  pull_request:
+    paths:
+      - 'ethereum/**'
+      - 'exchange/src/pxc/dovetail/*.py'
+      - 'exchange/tests/dovetail/test_ethereum*.py'
+      - 'exchange/tests/dovetail/test_sepolia.py'
+      - 'exchange/tests/dovetail/test_end_to_end.py'
+      - 'Dovetail/Ethereum/**'
+      - 'Dovetail/Consensus/UnanimousBallot.lean'
+      - 'Dovetail/Runtime/Ballot.lean'
+      - 'Dovetail/Protocol/KernelReplay.lean'
+      - 'exchange/src/pxc/dovetail/contracts/UnanimousBallot.sol'
+      - '.github/workflows/ethereum.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'ethereum/**'
+      - 'exchange/src/pxc/dovetail/*.py'
+      - 'exchange/tests/dovetail/test_ethereum*.py'
+      - 'exchange/tests/dovetail/test_sepolia.py'
+      - 'exchange/tests/dovetail/test_end_to_end.py'
+      - 'Dovetail/Ethereum/**'
+      - 'Dovetail/Consensus/UnanimousBallot.lean'
+      - 'Dovetail/Runtime/Ballot.lean'
+      - 'Dovetail/Protocol/KernelReplay.lean'
+      - 'exchange/src/pxc/dovetail/contracts/UnanimousBallot.sol'
+      - '.github/workflows/ethereum.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ethereum-proofs-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  replay:
+    runs-on: ${{ vars.CI_RUNNER || 'idai-box1' }}
+    timeout-minutes: 90
+    env:
+      LEAN_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Install Lean toolchain manager
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Fetch the backend's pinned dependencies and Mathlib cache
+        working-directory: ethereum
+        run: lake exe cache get
+      - name: Reproduce the exact compiler and lift artifacts
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSfL https://github.com/argotorg/solidity/releases/download/v0.8.39/solc-static-linux -o "$RUNNER_TEMP/solc"
+          chmod u+x "$RUNNER_TEMP/solc"
+          python3 ethereum/generate.py --solc "$RUNNER_TEMP/solc" --blanc ethereum/.lake/packages/blanc --check
+      - name: Test negative cases in the replay harness
+        run: |
+          python3 -m pip install --quiet 'pytest==9.1.1'
+          python3 -m pytest -q ethereum/tests
+      - name: Build, replay all dependency bodies and bind the runtime bytes
+        run: python3 -u ethereum/check.py --report "$RUNNER_TEMP/ethereum-proof.json"
+      - name: Reject changed runtimes, added axioms and forged proof bodies
+        env:
+          DOVETAIL_EVM_CHECKS: '1'
+        run: python3 -m pytest -q ethereum/tests/test_native.py
+      - name: Publish the bytecode-proof report
+        uses: actions/upload-artifact@v7
+        with:
+          name: ethereum-proof-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ethereum-proof.json
+          if-no-files-found: error

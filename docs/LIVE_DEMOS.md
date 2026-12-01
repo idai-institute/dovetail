@@ -101,8 +101,12 @@ contract's finalized result.
 
 This story deliberately uses a disposable **local EVM, chain ID 31337**, with
 test balances of no value. It does not require a faucet, wallet funding or a
-public RPC provider, and it is not a Sepolia deployment. The contract proof,
-bytecode checks and transactions are real. Stopping the EVM discards its chain;
+public RPC provider, and it is not a Sepolia deployment. The runner uses
+`ethereum-ballot-v1`: its Solidity assertions, deployed-bytecode identity checks
+and transactions are real, but this profile trusts the Solidity toolchain.
+For independent replay of the exact EVM bytecode proofs, use
+`ethereum-ballot-v2` through the [Ethereum workflow](ETHEREUM_VERIFICATION.md).
+Stopping the EVM discards its chain;
 retained evidence describes the historical run. Use the separate Ethereum
 workflow for a funded Sepolia deployment.
 

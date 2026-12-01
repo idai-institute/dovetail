@@ -330,6 +330,9 @@ import Dovetail.Examples.LeaderElectionCertificate
 import Dovetail.Examples.AuditRepairs.AdaptiveAgreement
 import Dovetail.Examples.AuditRepairs.RetainedCoin
 import Dovetail.Consensus.UnanimousBallot
+import Dovetail.Ethereum.Ballot
+import Dovetail.Ethereum.BallotComposition
+import Dovetail.Ethereum.BallotStorage
 import Dovetail.Runtime.Ballot
 import Dovetail.Protocol.ExecutableAudit
 import Dovetail.Runtime.Projection

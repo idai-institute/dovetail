@@ -27,7 +27,7 @@ GENERATED = frozenset({
     'docs/reference/MODULE_INDEX.md', 'docs/reference/PROTOCOL_CATALOG.md',
 })
 CORE_CHECKS = ('metadata', 'production_build', 'axiom_audit', 'library_references',
-               'template_instances')
+               'template_instances', 'ethereum_registry_regressions')
 FULL_CHECKS = CORE_CHECKS + ('regressions', 'kernel_replay', 'protocol_certificates')
 REQUIRED = {'core': CORE_CHECKS, 'full': FULL_CHECKS}
 
