@@ -1,0 +1,54 @@
+"""The viewer's Author view in headless Chromium, against the stub library and author: every step of a session is
+shown, with no JavaScript error. Needs the built frontend (`cd viewer && pnpm install && pnpm build`); runs with
+`-m e2e` or PXC_E2E_TESTS=1."""
+import os
+import threading
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+
+import pytest
+
+from pxc.viewer.server import DIST, Viewer, make_handler
+
+pytestmark = pytest.mark.e2e
+
+
+def test_the_author_view_shows_every_step_of_a_session(tmp_path: Path, upstream):
+    sync_api = pytest.importorskip("playwright.sync_api")
+    if not (DIST / "index.html").is_file():
+        missing = "viewer/dist is missing: cd viewer && pnpm install && pnpm build"
+        if os.environ.get("CI"):
+            pytest.fail(missing)
+        pytest.skip(missing)
+    base_up, _ = upstream
+    viewer = Viewer(tmp_path, library_url=f"{base_up}/library/api", author_url=f"{base_up}/author/api")
+    server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(viewer))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    errors: list[str] = []
+    try:
+        with sync_api.sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            page = browser.new_page()
+            page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto(f"http://127.0.0.1:{server.server_address[1]}/?view=author")
+            page.get_by_role("button", name="Escrow conserves funds").click()
+            detail = page.locator(".libdetail")
+            expect = sync_api.expect
+            expect(detail.locator(".convo-row.client .bubble")).to_contain_text("Prove that release keeps the total.")
+            expect(detail.locator(".convo-row.provider .bubble")).to_contain_text("confirm the model")
+            expect(detail.get_by_text("def Statement : Prop := True")).to_be_visible()
+            expect(detail.get_by_text("theorem holds : Statement := trivial")).to_be_visible()
+            run = detail.locator("details.run")
+            expect(run).to_have_count(1)
+            expect(run.locator("summary").first).to_contain_text("#1 draft")
+            run.locator("summary").first.click()
+            expect(run.locator(".run-call .chip")).to_have_text(["apply_patch", "run_check"])
+            expect(run.locator(".run-call").first).to_contain_text("Success. Updated mine/Main.lean")
+            assert "session=au_1a" in page.url
+            page.get_by_role("button", name="📚 Library").click()
+            expect(page.locator(".libcard")).to_have_count(1)
+            browser.close()
+    finally:
+        server.shutdown()
+    assert errors == []

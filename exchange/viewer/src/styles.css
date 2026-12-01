@@ -202,6 +202,11 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .libcard-head { display: flex; gap: 8px; align-items: baseline; }
 .libsnip { color: var(--ink-2); font-size: 12px; margin-top: 4px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .libdetail { position: sticky; top: 110px; max-height: calc(100vh - 130px); overflow: auto; }
+.run { border-top: 1px solid var(--grid); padding: 6px 0; }
+.run > summary { cursor: pointer; }
+.run-turn { margin: 8px 0 0 12px; padding-left: 10px; border-left: 2px solid var(--grid); }
+.run-call { margin: 6px 0; }
+.run-call pre.code, .run pre.code { max-height: 360px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
 .chip.kind-property { background: var(--select-bg); color: var(--select); }
 .chip.kind-proof { background: color-mix(in srgb, var(--violet) 18%, transparent); color: var(--violet); }
 .chip.kind-primitive { background: color-mix(in srgb, var(--aqua) 18%, transparent); color: var(--aqua); }
