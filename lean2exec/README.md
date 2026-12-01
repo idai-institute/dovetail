@@ -148,6 +148,9 @@ Both run the executable and show its output; neither computes a result.
   - No port is opened on this computer, and no Cloudflare account is needed.
   - It adds a host key (only the host creates auctions), a rate limit per client and
     auction expiry.
+  - **Needs `cloudflared`:** `sudo pacman -S cloudflared` on Arch. On Ubuntu, use
+    Cloudflare's `.deb` or apt repository; `webapp/lan-cloudflare/README.md` gives the
+    commands.
 
 Mechanisms that are not computable as written (the general n-bidder second-price
 auction, `FragmentFunding`, `MultiUnit`, `Groves`) are excluded. `PLAN.md` section 3

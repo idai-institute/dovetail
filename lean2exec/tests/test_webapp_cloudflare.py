@@ -127,7 +127,8 @@ def main():
         # Missing and failing cloudflared; bad --public-url.
         r = subprocess.run([sys.executable, str(SERVER), '--no-browser', '--cloudflared', str(tmp / 'missing')],
                            capture_output=True, text=True, timeout=60)
-        ok(r.returncode != 0 and 'cloudflared is not installed' in r.stderr and 'pacman -S cloudflared' in r.stderr,
+        ok(r.returncode != 0 and 'cloudflared is not installed' in r.stderr and 'pacman -S cloudflared' in r.stderr
+           and 'cloudflared-linux-amd64.deb' in r.stderr and 'dpkg -i' in r.stderr,
            f'missing cloudflared: {r.returncode} {r.stderr}')
         broken = fake(tmp, 'broken', "print('ERR failed to request quick Tunnel: no network', file=sys.stderr); sys.exit(1)")
         r = subprocess.run([sys.executable, str(SERVER), '--no-browser', '--port', str(free_port()), '--cloudflared', str(broken)],

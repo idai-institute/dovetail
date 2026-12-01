@@ -1210,3 +1210,22 @@ imports it, so both have the same auction logic and pages):
 
 **Not yet tried with a real tunnel:** `cloudflared` is not installed on this machine.
 The first real run needs `sudo pacman -S cloudflared`.
+
+## The cloudflared dependency: install steps for Arch and Ubuntu
+
+`webapp/lan-cloudflare/` needs `cloudflared`. Its README has a new section,
+"Dependency: cloudflared", which explains:
+- **Arch Linux:** `sudo pacman -S cloudflared`, from the official `extra` repository.
+- **Ubuntu and Debian:** Cloudflare's apt repository, which also gives updates (signing
+  key `pkg.cloudflare.com/cloudflare-main.gpg`, suite `any`). Alternatively, install
+  the `.deb` from Cloudflare's GitHub releases once:
+  `cloudflared-linux-amd64.deb`, then `sudo dpkg -i`.
+- **Other systems:** a link to Cloudflare's download page.
+- **How to check the install:** `cloudflared --version`.
+- **A known conflict:** a leftover `~/.cloudflared/config.yaml` stops quick tunnels.
+
+All three download addresses were checked to respond (HTTP 200) on 2026-12-01.
+
+When `cloudflared` is missing, `server.py` now prints the Arch and Ubuntu commands. The
+top README lists the dependency next to the online auctions. The test checks that the
+message gives both.

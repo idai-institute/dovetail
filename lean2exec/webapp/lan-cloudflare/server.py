@@ -20,7 +20,7 @@ The executable computes every result, as in the single-machine demo. Each result
 page shows the exact command, so anyone can re-run it on a binary whose hash they
 checked themselves.
 
-Usage (from lean2exec/; needs cloudflared, e.g. `sudo pacman -S cloudflared`):
+Usage (from lean2exec/; needs cloudflared: see README.md, "Dependency: cloudflared"):
     python3 webapp/lan-cloudflare/server.py [--port 8767] [--binary PATH] [--no-browser]
     python3 webapp/lan-cloudflare/server.py --public-url https://NAME.example   # a tunnel you run yourself
 
@@ -89,8 +89,12 @@ def main():
     if args.public_url is None:
         cloudflared = shutil.which(args.cloudflared)
         if cloudflared is None:
-            sys.exit('cloudflared is not installed. On Arch Linux: sudo pacman -S cloudflared\n'
-                     'Other systems: https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/')
+            sys.exit('cloudflared is not installed. Install it, then run this again:\n'
+                     '  Arch Linux:      sudo pacman -S cloudflared\n'
+                     '  Ubuntu, Debian:  curl -fL -o cloudflared.deb https://github.com/cloudflare/cloudflared/'
+                     'releases/latest/download/cloudflared-linux-amd64.deb && sudo dpkg -i cloudflared.deb\n'
+                     '                   (or Cloudflare\'s apt repository, for updates: see webapp/lan-cloudflare/README.md)\n'
+                     '  Other systems:   https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/')
     public = urlparse(args.public_url or 'https://pending.invalid')
     if public.scheme != 'https' or not public.hostname or public.path not in ('', '/'):
         sys.exit('--public-url must be an https:// address with no path, e.g. https://auctions.example.org')

@@ -33,14 +33,8 @@ participant's phone or laptop ──HTTPS──▶ Cloudflare ◀──outgoing 
 
 ## Running it
 
-1. **Install `cloudflared` once.** On Arch Linux it's in the official repositories:
-
-   ```sh
-   sudo pacman -S cloudflared
-   ```
-
-   Downloads for other systems:
-   https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/
+1. **Install `cloudflared` once.** See [Dependency: cloudflared](#dependency-cloudflared)
+   below.
 2. **Build the executable** (`lake build` in `lean2exec/`).
 3. **From `lean2exec/`, start the server:**
 
@@ -68,6 +62,44 @@ Options:
   Cloudflare tunnel on your own domain, instead of starting a quick one.
 
 The laptop must stay on and awake while an auction runs.
+
+## Dependency: cloudflared
+
+This is the only dependency beyond Python 3.9 or later (standard library only) and the
+built executable. `cloudflared` is Cloudflare's tunnel client, a single program with no
+account or configuration needed for quick tunnels.
+
+**Arch Linux:** it's in the official `extra` repository.
+
+```sh
+sudo pacman -S cloudflared
+```
+
+**Ubuntu and Debian:** from Cloudflare's apt repository, which also gives updates:
+
+```sh
+sudo mkdir -p --mode=0755 /usr/share/keyrings
+curl -fsSL https://pkg.cloudflare.com/cloudflare-main.gpg | sudo tee /usr/share/keyrings/cloudflare-main.gpg >/dev/null
+echo 'deb [signed-by=/usr/share/keyrings/cloudflare-main.gpg] https://pkg.cloudflare.com/cloudflared any main' \
+  | sudo tee /etc/apt/sources.list.d/cloudflared.list
+sudo apt-get update && sudo apt-get install cloudflared
+```
+
+Or install the package from Cloudflare's GitHub releases once, without updates:
+
+```sh
+curl -fL -o cloudflared.deb https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb
+sudo dpkg -i cloudflared.deb
+```
+
+**Other systems:**
+https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/
+
+**Check:** `cloudflared --version` prints its version. If `cloudflared` is missing,
+`server.py` stops at startup and prints these instructions in short.
+
+If `~/.cloudflared/config.yaml` (or `config.yml`) exists, from an earlier named-tunnel
+setup, quick tunnels may not start. Move it aside while using this server.
 
 ## What is added for online use
 
