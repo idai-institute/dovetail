@@ -1,4 +1,4 @@
-name: Downstream consumer
+name: "library: downstream consumer"
 on:
   pull_request:
     paths:

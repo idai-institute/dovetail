@@ -1,4 +1,4 @@
-name: Agent workflow
+name: "exchange: agent protocol workflow"
 on:
   pull_request:
     paths:

@@ -1,4 +1,4 @@
-name: Rust and WebAssembly (stale, manual only)
+name: "rust: Rust and WebAssembly (stale, manual only)"
 # The Rust channel-machine prototype (rust/) is a retired direction: kept for
 # reference, not developed, not checked on pull requests or in Validate. Run it
 # by hand from the Actions tab if you need to know whether it still builds.

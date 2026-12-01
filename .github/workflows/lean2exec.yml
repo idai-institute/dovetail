@@ -1,4 +1,4 @@
-name: lean2exec
+name: "lean2exec: build and tests"
 # Builds the downstream lean2exec package (dovetail-auctions) whenever the library it
 # imports, or the package itself, changes. `lake build` runs the guarantee and
 # compiled-code audit (AuditGuarantees.lean), so a renamed or weakened cited theorem,
