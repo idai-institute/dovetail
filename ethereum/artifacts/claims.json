@@ -6,7 +6,10 @@
     "DovetailEthereum.Ballot.failed_frame_rollback",
     "DovetailEthereum.Ballot.message_refinement",
     "DovetailEthereum.Ballot.trace_refinement",
-    "DovetailEthereum.Ballot.finalized_trace_tally"
+    "DovetailEthereum.Ballot.finalized_trace_tally",
+    "DovetailEthereum.Ballot.Creation.constructor_refinement",
+    "DovetailEthereum.Ballot.Creation.deployment_refinement",
+    "DovetailEthereum.Ballot.getter_refinement"
   ],
   "declarations": {
     "Blanc.CoveredFork": {
@@ -133,6 +136,10 @@
       "module": "Dovetail.Ethereum.Ballot",
       "sha256": "5e564f3d685870753abd1b20f9c0a6fdd7960077159732d8ad2fb65bdf5481a1"
     },
+    "Dovetail.Ethereum.Ballot.State.Finalized": {
+      "module": "Dovetail.Ethereum.Ballot",
+      "sha256": "71f5b21980009261bf086736686e8e9156a2ce03dfb3935c77242bae5afe5107"
+    },
     "Dovetail.Ethereum.Ballot.State.choice": {
       "module": "Dovetail.Ethereum.Ballot",
       "sha256": "49bcb5b5426c4ce99245ff657489a19b6b841f19b8b0de86f1ba3b2602cf327d"
@@ -160,6 +167,10 @@
     "Dovetail.Ethereum.Ballot.instDecidableAccepts": {
       "module": "Dovetail.Ethereum.Ballot",
       "sha256": "fed90b09d726c5ef76e1136a69239f934b0a3d701f30f90495a798334feeb3bf"
+    },
+    "Dovetail.Ethereum.Ballot.instDecidableFinalized": {
+      "module": "Dovetail.Ethereum.Ballot",
+      "sha256": "4c8d0cfe797aa6abd133750ee8dcb843a5b991db4c421e2453f5d651933f3ed2"
     },
     "Dovetail.Ethereum.Ballot.packedResult": {
       "module": "Dovetail.Ethereum.BallotStorage",
@@ -209,9 +220,85 @@
       "module": "DovetailEthereum.Ballot.Specification",
       "sha256": "855d5f4bc138c4ba3016b3c94e1a5fa7f3df84498c4a46b248cadfb6bffebde5"
     },
+    "DovetailEthereum.Ballot.Creation.arguments": {
+      "module": "DovetailEthereum.Ballot.Creation.Input",
+      "sha256": "acb54b74f2ad0b8494463f1f4bb85eaa71874b5eabccce08043c5d46efbacf90"
+    },
+    "DovetailEthereum.Ballot.Creation.arguments._proof_1": {
+      "module": "DovetailEthereum.Ballot.Creation.Input",
+      "sha256": "2d9513e881f5e017459181ce29b0ffd65f276fb17d5a6ce5ca5c0b1b9da49d19"
+    },
+    "DovetailEthereum.Ballot.Creation.code": {
+      "module": "DovetailEthereum.Ballot.Creation.Cert",
+      "sha256": "38851faba06ecd11b38cb3955c50e01115dbe4aa927fdd551dee94d184bd0214"
+    },
+    "DovetailEthereum.Ballot.Creation.constructor_refinement": {
+      "module": "DovetailEthereum.Ballot.Creation.Refinement",
+      "sha256": "bff26c01380305dc989bd1d263e1413d2672af74274ab98f18b3baa2ad50ca54"
+    },
+    "DovetailEthereum.Ballot.Creation.deployment_refinement": {
+      "module": "DovetailEthereum.Ballot.Creation.Settlement",
+      "sha256": "bc42e40370d4dd3ccaacdce996d83a3cae2bf208920709890df54091fd8323b2"
+    },
+    "DovetailEthereum.Ballot.Creation.inputCode": {
+      "module": "DovetailEthereum.Ballot.Creation.Input",
+      "sha256": "6f0118b32654eb7a5a65b96fe71aa68ed15f17e010f69d50e78a6aac23c5827a"
+    },
     "DovetailEthereum.Ballot.FrameStart": {
       "module": "DovetailEthereum.Ballot.Specification",
       "sha256": "10e642e0962105c789932994a674a04a3429db0dd79be5c264a5e3ea000a5417"
+    },
+    "DovetailEthereum.Ballot.Getter": {
+      "module": "DovetailEthereum.Ballot.GetterTypes",
+      "sha256": "e90c3e27b24e7d67a27cd46046d8085f9261e87920497553ea7432ffe9af513e"
+    },
+    "DovetailEthereum.Ballot.Getter.casesOn": {
+      "module": "DovetailEthereum.Ballot.GetterTypes",
+      "sha256": "3503325a392db2b70ab98705d90ff86b9c353df5c795f79a1f3126ae745ab1fb"
+    },
+    "DovetailEthereum.Ballot.Getter.choices": {
+      "module": "DovetailEthereum.Ballot.GetterTypes",
+      "sha256": "f6d5682518456d83b411d39ed34f3d5b0bc9a55d788dacd97b40cfaa2f48388f"
+    },
+    "DovetailEthereum.Ballot.Getter.finalized": {
+      "module": "DovetailEthereum.Ballot.GetterTypes",
+      "sha256": "0286c4d1bc7c9adae2404debd51acdb9b73c9191ecf3d7a68eaa805aa260ef2c"
+    },
+    "DovetailEthereum.Ballot.Getter.participant": {
+      "module": "DovetailEthereum.Ballot.GetterTypes",
+      "sha256": "ea7bfffb78305fb7712f60e3351f2fb69ae42fc59c99ac0b7e535bee8e08dd88"
+    },
+    "DovetailEthereum.Ballot.Getter.rec": {
+      "module": "DovetailEthereum.Ballot.GetterTypes",
+      "sha256": "bbaf57bef14a873c91de5f093183b890dffc4ebf00c27bf20aefa4c657262a6e"
+    },
+    "DovetailEthereum.Ballot.Getter.root": {
+      "module": "DovetailEthereum.Ballot.GetterTypes",
+      "sha256": "8106a861c13947806ff6430de6225ca20b0c409c8ac2eccaa30f64efcca1ed7b"
+    },
+    "DovetailEthereum.Ballot.Getter.selector": {
+      "module": "DovetailEthereum.Ballot.GetterTypes",
+      "sha256": "754bf1fd97845d88d9f6e66b2a80c7feefe4b46663a567b5bc23feb63e6ea3ad"
+    },
+    "DovetailEthereum.Ballot.Getter.selector.match_1": {
+      "module": "DovetailEthereum.Ballot.GetterTypes",
+      "sha256": "ba6376598576896cb1f5bd07ce9839b81607c0c05f411b9d210f262652fd161e"
+    },
+    "DovetailEthereum.Ballot.Getter.signed": {
+      "module": "DovetailEthereum.Ballot.GetterTypes",
+      "sha256": "1a848c2d0bf5147394a1af0068f56692e82e8b78e0032872a6c6ff7980dc6503"
+    },
+    "DovetailEthereum.Ballot.Getter.specification": {
+      "module": "DovetailEthereum.Ballot.GetterTypes",
+      "sha256": "3fcc0bc39fd3c5d8af0a794e7b8f92e00e4747a900272a68e5dbbf04ca75dd2e"
+    },
+    "DovetailEthereum.Ballot.Getter.value": {
+      "module": "DovetailEthereum.Ballot.GetterTypes",
+      "sha256": "8d70027424da82446b4882dd61a023a8015914b80e05685f53805b73435b20d3"
+    },
+    "DovetailEthereum.Ballot.Getter.winningChoice": {
+      "module": "DovetailEthereum.Ballot.GetterTypes",
+      "sha256": "f6bbd2cf067aa3223b6773552259ca8f5a3e3c2eae37819898cb5e7cd0ee854f"
     },
     "DovetailEthereum.Ballot.MessageTrace": {
       "module": "DovetailEthereum.Ballot.Trace",
@@ -241,6 +328,10 @@
       "module": "DovetailEthereum.Ballot.Trace",
       "sha256": "6a457b2ff53acee58612d3f628c588b15740ff92d32f9c67f6744bd1862ea2ce"
     },
+    "DovetailEthereum.Ballot.abiBool": {
+      "module": "DovetailEthereum.Ballot.GetterWords",
+      "sha256": "e19ce2cea0f3f4a62adff45f9ad63b57b77d47eaa823bc5f766ec4fd8e5ce572"
+    },
     "DovetailEthereum.Ballot.arbitrary_attestation_refinement": {
       "module": "DovetailEthereum.Ballot.Arbitrary",
       "sha256": "7272cc29132fbf889c6018f44af0188ad1863c93ed44186d8d46f72ea9dcd802"
@@ -264,6 +355,14 @@
     "DovetailEthereum.Ballot.finalized_trace_tally": {
       "module": "DovetailEthereum.Ballot.Trace",
       "sha256": "3702400356a02c470dd570858009ff1ddecac99def190022b8095b0b3d51e35a"
+    },
+    "DovetailEthereum.Ballot.getter_refinement": {
+      "module": "DovetailEthereum.Ballot.Getters",
+      "sha256": "df72f5436e17e17db9e286cbeb96e636bf07093b723ab3a5a0bb255e555e9a86"
+    },
+    "DovetailEthereum.Ballot.instFintypeGetter._proof_1": {
+      "module": "DovetailEthereum.Ballot.GetterTypes",
+      "sha256": "0f263066e2bedcc565a1eca5dd2336702ad0d52d794e32d3fe5e609cb21051bf"
     },
     "DovetailEthereum.Ballot.message_refinement": {
       "module": "DovetailEthereum.Ballot.Settlement",
@@ -1540,6 +1639,10 @@
     "Jaune.Devm.getOrigStorVal": {
       "module": "Jaune.Machine",
       "sha256": "27d3313d9ffc98b150696f44ba3aaf8bca637844aebe2393fba56be892c4a428"
+    },
+    "Jaune.Devm.getStor": {
+      "module": "Jaune.Machine",
+      "sha256": "c925007e0a88f4b14b797c07f7721f3fba94421f2fd9745f7daa0358e33a59a5"
     },
     "Jaune.Devm.getStorVal": {
       "module": "Jaune.Machine",
@@ -7417,6 +7520,10 @@
       "module": "Jaune.Precompiles",
       "sha256": "63c88171380c5b83a1eaff93c27f57ce714c3541cb6cdf0bd0675bd02aac8d47"
     },
+    "Jaune.processCreateMessage": {
+      "module": "Jaune.Sufficiency",
+      "sha256": "1214ad58de6533ad9764f3bc6b4322551c4db91b333675655d3953d8e52ede99"
+    },
     "Jaune.processCreateMessage.chargeCodeGas": {
       "module": "Jaune.Execution",
       "sha256": "4e1c9ae4bea191e399f640abbbbfa7aaf762de21dc8e4c884232739ff35e2dee"
@@ -7871,6 +7978,10 @@
       "module": "Init.Data.Array.Basic",
       "sha256": "ded440175ea2029f1632653f610d3e75395f73bb06c820ba62a7d6403ccb3f5c"
     },
+    "Array.toList": {
+      "module": "Init.Prelude",
+      "sha256": "062e22811a6b120b475a18b19068138d4eb3bb5c153263c57a89296a3593424e"
+    },
     "BEq.beq": {
       "module": "Init.Prelude",
       "sha256": "c9b53bf64512093ec4105ef65cb431d9af692d31bcc620e0553d2f22b42b3fdb"
@@ -7947,6 +8058,10 @@
       "module": "Init.Prelude",
       "sha256": "1c5607136e5100990dcbbf11ec9b9f53e5e5994b496a48ad2d828adc6036afac"
     },
+    "ByteArray.data": {
+      "module": "Init.Prelude",
+      "sha256": "ecd6bc27e4cb413865bf235e92de1ab5ec1df7ddea2692bb44c84fd9c515c710"
+    },
     "ByteArray.instAppend": {
       "module": "Init.Data.ByteArray.Basic",
       "sha256": "90d5530d858297f1b5b8bef5db747d6fcff6fc746a2f9805d6a90ab6a391a326"
@@ -7962,6 +8077,10 @@
     "ByteArray.size": {
       "module": "Init.Prelude",
       "sha256": "747599900b403591f775c9433f1ccca16ad73f60bc37db4cddf742960b5aa8bf"
+    },
+    "ByteArray.toList": {
+      "module": "Init.Data.ByteArray.Basic",
+      "sha256": "fa25f247de89a20813ca891b300fd2d742eb4b689cf5d3a49e395fd6b05c4114"
     },
     "Char": {
       "module": "Init.Prelude",
@@ -8686,6 +8805,10 @@
     "Nat.decidableExistsFin": {
       "module": "Init.Data.Nat.Lemmas",
       "sha256": "74ec7a465e34bd2fc5b01d602e151005173570f4efbfc5151f1aabcda8d27cad"
+    },
+    "Nat.decidableForallFin": {
+      "module": "Init.Data.Nat.Lemmas",
+      "sha256": "d0df49342d8719ae2aa8da45b672e10ee9f23b55ce7046c69ce215359373ba39"
     },
     "Nat.hasNotBit": {
       "module": "Init.Data.Nat.Bitwise.Basic",

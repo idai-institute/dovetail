@@ -7,7 +7,8 @@ hand-maintained second copy of the specification.
 
 The target is the exact `UnanimousBallot.sol` runtime compiled with solc 0.8.39,
 optimizer runs 200, Paris instructions and no metadata trailer. The runtime has
-1,634 bytes. `artifacts/manifest.json` records its SHA-256, creation bytes, ABI,
+1,634 bytes; its constructor has 2,459 bytes plus five 32-byte ABI arguments.
+`artifacts/manifest.json` records its SHA-256, creation bytes, ABI,
 source digest, compiler settings and storage layout.
 
 ## Evidence boundaries
@@ -35,17 +36,23 @@ source digest, compiler settings and storage layout.
 - `Ballot/Trace.lean` composes those messages into traces and derives the tally
   guarantee when one account signs only independently certified tallies. The
   trace requires the exact code, supported forks and storage-preserving ambient
-  activity; it starts from represented storage, not a proved constructor.
-- `Ballot/Views.lean` proves state preservation for the getter entries.
+  activity and represented storage.
+- `Ballot/Creation/Refinement.lean` checks the exact constructor input, ABI
+  decoding, guard paths, four storage writes and runtime return. Appending
+  the approved ABI arguments preserves the checked executable prefix and jumps.
+  `Ballot/Creation/Settlement.lean` proves that clean actual CREATE settlement
+  installs that runtime with the complete empty-registry representation.
+- `Ballot/Getters.lean` proves all eleven getters' complete public-call return
+  values, including the computed finalization flag, and state preservation.
 - `Audit.lean` audits the actual dependency bodies of every imported first-party
   declaration; only the three standard Lean logical axioms are allowed.
 - `Ballot/Specification.lean` defines the required storage refinement and
   successful-execution propositions. A proposition definition is not a proof.
 
-**Constructor initialization, getter return values, event correspondence and
-sufficient-gas progress remain unproved.** Storage safety does not imply that
-accepted calls succeed, nor does it establish initialization from creation
-bytecode. This package does not currently authorize a stronger deployment
+**Event correspondence and sufficient-gas progress remain unproved.** The
+constructor theorem proves the result of a clean deployment; it does not assert
+that every deployment attempt succeeds. Storage safety does not imply that
+accepted calls succeed. This package does not currently authorize a stronger deployment
 claim than `ethereum-ballot-v1`.
 
 ## Reproduce artifacts
@@ -59,7 +66,7 @@ python3 ethereum/generate.py --solc /path/to/solc --blanc /path/to/blanc --check
 
 Omit `--check` to regenerate the committed inputs. The generator checks the
 compiler and generator identities, compiles the first-party contract and refuses
-a runtime digest different from the current proof target. The compiler and
+a runtime or creation digest different from the current proof targets. The compiler and
 Python generator are not part of the logical argument: the Lean certificate
 checker checks the resulting literal bytes independently.
 
@@ -94,8 +101,8 @@ Use a fresh report path. The checker inventories the actual compiled dependency
 graph, freezes independent copies of its modules, and rechecks each module in
 dependency order. Kernel replay and the axiom walk run in separate processes;
 this avoids retaining two imported environments in one process. It also checks
-that the compiled `code` literal equals `artifacts/runtime.hex`. It compares
-seven expected theorem types and their complete in-scope semantic dependency
+that the compiled runtime and constructor literals equal their respective
+artifact files. It compares ten expected theorem types and their complete in-scope semantic dependency
 closure with `artifacts/claims.json`. This binds definitions, inductive
 constructors and recursors as well as theorem names: a valid proof of a
 redefined specification must fail. Theorem proof bodies may change while their
@@ -141,5 +148,5 @@ After building, the native rejection tests require an explicit bounded invocatio
 DOVETAIL_EVM_CHECKS=1 python3 scripts/resource_limited_run.py -- python3 -m pytest -q ethereum/tests/test_native.py
 ```
 
-Run that command from the repository root. It checks exact runtime binding and
+Run that command from the repository root. It checks exact runtime and constructor binding and
 rejects altered bytes, extra axioms and an intentionally forged stored proof.

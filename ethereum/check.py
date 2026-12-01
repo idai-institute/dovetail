@@ -24,8 +24,9 @@ TARGET = "DovetailEthereum.Audit"
 
 CLAIMS = ["DovetailEthereum.Ballot." + name for name in (
     "attestation_refinement", "arbitrary_attestation_refinement", "runtime_other_preserves_state",
-    "failed_frame_rollback", "message_refinement", "trace_refinement", "finalized_trace_tally")]
-REMAINING = ["constructor", "getter return values and event correspondence", "sufficient-gas progress"]
+    "failed_frame_rollback", "message_refinement", "trace_refinement", "finalized_trace_tally",
+    "Creation.constructor_refinement", "Creation.deployment_refinement", "getter_refinement")]
+REMAINING = ["event correspondence", "sufficient-gas progress"]
 
 
 def canonical_digest(value) -> str:
@@ -208,7 +209,7 @@ def validate_results(module: str, replay: dict, audit: dict) -> None:
         raise ValueError("Invalid independent axiom audit result")
 
 
-def verify_inputs() -> str:
+def verify_inputs() -> tuple[str, str]:
     """Check that the manifest still describes the committed code and Solidity input."""
     manifest = json.loads((ROOT / "artifacts/manifest.json").read_text())
     runtime = (ROOT / "artifacts/runtime.hex").read_text().strip()
@@ -224,12 +225,12 @@ def verify_inputs() -> str:
             raise ValueError("Manifest does not match the committed " + kind + " bytes")
     if manifest.get("source_sha256") != sha256(ROOT.parent / "exchange/src/pxc/dovetail/contracts/UnanimousBallot.sol"):
         raise ValueError("Manifest does not match the Solidity source; regenerate and review the proof target")
-    return runtime
+    return runtime, creation
 
 
 def check() -> dict:
     started = time.time()
-    runtime = verify_inputs()
+    runtime, creation = verify_inputs()
     inputs = sources()
     source_snapshot = snapshot(inputs)
     subprocess.run(["lake", "build"], cwd=ROOT, check=True, stdout=sys.stderr)
@@ -254,15 +255,18 @@ def check() -> dict:
             report["axiom_audit"] = audited
             reports.append(report)
             print(f"Replayed {index + 1}/{len(rows)}: {row['module']}", file=sys.stderr, flush=True)
-        bound = checked_command(["--bind-runtime", "DovetailEthereum.Ballot.Entry", runtime],
-                                checker=frozen / "checker", environment=environment)
-        if (bound.get("status") != "runtime-bound" or bound.get("module") != "DovetailEthereum.Ballot.Entry"
-                or bound.get("bytes") != len(bytes.fromhex(runtime))):
-            raise ValueError("Runtime artifact was not bound to the checked code literal")
+        for kind, module, code in (("runtime", "DovetailEthereum.Ballot.Entry", runtime),
+                                   ("creation", "DovetailEthereum.Ballot.Creation.Lift", creation)):
+            bound = checked_command(["--bind-" + kind, module, code],
+                                    checker=frozen / "checker", environment=environment)
+            if (bound.get("status") != kind + "-bound" or bound.get("module") != module
+                    or bound.get("bytes") != len(bytes.fromhex(code))):
+                raise ValueError(kind.capitalize() + " artifact was not bound to the checked code literal")
     if snapshot(artifacts(rows)) != before or snapshot(sources()) != source_snapshot:
         raise ValueError("Proof source or compiled artifacts changed during replay; no evidence issued")
-    return {"schema_version": "dovetail-ethereum-module-check-v2", "status": "partial",
+    return {"schema_version": "dovetail-ethereum-module-check-v3", "status": "partial",
             "runtime_sha256": hashlib.sha256(bytes.fromhex(runtime)).hexdigest(),
+            "creation_sha256": hashlib.sha256(bytes.fromhex(creation)).hexdigest(),
             "replay_scope": SCOPE, "covered_forks": ["prague", "osaka", "bpo1", "bpo2"],
             "compiled_artifacts": before, "sources": source_snapshot, "claim_binding": claim_binding,
             "modules": reports, "elapsed_seconds": round(time.time() - started, 3),
@@ -295,7 +299,7 @@ def main() -> None:
     with args.report.open("x") as stream:
         stream.write(json.dumps(report, indent=2, sort_keys=True) + "\n")
     print(json.dumps({key: report[key] for key in
-                      ("schema_version", "status", "runtime_sha256", "complete_registry_refinement")}, sort_keys=True))
+                      ("schema_version", "status", "runtime_sha256", "creation_sha256", "complete_registry_refinement")}, sort_keys=True))
 
 
 if __name__ == "__main__":
