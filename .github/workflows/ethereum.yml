@@ -35,7 +35,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   replay:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.CI_RUNNER || 'idai-box1' }}
     timeout-minutes: 90
     env:
       LEAN_NUM_THREADS: '1'
