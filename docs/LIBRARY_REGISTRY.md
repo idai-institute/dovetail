@@ -4,8 +4,10 @@ Dovetail discovers published protocols through a default signed registry at
 `github://idai-institute/dovetail`. GitHub Releases stores the catalog, source
 bundles and TUF metadata; a database or continuously running registry server is
 not required. The authoritative sources and contribution reviews remain in this
-repository. [Library submissions](LIBRARY_CONTRIBUTIONS.md) prepare a pull request;
-maintainers publish reviewed source versions separately.
+repository. [`dovetail library submit`, `prepare`, `export` and
+`publish`](LIBRARY_CONTRIBUTIONS.md) prepare a contribution and open a draft pull
+request; maintainers use `dovetail registry publish` to distribute reviewed source
+versions separately.
 
 The registry uses the repository's existing visibility. While it is private,
 authenticate `gh` with read access or set `DOVETAIL_GITHUB_TOKEN` in the

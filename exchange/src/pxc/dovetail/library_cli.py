@@ -1,6 +1,7 @@
 """Convenient CLI aliases for the typed library and registry tools."""
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 from .encoding import decode
@@ -8,7 +9,7 @@ from .errors import DovetailError, require
 
 
 def configure(commands):
-    library = commands.add_parser("library", help="discover, install and pin published or local protocols")
+    library = commands.add_parser("library", help="discover, install, pin and contribute protocols")
     library.set_defaults(library_action="search", query="", source="dovetail", version=None, offline=False, kind=None, limit=20)
     actions = library.add_subparsers(dest="library_action")
     search = actions.add_parser("search")
@@ -32,6 +33,26 @@ def configure(commands):
     update.add_argument("--source", default="dovetail")
     lock = actions.add_parser("lock")
     lock.add_argument("project")
+    submit = actions.add_parser("submit", help="record an unchecked contribution without running or publishing it")
+    submit.add_argument("--json", required=True, help="proposal JSON; '-' reads standard input")
+    actions.add_parser("submissions", help="list this identity's local contributions")
+    for action, help_text in (
+        ("submission", "inspect a contribution's status and next actions"),
+        ("prepare", "create an isolated review commit without running proofs or pushing"),
+        ("export", "read a proposal or prepared patch in character-offset chunks"),
+        ("publish", "push the reviewed contribution branch and open a draft GitHub PR"),
+    ):
+        parser = actions.add_parser(action, help=help_text, description=help_text)
+        parser.add_argument("submission", help="immutable submission digest returned by submit")
+        if action == "export":
+            parser.add_argument("--artifact", choices=["proposal", "patch"], default="proposal")
+            parser.add_argument("--offset", type=int, default=0, help="character offset into the artifact")
+            parser.add_argument("--limit", type=int, default=65536, help="maximum characters to return (up to 262144)")
+        if action == "publish":
+            parser.add_argument("--expected-commit", required=True, help="exact prepared commit inspected for review")
+            parser.add_argument("--expected-repository", required=True, help="GitHub OWNER/REPO matching the push remote")
+            parser.add_argument("--remote", default="origin")
+            parser.add_argument("--base", default="main")
     registry = commands.add_parser("registry", help="manage explicit library sources and publisher trust")
     registry.set_defaults(registry_action="list")
     actions = registry.add_subparsers(dest="registry_action")
@@ -64,13 +85,26 @@ def configure(commands):
     publish.add_argument("--expected-commit", required=True)
 
 
+def json_arguments(value):
+    raw = sys.stdin.read(4_194_305) if value == "-" else value
+    require(len(raw.encode("utf-8")) <= 4_194_304, "input_limit", "Tool arguments exceed 4 MiB.")
+    arguments = decode(raw)
+    require(isinstance(arguments, dict), "invalid_arguments", "Tool arguments must be a JSON object.")
+    return arguments
+
+
 def invocation(args):
     if args.command == "library":
         action = args.library_action or "search"
+        if action == "submit":
+            return "library.submit", json_arguments(args.json)
         names = {"search": ("query", "source", "version", "offline", "kind", "limit"),
                  "show": ("entry", "version", "offline"), "install": ("entry", "version", "offline", "prepare"),
                  "update": ("source",), "lock": ("project",),
-                 "upgrade": ("entry", "version", "offline", "project", "expected_spec_digest")}[action]
+                 "upgrade": ("entry", "version", "offline", "project", "expected_spec_digest"),
+                 "submissions": (), "submission": ("submission",), "prepare": ("submission",),
+                 "export": ("submission", "artifact", "offset", "limit"),
+                 "publish": ("submission", "expected_commit", "expected_repository", "remote", "base")}[action]
     else:
         action = args.registry_action or "list"
         names = {"list": (), "add": ("name", "url", "trust_root"), "add-local": ("name", "path"),

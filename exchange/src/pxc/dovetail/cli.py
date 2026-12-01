@@ -7,7 +7,6 @@ import os
 import sys
 from pathlib import Path
 
-from .encoding import decode
 from .errors import DovetailError, require
 from .service import Service
 
@@ -104,12 +103,7 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command in {"verify", "build"}:
             tool, arguments = "candidate." + args.command, {"project": args.project, "idempotency_key": args.idempotency_key}
         else:
-            raw = sys.stdin.read(4_194_305) if args.json == "-" else args.json
-            if len(raw.encode("utf-8")) > 4_194_304:
-                raise DovetailError("input_limit", "Tool arguments exceed 4 MiB.")
-            arguments = decode(raw)
-            if not isinstance(arguments, dict):
-                raise DovetailError("invalid_arguments", "Tool arguments must be a JSON object.")
+            arguments = library_cli.json_arguments(args.json)
             tool = "project.create" if args.command == "init" else args.tool
             if args.command == "init":
                 require(args.version is None or args.library_entry is not None, "library_reference_required", "Use --from with --version to select the protocol being pinned.")
