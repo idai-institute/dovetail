@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -220,12 +221,41 @@ def cmd_serve(args: argparse.Namespace) -> int:
     from .service import standalone_app
 
     lib = _library(args)
+    if args.open_submissions:
+        from pxc.core.models import AGENT_ID
+        if not AGENT_ID.fullmatch(args.open_submissions):
+            print(f"--open-submissions: not an agent id: {args.open_submissions!r}", file=sys.stderr)
+            return 2
+        lib.open_agent = args.open_submissions
     app = standalone_app(lib)
     mode = f"store {lib.root}" if lib.writable else f"catalog {lib.catalog_dir} (read only)"
+    if lib.writable and lib.open_agent:
+        mode += f", open submissions as {lib.open_agent!r}"
     print(f"library {lib.library_id} ({mode}) at http://{args.host}:{args.port}/library/mcp "
           f"and /library/api", file=sys.stderr)
     uvicorn.run(app, host=args.host, port=args.port, log_level="warning")
     return 0
+
+
+def cmd_trust(args: argparse.Namespace) -> int:
+    from .trust import TrustError, trust_entry
+    trusted = args.trusted or [x for x in os.environ.get("PXC_TRUSTED_LIBRARIES", "").split(",") if x]
+    if not trusted:
+        print("error: name the libraries you trust: --trusted <library id> (or $PXC_TRUSTED_LIBRARIES)",
+              file=sys.stderr)
+        return 2
+    try:
+        receipt = trust_entry(args.url, args.entry, trusted, recheck=args.recheck)
+    except TrustError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
+    text = receipt.model_dump_json(indent=2)
+    if args.out:
+        Path(args.out).write_text(text + "\n")
+    print(text if args.json else (f"trusted: {args.entry} from {receipt.report['library_id']} "
+                                  f"({receipt.report['trusted_on']})" if receipt.ok
+                                  else f"NOT trusted: {args.entry}: {receipt.error}"))
+    return 0 if receipt.ok else 1
 
 
 def register(subparsers: Any) -> None:
@@ -295,10 +325,22 @@ def register(subparsers: Any) -> None:
     p = command("add-admin", cmd_add_admin, "issue an admin (human reviewer) bearer token")
     p.add_argument("name")
     p.add_argument("--token")
+    p = command("trust", cmd_trust, "trust a remote library's machine check of an entry (optionally recheck)")
+    p.add_argument("entry")
+    p.add_argument("--url", default=os.environ.get("PXC_LIBRARY_API"), required=not os.environ.get("PXC_LIBRARY_API"),
+                   help="the library REST API, e.g. http://10.6.0.1:8702/library/api (default $PXC_LIBRARY_API)")
+    p.add_argument("--trusted", action="append", help="a library id you trust (repeat; default "
+                                                      "$PXC_TRUSTED_LIBRARIES, comma-separated)")
+    p.add_argument("--recheck", action="store_true", help="also compile the source with the local Lean")
+    p.add_argument("--out", help="write the library-trust receipt (JSON) here")
+    p.add_argument("--json", action="store_true", help="print the receipt")
     p = command("serve", cmd_serve, "serve MCP (/library/mcp) and REST (/library/api)")
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--port", type=int, default=8702)
     p.add_argument("--library-id", default=DEFAULT_LIBRARY_ID)
+    p.add_argument("--open-submissions", nargs="?", const="anonymous", default=None, metavar="AGENT",
+                   help="accept submissions without a token, under agent id AGENT (default anonymous); "
+                        "bind only to a private network")
 
 
 def _guard(func: Any, args: argparse.Namespace) -> int:

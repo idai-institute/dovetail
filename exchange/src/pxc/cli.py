@@ -10,6 +10,7 @@ from .core.config import load_env
 AREAS = (
     "pxc.exchange.cli",
     "pxc.library.cli",
+    "pxc.author.cli",
     "pxc.lean.cli",
     "pxc.gateway.cli",
     "pxc.agents.cli",
