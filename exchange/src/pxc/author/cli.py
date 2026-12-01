@@ -23,18 +23,24 @@ def cmd_serve(args: argparse.Namespace) -> int:
     from .rest import build_app
     from .service import Author, LibraryClient
 
-    check_coder(args.coder, allow_unverified=args.allow_unverified)
+    if args.replay:
+        from .replay import Recording
+        recording = Recording.load(args.replay)
+        coder, coder_name = recording.coder, recording.describe()
+    else:
+        check_coder(args.coder, allow_unverified=args.allow_unverified)
 
-    def coder(tracker):
-        return make_coder(args.coder, tracker, allow_unverified=args.allow_unverified, cache=NoCache())
+        def coder(tracker):
+            return make_coder(args.coder, tracker, allow_unverified=args.allow_unverified, cache=NoCache())
+        coder_name = args.coder
 
     library = LibraryClient(args.library_url, os.environ.get("PXC_AUTHOR_LIBRARY_TOKEN")) if args.library_url \
         else None
     author = Author(Path(args.state), LeanToolkit(), coder, library=library, max_turns=args.max_turns,
                     max_usd=args.max_usd)
-    info = {"coder": args.coder, "library": args.library_url, "max_turns": args.max_turns, "max_usd": args.max_usd}
+    info = {"coder": coder_name, "library": args.library_url, "max_turns": args.max_turns, "max_usd": args.max_usd}
     app = build_app(author, info)
-    print(f"author ({args.coder}) at http://{args.host}:{args.port}/author/api, submitting to "
+    print(f"author ({coder_name}) at http://{args.host}:{args.port}/author/api, submitting to "
           f"{args.library_url or 'no library'}", file=sys.stderr)
     uvicorn.run(app, host=args.host, port=args.port, log_level="warning")
     return 0
@@ -117,6 +123,14 @@ def cmd_show(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_export(args: argparse.Namespace) -> int:
+    """Save a session's model runs: the recording `pxc author serve --replay FILE` plays back."""
+    recording = _call(args, "GET", f"/sessions/{args.id}/runs")
+    Path(args.out).write_text(json.dumps(recording, indent=1))
+    print(f"{args.out}: {len(recording['runs'])} runs of {args.id}")
+    return 0
+
+
 def cmd_list(args: argparse.Namespace) -> int:
     for s in _call(args, "GET", "/sessions")["sessions"]:
         print(f"{s['session_id']}  {s['state']:12} {s['mode']:7} {s['entry_id']:40} {s['title']}")
@@ -138,6 +152,9 @@ def register(subparsers: Any) -> None:
                    help="the library REST API to submit to, e.g. http://10.6.0.1:8702/library/api")
     p.add_argument("--max-turns", type=int, default=24)
     p.add_argument("--max-usd", type=float, default=2.0, help="spending cap per model run")
+    p.add_argument("--replay", metavar="FILE",
+                   help="replay a recorded session (pxc author export) instead of calling a model: the recorded "
+                        "turns, in order, with real tools, Lean and library")
     p.set_defaults(func=cmd_serve)
 
     def client(name: str, func: Any, help_text: str) -> argparse.ArgumentParser:
@@ -172,3 +189,6 @@ def register(subparsers: Any) -> None:
     c.add_argument("--wait", action="store_true")
     c.add_argument("--lean", action="store_true", help="print only the Lean module")
     client("list", cmd_list, "list recent sessions")
+    c = client("export", cmd_export, "save a session's model runs as a recording for serve --replay")
+    c.add_argument("id")
+    c.add_argument("--out", required=True)
