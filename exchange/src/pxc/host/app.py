@@ -7,6 +7,7 @@ a separate app (`build_executor_app`) because it runs Lean and the exchange must
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -20,7 +21,7 @@ from ..core.config import load_agent_config
 from ..core.fakes import FakeLeanToolkit
 from ..core.hosting import Mounted, build_app
 from ..core.lean_api import LeanToolkit
-from ..core.models import RunResult
+from ..core.models import ExecutableBuild, Package, RunResult
 from ..exchange.server import ExchangeServer
 from ..exchange.server import build_server as build_exchange
 from ..executor.exchange_reader import ExchangeRegistry
@@ -37,12 +38,22 @@ class Host:
     runners: list[Any] = field(default_factory=list)
 
 
+FAKE_OUTPUT = "fake Lean: use --lean real to execute"
+
+
 class DemoFakeLean(FakeLeanToolkit):
-    """Fake Lean for fast demos: nothing is compiled or executed, and outputs say so."""
+    """Fake Lean for fast demos: nothing is compiled or executed, and outputs say so. A built package's runs
+    print that note in every output slot the package declares, so any package's runs complete (a data-access
+    package's single slot is `answers`)."""
+
+    def build_executable(self, package: Package, package_sha256: str, timeout_s: int = 3600) -> ExecutableBuild:
+        slots = list(package.io.outputs) if package.io and package.io.outputs else ["answers"]
+        self.run_outputs.setdefault(package.entrypoint or "", json.dumps({slot: FAKE_OUTPUT for slot in slots}))
+        return super().build_executable(package, package_sha256, timeout_s)
 
     def run_entrypoint(self, entrypoint: str, stdin: str, timeout_s: int = 600,
                        env: dict[str, Any] | None = None) -> RunResult:
-        self.run_outputs.setdefault(entrypoint, '{"answers": "fake Lean: use --lean real to execute"}')
+        self.run_outputs.setdefault(entrypoint, json.dumps({"answers": FAKE_OUTPUT}))
         return super().run_entrypoint(entrypoint, stdin, timeout_s, env)
 
 

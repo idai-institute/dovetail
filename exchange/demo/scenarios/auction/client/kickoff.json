@@ -1,0 +1,28 @@
+{
+  "steps": [
+    {
+      "tool": "draft_spec",
+      "args": {
+        "provider": "${provider}",
+        "title": "${title}",
+        "english": "${task}",
+        "library_entry": "auction/sats",
+        "params": {
+          "properties": [
+            "auction/truthful",
+            "auction/individually-rational",
+            "auction/efficient"
+          ]
+        }
+      },
+      "save": "draft"
+    },
+    {
+      "tool": "pose_problem",
+      "args": {
+        "neg_id": "${draft.neg_id}"
+      }
+    }
+  ],
+  "final": "posed ${draft.neg_id}"
+}

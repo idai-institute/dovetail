@@ -137,12 +137,15 @@ def init_world(root: Path, *, backend: str = "scripted", lean: Literal["real", "
                client_policy: dict[str, Any] | None = None, provider_policy: dict[str, Any] | None = None,
                model: str | None = None, lean_author: dict[str, Any] | None = None,
                dataset: list[dict[str, str]] | None = None, queries: list[list[str]] | None = None,
+               extra_inputs: dict[str, dict[str, Any]] | None = None,
                backend_options: dict[str, Any] | None = None,
                party_backends: dict[str, dict[str, Any]] | None = None) -> Path:
     """Create the world under `root` (must be new or empty) and return the host.toml path.
 
     `party_backends` maps an agent id to its own negotiator backend, `{"backend", "model", "options",
-    "scripts"}`, overriding `backend`, `model`, `backend_options` and `scripts` for that party."""
+    "scripts"}`, overriding `backend`, `model`, `backend_options` and `scripts` for that party. `extra_inputs` adds
+    private input files: agent id -> {input name: value}, written as `state/<agent>/inputs/<name>.json` next to
+    the data-access defaults (`dataset.json`, `queries.json`)."""
     root = root.resolve()
     root.mkdir(parents=True, exist_ok=True)
     exchanges = ["exchange-x", "exchange-y"]
@@ -208,6 +211,10 @@ def init_world(root: Path, *, backend: str = "scripted", lean: Literal["real", "
     (inputs / PROVIDER / "inputs" / "dataset.json").write_text(json.dumps(DATASET if dataset is None else dataset, indent=1))
     (inputs / CLIENT / "inputs").mkdir(parents=True, exist_ok=True)
     (inputs / CLIENT / "inputs" / "queries.json").write_text(json.dumps(QUERIES if queries is None else queries))
+    for agent, files in (extra_inputs or {}).items():
+        (inputs / agent / "inputs").mkdir(parents=True, exist_ok=True)
+        for name, value in files.items():
+            (inputs / agent / "inputs" / f"{name}.json").write_text(json.dumps(value))
     return root / "host.toml"
 
 
