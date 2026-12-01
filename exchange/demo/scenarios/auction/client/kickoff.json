@@ -6,7 +6,7 @@
         "provider": "${provider}",
         "title": "${title}",
         "english": "${task}",
-        "library_entry": "auction/sats",
+        "library_entry": "auction/sats-open",
         "params": {
           "properties": [
             "auction/truthful",

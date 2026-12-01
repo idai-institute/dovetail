@@ -144,7 +144,8 @@ def sats_bids(fixture: str) -> list[list[int]]:
 AUCTION_TASK = (
     "We are bidder 0 in the marketplace's sealed-bid auction of 5 goods: our bid gives a value to every bundle of "
     "them. The other three bids stay with the marketplace. The mechanism must be truthful, individually rational "
-    "and efficient, so that bidding our true values is safe for us. We will bid more than once.")
+    "and efficient, so that bidding our true values is safe for us. The outcome is public: everyone sees who gets "
+    "which goods and who pays what; the bids stay private. We will bid more than once.")
 
 ENG = {"dept": "eng", "count": "6", "avg_salary": "109000"}
 SALES = {"dept": "sales", "count": "5", "avg_salary": "75000"}

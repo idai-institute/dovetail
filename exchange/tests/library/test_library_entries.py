@@ -143,6 +143,6 @@ def test_search_ranks_filters_and_snippets(seeds):
     assert search(seeds, "Dovetail.Properties.DifferentialPrivacy")[0]["id"] == "differential-privacy"
     assert search(seeds, "zzzz-nothing") == []
     assert len(search(seeds)) == len(seeds) and len(search(seeds, limit=3)) == 3
-    assert {h["id"] for h in search(seeds, family="auction", kind="template")} == {"auction-sealed", "auction-sats"}
+    assert {h["id"] for h in search(seeds, family="auction", kind="template")} == {"auction-sealed", "auction-sats", "auction-sats-open"}
     assert search(seeds, reviewed=True) == [] and len(search(seeds, checked="unchecked")) == len(seeds)
     assert all("privacy" in h["tags"] for h in search(seeds, tags=["privacy"]))
