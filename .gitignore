@@ -5,6 +5,8 @@
 
 # Python environments and tooling, including symlinks to external environments
 .env
+/remote_server.key
+/remote_server.keys
 .venv
 .venv-*
 __pycache__/

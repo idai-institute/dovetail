@@ -8,6 +8,10 @@ version never substitutes for local verification.
 This workflow is implemented in `exchange/src/pxc/dovetail/`. The existing `pxc`
 commands remain available for the earlier exchange workflows.
 
+For a ready-to-present three-node voting or local-Ethereum scenario, use the
+[live demo runner](LIVE_DEMOS.md). To contribute a new protocol through the same
+tool interface, follow [library submissions](LIBRARY_CONTRIBUTIONS.md#submit-through-dovetail).
+
 ## Setup and discovery
 
 Install the Python package from `exchange/` and the repository's pinned Lean

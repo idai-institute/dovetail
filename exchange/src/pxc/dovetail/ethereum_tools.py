@@ -107,7 +107,7 @@ def install(service) -> None:
         return evm.start(service.store.home, args.fork)
 
     def stop_evm(_args):
-        local_evm()
+        require(service.local_control, "local_control_required", "Manage the disposable EVM through a local Dovetail session.")
         return evm.stop(service.store.home)
 
     def mine(args: MineArgs):

@@ -1,5 +1,8 @@
 # Dovetail documentation
 
+Start a [live voting or Ethereum demo](LIVE_DEMOS.md), or
+[submit a library contribution through Dovetail](LIBRARY_CONTRIBUTIONS.md#submit-through-dovetail).
+
 Dovetail is a Lean library for specifying protocols, their information flow and
 adversaries, and proving properties of their actual mathematical executions.
 An author or agent supplies the protocol and proofs. The checker verifies the
