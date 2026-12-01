@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Protocol
 
 from pxc.coding.workbench import rule_problems
+from pxc.lean.lock import workspace_lock
 from pxc.library.checker import LeanChecker, check_source, judge
 from pxc.library.store import Entry
 from pxc.library.submissions import SubmissionError, check_lean_text
@@ -75,7 +76,6 @@ class Checks:
         return f"Lean {info.toolchain() or 'unknown'}, Dovetail {(info.commit() or 'unknown')[:12]}"
 
     def _rules(self, session: Session, text: str) -> Verdict | None:
-        self.lean.remove_library_files([session.library_path])
         try:
             check_lean_text(text, session.library_path, session.namespace, self.tree)
         except SubmissionError as error:
@@ -86,12 +86,15 @@ class Checks:
 
     def _run(self, session: Session, text: str, check: str, label: str) -> tuple[bool, str]:
         files = {session.library_path: text if text.endswith("\n") else text + "\n"}
-        self.lean.remove_library_files(list(files))
-        try:
-            result = self.lean.run_lean_text(check, files=files, build=[session.library_module],
-                                             timeout_s=self.timeout_s, label=label)
-        finally:
-            self.lean.remove_library_files(list(files))
+        with workspace_lock(self.tree):
+            path = self.tree / session.library_path
+            if path.exists() or path.is_symlink():
+                return False, f"refusing to overwrite existing library module: {session.library_path}"
+            try:
+                result = self.lean.run_lean_text(check, files=files, build=[session.library_module],
+                                                 timeout_s=self.timeout_s, label=label)
+            finally:
+                self.lean.remove_library_files(list(files))
         diagnostics = str(getattr(result, "diagnostics", ""))
         compiled = bool(getattr(result, "ok", False)) and not re.search(r"(^|\n)\S*:\d+:\d+: error", diagnostics)
         return compiled, diagnostics

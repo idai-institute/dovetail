@@ -11,14 +11,18 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Callable
+from contextlib import nullcontext
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 import httpx2 as httpx
+from pydantic import ValidationError
 
 from pxc.core.models import CheckReceipt
+from pxc.lean.lock import workspace_lock
 
-from .store import ALLOWED_AXIOMS, Entry
+from .store import ALLOWED_AXIOMS, MODULE_PATH, Entry, LeanDecl
 
 
 class TrustError(RuntimeError):
@@ -50,14 +54,38 @@ def committed_source(base: str, entry_id: str) -> dict[str, Any] | None:
 
 def judge_record(entry: dict[str, Any]) -> list[str]:
     check = entry.get("check") or {}
+    if not isinstance(check, dict):
+        return ["the library's check record is malformed"]
     problems = []
     if check.get("status") != "machine-checked":
         problems.append(f"the library's check status is {check.get('status')!r}, not machine-checked")
-    for decl in check.get("declarations") or []:
-        if not decl.get("found"):
+    lean = entry.get("lean")
+    if not isinstance(lean, list) or not lean:
+        return problems + ["the entry must identify at least one Lean declaration"]
+    try:
+        expected = [(decl.name, decl.kind) for decl in (LeanDecl.model_validate(raw) for raw in lean)]
+    except ValidationError:
+        return problems + ["the entry's Lean declarations are malformed"]
+    declarations = check.get("declarations")
+    if not isinstance(declarations, list) or not declarations:
+        return problems + ["the library's check has no declaration evidence"]
+    observed = []
+    for decl in declarations:
+        if not isinstance(decl, dict) or not isinstance(decl.get("name"), str):
+            problems.append("the library's declaration evidence is malformed")
+            continue
+        observed.append((decl["name"], decl.get("kind")))
+        if decl.get("found") is not True:
             problems.append(f"{decl.get('name')}: not found by the library's check")
-        elif decl.get("kind") == "declaration" and (bad := sorted(set(decl.get("axioms") or []) - set(ALLOWED_AXIOMS))):
-            problems.append(f"{decl.get('name')}: uses disallowed axioms {bad}")
+        if decl.get("kind") == "declaration":
+            axioms = decl.get("axioms")
+            if not isinstance(axioms, list) or any(not isinstance(axiom, str) for axiom in axioms):
+                problems.append(f"{decl['name']}: missing or malformed axiom evidence")
+            elif bad := sorted(set(axioms) - set(ALLOWED_AXIOMS)):
+                problems.append(f"{decl['name']}: uses disallowed axioms {bad}")
+    if (len(set(expected)) != len(expected) or len(observed) != len(expected)
+            or any(observed.count(decl) != 1 for decl in expected)):
+        problems.append("the library's check must cover exactly the entry's Lean declarations and kinds")
     return problems
 
 
@@ -102,9 +130,30 @@ def _recheck(entry: dict[str, Any], files: dict[str, str], checker_factory: Call
     checker = checker_factory()
     clean = {k: entry[k] for k in ("id", "kind", "title", "rank", "meaning", "lean", "boundary", "tags", "source")
              if k in entry}
-    record = checker.check(Entry.model_validate(clean), files)
-    if files:
-        checker.discard(files)
+    value = Entry.model_validate(clean)
+    workspace = getattr(checker, "workspace", None)
+    if files and workspace is None:
+        return {"ok": False, "reason": "the local checker must expose its workspace for source rechecks"}
+    pending = {}
+    with workspace_lock(workspace) if files else nullcontext():
+        for rel, text in files.items():
+            if not MODULE_PATH.fullmatch(rel) or not rel.startswith("Dovetail/Library/") or rel not in {
+                    decl.module for decl in value.lean}:
+                return {"ok": False, "reason": f"unexpected contribution path: {rel}"}
+            root = Path(workspace)
+            path = root / rel
+            if path.is_symlink() or any(parent.is_symlink() for parent in path.parents if parent != root):
+                return {"ok": False, "reason": f"contribution path traverses a symbolic link: {rel}"}
+            if path.exists():
+                if not path.is_file() or path.read_text() != text:
+                    return {"ok": False, "reason": f"contribution differs from the installed module: {rel}"}
+            else:
+                pending[rel] = text
+        try:
+            record = checker.check(value, pending)
+        finally:
+            if pending:
+                checker.discard(pending)
     remote = entry.get("check") or {}
     mismatch = {k: {"library": remote.get(k), "here": getattr(record, k)}
                 for k in ("lean_toolchain", "dovetail_commit") if remote.get(k) != getattr(record, k)}

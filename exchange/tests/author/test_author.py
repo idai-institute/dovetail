@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 from pxc.author.checks import Checks
 from pxc.author.rest import build_app
 from pxc.author.service import Author
-from pxc.author.session import AuthorError
+from pxc.author.session import AuthorError, new_session
 from pxc.coding.clients import FakeCoder
 from pxc.core.clock import FakeClock
 
@@ -208,6 +208,56 @@ def test_checks_run_the_library_rules_before_lean(tree, tmp_path):
     s = author.start_lean(SPEC.replace("import Dovetail.Properties.Trace", "import Lean"), "mini-escrow", "t")
     verdict = Checks(lean).check_statement(author.get(s.session_id), author.get(s.session_id).spec_text)
     assert not verdict.ok and "import Lean" in verdict.report and lean.runs == []
+
+
+@pytest.mark.parametrize("when", ["before_rules", "after_rules", "broken_symlink"])
+def test_checks_preserve_existing_library_modules(tree, when):
+    session = new_session("lean", "mini-escrow", "Escrow", datetime.now(UTC))
+    lean = FakeLean(tree)
+    checks = Checks(lean)
+    path = tree / session.library_path
+    path.parent.mkdir(parents=True)
+    if when == "after_rules":
+        assert checks._rules(session, SPEC) is None
+    if when == "broken_symlink":
+        path.symlink_to("missing.lean")
+    else:
+        path.write_text("existing library module\n")
+    if when == "after_rules":
+        ok, _ = checks._run(session, SPEC, "", "test")
+    else:
+        ok = checks.check_statement(session, SPEC).ok
+    assert not ok and lean.runs == [] and lean.removed == []
+    if when == "broken_symlink":
+        assert path.is_symlink() and path.readlink() == Path("missing.lean")
+    else:
+        assert path.read_text() == "existing library module\n"
+
+
+@pytest.mark.parametrize("outcome", ["success", "failure", "exception"])
+def test_checks_remove_only_their_temporary_module(tree, outcome):
+    class WritingLean(FakeLean):
+        def run_lean_text(self, text, *, files=None, **kwargs):
+            for rel, body in files.items():
+                path = self.workspace / rel
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(body)
+            if outcome == "exception":
+                raise RuntimeError("interrupted")
+            return Result(outcome == "success", "")
+
+        def remove_library_files(self, rels):
+            for rel in rels:
+                (self.workspace / rel).unlink(missing_ok=True)
+
+    session = new_session("lean", "mini-escrow", "Escrow", datetime.now(UTC))
+    checks = Checks(WritingLean(tree))
+    if outcome == "exception":
+        with pytest.raises(RuntimeError, match="interrupted"):
+            checks.check_statement(session, SPEC)
+    else:
+        assert checks.check_statement(session, SPEC).ok == (outcome == "success")
+    assert not (tree / session.library_path).exists()
 
 
 def test_a_model_failure_is_reported_not_hidden(tmp_path, tree):

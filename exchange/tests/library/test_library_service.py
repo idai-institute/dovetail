@@ -375,7 +375,7 @@ async def test_open_submissions_accept_without_token_but_review_stays_gated(libr
         assert sub["entry"]["source"] == "agent:anonymous"
 
 
-async def test_trust_client_accepts_a_machine_checked_entry_and_can_recheck(library: Library, unused_tcp_port):
+async def test_trust_client_accepts_a_machine_checked_entry_and_can_recheck(library: Library, unused_tcp_port, tmp_path):
     from pxc.library.trust import TrustError, trust_entry
 
     library.open_agent = "anonymous"
@@ -396,6 +396,7 @@ async def test_trust_client_accepts_a_machine_checked_entry_and_can_recheck(libr
         unchecked = await trust("agreement", ["pxc-library"])
         assert not unchecked.ok and "unchecked" in unchecked.error
         checker = FakeChecker()
+        checker.workspace = tmp_path
         rechecked = await trust("tiny-nonneg", ["pxc-library"], recheck=True, checker_factory=lambda: checker)
         assert rechecked.ok and rechecked.report["recheck"]["ok"]
         assert checker.calls == [("tiny-nonneg", {"Dovetail/Library/TinyNonneg.lean": LEAN})]

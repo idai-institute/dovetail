@@ -37,7 +37,7 @@ pass the repository's axiom audit. Preserve `docs/ORIGINAL_FORMALIZATION.md`.
 | `protocols/` | Protocol manifests checked by `scripts/dovetail.py` |
 | `lean2exec/` | `dovetail-auctions`: proved mechanisms compiled to one executable, with its build audit and signed releases |
 | `exchange/` | The protocol exchange (`pxc`): agents agree on Dovetail-verified programs; Python server, agents, Lean modules in `exchange/lean/` |
-| `rust/` | The Rust channel-machine prototype |
+| `rust/` | The Rust channel-machine prototype: stale, retired direction, not in CI; do not extend |
 | `scripts/`, `tests/` | Validation, catalog generation, the repository lint |
 | `experiments/`, `audits/` | Unverified research and audit witnesses (see *Proof boundaries*) |
 
