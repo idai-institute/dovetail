@@ -71,6 +71,9 @@ def test_the_conversation_plays_back_and_the_code_that_runs_is_shown(counter_run
             page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
             page.on("pageerror", lambda e: errors.append(str(e)))
             page.goto(f"http://127.0.0.1:{server.server_address[1]}/?run=demo/counter&tab=conversation")
+            for icon, kind in (("favicon.ico", "image/"), ("favicon.svg", "image/svg+xml")):
+                got = page.request.get(f"http://127.0.0.1:{server.server_address[1]}/{icon}")
+                assert got.ok and got.headers["content-type"].startswith(kind), icon
             rows = page.locator(".convo .convo-row:not(:has(.typing))")
             expect = sync_api.expect
             expect(rows.first).to_be_visible()
