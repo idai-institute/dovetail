@@ -111,8 +111,6 @@ async function loadDetail() {
       s.library ? [el("dt", {}, "library"), el("dd", {}, JSON.stringify(s.library))] : []),
     s.error ? [el("h3", {class: "bad"}, "Error"), pre(s.error)] : [],
     el("h3", {}, "Conversation"),
-    s.english ? el("div", {class: "msg requester"}, el("div", {class: "who"}, `requester (${s.requester}) · ${when(s.created_at)}`),
-      el("div", {class: "text"}, s.english)) : [],
     (s.messages || []).map(m => el("div", {class: `msg ${m.role}`}, el("div", {class: "who"}, `${m.role} · ${when(m.at)}`),
       el("div", {class: "text"}, m.text))),
     el("h3", {}, "Statement"), s.spec_text ? pre(s.spec_text) : el("p", {class: "muted"}, "none yet"),
