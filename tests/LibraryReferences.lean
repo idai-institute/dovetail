@@ -20,6 +20,8 @@ run_cmd do
     (`Dovetail.CoalitionModel.Transferable, `Dovetail.GameTheory, "declaration"),
     (`Dovetail.Consensus.Bitcoin.MiningRace.ever_catchup_bound, `Dovetail.Consensus.Bitcoin.InfiniteRace, "declaration"),
     (`Dovetail.Consensus.Bitcoin.Wire.every_program_supply_cap, `Dovetail.Consensus.Bitcoin.Wire, "declaration"),
+    (`Dovetail.Consensus.ExperimentSelection.agreement, `Dovetail.Consensus.ExperimentSelection, "declaration"),
+    (`Dovetail.Consensus.ExperimentSelection.quorum, `Dovetail.Consensus.ExperimentSelection, "declaration"),
     (`Dovetail.Consensus.ReliableBroadcast.cross_time_agreement, `Dovetail.Consensus.ReliableBroadcast.Safety, "declaration"),
     (`Dovetail.Consensus.UnanimousBallot.complete_covers, `Dovetail.Consensus.UnanimousBallot, "declaration"),
     (`Dovetail.Consensus.UnanimousBallot.locked_trace_unique, `Dovetail.Consensus.UnanimousBallot, "declaration"),

@@ -1,0 +1,42 @@
+{
+  "boundary": "The research proof establishes a quorum inequality and conditional agreement of unanimous certificates. It does not prove liveness or compile a new network protocol. Deployment separately approves and builds voting-unanimous-v1: public plurality ballots with unanimous certification, not unanimous choice. The proposed module must be checked again after namespace translation and library integration.",
+  "check": {
+    "status": "unchecked"
+  },
+  "historical_checks": [],
+  "id": "three-lab-experiment-selection",
+  "kind": "proof",
+  "lean": [
+    {
+      "kind": "declaration",
+      "module": "Dovetail/Consensus/ExperimentSelection.lean",
+      "name": "Dovetail.Consensus.ExperimentSelection.agreement"
+    },
+    {
+      "kind": "declaration",
+      "module": "Dovetail/Consensus/ExperimentSelection.lean",
+      "name": "Dovetail.Consensus.ExperimentSelection.quorum"
+    },
+    {
+      "kind": "declaration",
+      "module": "Dovetail/Consensus/UnanimousBallot.lean",
+      "name": "Dovetail.Consensus.UnanimousBallot.tally_valid"
+    },
+    {
+      "kind": "declaration",
+      "module": "Dovetail/Consensus/UnanimousBallot.lean",
+      "name": "Dovetail.Consensus.UnanimousBallot.tally_tie_break"
+    }
+  ],
+  "meaning": "All three laboratories certify the same public plurality tally under one non-equivocating signer; ties choose the first option.",
+  "rank": null,
+  "related": [],
+  "review": {
+    "human_reviewed": false,
+    "reviewers": []
+  },
+  "source": "dovetail",
+  "tags": [],
+  "template": null,
+  "title": "Three-laboratory experiment selection"
+}
