@@ -19,7 +19,7 @@ See the [contribution and review workflow](LIBRARY_CONTRIBUTIONS.md) and
 Incomplete templates with missing formalization dependencies are preserved under
 [library/proposals](../library/proposals/README.md) and excluded from this catalog.
 
-51 entries; 0 human reviewed.
+52 entries; 0 human reviewed.
 
 ## Properties
 
@@ -734,6 +734,18 @@ The shared executable projection returns exactly requested fields within the app
 **Lean references.** [`Dovetail.Exchange.DataAccess.answer_factors`](../Dovetail/Runtime/ProjectionProof.lean) (declaration), [`Dovetail.Exchange.DataAccess.answer_noninterference`](../Dovetail/Runtime/ProjectionProof.lean) (declaration), [`Dovetail.Exchange.DataAccess.answer_delivery`](../Dovetail/Runtime/ProjectionProof.lean) (declaration), [`Dovetail.Exchange.DataAccess.answer_field_ceiling`](../Dovetail/Runtime/ProjectionProof.lean) (declaration)
 
 **Related entries.** `confidentiality-and-perfect-statistical-privacy`
+
+### Three-laboratory experiment selection
+
+`three-lab-experiment-selection` · source `dovetail`
+
+**Human review.** Not human reviewed.
+
+All three laboratories certify the same public plurality tally under one non-equivocating signer; ties choose the first option.
+
+**Boundary.** The research proof establishes a quorum inequality and conditional agreement of unanimous certificates. It does not prove liveness or compile a new network protocol. Deployment separately approves and builds voting-unanimous-v1: public plurality ballots with unanimous certification, not unanimous choice. The proposed module must be checked again after namespace translation and library integration.
+
+**Lean references.** [`Dovetail.Consensus.ExperimentSelection.agreement`](../Dovetail/Consensus/ExperimentSelection.lean) (declaration), [`Dovetail.Consensus.ExperimentSelection.quorum`](../Dovetail/Consensus/ExperimentSelection.lean) (declaration), [`Dovetail.Consensus.UnanimousBallot.tally_valid`](../Dovetail/Consensus/UnanimousBallot.lean) (declaration), [`Dovetail.Consensus.UnanimousBallot.tally_tie_break`](../Dovetail/Consensus/UnanimousBallot.lean) (declaration)
 
 ## Primitives
 
