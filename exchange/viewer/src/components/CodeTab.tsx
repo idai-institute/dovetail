@@ -122,7 +122,7 @@ function ExecutedCode({ chain, uses, onOpen }: { chain: Definition[]; uses: Defi
         ))}
       </div>
       <h4 className="mono">{last.module} · line {last.line}</h4>
-      <LeanBlock text={last.text} />
+      <LeanBlock text={last.text} firstLine={last.line} />
       {uses.length > 0 && <>
         <h4>It calls</h4>
         {uses.map((d) => (
@@ -130,7 +130,7 @@ function ExecutedCode({ chain, uses, onOpen }: { chain: Definition[]; uses: Defi
             <div className="muted mono" style={{ fontSize: 11 }}>
               <button type="button" className="link mono" onClick={() => onOpen(d.module)}>{d.module}</button> · line {d.line}
             </div>
-            <LeanBlock text={d.text} />
+            <LeanBlock text={d.text} firstLine={d.line} />
           </div>
         ))}
       </>}
@@ -138,9 +138,19 @@ function ExecutedCode({ chain, uses, onOpen }: { chain: Definition[]; uses: Defi
   );
 }
 
-function LeanBlock({ text }: { text: string }) {
+/** A definition's lines, numbered as in its file: one line-number cell and one code cell per row, like LinkedCode. */
+function LeanBlock({ text, firstLine }: { text: string; firstLine: number }) {
   const toks = useMemo(() => highlightLeanLines(text), [text]);
-  return <div className="code">{toks.map((t, i) => <div className="code-line" key={`${i}:${text.length}`}>{renderToks(t)}</div>)}</div>;
+  return (
+    <div className="code">
+      {toks.map((t, i) => (
+        <div className="code-line" key={firstLine + i}>
+          <span className="ln">{firstLine + i}</span>
+          <span>{renderToks(t)}</span>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 function LinkedCode({ text, onImport }: { text: string; onImport: (m: string) => void }) {

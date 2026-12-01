@@ -12,6 +12,17 @@ from pxc.viewer.server import DIST, Viewer, make_handler
 
 pytestmark = pytest.mark.e2e
 
+# Every rendered code line must be a line-number cell plus one code cell, one text row tall, with no line break
+# inside: a renderer that puts each token in its own grid cell (as LeanBlock once did) breaks all three.
+BADLY_RENDERED_CODE_LINES = """() => [...document.querySelectorAll(".code .code-line")].flatMap((line, i) => {
+  const lineHeight = parseFloat(getComputedStyle(line).lineHeight) || 1.5 * parseFloat(getComputedStyle(line).fontSize);
+  const cells = line.children.length;
+  const rows = line.getBoundingClientRect().height / lineHeight;
+  const code = line.children[cells - 1];
+  const broken = code && code.innerText.includes("\\n");
+  return cells === 2 && rows < 1.5 && !broken ? [] : [`line ${i}: ${cells} cells, ${rows.toFixed(1)} rows${broken ? ", broken" : ""}`];
+})"""
+
 
 def test_the_author_view_shows_every_step_of_a_session(tmp_path: Path, upstream):
     sync_api = pytest.importorskip("playwright.sync_api")
@@ -92,6 +103,9 @@ def test_the_conversation_plays_back_and_the_code_that_runs_is_shown(counter_run
             executed = page.locator(".executed")
             expect(executed).to_contain_text("The code that runs")
             expect(executed.locator(".code").first).to_contain_text("def code")
+            expect(page.locator(".codetab .code .code-line").nth(5)).to_be_visible()
+            assert page.locator(".codetab .code .code-line").count() > 10
+            assert page.evaluate(BADLY_RENDERED_CODE_LINES) == []
             browser.close()
     finally:
         server.shutdown()
