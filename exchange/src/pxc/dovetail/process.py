@@ -15,7 +15,8 @@ from .errors import DovetailError
 
 def run(command: list[str], *, cwd: Path | None = None, environment: dict[str, str] | None = None,
         timeout: float = 600, output_limit: int = 1_048_576, input_data: bytes = b"",
-        cancelled: Callable[[], bool] = lambda: False) -> dict:
+        cancelled: Callable[[], bool] = lambda: False,
+        on_output: Callable[[str, bytes], None] | None = None) -> dict:
     started = time.monotonic()
     streams = {"stdout": bytearray(), "stderr": bytearray()}
     with tempfile.TemporaryFile() as source, selectors.DefaultSelector() as selector:
@@ -41,6 +42,8 @@ def run(command: list[str], *, cwd: Path | None = None, environment: dict[str, s
                     if sum(map(len, streams.values())) > output_limit:
                         raise DovetailError("output_limit", "The operation exceeded its output budget.",
                                             details={"maximum_bytes": output_limit, "observed_bytes": sum(map(len, streams.values()))})
+                    if on_output is not None:
+                        on_output(key.data, chunk)
             return {"returncode": process.wait(), "elapsed_seconds": time.monotonic() - started,
                     **{name: bytes(content).decode("utf-8", errors="replace") for name, content in streams.items()}}
         finally:

@@ -1,17 +1,23 @@
 # Repository readiness assessment
 
-Current validation status updated on 2026-11-24 against
+Current validation status updated on 2026-12-01 against
 [the original design](../ORIGINAL_FORMALIZATION.md). The domain assessments below
 retain their stated mathematical boundaries; the [validation record](../../VALIDATION.md)
 identifies exact checked commits, counts and evidence.
 
 ## Verdict
 
-The full Ubuntu x86_64 workflow passed on November 22 at `9a8f619a5`, including
-324 production modules, independent kernel replay, 41 protocol manifests and
-the native Rust/WebAssembly checks. Its source-bound formal receipt was verified
-against that commit. This establishes a reproducible experimental workflow;
-it does not establish human semantic approval or physical deployment correctness.
+The December 1 integration at `077ccf60f` passed all seven configured GitHub
+workflows, including core validation, independent participant deployments and
+the Ethereum bytecode proof replay. Local validation covered 332 production
+modules, an axiom audit of 16,545 safe declarations, 600 exchange tests and both
+live demo scenarios. Runtime smoke tests, lint and strict documentation checks
+also passed. These are results for that source snapshot, not an assertion that
+every later commit has passed. The Rust prototype is retired from normal CI.
+
+The earlier full Ubuntu x86_64 workflow at `9a8f619a5` remains historical evidence
+for its own snapshot, including its Rust/WebAssembly checks. Neither snapshot
+establishes human semantic approval or physical deployment correctness.
 
 Ready to use as an **agent-assisted protocol modeling and proof workflow**. A protocol,
 its substrate and adversaries, execution-derived utilities, a list of requirements, and

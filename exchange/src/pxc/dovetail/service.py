@@ -561,11 +561,13 @@ class Service:
         return self.jobs_show(args)
 
     def jobs_show(self, args: JobArgs) -> dict[str, Any]:
+        from .progress import read as progress
         from .job_control import status
 
         job = self.store.job(args.job)
         self._project(job["project"])
-        return {**job, **status(self.store, job), "result": self.store.get(job["result_digest"]) if job["result_digest"] else None,
+        return {**job, **status(self.store, job), "progress": progress(self.store.home / "jobs" / args.job),
+                "result": self.store.get(job["result_digest"]) if job["result_digest"] else None,
                 "error": self.store.get(job["error_digest"]) if job["error_digest"] else None}
 
     def jobs_cancel(self, args: JobArgs) -> dict[str, Any]:

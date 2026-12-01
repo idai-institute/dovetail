@@ -407,6 +407,14 @@ or claim to isolate arbitrary untrusted programs. Leave disk headroom for build
 artifacts and logs, and keep expensive, unverified certificate experiments out
 of the production umbrella until they have passed within the resource budget.
 
+For deployment integration tests, choose a disposable, disk-backed pytest
+`--basetemp` directory. The tests retain independent executable copies for each
+participant. On hosts where `/tmp` is a RAM-backed filesystem, those copies
+consume the same memory budget as the proof worker. Moving test artifacts to
+disk preserves the 2 GiB limit; do not treat a larger memory allowance as the
+default fix. Pytest clears the selected base directory, so never point it at
+existing node homes or evidence you need to retain.
+
 On 2026-09-21, terminal scopes recorded out-of-memory failures at 14:19 and 14:57
 UTC with 9.3 GiB memory peaks during secp256k1 certificate attempts. The root disk
 also had less than 0.5 GiB available and the 4 GiB swap area was almost full.
