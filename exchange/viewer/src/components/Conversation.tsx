@@ -133,6 +133,7 @@ export function buildConversation(run: Run, sel: Selected): Entry[] {
     out.push({ at: row.at, side: "center", tone: ok ? "good" : row.status === "failed" ? "bad" : "system", icon: ok ? "▶️" : "💥",
                head: `run ${n}${row.label ? ` · ${row.label}` : ""} · ${row.status}${row.seconds !== null ? ` in ${row.seconds.toFixed(1)} s` : ""}`,
                text: `${row.by} started it → ${served.length ? `${served.join(", ")}'s gateway served its inputs automatically (no model turn)` : "inputs submitted"} → executor ${row.executor} ran the agreed package${ok ? " → each party got only its own outputs" : ""}.`,
+               chips: ok ? runChips(ex) : undefined,
                run: row, detail: ex?.outputs_json ? () => <Outputs run={ex} /> : undefined });
   }
   for (const party of run.parties) {
@@ -158,6 +159,13 @@ export function buildConversation(run: Run, sel: Selected): Entry[] {
 /** Playback pacing: how long the typing dots show before a message, and the pause between messages in auto mode. */
 const TYPING_MS = 900;
 const AUTO_GAP_MS = 1400;
+
+/** A completed run at a glance: each released output (shortened) and the native binary that served it. */
+function runChips(ex?: Obj): string[] {
+  const short = (v: unknown) => { const t = JSON.stringify(v); return t.length > 40 ? `${t.slice(0, 37)}…` : t; };
+  const outputs = Object.entries(ex?.outputs_json ?? {}).map(([slot, v]) => `${slot}: ${short(v)}`);
+  return ex?.executable_sha256 ? [...outputs, `native binary ${String(ex.executable_sha256).slice(0, 8)}…`] : outputs;
+}
 
 export function Conversation({ run, sel, onTechnical }: { run: Run; sel: Selected; onTechnical: () => void }) {
   const entries = useMemo(() => buildConversation(run, sel), [run, sel]);

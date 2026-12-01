@@ -139,11 +139,13 @@ def _party(run: Path, config_path: Path) -> dict[str, Any]:
 
 def _executor(run: Path) -> dict[str, Any]:
     conn = _ro(run / "state" / "executor" / "executor.db")
-    numbered = any(r["name"] == "run" for r in _rows(conn, "PRAGMA table_info(runs)"))
+    columns = {r["name"] for r in _rows(conn, "PRAGMA table_info(runs)")}
+    numbered = "run" in columns
     run_col = "run" if numbered else "1 AS run"
+    exe_col = "executable_sha256" if "executable_sha256" in columns else "NULL AS executable_sha256"
     runs = _decode(_rows(conn, f"SELECT exchange_url, neg_id, {run_col}, exchange_id, client, provider, round, "
                                "package_sha256, status, outputs_json, output_sha256, error, opened_by, opened_at, "
-                               "started_at, finished_at FROM runs ORDER BY neg_id, run"))
+                               f"started_at, finished_at, {exe_col} FROM runs ORDER BY neg_id, run"))
     for run_row in runs:
         run_row["inputs"] = _rows(conn, "SELECT slot, submitted_by, submitted_at FROM run_inputs "
                                         "WHERE exchange_url = ? AND neg_id = ?" + (" AND run = ?" if numbered else ""),
