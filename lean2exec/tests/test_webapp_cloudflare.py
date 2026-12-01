@@ -158,7 +158,7 @@ def main():
             ok(code == 200 and meta['where'] == 'online' and meta['host_key_required'] is True, f'meta: {meta}')
             ok("default-src 'self'" in headers.get('Content-Security-Policy', '') and
                headers.get('Referrer-Policy') == 'no-referrer', f'security headers: {headers}')
-            for path in ['/', '/host.js', '/bid/x', '/auctions.css', '/style.css']:
+            for path in ['/', '/host.js', '/bid/x', '/auctions.css', '/style.css', '/theme.js']:
                 ok(request(port, 'GET', path)[0] == 200, f'GET {path} through the public address')
             ok(request(port, 'GET', '/api/meta', host='evil.example')[0] == 403, 'a foreign Host is refused')
             ok(request(port, 'GET', '/api/meta', host=f'127.0.0.1:{port}', ip=None)[0] == 200, 'the local address works too')

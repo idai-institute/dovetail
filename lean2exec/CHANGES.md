@@ -1253,3 +1253,32 @@ No HTML, script or server code changed.
 
 Checked in headless Firefox: the main app with a Vickrey result, and the
 single-machine host page, bid page, result page and auction list.
+
+## Day/night switch for the web interfaces
+
+Every page of the three web apps now has a "Night mode" switch in its header.
+- **Day is the default:** the bright style. Before this, the pages followed the
+  computer's dark-mode setting, so they could open dark.
+- **The choice is remembered** in the browser, separately for each app, since each
+  runs on its own address.
+- **It applies before the page is drawn.** `webapp/static/theme.js` is loaded in the
+  page head: it sets `data-theme` on the page and adds the switch to the header.
+- **It only changes colours,** through the existing style variables.
+
+Files:
+- **`webapp/static/style.css`:** the night colours are now chosen by
+  `data-theme="dark"` instead of the system setting. Also new: `color-scheme`, so that
+  form controls match, the switch's style, and a slightly tighter header that still
+  fits on one line with the switch.
+- **`webapp/server.py` and `webapp/single-machine/server.py`:** they serve `/theme.js`.
+  `webapp/lan-cloudflare/` uses the single-machine server, so it gets the switch too.
+- **The three HTML pages:** each loads `/theme.js`, from the same site, as the
+  Content-Security-Policy requires.
+- **The three web tests:** they check that `/theme.js` is served.
+
+Checked in headless Firefox:
+- the page opens in day mode, with the switch off;
+- clicking the switch gives night mode, and the switch and buttons have the right
+  colours once the transition ends;
+- the choice survives a reload;
+- another app keeps its own setting.

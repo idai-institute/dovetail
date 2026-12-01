@@ -77,7 +77,7 @@ def main():
                 break
             except OSError:
                 time.sleep(0.2)
-        for path, code in [('/', 200), ('/app.js', 200), ('/style.css', 200), ('/server.py', 404), ('/../server.py', 404)]:
+        for path, code in [('/', 200), ('/app.js', 200), ('/style.css', 200), ('/theme.js', 200), ('/server.py', 404), ('/../server.py', 404)]:
             ok(get(base, path)[0] == code, f'{path} should give {code}')
         meta = json.loads(get(base, '/api/meta')[1])
         exe = PACKAGE / '.lake/build/bin/dovetail-auctions'

@@ -35,7 +35,8 @@ HERE = Path(__file__).resolve().parent
 DEFAULT_BINARY = HERE.parent / '.lake/build/bin/dovetail-auctions'
 STATIC = {'/': ('index.html', 'text/html; charset=utf-8'),
           '/app.js': ('app.js', 'text/javascript; charset=utf-8'),
-          '/style.css': ('style.css', 'text/css; charset=utf-8')}
+          '/style.css': ('style.css', 'text/css; charset=utf-8'),
+          '/theme.js': ('theme.js', 'text/javascript; charset=utf-8')}
 # The program's own option names (see `dovetail-auctions --help` and `info`).
 VALUE_OPTIONS = {'bids', 'costs', 'values', 'faults', 'buyer', 'seller', 'value', 'cost',
                  'bound', 'participants', 'resources', 'needs', 'preset'}
