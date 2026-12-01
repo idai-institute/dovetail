@@ -207,9 +207,11 @@ lean2exec/
   packaging/dovetail-auctions.desktop
   webapp/                     local web interface: UNVERIFIED plumbing (server.py runs the
                               executable; static/ renders its output); added on request after step 7
-  webapp/lan/                 multi-participant demo: UNVERIFIED plumbing (private bid links; the
-                              server runs the executable once all bids are in); added on request
-                              after step 11
+  webapp/single-machine/      multi-participant auctions on one computer: UNVERIFIED plumbing
+                              (private bid links; the server runs the executable once all bids are
+                              in); added on request after step 11
+  webapp/lan-cloudflare/      the same server online through a Cloudflare quick tunnel, with a
+                              host key, rate limit and expiry; UNVERIFIED plumbing
 ```
 
 ## 7. Verified build and release

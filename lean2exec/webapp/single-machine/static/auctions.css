@@ -1,4 +1,4 @@
-/* Multi-participant demo (unverified plumbing); on top of ../static/style.css. */
+/* Multi-participant auctions (unverified plumbing); on top of ../../static/style.css. */
 .narrow { max-width: 860px; margin: 1.25rem auto; padding: 0 1.5rem; }
 .status { margin: 0.5rem 0 0.75rem; padding: 0.5rem 0.8rem; border-radius: 8px; background: var(--accent-soft); }
 .status.closed { background: var(--ok-soft); }

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Tests of the (unverified) multi-participant demo server, webapp/lan/server.py.
+"""Tests of the (unverified) multi-participant demo server on one computer,
+webapp/single-machine/server.py.
 
 - An auction collects one input per participant through private links and runs the
   executable only when all are in; its output equals a direct run of the executable.
@@ -10,7 +11,7 @@
   everyone abstaining where allowed, so the server's ranges match the program's.
 - Requests from other web pages, foreign Host headers and non-JSON bodies are refused.
 
-Usage: python3 tests/test_webapp_lan.py
+Usage: python3 tests/test_webapp_single_machine.py
 """
 import http.client
 import json
@@ -80,7 +81,7 @@ def bid(base, link, value):
 
 def main():
     port = free_port()
-    server = subprocess.Popen([sys.executable, str(PACKAGE / 'webapp/lan/server.py'), '--no-browser', '--port', str(port)],
+    server = subprocess.Popen([sys.executable, str(PACKAGE / 'webapp/single-machine/server.py'), '--no-browser', '--port', str(port)],
                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     base = f'http://127.0.0.1:{port}'
     try:
@@ -92,12 +93,17 @@ def main():
                 time.sleep(0.2)
         # Pages and static files; nothing else is served.
         for path, code in [('/', 200), ('/host/x', 200), ('/bid/x', 200), ('/common.js', 200), ('/host.js', 200),
-                           ('/bid.js', 200), ('/lan.css', 200), ('/style.css', 200), ('/server.py', 404),
+                           ('/bid.js', 200), ('/auctions.css', 200), ('/style.css', 200), ('/server.py', 404),
                            ('/../server.py', 404), ('/static/host.html', 404), ('/api/auctions', 404)]:
             got, _ = call(base, path)
             ok(got == code, f'GET {path}: {got}, expected {code}')
         code, meta = call(base, '/api/meta')
         ok(code == 200 and len(meta['games']) == 10 and len(meta['sha256']) == 64, f'meta: {meta}')
+        ok(meta['where'] == 'local' and meta['host_key_required'] is False, f'local mode needs no host key: {meta}')
+        with urllib.request.urlopen(base + '/') as r:
+            ok("default-src 'self'" in r.headers.get('Content-Security-Policy', '')
+               and r.headers.get('Referrer-Policy') == 'no-referrer' and r.headers.get('X-Frame-Options') == 'DENY',
+               f'security headers: {dict(r.headers)}')
 
         # A Vickrey auction from start to finish.
         host, a = create(base, 'vickrey', 'Demo')

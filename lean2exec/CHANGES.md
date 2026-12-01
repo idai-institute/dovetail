@@ -1144,3 +1144,69 @@ bundles. Cost sharing is offered with its two presets.
 - The fast suite passes.
 
 The verified executable and its hashes are unchanged.
+
+## Online auctions through Cloudflare (`webapp/lan-cloudflare/`); `webapp/lan/` renamed
+
+**Rename.** `webapp/lan/` is now `webapp/single-machine/`, because it was never a
+local-network app: everything runs on one computer. Related renames:
+- the test is now `tests/test_webapp_single_machine.py`;
+- `lan.css` is now `auctions.css`.
+
+The entry above keeps the old names, as a record.
+
+**The online version.** `webapp/lan-cloudflare/server.py` runs the same server online,
+through a free Cloudflare quick tunnel. No Cloudflare account is needed, and no port is
+opened on this computer.
+- The server still listens on `127.0.0.1` only. It starts
+  `cloudflared tunnel --no-autoupdate --url http://127.0.0.1:PORT`, reads the
+  `https://….trycloudflare.com` address from its output, and prints a host link with a
+  secret key.
+- Participants open their private links on any device, over HTTPS.
+- Stopping the server stops the tunnel.
+- `--public-url` uses a tunnel the user runs instead, for example a named tunnel on
+  their own domain.
+- If `cloudflared` is missing, it says how to install it (`sudo pacman -S cloudflared`
+  on Arch).
+
+**Changes to the shared server** (`webapp/single-machine/server.py`; the online server
+imports it, so both have the same auction logic and pages):
+- **`configure()` and `serve()`** set the mode: a public address, accepted as Host and,
+  with https, as Origin; a host key required to create auctions; a per-client rate
+  limit keyed on `CF-Connecting-IP`.
+- **Expiry:** auctions are forgotten, with their links, 24 hours after creation. This
+  applies to both modes.
+- **Security headers** on every response: a Content-Security-Policy allowing only the
+  app's own files, no framing (`frame-ancestors 'none'`, `X-Frame-Options`), and
+  `Referrer-Policy: no-referrer`.
+- **Startup work:** the executable's version and `info` texts are read once at startup
+  instead of per request.
+- **The host page** takes the key from `?key=`, keeps it in the browser and removes it
+  from the address bar. Without the key, it explains that only the host can create
+  auctions. In online mode, the banner and the instructions say to send links by any
+  channel.
+
+`webapp/server.py` and `webapp/static/` are unchanged.
+
+**Validation:**
+- `tests/test_webapp_cloudflare.py`: 44 checks, with no network. A stand-in
+  `cloudflared` prints a quick-tunnel address in cloudflared's format, and requests
+  carry the headers Cloudflare forwards. It covers:
+  - the tunnel's arguments, and that it stops with the server;
+  - errors for a missing or failing `cloudflared` and a bad `--public-url`;
+  - the host key: none, wrong, truncated and right;
+  - refused Origins: `http://` instead of `https://`, foreign, and look-alike;
+  - a two-participant auction from two client addresses, whose output equals a direct
+    run of the executable;
+  - the rate limit: 240 requests allowed, the 241st refused, other clients unaffected;
+  - `--public-url`;
+  - expiry.
+- `tests/test_webapp_single_machine.py`: 177 checks, including the security headers
+  and the local mode, which needs no host key.
+- Clicked through in headless Firefox, in online mode:
+  - without the key, the start page refuses to create auctions;
+  - with `?key=`, the key disappears from the address bar and an auction is created;
+  - the online instructions are shown, and the key is remembered on the next visit.
+- The fast suite passes.
+
+**Not yet tried with a real tunnel:** `cloudflared` is not installed on this machine.
+The first real run needs `sudo pacman -S cloudflared`.

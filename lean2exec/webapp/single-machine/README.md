@@ -1,4 +1,4 @@
-# Multi-participant auctions: a demo
+# Multi-participant auctions on one computer: a demo
 
 > **⚠ UNVERIFIED PLUMBING.** Nothing in this folder is verified. The server
 > (`server.py`) and the pages (`static/`) only collect bids and pass them to the
@@ -6,8 +6,12 @@
 > only to what the **executable** computes.
 
 This is a separate web app from `webapp/`, with its own server and port. It shows how
-an auction with several participants will work: each participant bids from their own
-page, and the verified executable decides the outcome.
+an auction with several participants works: each participant bids from their own
+page, and the verified executable decides the outcome. Everything runs on one
+computer, which is why the folder is called `single-machine`.
+
+To let people join from their own devices, anywhere, run the same server online
+with `webapp/lan-cloudflare/` (see its README).
 
 ## How it works
 
@@ -53,22 +57,21 @@ numbers.
 Build the executable first (`lake build` in `lean2exec/`). Then, from `lean2exec/`:
 
 ```sh
-python3 webapp/lan/server.py            # opens http://127.0.0.1:8766/ in your browser
-python3 webapp/lan/server.py --port 9000 --no-browser
-python3 webapp/lan/server.py --binary /path/to/dovetail-auctions
+python3 webapp/single-machine/server.py            # opens http://127.0.0.1:8766/ in your browser
+python3 webapp/single-machine/server.py --port 9000 --no-browser
+python3 webapp/single-machine/server.py --binary /path/to/dovetail-auctions
 ```
 
 Stop it with Ctrl+C. Python 3.9 or later is needed, with the standard library only.
 
-**For now, everything runs on this computer.** The server listens on `127.0.0.1` only,
-so nothing is reachable from the network and no port is opened. To play the demo:
+**Everything runs on this computer.** The server listens on `127.0.0.1` only, so
+nothing is reachable from the network and no port is opened. To play the demo:
 1. Create an auction.
 2. Open each participant's link in its own browser window. A private window works
    too.
 3. Bid in each window, and watch the host page update.
 
-Letting colleagues join from their own devices on the same network is the next step,
-and needs only a change to where the server listens (see below).
+To let colleagues join from their own devices, use `webapp/lan-cloudflare/`.
 
 ## What can be forged, and how to check
 
@@ -86,27 +89,30 @@ submitted. Each participant can only check that their own input is listed correc
 
 ## Security limits of the demo
 
-- **Memory only.** The auctions are lost when the server stops.
+- **Memory only.** The auctions are lost when the server stops, and are forgotten 24
+  hours after their creation.
 - **Links are the only identity.** Each link is a random 128-bit token: whoever has a
   link can bid as that participant, or act as the host.
 - **The host's list of auctions** is kept in the host's browser (local storage), not on
   the server.
 - **Request checks.** The server answers only requests addressed to its own address,
   refuses changes requested by another web page, and accepts changes only as JSON.
-  These are the same checks as `webapp/server.py`.
+  These are the same checks as `webapp/server.py`. Every page also sets a strict
+  Content-Security-Policy, refuses framing, and never sends its private link as a
+  Referer.
 - **Input ranges** are checked by the server against the ranges the program documents.
   The executable checks every input again.
 - **Results become public.** All inputs are shown to every participant after the
   auction ends, so anyone can re-run the result.
 
-**Before opening it to a network,** it needs:
-- a `--lan` option that listens on the local network and accepts that address as the
-  Host;
-- for anything beyond a trusted network: HTTPS, rate limits and auction expiry.
+**Online use.** `webapp/lan-cloudflare/` adds what a public server needs:
+- a host key: only the host can create auctions;
+- a rate limit per client;
+- HTTPS, through the Cloudflare tunnel.
 
 ## Tests
 
-`tests/test_webapp_lan.py` starts the server and checks that:
+`tests/test_webapp_single_machine.py` starts the server and checks that:
 - an auction collects one input per link and runs the executable only when all are in;
 - its output equals a direct run of the executable;
 - inputs stay hidden until the end;

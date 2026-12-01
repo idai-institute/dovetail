@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dovetail Auctions · multi-participant demo</title>
 <link rel="stylesheet" href="/style.css">
-<link rel="stylesheet" href="/lan.css">
+<link rel="stylesheet" href="/auctions.css">
 </head>
 <body>
-<!-- UNVERIFIED PLUMBING: this page and webapp/lan/server.py are not verified. -->
+<!-- UNVERIFIED PLUMBING: this page and webapp/single-machine/server.py are not verified. -->
 <header class="top">
   <div class="brand">
     <span class="logo">◆</span>
@@ -29,8 +29,8 @@
   bid. When everyone has submitted, the server runs the verified
   <code>dovetail-auctions</code> executable once on all the bids and shows its output.
   <strong>Not verified:</strong> these pages and the server that collects the bids.
-  For now everything runs on this computer: open each participant's link in its own
-  browser window.
+  <span id="where">Everything runs on this computer: open each participant's link in its
+  own browser window.</span>
 </div>
 
 <main id="main" class="narrow">
@@ -40,7 +40,7 @@
 <footer class="foot">
   The guarantees are theorems about the Lean functions the executable calls. These pages,
   the server, the compilers, the runtime and the operating system are not proved.
-  See <code>webapp/lan/README.md</code>.
+  See <code>webapp/single-machine/README.md</code> and <code>webapp/lan-cloudflare/README.md</code>.
 </footer>
 <script src="/common.js"></script>
 <script src="/host.js"></script>

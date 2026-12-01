@@ -5,6 +5,14 @@ const STORE = 'dovetail-lan-auctions';
 const mine = () => { try { return JSON.parse(localStorage.getItem(STORE)) || []; } catch (e) { return []; } };
 const remember = entry => localStorage.setItem(STORE, JSON.stringify([entry, ...mine()].slice(0, 50)));
 const main = () => document.getElementById('main');
+const KEY = 'dovetail-host-key';
+(function takeKey() {
+  const key = new URLSearchParams(location.search).get('key');
+  if (key) {
+    localStorage.setItem(KEY, key);
+    history.replaceState(null, '', location.pathname);
+  }
+})();
 
 /* ---------- "/": create an auction, list this browser's auctions ---------- */
 async function home(meta) {
@@ -17,7 +25,7 @@ async function home(meta) {
       e.preventDefault();
       err.replaceChildren();
       try {
-        const res = await api('/api/auctions', { game, name: name.value });
+        const res = await api('/api/auctions', { game, name: name.value, key: localStorage.getItem(KEY) || '' });
         const g = meta.games.find(x => x.key === game);
         remember({ id: res.id, host: res.host, title: g.title, name: name.value, created: Date.now() });
         location.href = res.host;
@@ -33,8 +41,12 @@ async function home(meta) {
     err);
 
   const list = h('div', {}, h('p', { class: 'muted' }, 'None yet.'));
+  const noKey = meta.host_key_required && !localStorage.getItem(KEY);
   main().replaceChildren(
-    h('section', { class: 'card' }, h('h2', {}, 'New auction'), form),
+    h('section', { class: 'card' }, h('h2', {}, 'New auction'),
+      noKey ? h('div', { class: 'error' }, 'Only the host can create auctions on this server. If you are the host, ' +
+        'open the host link that the server printed when it started. If you are a participant, use the private link ' +
+        'the host sent you.') : form),
     h('section', { class: 'card' }, h('h2', {}, 'Your auctions'),
       h('p', { class: 'help' }, 'Auctions created in this browser. The server keeps them in memory only: they are lost when it stops.'),
       list));
@@ -64,6 +76,8 @@ function copyButton(text) {
   return b;
 }
 
+let online = false;
+
 function dashboard() {
   const token = location.pathname.split('/')[2];
   const card = h('section', { class: 'card' }, h('p', { class: 'muted' }, 'Loading…'));
@@ -76,8 +90,9 @@ function dashboard() {
       h('p', {}, h('a', { href: '/' }, '← All auctions')),
       h('h2', {}, a.title + (a.name ? ` · ${a.name}` : '')),
       statusLine(a),
-      open ? h('p', { class: 'help' }, 'Send each participant their own link. For this demo, open each link ' +
-        'in a separate browser window. Bids stay hidden until the auction ends; then everyone sees all of them.') : null,
+      open ? h('p', { class: 'help' }, 'Send each participant their own link' + (online ? ' (copy it and send it by ' +
+        'chat or email)' : '; for this demo, open each link in a separate browser window') + '. Bids stay hidden ' +
+        'until the auction ends; then everyone sees all of them.') : null,
       seatTable(a, open ? {
         head: [h('th', {}, 'Private link')],
         cells: s => [h('td', { class: 'link-cell' },
@@ -106,5 +121,10 @@ function dashboard() {
 
 (async function start() {
   const meta = await showMeta();
+  online = meta.where === 'online';
+  if (online) {
+    document.getElementById('where').textContent = 'This server is reachable on the internet through a Cloudflare ' +
+      'tunnel (HTTPS): send each participant their link by any channel, and they open it on their own device.';
+  }
   if (location.pathname.startsWith('/host/')) dashboard(); else home(meta);
 })();
