@@ -87,7 +87,7 @@ but the receipt as a whole remains failed. An abrupt kill may leave partial file
 without a final receipt; those files are not successful validation evidence.
 
 The full profile covers `scripts/validate.py`. Native Rust/compiler/WebAssembly
-steps later in the GitHub Validate job have separate workflow logs: a successful
+steps later in the GitHub "library: full validation" job have separate workflow logs: a successful
 formal receipt does not certify those later steps or the entire job. Check the
 overall workflow result and its other evidence as well. The separately pinned
 `rust/verification/` project retains its own validation boundary.

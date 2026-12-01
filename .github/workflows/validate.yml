@@ -1,8 +1,8 @@
-name: Validate
+name: "library: full validation"
 # Complete validation, weekly, on release tags, or by hand (Actions tab, or
 # `gh workflow run validate.yml --ref <branch>`): every regression, demo, CLI and
 # hostile-input test, whole-library kernel replay and every protocol manifest.
-# This takes hours; the Core workflow runs the fast subset on every push.
+# This takes hours; the "library: core checks" workflow runs the fast subset on every push.
 on:
   workflow_dispatch:
   schedule:

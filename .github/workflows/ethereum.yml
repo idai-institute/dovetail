@@ -1,4 +1,4 @@
-name: Ethereum proofs
+name: "library: Ethereum proofs"
 on:
   pull_request:
     paths:

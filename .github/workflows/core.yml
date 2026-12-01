@@ -1,4 +1,4 @@
-name: Core
+name: "library: core checks"
 # Fast check on pushes to main and on every pull request: source snapshot, inventory and
 # generated-catalog checks, the library build, axiom audit and concrete request templates
 # (scripts/validate.py --core). Validate supplies the scheduled/manual full check.

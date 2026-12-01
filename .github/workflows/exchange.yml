@@ -1,4 +1,4 @@
-name: Exchange
+name: "exchange: tests"
 # The protocol exchange (exchange/) against this repository's library: its test suite with
 # fake Lean, including the catalog, property-name and ranked-document checks that fail when
 # the library renames a declaration the exchange uses.

@@ -1,4 +1,4 @@
-name: Lint
+name: "scripts: lint (every language)"
 # Every language, every pull request: the comment and docstring rules (scripts/lint.py),
 # ruff, shellcheck and Biome (not the stale rust/ prototype). A missing linter is an error here.
 on:

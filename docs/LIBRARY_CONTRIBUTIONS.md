@@ -142,10 +142,11 @@ python3 scripts/resource_limited_run.py -- python3 -u scripts/validate.py --core
 python3 scripts/validation_evidence.py /tmp/dovetail-core-run-1 --against-worktree
 ```
 
-Core checks the inventory, metadata, generated files, exploration, production
-build, axiom policy, library reference identities and all concrete request-template
-fixtures. It does not independently replay the entire production library or
-validate every protocol manifest. The evidence marks those checks `not_run`.
+The "library: core checks" workflow checks the inventory, metadata, generated
+files, exploration, production build, axiom policy, library reference identities
+and all concrete request-template fixtures. It does not independently replay the
+entire production library or validate every protocol manifest. The evidence marks
+those checks `not_run`.
 
 For changes to proofs, protocol behavior, assumptions, certificates or template
 claims, also run the full validator before acceptance:
@@ -196,7 +197,7 @@ record for the candidate source before merging; Core alone is insufficient.
 GitHub branch protection and reviewer assignments are repository settings and are
 not installed by editing these files.
 
-The Validate workflow runs weekly, on `v*` tags and by manual dispatch. Before a
+The "library: full validation" workflow runs weekly, on `v*` tags and by manual dispatch. Before a
 release, run it on the release candidate and retain the successful artifact and
 review links. A tag-triggered check is additional evidence, not a publication gate;
 publication remains a maintainer decision after the checks pass.

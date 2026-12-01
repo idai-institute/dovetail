@@ -1,4 +1,4 @@
-name: Documentation site
+name: "website: documentation site"
 on:
   push:
     branches: [main]
