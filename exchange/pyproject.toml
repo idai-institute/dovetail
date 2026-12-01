@@ -27,6 +27,8 @@ dev = [
     "pytest-asyncio>=0.24",
     "ruff>=0.17.6",
 ]
+# Browser tests (tests marked e2e): Playwright pinned to the version whose Chromium infra/dev-tools installs.
+e2e = ["playwright==1.49.1"]
 
 [project.scripts]
 pxc = "pxc.cli:main"
