@@ -6,23 +6,23 @@ the only place that defines them: every state change goes through `Session.move(
 other move, and a test checks that this diagram matches the table.
 
 ```mermaid
-stateDiagram-v2
-    [*] --> thinking
-    thinking --> drafting: English, the author wrote a statement or asked (or the run failed or was interrupted)
-    thinking --> agreed: Lean, the statement passes the library's checks
-    thinking --> rejected: Lean, the statement does not pass
-    thinking --> failed: Lean, the check could not run
-    drafting --> thinking: the requester answers
-    drafting --> agreed: the requester agrees to a passing statement
-    agreed --> implementing: the requester asks for the proof
-    implementing --> implemented: the proof passes the library's checks here
-    implementing --> agreed: the proof is unfinished, the run failed or a restart interrupted it
-    implemented --> submitted: sent to the library
-    submitted --> committed: the library machine-checked and committed it
-    submitted --> rejected: the library rejected it
-    committed --> [*]
-    rejected --> [*]
-    failed --> [*]
+flowchart TD
+    start([start]) --> thinking
+    thinking -->|"English, the author wrote a statement or asked (or the run failed or was interrupted)"| drafting
+    thinking -->|"Lean, the statement passes the library's checks"| agreed
+    thinking -->|"Lean, the statement does not pass"| rejected
+    thinking -->|"Lean, the check could not run"| failed
+    drafting -->|"the requester answers"| thinking
+    drafting -->|"the requester agrees to a passing statement"| agreed
+    agreed -->|"the requester asks for the proof"| implementing
+    implementing -->|"the proof passes the library's checks here"| implemented
+    implementing -->|"the proof is unfinished, the run failed or a restart interrupted it"| agreed
+    implemented -->|"sent to the library"| submitted
+    submitted -->|"the library machine-checked and committed it"| committed
+    submitted -->|"the library rejected it"| rejected
+    committed --> done([done])
+    rejected --> done([done])
+    failed --> done([done])
 ```
 
 | State | Meaning | Who acts next |

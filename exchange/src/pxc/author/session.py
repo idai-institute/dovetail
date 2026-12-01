@@ -49,11 +49,15 @@ class TransitionError(RuntimeError):
 
 
 def mermaid() -> str:
-    """The session state machine as a Mermaid diagram, rendered from TRANSITIONS (docs/author.md shows it)."""
-    lines = ["stateDiagram-v2", f"    [*] --> {START}"]
-    lines += [f"    {src} --> {dst}: {why}" for src, moves in TRANSITIONS.items() for dst, why in moves.items()]
-    lines += [f"    {final} --> [*]" for final in FINAL]
+    """The session state machine as a Mermaid flowchart, rendered from TRANSITIONS (docs/author.md shows it).
+    A flowchart, not a stateDiagram: its lowercase keyword still renders where a viewer lowercases the text,
+    and quoted labels keep parentheses and apostrophes as plain text."""
+    lines = ["flowchart TD", f"    start([start]) --> {START}"]
+    lines += [f'    {src} -->|"{why}"| {dst}' for src, moves in TRANSITIONS.items() for dst, why in moves.items()]
+    lines += [f"    {final} --> done([done])" for final in FINAL]
     return "\n".join(lines)
+
+
 STATEMENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_']*$")
 
 MIGRATIONS = ["""
