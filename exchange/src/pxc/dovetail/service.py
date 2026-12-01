@@ -107,7 +107,7 @@ class JobArgs(Contract):
 
 
 class SubmitJobArgs(ProjectArgs):
-    kind: Literal["verify", "build", "experiment"]
+    kind: Literal["verify", "build", "experiment", "ethereum-proof"]
     idempotency_key: str = Field(min_length=1, max_length=120)
     options: dict[str, Any] = Field(default_factory=dict)
 
@@ -165,10 +165,11 @@ class Service:
             ("jobs.cancel", JobArgs, self.jobs_cancel, "Request cancellation without converting incomplete evidence into success.", False),
         ):
             self.register(name, arguments, handler, summary, read_only)
-        from . import auth, data_access, deployment, ethereum_tools, library_tools, node, releases, toolchain, voting_tools, workflow
+        from . import auth, data_access, deployment, ethereum_proof, ethereum_tools, library_tools, node, releases, toolchain, voting_tools, workflow
         auth.install(self)
         deployment.install(self)
         ethereum_tools.install(self)
+        ethereum_proof.install(self)
         node.install(self)
         toolchain.install(self)
         voting_tools.install(self)
@@ -512,6 +513,8 @@ class Service:
         row, spec = self._project(args.project)
         self._require_approved(spec)
         require(bool(row["candidate_digest"]), "candidate_missing", "Create a candidate before submitting a job.")
+        if args.kind == "ethereum-proof":
+            require(spec.profile == "ethereum-ballot-v1", "profile_mismatch", "Bytecode checks require the Ethereum ballot profile.")
         require(not args.options, "job_options_unsupported", "Set resource limits in the approved specification; this worker accepts no untyped job overrides.")
         pending = self.store.db.execute("SELECT COUNT(*) FROM jobs WHERE project=? AND state IN ('queued','running')",
                                        (args.project,)).fetchone()[0]

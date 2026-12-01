@@ -26,6 +26,8 @@ from .store import Store
 def source_inventory(repository: Path) -> dict[str, str]:
     paths = [*repository.glob("Dovetail/**/*.lean"), *repository.glob("exchange/src/pxc/**/*.py"),
              *repository.glob("exchange/src/pxc/dovetail/contracts/*.sol")]
+    paths += [path for pattern in ("*.py", "*.lean", "DovetailEthereum/**/*.lean", "artifacts/*", "lean-toolchain", "lake-manifest.json")
+              for path in (repository / "ethereum").glob(pattern)]
     paths += [repository / p for p in ("Dovetail.lean", "DovetailNodeCore.lean", "DovetailAudit.lean", "lakefile.lean",
                                        "lake-manifest.json", "lean-toolchain", "scripts/resource_limited_run.py", "exchange/uv.lock", "exchange/pyproject.toml")]
     inventory = {str(path.relative_to(repository)): blob_digest(path.read_bytes()) for path in sorted(paths) if path.is_file()}
@@ -183,7 +185,9 @@ class Verifier:
         self.workspace.mkdir(mode=0o700, parents=True, exist_ok=True)
         require(spec.profile in {"voting-unanimous-v1", "consensus-research-v1", "ethereum-ballot-v1", "data-access-v1"}, "verification_profile_pending",
                 "This installed profile does not yet have its complete verifier configured.")
-        proof_module = "Dovetail.Runtime.ProjectionProof" if spec.profile == "data-access-v1" else "Dovetail.Consensus.UnanimousBallot"
+        proof_module = {"data-access-v1": "Dovetail.Runtime.ProjectionProof",
+                        "ethereum-ballot-v1": "Dovetail.Ethereum.BallotComposition"}.get(
+                            spec.profile, "Dovetail.Consensus.UnanimousBallot")
         self.command(["lake", "build", "dovetail-audit", "dovetail-node-core", proof_module],
                      cwd=self.repository, timeout=spec.limits.timeout_seconds)
         sandbox = LeanSandbox(self.repository)
@@ -237,6 +241,8 @@ class Verifier:
             axes["protocol-tests"] = EvidenceAxis(status="passed", summary="Native core passed the selected runtime profile's adapter regressions.",
                                                   artifact=self.store.put(checked))
             if spec.profile == "ethereum-ballot-v1":
+                axes["evm-refinement"] = EvidenceAxis(status="not_run",
+                    summary="Complete bytecode-to-registry refinement is not proved. Partial bytecode checks are available through ethereum.check-proofs; the profile retains its Solidity toolchain assumptions.")
                 from .evm import regression_tests
                 from .solidity import verify_contract
                 contract = verify_contract(self.store, cancelled=self.cancelled,

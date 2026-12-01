@@ -60,6 +60,11 @@ def execute(home: Path, repository: Path, actor: str, identity: str) -> None:
                     if job["kind"] == "experiment":
                         require(spec.profile == "consensus-research-v1", "profile_mismatch", "Experiments require a research profile.")
                         result = {"experiment": explore(spec.parameters, cancelled)}
+                    elif job["kind"] == "ethereum-proof":
+                        from .ethereum_proof import verify
+                        result = verify(verifier, spec, candidate)
+                        result["signature"] = KeyStore(home).sign(actor, "evidence",
+                            result["proof_receipt_digest"], candidate.spec_digest).model_dump(mode="json")
                     else:
                         result = verifier.verify(spec, candidate)
                         keys = KeyStore(home)
@@ -71,7 +76,7 @@ def execute(home: Path, repository: Path, actor: str, identity: str) -> None:
                     with store.transaction():
                         if cancelled():
                             raise DovetailError("job_cancelled", "Cancelled work cannot publish successful evidence.")
-                        if job["kind"] != "experiment":
+                        if job["kind"] in {"verify", "build"}:
                             store.remember("verification", digest(candidate), actor, result)
                         if job["kind"] == "build":
                             store.remember("release", result["release_digest"], actor, result)

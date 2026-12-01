@@ -102,6 +102,9 @@ def next_step(service, row, spec, approvals):
     if latest:
         if latest["state"] == "succeeded" and profile.deployment_target == "research-only":
             return "research-evidence", [{"tool": "evidence.show", "arguments": project}]
+        if latest["state"] == "succeeded" and latest["kind"] == "ethereum-proof":
+            return "bytecode-evidence-partial", [{"tool": "ethereum.assurance", "arguments": project},
+                {"tool": "candidate.verify", "arguments": {**project, "idempotency_key": "verify-after-" + latest["id"]}}]
         if latest["state"] == "succeeded" and latest["kind"] == "verify":
             return "verification-complete", [{"tool": "evidence.show", "arguments": project},
                 {"tool": "candidate.build", "arguments": {**project, "idempotency_key": "build-after-" + latest["id"]}}]
@@ -139,7 +142,11 @@ def accessible_artifact(service, project, target):
             pending += [(value["receipt_digest"], "receipt"), (value["runtime_digest"], "leaf")]
         elif role == "job-result":
             pending.extend((value[key], child_role) for key, child_role in (
-                ("receipt_digest", "receipt"), ("release_digest", "release"), ("runtime_digest", "leaf")) if value.get(key))
+                ("receipt_digest", "receipt"), ("release_digest", "release"), ("runtime_digest", "leaf"),
+                ("proof_receipt_digest", "ethereum-proof-receipt")) if value.get(key))
+        elif role == "ethereum-proof-receipt":
+            pending.append((value["report_digest"], "leaf"))
+            pending.extend((identity, "leaf") for identity in value["logs"])
         elif role == "receipt":
             pending.extend((identity, "leaf") for identity in value["logs"])
             pending.extend((axis["artifact"], name if name in {"implementation", "solidity"} else "leaf")
