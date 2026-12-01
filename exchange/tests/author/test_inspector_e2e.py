@@ -56,7 +56,8 @@ def test_the_inspector_shows_every_step_of_a_session(served):
         detail = page.locator("#detail")
         sync_api.expect(detail.get_by_role("heading", name="Model runs (2)")).to_be_visible()
         sync_api.expect(detail.locator(".state")).to_have_text("committed")
-        sync_api.expect(detail.get_by_text("Prove that releasing an escrow conserves money.")).to_be_visible()
+        request = detail.locator(".msg.requester .text")
+        sync_api.expect(request).to_have_text(["Prove that releasing an escrow conserves money."])
         sync_api.expect(detail.get_by_text("Releasing the escrow keeps the total.").first).to_be_visible()
 
         runs = detail.locator(":scope > details")
