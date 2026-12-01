@@ -158,19 +158,29 @@ evidence does not authorize deployment through this profile.
 
 ## Ethereum ballot
 
-`ethereum-ballot-v1` adds a fixed-membership Solidity contract to the same local
+`ethereum-ballot-v1` and `ethereum-ballot-v2` add a fixed-membership Solidity contract to the same local
 ballot flow. The contract stores one result root and choice; only the three
 configured Ethereum accounts can attest, and finalization requires all three.
 There is no asset transfer. Transaction plans have explicit gas and fee caps.
 
-Use `toolchain.install` for the pinned `solc`, `z3` and `anvil` binaries. Downloads
+Choose `ethereum-ballot-v2` for independently proof-checked bytecode. Its normal
+build job replays all 17 refinement claims and requires that evidence before a
+release can be deployed. It supports the four explicitly covered local EVM forks;
+current Sepolia is unsupported. The v1 profile retains its compiler/solver trust
+and testnet support. See [Ethereum verification boundaries](ETHEREUM_VERIFICATION.md)
+for the exact guarantees and remaining assumptions.
+
+Use `toolchain.install` for the pinned `anvil` binary; v1 also needs `solc` and `z3`. Downloads
 are checksum-verified and the installed binaries are checked when resolved. Each
 participant creates its Ethereum account with `wallet.create`. The account is
 separate from its Ed25519 node identity, and both are bound into approved
 requirements.
 
 For a disposable local chain, use `evm.start`, put its RPC URL and chain ID 31337
-in the project, then `evm.fund` for the registered test accounts. Local chain
+in the project, then `evm.fund` for the registered test accounts. For v2, pass
+`{"fork":"prague"}` to `evm.start` and approve the same `fork` in the project
+parameters. An already running EVM with different rules is rejected; it is not
+silently restarted or reconfigured. Local chain
 funding and mining tools only operate on Dovetail's managed development chain.
 
 After all nodes independently build and deploy:
@@ -194,7 +204,7 @@ Signed transaction bytes and nonce reservations are durably recorded before
 broadcast. Retrying the same plan reuses the same transaction hash. An uncertain
 RPC response is reported as uncertain, with a status operation to reconcile it.
 
-Sepolia uses chain ID 11155111. The default public endpoint is PublicNode's
+The v1 profile also supports Sepolia, chain ID 11155111. The default public endpoint is PublicNode's
 `https://ethereum-sepolia-rpc.publicnode.com`; `chain.probe` checks its chain and
 latest block. A live deployment still requires testnet gas in the participant
 accounts. RPC integrity is an explicit assumption: Dovetail does not claim to

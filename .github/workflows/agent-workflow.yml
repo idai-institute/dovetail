@@ -2,6 +2,7 @@ name: Agent workflow
 on:
   pull_request:
     paths:
+      - 'ethereum/**'
       - 'Dovetail/**'
       - 'Dovetail.lean'
       - 'DovetailNodeCore.lean'
@@ -19,6 +20,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'ethereum/**'
       - 'Dovetail/**'
       - 'Dovetail.lean'
       - 'DovetailNodeCore.lean'
@@ -73,6 +75,11 @@ jobs:
           fi
       - name: Verify the resource scope and build the trusted tools
         run: python3 scripts/resource_limited_run.py -- lake build dovetail-audit dovetail-node-core Dovetail.Consensus.UnanimousBallot Dovetail.Runtime.ProjectionProof
+      - name: Prepare the independent Ethereum proof backend
+        working-directory: ethereum
+        run: |
+          python3 ../scripts/resource_limited_run.py -- lake exe cache get
+          python3 ../scripts/resource_limited_run.py -- lake build DovetailEthereum.Audit
       - name: Install checksum-pinned contract tools through Dovetail
         run: |
           exchange/.venv/bin/dovetail --home "$RUNNER_TEMP/tool-setup" call toolchain.install --json '{"tool":"solc"}'

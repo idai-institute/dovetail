@@ -29,6 +29,7 @@ class ShowArgs(Contract):
 
 class InstantiateArgs(ShowArgs):
     project: Name
+    profile: Name | None = None
     goal: str = Field(min_length=1, max_length=12000)
     participants: list[Participant] = Field(min_length=1, max_length=32)
     parameters: dict[str, Any] = Field(default_factory=dict)
@@ -45,14 +46,15 @@ def install(service):
 
     def view(value):
         profile = RUNTIME_ENTRIES.get(value.id)
+        profiles = ["ethereum-ballot-v2", profile] if value.id == "ethereum-unanimous-ballot" else [profile] if profile else []
         result = value.model_dump(mode="json")
-        return {"entry": result, "entry_digest": digest(result), "runtime_profile": profile,
+        return {"entry": result, "entry_digest": digest(result), "runtime_profile": profile, "runtime_profiles": profiles,
                 "readiness": {"human_reviewed": value.review.human_reviewed and bool(value.review.reviewers),
                               "reviewers": [review.name for review in value.review.reviewers],
                               "historical_machine_check": "recorded-unverified" if value.historical_checks else value.check.status,
                               "historical_check_count": len(value.historical_checks), "current_local_verification": "not_run",
                               "deployment": "requires-project-verification" if profile else "no-installed-runtime"},
-                "next_actions": [{"tool": "profiles.show", "arguments": {"profile": profile}}] if profile else [],
+                "next_actions": [{"tool": "profiles.show", "arguments": {"profile": identity}} for identity in profiles],
                 "boundary": "Catalog membership and historical checks do not establish a new project's correctness. Human review is separately recorded."}
 
     def search(args):
@@ -71,6 +73,10 @@ def install(service):
         profile = RUNTIME_ENTRIES.get(value.id)
         require(profile is not None, "runtime_unavailable", "This entry is research material or a legacy template without an installed deployment profile.",
                 entry=value.id, references=[ref.model_dump() for ref in value.lean])
+        if args.profile is not None:
+            require(args.profile == profile or (value.id == "ethereum-unanimous-ballot" and args.profile == "ethereum-ballot-v2"),
+                    "profile_mismatch", "The selected runtime profile does not implement this library entry.")
+            profile = args.profile
         profile_named(profile)
         return service.project_create(CreateProjectArgs(project=args.project, goal=args.goal, profile=profile,
             participants=args.participants, parameters=args.parameters, accepted_assumptions=args.accepted_assumptions))
