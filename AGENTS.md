@@ -49,6 +49,9 @@ declaration the exchange uses must update `exchange/` in the same pull request.
 
 ## Coding rules
 
+- **Write for the reviewer and the next maintainer.** Small, focused changes in the existing
+  style; clear names; no dead code, duplication or speculative options; tests for new
+  behaviour. A change is done only when `python3 scripts/lint.py` and the tests below pass.
 - **Comments: as few as possible.** Code carries no comments except a design note that a
   reader cannot recover from the code: an invariant, a security reason, a proof strategy, an
   upstream semantics fact, a license. Mark it `keep:` (`# keep: ...`, `-- keep: ...`,
