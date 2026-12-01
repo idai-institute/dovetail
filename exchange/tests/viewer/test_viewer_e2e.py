@@ -111,3 +111,34 @@ def test_the_conversation_plays_back_and_the_code_that_runs_is_shown(counter_run
     finally:
         server.shutdown()
     assert errors == []
+
+
+def test_the_code_that_runs_follows_an_applied_reference_into_dovetail(combinatorial_run):
+    """`def code : Code 3 3 10 := Dovetail.Exchange.Combinatorial.reference 3 3 10`: the chain must follow the
+    applied name into a namespace that spans several files, and show the Dovetail functions it calls."""
+    sync_api = pytest.importorskip("playwright.sync_api")
+    if not (DIST / "index.html").is_file():
+        missing = "viewer/dist is missing: cd viewer && pnpm install && pnpm build"
+        if os.environ.get("CI"):
+            pytest.fail(missing)
+        pytest.skip(missing)
+    server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(Viewer(combinatorial_run[0])))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    errors: list[str] = []
+    try:
+        with sync_api.sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            page = browser.new_page()
+            page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto(f"http://127.0.0.1:{server.server_address[1]}/?run=demo/combinatorial&tab=code")
+            executed = page.locator(".executed")
+            expect = sync_api.expect
+            expect(executed).to_contain_text("def reference (n m bound : ℕ)")
+            for called in ("def settle", "def fullMenu"):
+                expect(executed).to_contain_text(called)
+            assert badly_rendered_code_lines(page) == []
+            browser.close()
+    finally:
+        server.shutdown()
+    assert errors == []

@@ -6,7 +6,7 @@ export interface LeanFile { module: string; text: string }
 export interface Definition { name: string; module: string; line: number; text: string }
 
 const MAX_HOPS = 5;
-const IDENT = /^[A-Za-z_][A-Za-z0-9_'.]*$/;
+const ALIAS = /^([A-Za-z_][A-Za-z0-9_'.]*)(?:\s+\d+)*$/;
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\']/g, "\\$&");
 
 /** The definition `short` in `file`, with its doc comment, up to the next top-level item; null if absent. */
@@ -24,14 +24,18 @@ export function definitionIn(file: LeanFile, short: string): Definition | null {
   return { name: short, module: file.module, line: start + 1, text: lines.slice(start, end).join("\n") };
 }
 
-/** Where `name` is defined: a qualified name in the file declaring its namespace, else any file but `from`. */
+/** Where `name` is defined: a qualified name in a file declaring its namespace (a namespace may span
+ * several files), else any file but `from`. */
 function resolve(files: LeanFile[], name: string, from: string): Definition | null {
   const parts = name.split(".");
   const short = parts[parts.length - 1];
   if (parts.length > 1) {
-    const ns = parts.slice(0, -1).join(".");
-    const home = files.find((f) => new RegExp(`^namespace\\s+${escapeRegExp(ns)}\\s*$`, "m").test(f.text));
-    return home ? definitionIn(home, short) : null;
+    const ns = new RegExp(`^namespace\\s+${escapeRegExp(parts.slice(0, -1).join("."))}\\s*$`, "m");
+    for (const f of files) {
+      const found = ns.test(f.text) ? definitionIn(f, short) : null;
+      if (found) return found;
+    }
+    return null;
   }
   for (const f of files) {
     if (f.module === from) continue;
@@ -41,10 +45,11 @@ function resolve(files: LeanFile[], name: string, from: string): Definition | nu
   return null;
 }
 
-/** The body of a definition when it is just another name (`def code : Code := vcg`), else null. */
+/** The name a definition's body is, when it is just another name, possibly applied to numbers
+ * (`def code : Code := vcg`, `def code : Code 3 3 10 := reference 3 3 10`), else null. */
 function alias(def: Definition): string | null {
   const body = def.text.split(":=").slice(1).join(":=").trim();
-  return IDENT.test(body) ? body : null;
+  return ALIAS.exec(body)?.[1] ?? null;
 }
 
 /** The chain from the entry's `code` to the definition that does the work, and the functions that one calls. */
