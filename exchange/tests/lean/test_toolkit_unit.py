@@ -2,6 +2,7 @@
 report parsing against recorded real Dovetail reports, workspace sync, timeouts."""
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import subprocess
@@ -17,8 +18,8 @@ from pxc.core.clock import FakeClock
 from pxc.core.digest import digest
 from pxc.core.fakes import FakeLeanToolkit
 from pxc.core.lean_api import LeanError, candidate_module, module_path, spec_module
-from pxc.core.models import Package, PackageIO, SealResult
-from pxc.lean import runner, toolkit as toolkit_module, workspace as workspace_module
+from pxc.core.models import ExecutableBuild, Package, PackageIO, SealResult
+from pxc.lean import native, runner, toolkit as toolkit_module, workspace as workspace_module
 from pxc.lean.lock import LOCK_NAME, workspace_lock
 from pxc.lean.runner import Completed
 from pxc.lean.toolkit import LeanToolkit, filter_build_output
@@ -468,3 +469,141 @@ def test_populate_lake_rejects_using_the_source_as_a_fresh_workspace(tmp_path):
     with pytest.raises(workspace_module.SetupError, match="shares the source cache"):
         workspace_module.populate_lake(tmp_path, tmp_path)
     assert not (tmp_path / ".lake").exists()
+
+
+AUDIT_OK = {"status": "verified", "roots": ["main"], "axioms": ["Quot.sound", "Classical.choice", "propext"],
+            "reachable": 13836, "core_externs": 212, "core_modules": 2356, "missing_ir": []}
+ELF_X86_64 = b"\x7fELF\x02\x01\x01" + bytes(11) + b"\x3e\x00" + bytes(12)
+
+
+def native_package() -> tuple[Package, str]:
+    module = candidate_module("bob", NEG, 1)
+    entry = entrypoint_path(module)
+    package = Package(files={module_path(module): "def code := 1\n", entry: "def main : IO UInt32 := pure 0\n"},
+                      manifest={"schema": "dovetail-verification-v1", "module": module}, entrypoint=entry)
+    return package, digest(package)
+
+
+def native_build(binary: bytes, audit: Completed, shadow: Path | None = None):
+    """A Recorder whose `lake build` writes `binary` and the root's `.olean` where Lake puts them, and
+    whose `LEAN_PATH` lists `shadow` (a dependency's library directory) first."""
+    def build(argv):
+        directory = Path(rec.calls[-1]["cwd"])
+        path = native.executable(directory)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(binary)
+        olean = directory / ".lake/build/lib/lean" / native.root_file(".olean")
+        olean.parent.mkdir(parents=True, exist_ok=True)
+        olean.write_text("")
+        return Completed(argv, 0, "", "", 1.0)
+
+    def search_path(argv):
+        own = Path(rec.calls[-1]["cwd"]) / ".lake/build/lib/lean"
+        return Completed(argv, 0, "Build limits: x\n" + ":".join(map(str, filter(None, [shadow, own]))) + "\n",
+                         "", 0.1)
+    rec = Recorder([build, search_path, audit])
+    return rec
+
+
+def test_native_project_requires_the_workspace_and_pins_its_dependencies(ws, tmp_path):
+    (ws / "lean-toolchain").write_text("leanprover/lean4:v4.34.1\n")
+    (ws / "lake-manifest.json").write_text(json.dumps({"version": "1.2.0", "packagesDir": ".lake/packages",
+                                                       "packages": [{"name": "mathlib", "rev": "abc"}]}))
+    directory = tmp_path / "exec" / "pkg"
+    native.prepare(directory, ws, "def main : IO UInt32 := pure 0\n")
+    lakefile = (directory / "lakefile.lean").read_text()
+    assert f'require dovetail from "{ws}"' in lakefile and f'packagesDir := "{ws}/.lake/packages"' in lakefile
+    assert "lean_exe «pxc-exec» where\n  root := `PxcExec.Main" in lakefile
+    pins = json.loads((directory / "lake-manifest.json").read_text())
+    assert [p["name"] for p in pins["packages"]] == ["dovetail", "mathlib"]
+    assert pins["packages"][1] == {"name": "mathlib", "rev": "abc", "inherited": True}
+    assert (directory / "PxcExec/Main.lean").read_text() == "def main : IO UInt32 := pure 0\n"
+    assert (directory / "lean-toolchain").read_text() == "leanprover/lean4:v4.34.1\n"
+    with pytest.raises(ValueError, match="Lean string"):
+        native.lakefile(Path('/tmp/a"b'))
+
+
+def test_native_audit_accepts_only_a_verified_main_with_standard_axioms(tmp_path):
+    assert native.audit_problems(AUDIT_OK) == []
+    assert native.audit_problems({**AUDIT_OK, "axioms": [*AUDIT_OK["axioms"], "sorryAx"]}) == [
+        "the compiled program depends on non-standard axioms ['sorryAx']"]
+    assert native.audit_problems({**AUDIT_OK, "roots": ["other"]})
+    assert native.audit_problems({**AUDIT_OK, "status": "failed"})
+    assert native.audit_problems({k: v for k, v in AUDIT_OK.items() if k != "axioms"})
+    binary = tmp_path / "bin"
+    binary.write_bytes(ELF_X86_64)
+    assert native.elf_architecture(binary) == "x86_64"
+    binary.write_bytes(b"#!/bin/sh\n")
+    assert native.elf_architecture(binary) is None
+
+
+def test_build_executable_builds_then_audits_in_its_own_lake_package(kit, ws, monkeypatch):
+    package, sha = native_package()
+    rec = native_build(ELF_X86_64, Completed([], 0, "Build limits: x\n" + json.dumps(AUDIT_OK) + "\n", "", 2.0))
+    monkeypatch.setattr(toolkit_module, "run", rec)
+    monkeypatch.setattr(native, "manifest", lambda workspace: "{}\n")
+    (ws / "lean-toolchain").write_text("leanprover/lean4:v4.34.1\n")
+
+    build = kit.build_executable(package, sha)
+    directory = workspace_module.executables_root(ws) / sha
+    limiter = [sys.executable, str(ws / "scripts/resource_limited_run.py"), "--"]
+    assert rec.calls[0]["argv"] == [*limiter, "lake", "build", "pxc-exec"] and rec.calls[0]["cwd"] == directory
+    assert rec.calls[1]["argv"] == [*limiter, "lake", "env", "printenv", "LEAN_PATH"]
+    assert rec.calls[2]["argv"] == [*limiter, "lake", "env", str(ws / ".lake/build/bin/dovetail-audit"),
+                                    "--code", "PxcExec.Main", "main"]
+    assert build.ok and build.architecture == "x86_64" and build.audit == AUDIT_OK
+    assert build.sha256 == hashlib.sha256(ELF_X86_64).hexdigest()
+    assert (directory / "PxcExec/Main.lean").read_text() == package.files[package.entrypoint]
+    assert all((ws / rel).read_text() == text for rel, text in package.files.items())
+
+
+@pytest.mark.parametrize("audit,reason", [
+    (Completed([], 0, json.dumps({**AUDIT_OK, "axioms": ["sorryAx"]}), "", 1.0), "non-standard axioms"),
+    (Completed([], 1, "", "Main.evil: implemented_by replacement Main.impl crosses the Lean core boundary", 1.0),
+     "crosses the Lean core boundary"),
+])
+def test_build_executable_rejects_a_failing_audit(kit, ws, monkeypatch, audit, reason):
+    package, sha = native_package()
+    monkeypatch.setattr(toolkit_module, "run", native_build(ELF_X86_64, audit))
+    monkeypatch.setattr(native, "manifest", lambda workspace: "{}\n")
+    (ws / "lean-toolchain").write_text("leanprover/lean4:v4.34.1\n")
+    build = kit.build_executable(package, sha)
+    assert not build.ok and build.path is None and reason in build.diagnostics
+
+
+def test_build_executable_refuses_a_root_shadowed_by_a_dependency(kit, ws, tmp_path, monkeypatch):
+    """A dependency's module with the root's name would be audited instead (Duper ships `Main`)."""
+    package, sha = native_package()
+    shadow = tmp_path / "dependency-lib"
+    (shadow / native.root_file(".olean")).parent.mkdir(parents=True)
+    (shadow / native.root_file(".olean")).write_text("")
+    rec = native_build(ELF_X86_64, Completed([], 0, json.dumps(AUDIT_OK), "", 1.0), shadow)
+    monkeypatch.setattr(toolkit_module, "run", rec)
+    monkeypatch.setattr(native, "manifest", lambda workspace: "{}\n")
+    (ws / "lean-toolchain").write_text("leanprover/lean4:v4.34.1\n")
+    build = kit.build_executable(package, sha)
+    assert not build.ok and "not to this build" in build.diagnostics and len(rec.calls) == 2
+
+
+def test_build_executable_refuses_a_package_that_is_not_the_agreed_one(kit, monkeypatch):
+    package, sha = native_package()
+    monkeypatch.setattr(toolkit_module, "run", Recorder())
+    assert "digest" in kit.build_executable(package, "0" * 64).diagnostics
+    outside = package.model_copy(update={"files": {**package.files, "Dovetail/Evil.lean": "x"}})
+    assert "outside" in kit.build_executable(outside, digest(outside)).diagnostics
+
+
+def test_run_executable_runs_only_the_audited_binary(kit, ws, tmp_path, monkeypatch):
+    binary = tmp_path / "pxc-exec"
+    binary.write_bytes(ELF_X86_64)
+    package, sha = native_package()
+    build = ExecutableBuild(ok=True, package_sha256=sha, entrypoint=package.entrypoint, path=str(binary),
+                            sha256=hashlib.sha256(ELF_X86_64).hexdigest(), architecture="x86_64")
+    rec = Recorder([Completed([], 0, '{"bundle": [2]}\n', "", 0.2)])
+    monkeypatch.setattr(toolkit_module, "run", rec)
+    result = kit.run_executable(build, '{"bid": []}', timeout_s=5)
+    assert result.ok and rec.calls[0]["argv"] == limited(str(binary)) and rec.calls[0]["stdin"] == '{"bid": []}'
+
+    binary.write_bytes(ELF_X86_64 + b"patched")
+    refused = kit.run_executable(build, "{}")
+    assert not refused.ok and "not the audited binary" in refused.stderr and len(rec.calls) == 1

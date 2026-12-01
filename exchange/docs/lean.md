@@ -129,6 +129,21 @@ The report is stored verbatim, including failures (`{"status": "failed", "error"
 - `env` holds extra environment variables.
 - Stdin carries private inputs and is never written to a log.
 
+### `build_executable(package, package_sha256, timeout_s=3600)` and `run_executable(build, stdin, timeout_s=600, env=None)`
+
+The executor runs agreed packages as native executables, built the way `lean2exec` builds `dovetail-auctions` (`src/pxc/lean/native.py`).
+
+- **Project.** Each package gets its own Lake package in `work/exec/<package_sha256>/`, outside the workspace, so Dovetail's source fingerprint never sees it. Its `lakefile.lean` requires the workspace as a path dependency and shares `work/dovetail/.lake/packages`. Its `lake-manifest.json` inherits the workspace's pins, and `PxcExec/Main.lean` is the package's entrypoint, byte for byte.
+- **Build.** Under the workspace lock, the toolkit writes the package files, then runs `lake build pxc-exec` through the limiter. Mathlib and the Dovetail objects that `dovetail-audit` already compiled are reused. On a set-up workspace, the SATS reference takes about 40 s.
+- **Audit.** The toolkit first checks that `PxcExec.Main` resolves on `LEAN_PATH` to this package's own `.olean`: a dependency's module with the same name would be audited instead (Duper ships a `Main`). Then `lake env dovetail-audit --code PxcExec.Main main` loads the compiled module as data and walks its IR from `main` (`Dovetail.Protocol.ExecutableAudit`, the walk behind lean2exec's `AuditGuarantees`). It fails on:
+  - `@[extern]`, `implemented_by` or `unsafe` code outside the Lean core;
+  - core-named modules not loaded from the toolchain;
+  - reachable non-core code without compiled code.
+
+  The build is `ok` only if the report is `verified`, its roots are `["main"]` and its axioms are within `propext`, `Classical.choice` and `Quot.sound`. The result records the binary's sha256 and its ELF architecture.
+- **Run.** `run_executable` checks the binary's sha256 again, then runs it through the limiter, feeding `stdin`. It does not take the workspace lock, so runs do not wait for checks. The SATS reference answers in about 0.2 s, against 4.5–15 s for `run_entrypoint`.
+- The owner's acceptance cases (J3) still run through `run_entrypoint` in the client's gateway.
+
 ## Party areas and module names
 
 Specs go in `Dovetail/Exchange/Requests/<client>/N<12hex>V<version>.lean` (module `Dovetail.Exchange.Requests.<client>.N…V<v>`). Candidates go in `Dovetail/Exchange/Candidates/<provider>/N<12hex>R<round>.lean`. Use `core.lean_api` (`spec_module`, `candidate_module`, `module_path`, `relative_dir`) for these names.

@@ -72,6 +72,13 @@ def receipts_root(workspace: Path | None = None) -> Path:
     return workspace.parent / "receipts"
 
 
+def executables_root(workspace: Path | None = None) -> Path:
+    """Where agreed packages are built into native executables, one Lake package per package digest
+    (`pxc.lean.native`). Outside the workspace, so Dovetail's source fingerprint never sees it."""
+    workspace = Path(workspace or dovetail_workspace())
+    return workspace.parent / "exec"
+
+
 @dataclass
 class Step:
     name: str

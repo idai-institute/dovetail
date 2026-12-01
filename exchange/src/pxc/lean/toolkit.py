@@ -16,6 +16,9 @@ Decisions (see docs/lean.md):
   report's own `specification_sha256`, all re-checked after Dovetail finishes.
 - `run_entrypoint` first `lake build`s the local `Dovetail.*` modules the entrypoint imports,
   then runs `lake env lean --run`. Stdin (private inputs) is never written to logs.
+- `build_executable` compiles an agreed package's entrypoint natively and audits the compiled code
+  (`pxc.lean.native`); `run_executable` runs that binary through the limiter without the workspace
+  lock, after checking its digest is still the audited one.
 """
 from __future__ import annotations
 
@@ -36,13 +39,15 @@ from pxc.core.exec_format import (CHECKS_PACKAGE, DATA_ACCESS, FAMILIES, SPEC_FO
                                   family_of_io,
                                   format_check_module, is_executable, spec_check_module, structural_problems)
 from pxc.core.lean_api import Area, LeanError, module_path, relative_dir
-from pxc.core.models import AGENT_ID, CheckReceipt, CompileResult, Package, ReleaseCeiling, RunResult, SealResult
+from pxc.core.models import (AGENT_ID, CheckReceipt, CompileResult, ExecutableBuild, Package, ReleaseCeiling, RunResult,
+                             SealResult)
 from pxc.core.release_ceiling import (CHECK_NAME, axiom_problems, ceiling_check_text, ceiling_digest, parse_axioms,
                                       proof_name, side_module)
 
+from . import native
 from .lock import workspace_lock
-from .runner import Completed, limited, run
-from .workspace import receipts_root
+from .runner import LIMITER, Completed, limited, run
+from .workspace import executables_root, receipts_root
 
 NAME = re.compile(r"^[A-Za-z_][A-Za-z_0-9]*(?:\.[A-Za-z_][A-Za-z_0-9]*)*$")
 MANIFEST_SCHEMAS = ("dovetail-verification-v1", "dovetail-verification-v2", "dovetail-verification-v3")
@@ -138,6 +143,11 @@ class LeanToolkit:
     def _run(self, command: list[str], timeout_s: float, log: Path, stdin: str | None = None,
              env: dict | None = None) -> Completed:
         return run(limited(command), cwd=self.workspace, timeout_s=timeout_s, stdin=stdin, env=env,
+                   log_path=log)
+
+    def _run_in(self, directory: Path, command: list[str], timeout_s: float, log: Path) -> Completed:
+        """Like `_run`, from another directory (a native executable's Lake package)."""
+        return run(limited(command, limiter=self.workspace / LIMITER), cwd=directory, timeout_s=timeout_s,
                    log_path=log)
 
     def _write(self, rel: str, text: str) -> Path:
@@ -255,6 +265,73 @@ class LeanToolkit:
                                log_path=log_path, started_at=started, finished_at=self.clock.now())
         (run_dir / "receipt.json").write_text(receipt.model_dump_json(indent=2) + "\n")
         return receipt
+
+    def build_executable(self, package: Package, package_sha256: str, timeout_s: int = 3600) -> ExecutableBuild:
+        started = time.monotonic()
+        entry = package.entrypoint or ""
+
+        def failed(message: str, log_path: str | None = None) -> ExecutableBuild:
+            return ExecutableBuild(ok=False, package_sha256=package_sha256, entrypoint=entry, diagnostics=message,
+                                   log_path=log_path, duration_s=round(time.monotonic() - started, 3))
+
+        try:
+            self._require_workspace(audit=True)
+            if digest(package) != package_sha256:
+                raise LeanError("the package is not the one with the given digest")
+            if entry not in package.files:
+                raise LeanError("the package's entrypoint is not one of its files")
+            candidate_paths_ok(package.files, str(package.manifest.get("module", "")))
+        except LeanError as error:
+            return failed(str(error))
+        directory = executables_root(self.workspace) / package_sha256
+        label = package_sha256[:12]
+        with workspace_lock(self.workspace):
+            for rel, text in package.files.items():
+                self._write(rel, text)
+            native.prepare(directory, self.workspace, package.files[entry])
+            built = self._run_in(directory, ["lake", "build", native.TARGET], timeout_s,
+                                 self._log("exec-build", label))
+            if not built.ok:
+                return failed("the native build failed:\n" + filter_build_output(built.output)[-4000:],
+                              built.log_path)
+            search = self._run_in(directory, ["lake", "env", "printenv", "LEAN_PATH"], timeout_s,
+                                  self._log("exec-path", label))
+            shadowed = native.shadowing_problem(search.stdout, directory) if search.ok else \
+                "cannot read the executable's search path"
+            if shadowed:
+                return failed(shadowed, search.log_path)
+            audit_bin = self.workspace / ".lake" / "build" / "bin" / "dovetail-audit"
+            audited = self._run_in(directory, ["lake", "env", str(audit_bin), "--code", native.ROOT, "main"],
+                                   timeout_s, self._log("exec-audit", label))
+        try:
+            report = last_json_line(audited.stdout) if audited.ok else {}
+        except (LeanError, json.JSONDecodeError):
+            report = {}
+        problems = native.audit_problems(report) if audited.ok else [
+            "the compiled-code audit failed:\n" + BANNER.sub("", audited.output).strip()[-4000:]]
+        if problems:
+            return failed("\n".join(problems), audited.log_path)
+        binary = native.executable(directory)
+        return ExecutableBuild(ok=True, package_sha256=package_sha256, entrypoint=entry, path=str(binary),
+                               sha256=sha256_file(binary), architecture=native.elf_architecture(binary),
+                               audit=report, log_path=audited.log_path,
+                               duration_s=round(time.monotonic() - started, 3))
+
+    def run_executable(self, build: ExecutableBuild, stdin: str, timeout_s: int = 600,
+                       env: dict[str, Any] | None = None) -> RunResult:
+        def refused(reason: str) -> RunResult:
+            return RunResult(ok=False, exit_code=None, stdout="", stderr=reason)
+
+        if not (build.ok and build.path and build.sha256):
+            return refused("no audited executable")
+        binary = Path(build.path)
+        if not binary.is_file() or sha256_file(binary) != build.sha256:
+            return refused("the executable is missing or is not the audited binary")
+        self._require_workspace()
+        done = self._run([str(binary)], timeout_s, self._log("exec-run", build.package_sha256[:12]),
+                         stdin=stdin, env=env)
+        return RunResult(ok=done.ok, exit_code=done.returncode, stdout=done.stdout,
+                         stderr=BANNER.sub("", done.stderr), duration_s=done.duration_s)
 
     def run_entrypoint(self, entrypoint: str, stdin: str, timeout_s: int = 600,
                        env: dict[str, Any] | None = None) -> RunResult:

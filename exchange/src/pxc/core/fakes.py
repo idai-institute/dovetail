@@ -9,7 +9,7 @@ from .clock import Clock, SystemClock
 from .digest import sha256_text
 from .exec_format import is_executable, structural_problems
 from .lean_api import Area, LeanError, module_path, relative_dir
-from .models import CheckReceipt, CompileResult, Package, ReleaseCeiling, RunResult, SealResult
+from .models import CheckReceipt, CompileResult, ExecutableBuild, Package, ReleaseCeiling, RunResult, SealResult
 from .release_ceiling import PROOF_NAME, ceiling_digest, proof_name, side_module
 
 
@@ -22,6 +22,8 @@ class FakeLeanToolkit:
     - `check_release_ceiling` passes iff a package file (or the side module) states `respectsCeiling` and
       none contains `sorry` or `FAKE_CEILING_VIOLATION`.
     - `run_entrypoint` echoes stdin wrapped as JSON unless `run_outputs[entrypoint]` is set.
+    - `build_executable` fails when the entrypoint is missing or contains `FAKE_AUDIT_FAILURE`;
+      `run_executable` behaves like `run_entrypoint` on the build's entrypoint.
     """
 
     def __init__(self, workspace: Path, clock: Clock | None = None):
@@ -141,3 +143,20 @@ class FakeLeanToolkit:
         self.calls.append(("run_entrypoint", entrypoint))
         out = self.run_outputs.get(entrypoint, json.dumps({"echo": stdin}))
         return RunResult(ok=True, exit_code=0, stdout=out, stderr="")
+
+    def build_executable(self, package: Package, package_sha256: str, timeout_s: int = 3600) -> ExecutableBuild:
+        self.calls.append(("build_executable", package_sha256))
+        entry = package.entrypoint or ""
+        text = package.files.get(entry, "")
+        if not text or "FAKE_AUDIT_FAILURE" in text:
+            return ExecutableBuild(ok=False, package_sha256=package_sha256, entrypoint=entry,
+                                   diagnostics="fake: the compiled-code audit failed")
+        return ExecutableBuild(ok=True, package_sha256=package_sha256, entrypoint=entry,
+                               path=f"fake-exec/{package_sha256}", sha256=sha256_text(text), architecture="fake",
+                               audit={"status": "verified", "fake": True})
+
+    def run_executable(self, build: ExecutableBuild, stdin: str, timeout_s: int = 600,
+                       env: dict[str, Any] | None = None) -> RunResult:
+        """Runs the build's entrypoint as `run_entrypoint` does, so scripted outputs apply."""
+        self.calls.append(("run_executable", build.sha256))
+        return self.run_entrypoint(build.entrypoint, stdin, timeout_s, env)

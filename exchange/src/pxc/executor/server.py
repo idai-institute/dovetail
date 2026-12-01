@@ -4,8 +4,12 @@ An accepted negotiation is a session: the client may start run 1, 2, ... while t
 accepted, unexpired and under its `max_runs`. The exchange decides that (`open_run` there), so a
 closed or expired agreement never gets a new run, and a run never starts once the agreement ends.
 
-Trust model (v1): we trust that the code that runs is the code agreed; there is no attestation.
-Before every run the executor checks that
+Trust model (v1): there is no attestation; the executor vouches for the code it runs. Before the
+first run of an agreed package (or when either party calls `prepare` right after acceptance) it
+compiles the package's entrypoint to a native executable and audits the compiled code
+(`LeanToolkit.build_executable`, `pxc.lean.native`); a package that fails the build or the audit
+never runs. Every run then executes that binary, after its digest is checked again, and the run
+records the binary's digest (`executable_sha256`). Before every run the executor also checks that
 
 - the caller is the agreement's client (only the client starts runs; either party may then submit
   inputs for the slots its role owns, read the status and fetch its outputs);
@@ -45,7 +49,7 @@ from pxc.core.digest import canonical, digest
 from pxc.core.hosting import Mounted
 from pxc.core.lean_api import LeanError, LeanToolkit, relative_dir
 from pxc.core.mcp_client import ToolCallError
-from pxc.core.models import NEG_ID, Package, State, check_agent_id
+from pxc.core.models import NEG_ID, Agreement, ExecutableBuild, Package, State, check_agent_id
 
 from .exchange_reader import ExchangeReader, ExchangeRegistry, ReaderSource, ReportStatus, as_resolver, normalize_url
 from .store import InputClosed, Run, RunKey, RunStore
@@ -54,6 +58,8 @@ log = logging.getLogger("pxc.executor")
 T = TypeVar("T")
 
 INSTRUCTIONS = """Runs the package an accepted agreement names, as often as its terms allow.
+0. Right after acceptance, either party may call prepare(exchange_url, neg_id): the executor builds the
+   agreed package into a native executable and audits its compiled code, so the first run starts fast.
 1. The client calls open_run(exchange_url, neg_id) for each run. The executor fetches the agreement
    with its own exchange token, checks the package digest and asks the exchange to open run N
    (refused if the agreement is closed, expired or out of runs). The reply has the run number and
@@ -70,13 +76,16 @@ class ExecutorServer:
 
     def __init__(self, db: Database | str | Path, readers: ReaderSource | ExchangeRegistry,
                  lean: LeanToolkit, clock: Clock | None, executor_id: str, *,
-                 run_timeout_s: int = 3600, max_input_bytes: int = 1 << 20):
+                 run_timeout_s: int = 3600, build_timeout_s: int = 3600, max_input_bytes: int = 1 << 20):
         self.executor_id = check_agent_id(executor_id)
         self.db = db if isinstance(db, Database) else Database(db)
         self.tokens = TokenStore(self.db)
         self.store = RunStore(self.db)
         self.lean, self.clock = lean, clock or SystemClock()
         self.run_timeout_s, self.max_input_bytes = run_timeout_s, max_input_bytes
+        self.build_timeout_s = build_timeout_s
+        self._executables: dict[str, ExecutableBuild] = {}
+        self._builds: dict[str, asyncio.Lock] = {}
         self._resolve_reader = as_resolver(readers)
         self._tasks: set[asyncio.Task[Any]] = set()
         self._active: set[RunKey] = set()
@@ -115,7 +124,10 @@ class ExecutorServer:
         if not task.cancelled() and (error := task.exception()) is not None:
             log.error("executor background task failed", exc_info=error)
 
-    async def open_run(self, caller: str, exchange_url: str, neg_id: str) -> dict[str, Any]:
+    async def _agreed_package(self, caller: str, exchange_url: str, neg_id: str, *,
+                              client_only: bool) -> tuple[str, ExchangeReader, Agreement, Package, str]:
+        """The accepted agreement naming this executor and its package, after every check of the trust
+        model: (exchange url, reader, agreement, package, package digest)."""
         url = normalize_url(exchange_url)
         if not NEG_ID.match(neg_id):
             raise ToolError(f"invalid neg_id {neg_id!r}")
@@ -125,7 +137,7 @@ class ExecutorServer:
         neg = await _ask(reader.get_negotiation, "get_negotiation", neg_id)
         if caller not in (neg.client, neg.provider):
             raise ToolError("refused: the caller is not a party to this agreement")
-        if caller != neg.client:
+        if client_only and caller != neg.client:
             raise ToolError("refused: only the agreement's client starts runs; the provider serves them")
         agreement = neg.agreement
         if agreement is None or neg.state != State.ACCEPTED:
@@ -147,6 +159,31 @@ class ExecutorServer:
         problem = runnable_problem(package, agreement.provider)
         if problem:
             raise ToolError(f"refused: {problem}")
+        return url, reader, agreement, package, sha
+
+    async def prepare(self, caller: str, exchange_url: str, neg_id: str) -> dict[str, Any]:
+        _, _, _, package, sha = await self._agreed_package(caller, exchange_url, neg_id, client_only=False)
+        build = await self._executable(package, sha)
+        return {"neg_id": neg_id, "package_sha256": sha, "ok": build.ok,
+                "executable": _executable_view(build),
+                "error": None if build.ok else "the package did not pass the native build and compiled-code audit"}
+
+    async def _executable(self, package: Package, sha: str) -> ExecutableBuild:
+        """The audited native build of an agreed package, built once per executor process. A failed
+        build is not kept, so a later run retries it."""
+        lock = self._builds.setdefault(sha, asyncio.Lock())
+        async with lock:
+            if sha not in self._executables:
+                build = await asyncio.to_thread(self.lean.build_executable, package, sha, self.build_timeout_s)
+                if not build.ok:
+                    log.warning("native build of package %s failed: %s", sha[:12], build.diagnostics[-2000:])
+                    return build
+                self._executables[sha] = build
+            return self._executables[sha]
+
+    async def open_run(self, caller: str, exchange_url: str, neg_id: str) -> dict[str, Any]:
+        url, reader, agreement, package, sha = await self._agreed_package(caller, exchange_url, neg_id,
+                                                                          client_only=True)
         record = await _ask(reader.open_run, "open_run", neg_id, caller)
         key = RunKey(url, neg_id, record.run)
         try:
@@ -162,6 +199,7 @@ class ExecutorServer:
             raise ToolError(f"refused: cannot materialize the package: {error}") from None
         now = self.clock.now()
         self.store.set_materialized(key, now)
+        self._spawn(self._executable(package, sha))
         if not run.inputs_spec and self.store.start(key, now):
             self._spawn(self._execute(key))
         return self._view(self._get(run))
@@ -193,6 +231,7 @@ class ExecutorServer:
                 "status": found.status, "received": self.store.received(found.key),
                 "started_at": _iso(found.started_at), "finished_at": _iso(found.finished_at),
                 "error": found.error, "reported": found.reported_status,
+                "executable_sha256": found.executable_sha256,
                 "capabilities": capabilities.run_capabilities(found.package, found.package_sha256, found.agreement,
                                                               found.run)}
 
@@ -239,18 +278,22 @@ class ExecutorServer:
                 self._finish_failed(run, f"cannot materialize the agreed package: {error}")
                 return await self._report_final(key)
 
+            build = await self._executable(run.package, run.package_sha256)
+            if not build.ok or build.sha256 is None:
+                self._finish_failed(run, "the agreed package did not pass the native build and compiled-code audit",
+                                    stderr=build.diagnostics)
+                return await self._report_final(key)
+            self.store.set_executable(key, build.sha256)
             stdin = json.dumps(prepared_inputs(run, self.store.inputs(key)), sort_keys=True, ensure_ascii=False)
-            assert run.package.entrypoint is not None
             try:
-                result = await asyncio.to_thread(self.lean.run_entrypoint, run.package.entrypoint, stdin,
-                                                 self.run_timeout_s)
+                result = await asyncio.to_thread(self.lean.run_executable, build, stdin, self.run_timeout_s)
             except Exception as error:  # noqa: BLE001 - any toolkit failure fails the run
-                self._finish_failed(run, f"the entrypoint could not run ({type(error).__name__})",
+                self._finish_failed(run, f"the executable could not run ({type(error).__name__})",
                                     stderr=f"{type(error).__name__}: {error}")
                 return await self._report_final(key)
 
             if not result.ok:
-                self._finish_failed(run, f"the entrypoint exited with code {result.exit_code}",
+                self._finish_failed(run, f"the executable exited with code {result.exit_code}",
                                     stdout=result.stdout, stderr=result.stderr)
             else:
                 outputs, problem = parse_outputs(result.stdout, run.outputs_spec)
@@ -281,8 +324,8 @@ class ExecutorServer:
             return
         if run.status == "completed":
             slots = ", ".join(sorted(run.outputs or {})) or "none"
-            await self._report(run, reader, "completed", f"run {run.run} completed; output slots: {slots}",
-                               run.output_sha256)
+            await self._report(run, reader, "completed", f"run {run.run} completed by executable sha256 "
+                               f"{run.executable_sha256}; output slots: {slots}", run.output_sha256)
         else:
             await self._report(run, reader, "failed", f"run {run.run} failed: {run.error}")
 
@@ -332,12 +375,20 @@ class ExecutorServer:
         return {"neg_id": run.neg_id, "run": run.run, "exchange_url": run.exchange_url, "round": run.round,
                 "package_sha256": run.package_sha256, "inputs": run.inputs_spec,
                 "outputs": run.outputs_spec, "status": run.status,
-                "received": self.store.received(run.key),
+                "received": self.store.received(run.key), "executable_sha256": run.executable_sha256,
                 "capabilities": capabilities.run_capabilities(run.package, run.package_sha256, run.agreement,
                                                               run.run)}
 
     def _build_mcp(self) -> MCPServer:
         mcp = MCPServer("pxc-executor", instructions=INSTRUCTIONS)
+
+        @mcp.tool()
+        async def prepare(exchange_url: str, neg_id: str) -> dict[str, Any]:
+            """Either party, right after acceptance: build the agreed package into a native executable
+            and audit its compiled code (no extern, implemented_by or unsafe code outside the Lean core;
+            standard axioms only). Later runs reuse the binary. Returns {ok, package_sha256,
+            executable: {sha256, architecture, audit}}; a package that fails here never runs."""
+            return await self.prepare(require_agent(), exchange_url, neg_id)
 
         @mcp.tool()
         async def open_run(exchange_url: str, neg_id: str) -> dict[str, Any]:
@@ -447,6 +498,13 @@ async def _ask(method: Callable[..., Awaitable[T]], tool: str, *args: Any) -> T:
         raise
     except Exception as error:  # noqa: BLE001 - network failure
         raise ToolError(f"exchange unreachable for {tool}: {type(error).__name__}") from None
+
+
+def _executable_view(build: ExecutableBuild) -> dict[str, Any] | None:
+    if not build.ok:
+        return None
+    audit = {k: build.audit.get(k) for k in ("status", "axioms", "reachable", "core_externs", "core_modules")}
+    return {"sha256": build.sha256, "architecture": build.architecture, "audit": audit}
 
 
 def _iso(value: Any) -> str | None:
