@@ -6,10 +6,12 @@ it does not list falls back to metadata with no apply_patch tool at all. `scrape
 installed Codex, together with the freeform tool's grammar and description:
 - the bundled codex-rs/models-manager/models.json;
 - the newer list Codex fetched into ~/.codex/models_cache.json, which wins.
+A model the previous snapshot has and Codex no longer lists is kept, marked as from that earlier snapshot, so a
+model that used to be known is not refused because a newer Codex dropped it from its list.
 
 It writes the snapshot `codex_models.json` next to this file, which is what runs use, so they do not depend on the
-machine. Refresh it with `pxc coder codex-models --write` after updating Codex. Its sources and dates are recorded
-inside it.
+machine. Refresh it with `pxc coder codex-models --write` after updating Codex, or with `--source` pointing at a
+Codex checkout's codex-rs/ (no install needed). Its sources and dates are recorded inside it.
 """
 
 from __future__ import annotations
@@ -42,8 +44,11 @@ def codex_source() -> Path | None:
     return None
 
 
-def scrape(source: Path | None = None, cache: Path | None = CACHE) -> dict[str, Any]:
-    """The snapshot: per-model harness settings and the freeform apply_patch tool, as the installed Codex has them."""
+def scrape(source: Path | None = None, cache: Path | None = CACHE,
+           previous: dict[str, Any] | None = None) -> dict[str, Any]:
+    """The snapshot: per-model harness settings and the freeform apply_patch tool, as the installed Codex has them,
+    plus the models of `previous` that Codex no longer lists."""
+    label = f"{source.parent.name}/codex-rs" if source else None
     source = source or codex_source()
     if source is None:
         raise FileNotFoundError("no installed Codex source found (npm root -g)/codex-monorepo/codex-rs")
@@ -57,6 +62,13 @@ def scrape(source: Path | None = None, cache: Path | None = CACHE) -> dict[str, 
         fetched = {"fetched_at": data.get("fetched_at"), "client_version": data.get("client_version")}
         for m in data.get("models", []):
             models[m["slug"]] = {**{k: m.get(k) for k in KEEP}, "from": "~/.codex/models_cache.json"}
+    kept = []
+    for slug, meta in ((previous or {}).get("models") or {}).items():
+        if slug not in models:
+            earlier = meta["from"] if meta.get("from", "").startswith("earlier snapshot") else \
+                f"earlier snapshot ({meta.get('from')})"
+            models[slug] = {**meta, "from": earlier}
+            kept.append(slug)
     handlers = source / "core" / "src" / "tools" / "handlers"
     spec = (handlers / "apply_patch_spec.rs").read_text()
     described = re.search(r'description:\s*"((?:[^"\\]|\\.)*)"\.to_string\(\)', spec)
@@ -64,11 +76,22 @@ def scrape(source: Path | None = None, cache: Path | None = CACHE) -> dict[str, 
         raise ValueError("cannot find the freeform apply_patch description in apply_patch_spec.rs")
     return {
         "scraped_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "sources": {"codex_rs": f"(npm root -g)/{source.parent.name}/codex-rs", "cache": fetched},
+        "sources": {"codex_rs": label or f"(npm root -g)/{source.parent.name}/codex-rs", "cache": fetched,
+                    "kept_from_earlier_snapshot": sorted(kept)},
         "apply_patch_freeform": {"description": json.loads(f'"{described.group(1)}"'),
-                                 "grammar": (handlers / "apply_patch.lark").read_text()},
+                                 "grammar": _grammar(handlers, spec).read_text()},
         "models": dict(sorted(models.items())),
     }
+
+
+def _grammar(handlers: Path, spec: str) -> Path:
+    """The freeform apply_patch grammar: where apply_patch_spec.rs include_str!s it from (codex-rs/core/assets/tools/
+    in Codex 0.172.0), else next to it (Codex 0.160.1)."""
+    included = re.search(r'include_str!\("([^"]+\.lark)"\)', spec)
+    path = (handlers / included.group(1)).resolve() if included else handlers / "apply_patch.lark"
+    if not path.is_file():
+        raise ValueError(f"cannot find the freeform apply_patch grammar ({path})")
+    return path
 
 
 def write(snapshot: dict[str, Any], path: Path = SNAPSHOT) -> None:
