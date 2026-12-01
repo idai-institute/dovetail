@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 
 from pxc.core.exec_format import (DATA_ACCESS_IO, canonical_entrypoint, entrypoint_path, format_check_module,
-                                  normalize_lean, spec_check_module, structural_problems)
+                                  is_executable, normalize_lean, spec_check_module, structural_problems)
 from pxc.core.models import Package, PackageIO
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -71,3 +71,34 @@ def test_auction_family_by_io():
     assert any("canonical" in p for p in structural_problems(wrong, SPEC))
     text = format_check_module("", "S", SPEC, CAND, AUCTION)
     assert "Dovetail.Exchange.Auction.OnExecutorFormat" in text and "Dovetail.Exchange.Auction.model" in text
+
+
+def test_open_auction_family_serves_the_whole_outcome():
+    from pxc.core.exec_format import AUCTION, AUCTION_OPEN, AUCTION_OPEN_IO, family_of_io
+    assert family_of_io(AUCTION_OPEN_IO) is AUCTION_OPEN
+    entry = canonical_entrypoint(CAND, SPEC, AUCTION_OPEN)
+    assert "Dovetail.Exchange.Auction.Exec.serveOpen" in entry
+    assert structural_problems(package(entry, io=AUCTION_OPEN_IO), SPEC) == []
+    closed = package(canonical_entrypoint(CAND, SPEC, AUCTION), io=AUCTION_OPEN_IO)
+    assert any("serveOpen" in p for p in structural_problems(closed, SPEC))
+
+
+def test_every_catalog_reference_package_has_a_registered_format():
+    """A library reference must pass the gateway's structural checks, as a provider's package would: its
+    io is one registered family's and its entrypoint is that family's canonical one."""
+    from pxc.core.config import PROJECT_ROOT
+    from pxc.library.catalog import load_catalog
+    from pxc.library.render import instantiate
+    required = {"data-access/projection": {"allowed_fields": ["name", "age"]},
+                "data-access/row-filter": {"allowed_fields": ["name"], "filter_field": "country", "filter_op": "eq",
+                                           "filter_value": "CH"}}
+    checked = []
+    for entry_id, entry in load_catalog(PROJECT_ROOT / "library" / "catalog").items():
+        examples = (entry.params_schema or {}).get("examples") or [{}]
+        params = required.get(entry_id, examples[0])
+        result = instantiate(entry, params, "alice", "ng_0123456789ab", 1, "bob", 1)
+        if result.package is None or not is_executable(result.package):
+            continue
+        assert structural_problems(result.package, result.spec_source.declaration) == [], entry_id
+        checked.append(entry_id)
+    assert {"auction/sats", "auction/sats-open", "data-access/projection", "data-access/row-filter"} <= set(checked)

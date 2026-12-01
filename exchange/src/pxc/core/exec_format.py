@@ -38,17 +38,23 @@ AUCTION_IO: dict[str, dict[str, str]] = {
     "inputs": {"others": "provider", "bid": "client"},
     "outputs": {"bundle": "client", "payment": "client"},
 }
+AUCTION_OPEN_IO: dict[str, dict[str, str]] = {
+    "inputs": {"others": "provider", "bid": "client"},
+    "outputs": {"bundle": "client", "payment": "client", "outcome": "both"},
+}
 
 
 @dataclass(frozen=True)
 class Family:
-    """One executor format: its I/O slots and the Lean namespace holding `Code`, `model`, `Exec.serve`,
-    `OnExecutorFormat` and `onExecutorFormat_of_head` (in `<namespace>.Exec` and `<namespace>.Format`)."""
+    """One executor format: its I/O slots and the Lean namespace holding `Code`, `model`, the glue
+    `Exec.<serve>` the canonical entrypoint calls, `OnExecutorFormat` and `onExecutorFormat_of_head` (in
+    `<namespace>.Exec` and `<namespace>.Format`)."""
     name: str
     io: dict[str, dict[str, str]]
     namespace: str
     stdin: str
     stdout: str
+    serve: str = "serve"
 
     @property
     def exec_import(self) -> str:
@@ -65,7 +71,12 @@ DATA_ACCESS = Family("data-access", DATA_ACCESS_IO, "Dovetail.Exchange.DataAcces
 AUCTION = Family("auction", AUCTION_IO, "Dovetail.Exchange.Auction",
                  '{"others": [[v_0, ..., v_31], [..], [..]], "bid": [v_0, ..., v_31]}',
                  '{"bundle": [good, ...], "payment": "p"}, the client\'s outcome only.')
-FAMILIES: tuple[Family, ...] = (DATA_ACCESS, AUCTION)
+AUCTION_OPEN = Family("auction-open", AUCTION_OPEN_IO, "Dovetail.Exchange.Auction",
+                      AUCTION.stdin,
+                      '{"bundle": [good, ...], "payment": "p", "outcome": {"bundles": [[good, ...], ...], '
+                      '"payments": ["p", ...], "welfare": "w"}}: the client\'s outcome, and the whole outcome '
+                      'for both parties.', serve="serveOpen")
+FAMILIES: tuple[Family, ...] = (DATA_ACCESS, AUCTION, AUCTION_OPEN)
 
 
 def family_named(name: str | None) -> Family:
@@ -99,7 +110,7 @@ def canonical_entrypoint(candidate_module: str, spec_declaration: str, family: F
             f"example : {candidate_module}.bundle =\n"
             f"    Dovetail.Verification.Specification.bundle {spec_declaration}\n"
             f"      ({family.namespace}.model {candidate_module}.code) := rfl\n\n"
-            f"def main : IO UInt32 := {family.exec_import}.serve {candidate_module}.code\n")
+            f"def main : IO UInt32 := {family.exec_import}.{family.serve} {candidate_module}.code\n")
 
 
 def normalize_lean(text: str) -> str:
@@ -131,8 +142,8 @@ def structural_problems(package: Any, spec_declaration: str) -> list[str]:
     io = package.io.model_dump() if package.io is not None else None
     family = family_of_io(io)
     if family is None:
-        problems.append(f"package io must be exactly {DATA_ACCESS_IO} (the executor's data-access format) or "
-                        f"{AUCTION_IO} (the auction format); got {io}")
+        known = "; ".join(f"{fam.io} ({fam.name})" for fam in FAMILIES)
+        problems.append(f"package io must be exactly one executor format: {known}; got {io}")
         family = DATA_ACCESS
     module = package.manifest.get("module", "")
     if package.manifest.get("bundle") != f"{module}.bundle":
@@ -143,7 +154,7 @@ def structural_problems(package: Any, spec_declaration: str) -> list[str]:
     elif normalize_lean(package.files.get(expected_path, "")) != normalize_lean(
             canonical_entrypoint(module, spec_declaration, family)):
         problems.append("the entrypoint is not the canonical one (`def main : IO UInt32 := "
-                        f"{family.exec_import}.serve {module}.code` with the rfl check of the "
+                        f"{family.exec_import}.{family.serve} {module}.code` with the rfl check of the "
                         "certified bundle); rebuild the package so the gateway regenerates it")
     return problems
 
