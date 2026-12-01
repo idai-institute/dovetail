@@ -59,6 +59,7 @@ class Session(Model):
     impl_check: str | None = None
     messages: list[Message] = Field(default_factory=list)
     history: list[dict[str, Any]] = Field(default_factory=list)
+    runs: list[dict[str, Any]] = Field(default_factory=list)
     prompt: dict[str, str] = Field(default_factory=dict)
     submission_id: str | None = None
     library: dict[str, Any] | None = None
@@ -84,7 +85,8 @@ class Session(Model):
         return "a" + self.session_id.removeprefix("au_")
 
     def view(self, full: bool = False) -> dict[str, Any]:
-        data = self.model_dump(mode="json", exclude={"history", "prompt"})
+        data = self.model_dump(mode="json", exclude={"history", "prompt", "runs"})
+        data["run_count"] = len(self.runs)
         if not full:
             data["messages"] = data["messages"][-20:]
         data["namespace"] = self.namespace

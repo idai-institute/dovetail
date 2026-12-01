@@ -320,3 +320,33 @@ def test_a_failed_submission_can_be_retried(tmp_path, tree):
     assert author.get(s.session_id).state == "submitted" and author.refresh(s.session_id).state == "committed"
     with pytest.raises(AuthorError, match="only an implemented session"):
         author.submit(s.session_id)
+
+
+def test_every_model_run_is_kept_and_inspectable(tmp_path, tree):
+    author = make(tmp_path, tree, [
+        [write(SPEC), [("run_check", {})], "Releasing the escrow keeps the total."],
+        [write(PROOF), [("run_check", {})], "By unfolding and omega."],
+    ], FakeLibrary())
+    with TestClient(build_app(author, {"coder": "fake"}), base_url="http://t") as http:
+        s = author.start_english("Prove that releasing an escrow conserves money.", "mini-escrow", "Escrow release")
+        author.drain()
+        author.agree(s.session_id)
+        author.implement(s.session_id)
+        author.drain()
+        got = http.get(f"/author/api/sessions/{s.session_id}/runs").json()
+        assert [r["stage"] for r in got["runs"]] == ["draft", "implement"]
+        assert got["prompt"]["system"] and all(r["prompt"]["user"] for r in got["runs"])
+        draft = got["runs"][0]
+        assert [c["name"] for t in draft["transcript"] for c in t["calls"]] == ["Write", "run_check"]
+        assert draft["transcript"][1]["calls"][0]["output"].startswith("ok")
+        assert draft["check"]["ok"] and draft["response"] == "Releasing the escrow keeps the total."
+        assert got["runs"][1]["check"]["ok"] and "cost" in got["runs"][1]
+        session = http.get(f"/author/api/sessions/{s.session_id}").json()
+        assert session["run_count"] == 2 and "runs" not in session and "history" not in session
+        assert http.get("/author/api/sessions/au_nope/runs").status_code == 404
+        page = http.get("/author/")
+        assert page.status_code == 200 and 'data-api="/author/api"' in page.text
+        assert http.get("/author/inspector.js").headers["content-type"].startswith("text/javascript")
+        assert http.get("/author/inspector.css").headers["content-type"].startswith("text/css")
+        assert http.get("/author/rest.py").status_code == 404
+        assert http.get("/", follow_redirects=False).headers["location"] == "/author/"

@@ -223,14 +223,20 @@ class Author:
         return Workspace(root, coder.spec.format, check, context=context, agent_id=session.agent, area="Candidates",
                          dovetail_root=tree)
 
-    def _work(self, session: Session, system: str, user: str, history: list[dict], ws: Workspace,
+    def _work(self, session: Session, stage: str, system: str, user: str, history: list[dict], ws: Workspace,
               tracker: CostTracker, coder: Coder) -> str:
+        """Run the coder, and keep its whole record (prompt, every turn's text and tool calls with their outputs,
+        why it stopped, cost) in `session.runs`, so each step can be inspected afterwards."""
         record: dict[str, Any] = {}
+        started = self._now()
         try:
             run_workbench(coder, ws, system, user, record, max_turns=self.max_turns, history=history)
         except RunAborted as error:
             record["stopped"] = str(error)
         session.cost = tracker.summary()
+        session.runs.append(json.loads(json.dumps(
+            {"stage": stage, "started_at": started, "finished_at": self._now(), **record, "cost": session.cost},
+            default=str)))
         if record.get("stopped"):
             session.error = f"the model stopped: {record['stopped']}"
         return record.get("response") or ""
@@ -244,6 +250,7 @@ class Author:
         coder = self.coder(tracker)
         ws = self._workspace(session, coder, lambda changed: self.checks.check_statement(
             session, self._file(session)).text())
+        stage = "reply" if session.history else "draft"
         if session.history:
             system, user = session.prompt["system"], session.prompt["user"]
             history = session.history
@@ -252,12 +259,13 @@ class Author:
             system, user = draft_prompt(session, ws)
             session.prompt, history = {"system": system, "user": user}, []
         session.error = None
-        answer = self._work(session, system, user, history, ws, tracker, coder)
+        answer = self._work(session, stage, system, user, history, ws, tracker, coder)
         session.history = json.loads(json.dumps(history, default=str))
         session.spec_text = self._file(session)
         verdict = (self.checks.check_statement(session, session.spec_text) if session.spec_text
                    else Verdict(False, f"no statement was written to {FILE}"))
         session.spec_check, session.spec_ok = verdict.text(), verdict.ok
+        session.runs[-1]["check"] = {"ok": verdict.ok, "text": verdict.text()}
         reply = answer.strip() or (f"(no answer: {session.error})" if session.error else "(no answer)")
         if not verdict.ok:
             reply += f"\n\n[check] {verdict.text()}"
@@ -283,10 +291,11 @@ class Author:
             session, self._file(session)).text())
         system, user = implement_prompt(session, ws)
         session.error = None
-        answer = self._work(session, system, user, [], ws, tracker, coder)
+        answer = self._work(session, "implement", system, user, [], ws, tracker, coder)
         session.module_text = self._file(session)
         verdict = self.checks.check_module(session, session.module_text)
         session.impl_check = verdict.text()
+        session.runs[-1]["check"] = {"ok": verdict.ok, "text": verdict.text()}
         if answer.strip():
             session.messages.append(Message(role="author", text=answer.strip(), at=self._now()))
         if not verdict.ok:

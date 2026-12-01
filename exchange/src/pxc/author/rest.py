@@ -1,9 +1,11 @@
-"""REST API of the author (FastAPI), served at `/author/api`.
+"""REST API of the author (FastAPI), served at `/author/api`, and its inspector page at `/author/` (`/` redirects
+there): every session, its conversation, checks and library verdict, and each model run step by step.
 
     GET  /info                          the coder, the library it submits to, the Lean it checks with
     POST /sessions                      {entry_id, title, english | lean_text, statement?, boundary?, requester?}
     GET  /sessions                      recent sessions
     GET  /sessions/{id}                 one session (polls the library while it is `submitted`)
+    GET  /sessions/{id}/runs            every model run: stage, prompt, each turn's text and tool calls, cost, check
     POST /sessions/{id}/messages        {text}: answer the author while an English session is drafting
     POST /sessions/{id}/agree           freeze the current statement (it must pass the check)
     POST /sessions/{id}/implement       write the proof, run the library's check here, submit
@@ -13,9 +15,11 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from pydantic import BaseModel, Field
 
 from pxc.core.models import AGENT_ID
@@ -24,6 +28,9 @@ from .session import AuthorError
 
 if TYPE_CHECKING:
     from .service import Author
+
+HERE = Path(__file__).parent
+ASSETS = {"inspector.js": "text/javascript", "inspector.css": "text/css"}
 
 
 class StartBody(BaseModel):
@@ -52,6 +59,24 @@ def build_app(author: Author, info: dict[str, Any], prefix: str = "/author/api")
             await asyncio.to_thread(author.stop)
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    page = prefix.removesuffix("/api") + "/"
+
+    @app.get("/", include_in_schema=False)
+    def root() -> RedirectResponse:
+        return RedirectResponse(page)
+
+    @app.get(page, include_in_schema=False)
+    def inspector() -> HTMLResponse:
+        return HTMLResponse((HERE / "inspector.html").read_text(encoding="utf-8").replace("__API__", prefix),
+                            headers={"Cache-Control": "no-store"})
+
+    @app.get(page + "{name}", include_in_schema=False)
+    def asset(name: str) -> Response:
+        if name not in ASSETS:
+            raise HTTPException(404, "not found")
+        return Response((HERE / name).read_text(encoding="utf-8"), media_type=ASSETS[name],
+                        headers={"Cache-Control": "no-store"})
+
     app.mount(prefix, build_rest(author, info))
     return app
 
@@ -101,6 +126,11 @@ def build_rest(author: Author, info: dict[str, Any]) -> FastAPI:
             return (await asyncio.to_thread(author.refresh, session_id)).view(full)
         except AuthorError as error:
             raise HTTPException(502, str(error)) from None
+
+    @app.get("/sessions/{session_id}/runs")
+    def runs(session_id: str) -> dict[str, Any]:
+        session = found(session_id)
+        return {"session_id": session.session_id, "prompt": session.prompt, "runs": session.runs}
 
     @app.post("/sessions/{session_id}/messages", status_code=202)
     def say(session_id: str, body: MessageBody) -> dict[str, Any]:
