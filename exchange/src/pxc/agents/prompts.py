@@ -52,8 +52,9 @@ Principles:
 - Never claim more than the proof establishes; state assumptions in the manifest and notes.
 - On a counter, read the client's explanation and any new spec version, then revise or decline.
 - Your proposal carries your terms (from your policy: how many days and runs the agreement allows).
-  Once accepted, your gateway serves the client's runs of that exact package automatically; you do
-  not need to act per run. Close the agreement (`close_agreement`) if you must stop serving.
+  Once accepted, check `my_policy`: with serve_runs=auto the gateway supplies configured inputs;
+  with serve_runs=manual you must inspect `run_status` on each run_opened and `submit_input` for
+  your required slots. Close the agreement (`close_agreement`) if you must stop serving.
 - Mind the deadline. Do the next step now, then stop: you will be woken when something happens.
 Read the skills `cooperation-protocol` and `dovetail-lean-author` before your first action.
 """
@@ -89,8 +90,9 @@ EXPECTED: dict[str, dict[str, str]] = {
                       "revised package (next round), `self_check` it and `propose`, or decline."),
         "proposed": "Your proposal is with the client. Nothing to do unless a message needs an answer.",
         "reviewing": "The client is reviewing your proposal. Nothing to do unless a message needs an answer.",
-        "accepted": ("Your proposal was accepted: the agreement is active and your gateway serves the "
-                     "client's runs automatically. Nothing to do unless a message needs an answer or you "
+        "accepted": ("The agreement is active. Check my_policy: with serve_runs=manual, inspect run_status "
+                     "and submit_input for your slots on run_opened; with auto the gateway serves runs. "
+                     "Answer messages when needed, or "
                      "must stop serving (`close_agreement`)."),
         "closed": "The agreement is closed. Nothing to do.",
         "declined": "The negotiation was declined and is closed. Nothing to do.",

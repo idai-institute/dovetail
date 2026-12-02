@@ -5,25 +5,37 @@ processes, communicating over authenticated localhost HTTP. The provider also
 hosts the exchange, catalog and trusted executor. Each participant has its own
 gateway, credentials, inputs, transcript and durable state.
 
-The reproducible showcase uses scripted agents and real Lean by default. It
-does not spend model tokens: the scripts supply authored Lean source through
-the normal gateway tools. The authored case demonstrates checking newly
-submitted specifications and programs, rather than a model inventing them live.
-`--lean fake` is available only for rehearsing transport and presentation; its
-output explicitly says that no real program was executed.
+New showcases use **live Codex participants and real Lean by default**. Each agent
+receives a goal, owns its gateway session, and chooses its tool calls, Lean
+sources, proposals and execution inputs. The controller does not submit runs,
+cast review decisions or compare model results to prerecorded answers.
+`--backend claude` and `--backend axonhub` select the existing alternative
+backends; install and authenticate the chosen backend before presenting.
+Model calls use your configured account and may incur costs.
 
-| Mode | Story | Verification path |
+| Mode | Default goal | Verification path |
 | --- | --- | --- |
-| `authored` | A client requests department headcounts and rounded mean salaries. A scripted operator rejects groups smaller than five; the agents revise the request, prove a custom implementation, and execute it twice. | Fresh specification sealing, request checks, approval gates, native compilation and compiled-code audit. |
-| `library` | The provider serves the catalog's projection protocol. The client requests names and ages, tries a salary query, then requests ages only. | Configured library trust, exact reference-package matching, approval gates, native compilation and compiled-code audit. The salary query produces empty records. |
+| `authored` | Request department headcounts and rounded mean salaries with a minimum group size. The client writes requirements and the provider develops an implementation. | Fresh specification sealing, proof checks, explicit operator review, native compilation and compiled-code audit. |
+| `library` | Repeatedly request only names and ages using a matching catalog protocol. | Configured library trust, exact reference-package matching, approval gates, native compilation and compiled-code audit. |
+
+Use `--task "YOUR GOAL"` or `--task @goal.txt` to change the client's goal, and
+`--provider-instructions @policy.txt` for provider instructions. These are owner
+instructions, not additional proved properties or gateway-enforced restrictions.
+Agents must express properties in the checked specification. The inputs remain
+the example dataset installed for the chosen mode. Live authoring can fail or
+need human guidance; a model response alone is never verification evidence.
 
 Both participants run under one operator's account. This is not isolation from
-that operator or the executor. Scripted review decisions are demonstration
-approvals, not independent human review of the formal statements. The native
-compiler, Lean runtime and I/O implementation remain trusted. The catalog fast
-path trusts the configured publisher's generic proof; it does not pretend that
-the client independently replayed that proof. See the
+that operator, the executor, or a malicious process with the same filesystem
+access. The native compiler, Lean runtime and I/O implementation remain trusted.
+The catalog fast path trusts the configured publisher's generic proof; it does
+not claim independent client replay. See the
 [exchange trust boundaries](../exchange/README.md#trust-model-and-boundaries).
+
+`--backend scripted` explicitly selects the deterministic rehearsal, which uses
+fixed sources, inputs and demonstration review decisions and spends no model
+tokens. `--lean fake` independently disables real checking/execution; use it for
+transport tests only. Events and status identify both backend and Lean mode.
 
 ## Prepare the checking workspace once
 
@@ -69,11 +81,35 @@ uv run --project exchange dovetail showcase agent client \
   --dir "$HOME/.local/share/dovetail/showcase-authored"
 ```
 
-Each terminal emits JSON events for turns, negotiation phases and progress.
-The client exits after checking both live outputs. The provider stays available
+For an authored request, watch for `review-required` and inspect the proposed
+formal requirements and package in a third terminal:
+
+```sh
+uv run --project exchange dovetail showcase review list --dir "$HOME/.local/share/dovetail/showcase-authored"
+uv run --project exchange dovetail showcase review show REVIEW_ID --dir "$HOME/.local/share/dovetail/showcase-authored"
+uv run --project exchange dovetail showcase review approve REVIEW_ID --note "Reviewed this specification" \
+  --dir "$HOME/.local/share/dovetail/showcase-authored"
+```
+
+Use `reject` with an explanation if the specification needs changing. For the
+salary example, consider whether groups of three leak information; you can ask
+for a minimum of five. No automatic decision is made in live mode. Add
+`--role provider` to inspect that participant's queue. These review commands are
+operator controls, not tools exposed to the model gateway.
+
+Each terminal emits JSON events for turns, negotiation phases, transcript paths,
+usage where supplied by the backend, and progress.
+The live client exits once the agents close an agreement with a completed execution.
+This reports protocol execution, not independent validation of the English goal. The provider stays available
 until Ctrl-C or its timeout. `--timeout` defaults to 3,600 seconds. Repeating a
-completed authored client command displays its retained result; initialize a
+completed live client command displays the retained execution; initialize a
 new directory to demonstrate a fresh negotiation and check.
+
+`init --max-turns 40 --turn-timeout 600` sets per-participant model limits. Turn
+counts survive process restarts and count failed attempts. These are call/time
+limits, not a monetary cap. `agent --timeout` also cancels an active model turn;
+private transcripts and agreement state remain available. Restarting cannot
+reset an exhausted turn budget.
 
 ## The library demonstration
 
@@ -88,10 +124,16 @@ uv run --project exchange dovetail showcase agent provider \
   --dir "$HOME/.local/share/dovetail/showcase-library"
 ```
 
-For a cold demonstration, launch its client normally. It negotiates the
-catalog protocol, builds and audits the executable, then performs two runs.
+Launch the client normally for a live negotiation. The agents select the
+catalog entry and execution inputs themselves. Existing native build caches
+still apply; model latency is additional and cannot be inferred from the
+rehearsal timings below.
 
-For a prepared demonstration, run the client before presenting:
+### Deterministic cold/warm rehearsal
+
+The fixed `--prepare` sequence is available only in scripted mode. Initialize a
+separate directory with `--backend scripted --mode library`, start its provider,
+then run its client before presenting (substitute that directory below):
 
 ```sh
 uv run --project exchange dovetail showcase agent client \
@@ -117,8 +159,9 @@ build was reused, and retains the actual outputs. Show the cold preparation cost
 alongside the warm result when comparing the two modes. Private state and bearer
 tokens stay in the showcase directory; do not commit or publish it.
 
-## Observed timings
+## Observed scripted-rehearsal timings
 
+These measurements predate live-model support and exclude model latency.
 On the shared aarch64 development host on 1 December 2026, with a prepared Lean
 workspace and the 2 GiB / 200% CPU / no-swap limit:
 

@@ -71,7 +71,7 @@ async def open_partial_run(root, identity):
 
 def test_init_refuses_overwrite_and_requires_explicit_assumptions(tmp_path, capsys):
     root = tmp_path / "demo"
-    args = ["showcase", "init", "--dir", str(root), "--mode", "library", "--lean", "fake"]
+    args = ["showcase", "init", "--dir", str(root), "--mode", "library", "--lean", "fake", "--backend", "scripted"]
     assert main(args) == 1 and not root.exists()
     assert "showcase_approval_required" in capsys.readouterr().out
     assert main([*args, "--accept-demo-assumptions"]) == 0
@@ -94,7 +94,7 @@ def test_help_does_not_require_scenario_assets():
 def test_failed_scripted_turn_stops_with_an_actionable_error():
     from pxc.host.showcase import turns
 
-    with pytest.raises(DovetailError, match="scripted agent turn failed") as failure:
+    with pytest.raises(DovetailError, match="agent turn failed") as failure:
         turns([SimpleNamespace(trigger="posed", neg_id="n", ok=False, final_text="", error="proof rejected")])
     assert failure.value.code == "showcase_agent_failed"
     assert failure.value.details["error"] == "proof rejected"
@@ -108,13 +108,13 @@ def test_exhausted_serving_retry_stops(pending):
                              db=SimpleNamespace(one=lambda *args: pending))
     record = SimpleNamespace(trigger="run_opened", neg_id="n", ok=False, final_text="", error="unavailable",
                              exchange_id="ex", event_ids=[1])
-    with pytest.raises(DovetailError, match="scripted agent turn failed"):
+    with pytest.raises(DovetailError, match="agent turn failed"):
         turns([record], runner)
 
 
 def test_provider_retries_when_executor_has_not_observed_run(tmp_path):
     root = tmp_path / "demo"
-    invoke("init", "--dir", root, "--mode", "library", "--lean", "fake", "--accept-demo-assumptions")
+    invoke("init", "--dir", root, "--mode", "library", "--lean", "fake", "--backend", "scripted", "--accept-demo-assumptions")
     hooks = tmp_path / "hooks"
     hooks.mkdir()
     (hooks / "sitecustomize.py").write_text(
@@ -157,7 +157,7 @@ def test_setup_selects_only_showcase_modules_and_handles_interrupts(tmp_path, mo
 @pytest.mark.parametrize("mode", ["library", "authored"])
 def test_two_cli_processes_complete_and_library_agreement_survives_restart(tmp_path, mode):
     root = tmp_path / mode
-    invoke("init", "--dir", root, "--mode", mode, "--lean", "fake", "--accept-demo-assumptions")
+    invoke("init", "--dir", root, "--mode", mode, "--lean", "fake", "--backend", "scripted", "--accept-demo-assumptions")
     provider = start(root)
     try:
         if mode == "library":
@@ -188,7 +188,7 @@ def test_two_cli_processes_complete_and_library_agreement_survives_restart(tmp_p
 
 def test_client_can_start_before_provider(tmp_path):
     root = tmp_path / "demo"
-    invoke("init", "--dir", root, "--mode", "library", "--lean", "fake", "--accept-demo-assumptions")
+    invoke("init", "--dir", root, "--mode", "library", "--lean", "fake", "--backend", "scripted", "--accept-demo-assumptions")
     with (root / "client-test.log").open("w") as handle:
         client = subprocess.Popen(command("agent", "client", "--dir", root, "--prepare", "--timeout", 90),
                                   stdout=handle, stderr=handle)

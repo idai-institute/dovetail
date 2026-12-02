@@ -22,8 +22,8 @@ from .app import build_executor_app, build_host
 from .world import CLIENT, DATASET, EXECUTOR, PROVIDER, init_world, load_executor, load_host, load_secrets, to_toml
 
 BOUNDARY = ("Local showcase: separate participant processes communicate over authenticated HTTP. "
-            "One operator controls this host and the trusted executor. Scripted review decisions are "
-            "demonstration approvals, not human semantic review. Catalog trust is an explicit policy assumption.")
+            "One operator controls this host and the trusted executor. Catalog trust is an explicit policy assumption. "
+            "Only an operator review decision records human review; a model response or rehearsal is not human review.")
 MODULES = ("Dovetail.Exchange.DataAccess", "Dovetail.Exchange.DataAccess.Exec",
            "Dovetail.Exchange.DataAccess.Format", "Dovetail.Exchange.Reference.Projection")
 
@@ -38,6 +38,12 @@ def configure(commands):
     create.add_argument("--mode", choices=["authored", "library"], required=True)
     create.add_argument("--workspace", type=Path)
     create.add_argument("--lean", choices=["real", "fake"], default="real")
+    create.add_argument("--backend", choices=["codex", "claude", "axonhub", "scripted"], default="codex")
+    create.add_argument("--model", help="model used by each live participant")
+    create.add_argument("--task", help="client goal, or @PATH to read it from a file")
+    create.add_argument("--provider-instructions", help="provider policy instructions, or @PATH")
+    create.add_argument("--max-turns", type=int, default=40, help="maximum model turns per participant, across restarts")
+    create.add_argument("--turn-timeout", type=int, default=600, help="maximum seconds for one model turn")
     create.add_argument("--port", type=int, default=0)
     create.add_argument("--executor-port", type=int, default=0)
     create.add_argument("--accept-demo-assumptions", action="store_true")
@@ -48,6 +54,12 @@ def configure(commands):
     agent.add_argument("--timeout", type=float, default=3600)
     status = actions.add_parser("status", help="read the recorded phases, timings and evidence")
     status.add_argument("--dir", type=Path, required=True)
+    review = actions.add_parser("review", help="inspect and decide a live participant's pending human review")
+    review.add_argument("action", choices=["list", "show", "approve", "reject"])
+    review.add_argument("review", nargs="?", help="review or negotiation id")
+    review.add_argument("--dir", type=Path, required=True)
+    review.add_argument("--role", choices=["client", "provider"], default="client")
+    review.add_argument("--note", default="")
 
 
 def emit(event: str, **values):
@@ -66,6 +78,7 @@ def read(path: Path):
 
 def initialize(args):
     from .demo import SCENARIOS, SCENARIOS_DIR
+    from .showcase_live import owner_text, live_configuration
 
     require(args.accept_demo_assumptions, "showcase_approval_required", "Pass --accept-demo-assumptions for this operator-controlled demonstration.")
     root = args.dir.absolute()
@@ -73,6 +86,12 @@ def initialize(args):
             "showcase_exists", "Use a new empty directory; existing tokens, agreements and inputs are never overwritten.")
     require(0 <= args.port <= 65535 and 0 <= args.executor_port <= 65535,
             "showcase_port_invalid", "Ports must be between 0 and 65535; zero chooses a free local port.")
+    require(1 <= args.max_turns <= 200 and 1 <= args.turn_timeout <= 7200,
+            "showcase_budget_invalid", "Use 1–200 model turns and a 1–7200 second turn timeout.")
+    provider_instructions = owner_text(args.provider_instructions)
+    task = owner_text(args.task)
+    require(args.backend != "scripted" or (task is None and provider_instructions is None),
+            "showcase_scripted_goal", "Custom goals require a live backend; rehearsal scripts cannot adapt to them.")
     workspace = (args.workspace or dovetail_workspace()).resolve()
     if args.lean == "real":
         require((workspace / ".lake/build/bin/dovetail-audit").is_file(), "showcase_workspace_missing",
@@ -80,9 +99,10 @@ def initialize(args):
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
     root.chmod(0o700)
     scenario = SCENARIOS["library" if args.mode == "library" else "benchmark"]
-    scripts = root / "scripts"
-    shutil.copytree(SCENARIOS_DIR / scenario.name, scripts)
-    if args.mode == "library":
+    scripts = root / "scripts" if args.backend == "scripted" else None
+    if scripts is not None:
+        shutil.copytree(SCENARIOS_DIR / scenario.name, scripts)
+    if scripts is not None and args.mode == "library":
         write(scripts / "client/proposed.json", {"steps": [
             {"tool": "verify_proposal", "args": {"neg_id": "${neg_id}"}},
             {"tool": "accept", "args": {"neg_id": "${neg_id}"}}], "final": "The catalog protocol is agreed; execution is a separate step."})
@@ -92,15 +112,22 @@ def initialize(args):
         host_socket.bind(("127.0.0.1", args.port))
         executor_socket.bind(("127.0.0.1", args.executor_port))
         port, executor_port = host_socket.getsockname()[1], executor_socket.getsockname()[1]
-    host_path = init_world(root, backend="scripted", lean=args.lean, scripts=scripts, port=port,
+    host_path = init_world(root, backend=args.backend, lean=args.lean, scripts=scripts, port=port,
                            executor_port=executor_port, dataset=scenario.dataset,
-                           queries=scenario.queries, client_policy=scenario.client_policy)
+                           queries=scenario.queries, client_policy=scenario.client_policy, model=args.model,
+                           provider_policy={"serve_runs": "manual", "instructions": provider_instructions}
+                           if args.backend != "scripted" else None)
     host = load_host(host_path)
     if args.lean == "real":
         host.dovetail_workspace = str(workspace)
         host_path.write_text(to_toml(host.model_dump(mode="json")))
     value = {"schema_version": "dovetail-showcase-v1", "mode": args.mode, "scenario": scenario.name,
-             "backend": "scripted", "lean": args.lean, "boundary": BOUNDARY}
+             "backend": args.backend, "model": args.model, "lean": args.lean, "boundary": BOUNDARY,
+             "agent_mode": "scripted-rehearsal" if args.backend == "scripted" else "live-model",
+             "max_turns": args.max_turns, "turn_timeout": args.turn_timeout,
+             "task": task or scenario.task}
+    if args.backend != "scripted":
+        live_configuration(root, value)
     write(root / "showcase.json", value)
     return {**value, "directory": str(root), "next": [
         ["dovetail", "showcase", "agent", "provider", "--dir", str(root)],
@@ -116,7 +143,8 @@ def record(root: Path, role: str, **values):
 def turns(records, runner=None):
     for value in records:
         emit("turn", trigger=value.trigger, negotiation=value.neg_id, ok=value.ok,
-             message=value.final_text, error=value.error)
+             message=value.final_text, error=value.error,
+             transcript=getattr(value, "transcript_path", None), usage=getattr(value, "usage", {}))
         if (not value.ok and runner is not None and value.trigger == "run_opened"
                 and runner.config.role == "provider" and runner.config.policy.serve_runs == "auto"):
             pending = [runner.db.one("SELECT status FROM pending WHERE exchange_id = ? AND event_id = ?",
@@ -124,7 +152,7 @@ def turns(records, runner=None):
             if pending and all(row and row["status"] == "pending" for row in pending):
                 emit("retry", trigger=value.trigger, negotiation=value.neg_id, error=value.error)
                 continue
-        require(value.ok, "showcase_agent_failed", "A scripted agent turn failed; inspect its transcript before resuming.",
+        require(value.ok, "showcase_agent_failed", "An agent turn failed; inspect its transcript before resuming.",
                 trigger=value.trigger, negotiation=value.neg_id, error=value.error)
 
 
@@ -282,6 +310,8 @@ async def run_agent(args):
     require(config.get("schema_version") == "dovetail-showcase-v1", "showcase_invalid", "Unsupported showcase configuration.")
     require(not args.prepare or (args.role == "client" and config["mode"] == "library"),
             "showcase_prepare_invalid", "--prepare is for the library showcase's client.")
+    require(not args.prepare or config["backend"] == "scripted", "showcase_prepare_invalid",
+            "Live agents own execution decisions. Use explicit scripted rehearsal for the fixed --prepare flow.")
     require(0 < args.timeout <= 86400, "showcase_timeout_invalid", "The timeout must be between zero and one day.")
     host = load_host(root / "host.toml")
     if host.dovetail_workspace:
@@ -291,12 +321,20 @@ async def run_agent(args):
     actor = CLIENT if args.role == "client" else PROVIDER
     load_secrets(root / "secrets" / (actor + ".env"))
     runner = AgentRunner(load_agent_config(root / "agents" / (actor + ".toml")), root / "agents" / (actor + ".toml"))
+    if config["backend"] != "scripted":
+        from .showcase_live import budget_runner
+        budget_runner(runner, config)
     deadline = time.monotonic() + args.timeout
-    emit("boundary", role=args.role, lean=config["lean"], message=config["boundary"])
+    emit("boundary", role=args.role, lean=config["lean"], backend=config["backend"],
+         agent_mode=config.get("agent_mode", "scripted-rehearsal"), message=config["boundary"])
     with runner.lock():
         heartbeat = asyncio.create_task(pulse(args.role))
         try:
-            await participate(root, runner, config, args, deadline, host)
+            try:
+                async with asyncio.timeout(args.timeout):
+                    await participate(root, runner, config, args, deadline, host)
+            except TimeoutError:
+                raise DovetailError("showcase_timeout", "The participant reached its time limit; resume with the same directory.") from None
         finally:
             heartbeat.cancel()
             with contextlib.suppress(asyncio.CancelledError):
@@ -314,7 +352,11 @@ async def participate(root, runner, config, args, deadline, host):
     from .demo import serving
 
     if args.role == "client":
-        await client(root, runner, config, args, deadline)
+        if config["backend"] == "scripted":
+            await client(root, runner, config, args, deadline)
+        else:
+            from .showcase_live import client as live_client
+            await live_client(root, runner, config, deadline)
         return
     exchange = build_host(host, run_providers=False)
     executor_config = load_executor(root / "executor.toml")
@@ -361,5 +403,8 @@ def dispatch(args):
         root = args.dir.resolve()
         return {"configuration": read(root / "showcase.json"), **{role: read(root / (role + "-status.json"))
                 for role in ("client", "provider") if (root / (role + "-status.json")).is_file()}}
+    if args.showcase_action == "review":
+        from .showcase_live import review
+        return asyncio.run(review(args))
     asyncio.run(run_agent(args))
     return {"state": "finished", "role": args.role}
