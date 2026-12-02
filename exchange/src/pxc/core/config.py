@@ -7,7 +7,7 @@ import tomllib
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from .models import ExecutorRef, Model, Policy
 
@@ -81,6 +81,10 @@ class BackendConfig(Model):
 
 
 class AgentConfig(Model):
+    """A party's agent TOML. `lean = "none"` runs a client without Lean or a Dovetail checkout (no
+    `pxc setup-dovetail`): its gateway then accepts only packages its trusted library vouches for, and
+    refuses hand-written specs."""
+
     agent_id: str
     role: Literal["client", "provider"]
     state_dir: Path
@@ -90,6 +94,19 @@ class AgentConfig(Model):
     executors: list[ExecutorRef] = Field(default_factory=list)
     backends: dict[str, BackendConfig]
     poll_timeout_s: int = 50
+    lean: Literal["local", "none"] = "local"
+
+    @model_validator(mode="after")
+    def _lean_none_is_for_clients(self) -> AgentConfig:
+        if self.lean == "none":
+            if self.role != "client":
+                raise ValueError('lean = "none" is for clients only: a provider must check its own packages')
+            if self.policy.acceptance is not None:
+                raise ValueError('lean = "none" cannot check policy.acceptance (it runs Lean); remove one of them')
+            if not self.policy.trusted_libraries:
+                raise ValueError('lean = "none" needs policy.trusted_libraries: without Lean, a package can '
+                                 "only be accepted when a trusted library vouches for it")
+        return self
 
 
 class ServerConfig(Model):

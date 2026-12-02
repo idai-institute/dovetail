@@ -78,7 +78,9 @@ def cmd_executor(args: argparse.Namespace) -> int:
     from .app import build_executor_app
     from .world import load_executor, load_host
     config = load_executor(args.dir / "executor.toml")
-    app, _ = build_executor_app(config, workspace=load_host(args.dir / "host.toml").dovetail_workspace)
+    host = load_host(args.dir / "host.toml")
+    app, _ = build_executor_app(config, workspace=host.dovetail_workspace,
+                                open_registration=host.open_registration, shared_agents=sorted(host.shared_ids()))
     uvicorn.run(app, host=config.host, port=config.port, log_level="info")
     return 0
 

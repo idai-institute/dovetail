@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from starlette.applications import Starlette
+from starlette.routing import Route
 
 from ..core.clock import Clock
 from ..core.config import load_agent_config
@@ -28,6 +29,9 @@ from ..executor.exchange_reader import ExchangeRegistry
 from ..executor.server import ExecutorServer
 from ..executor.server import build_server as build_executor
 from ..library.service import Library, mount_rest
+from .trial import Trial, origin, trial_config
+from .trial import build_routes as build_trial_routes
+from .trial import wrap as trial_wrap
 from .world import ExecutorHost, HostConfig, load_secrets
 
 
@@ -68,7 +72,13 @@ def build_host(config: HostConfig, *, clock: Clock | None = None, run_providers:
                stop: asyncio.Event | None = None) -> Host:
     if config.dovetail_workspace:
         os.environ["PXC_DOVETAIL_WORKSPACE"] = config.dovetail_workspace
+    providers = {load_agent_config(path).agent_id for path in config.providers}
+    if providers & config.shared_ids():
+        raise ValueError(f"shared_agents / trial_agent must not be a provider: {sorted(providers & config.shared_ids())}")
     exchanges = {x.exchange_id: build_exchange(x.db, x.exchange_id, clock) for x in config.exchanges}
+    for exchange in exchanges.values():
+        exchange.tokens.open_registration = config.open_registration
+        exchange.tokens.shared = config.shared_ids()
     mounts = [Mounted(x.prefix, exchanges[x.exchange_id].mcp, wrap=exchanges[x.exchange_id].wrap_with_api)
               for x in config.exchanges]
     library = Library(Path(config.library_root) if config.library_root else None,
@@ -85,14 +95,34 @@ def build_host(config: HostConfig, *, clock: Clock | None = None, run_providers:
             runner = AgentRunner(load_agent_config(path), path)
             runners.append(runner)
             background.append(lambda runner=runner: runner.serve(stop))
+    trial = None
+    if config.trial_agent:
+        trial = _trial(config)
+        mounts.append(Mounted("/try", trial.gateway.mcp, wrap=trial_wrap(trial)))
     app = build_app(mounts, background=background)
+    if trial is not None:
+        overview = next(r for r in build_trial_routes(trial) if getattr(r, "path", "") == "/")
+        app.router.routes.insert(0, Route("/try", overview.endpoint, methods=["GET"]))
     mount_rest(app, library)
     return Host(app, exchanges, runners)
 
 
-def build_executor_app(config: ExecutorHost, *, clock: Clock | None = None,
-                       workspace: str | None = None) -> tuple[Starlette, ExecutorServer]:
+def _trial(config: HostConfig) -> Trial:
+    """The hosted no-Lean client behind `/try`, on the endpoints of the host's first provider."""
+    if not config.providers:
+        raise ValueError("trial_agent needs a provider in host.toml (the agent it negotiates with)")
+    provider = load_agent_config(config.providers[0])
+    state = Path(provider.state_dir).parent / str(config.trial_agent)
+    return Trial(trial_config(str(config.trial_agent), provider, state), provider.agent_id,
+                 base_url=origin(provider.exchanges[0].url), library_catalog=Path(config.library_catalog))
+
+
+def build_executor_app(config: ExecutorHost, *, clock: Clock | None = None, workspace: str | None = None,
+                       open_registration: int = 0,
+                       shared_agents: list[str] | None = None) -> tuple[Starlette, ExecutorServer]:
     load_secrets(config.secrets)
     executor = build_executor(config.db, ExchangeRegistry.from_specs(config.exchanges),
                               make_lean(config.lean, workspace), clock, config.executor_id)
+    executor.tokens.open_registration = open_registration
+    executor.tokens.shared = frozenset(shared_agents or ())
     return build_app([executor.mounted("/executor")], background=[executor.resume]), executor
