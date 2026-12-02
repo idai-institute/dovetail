@@ -7,9 +7,12 @@ on:
     paths:
       - 'exchange/src/pxc/author/**'
       - 'exchange/src/pxc/viewer/**'
+      - 'exchange/src/pxc/host/showcase*.py'
+      - 'exchange/src/pxc/dovetail/evm.py'
       - 'exchange/viewer/**'
       - 'exchange/tests/author/**'
       - 'exchange/tests/viewer/**'
+      - 'exchange/tests/host/test_showcase*.py'
       - 'exchange/tests/conftest.py'
       - 'exchange/pyproject.toml'
       - 'exchange/uv.lock'
@@ -19,9 +22,12 @@ on:
     paths:
       - 'exchange/src/pxc/author/**'
       - 'exchange/src/pxc/viewer/**'
+      - 'exchange/src/pxc/host/showcase*.py'
+      - 'exchange/src/pxc/dovetail/evm.py'
       - 'exchange/viewer/**'
       - 'exchange/tests/author/**'
       - 'exchange/tests/viewer/**'
+      - 'exchange/tests/host/test_showcase*.py'
       - 'exchange/tests/conftest.py'
       - 'exchange/pyproject.toml'
       - 'exchange/uv.lock'
@@ -36,6 +42,8 @@ jobs:
   e2e:
     runs-on: ${{ vars.CI_RUNNER || 'idai-box1' }}
     timeout-minutes: 20
+    env:
+      DOVETAIL_TOOLCHAIN_DIR: ${{ runner.temp }}/dovetail-browser-tools
     defaults:
       run:
         working-directory: exchange
@@ -60,5 +68,9 @@ jobs:
         run: pnpm install --frozen-lockfile && pnpm build
       - name: Install Playwright's Chromium
         run: .venv/bin/playwright install chromium
+      - name: Install the pinned local EVM for the live dashboard test
+        run: .venv/bin/python -c "from pxc.dovetail.toolchain import install_tool; install_tool('anvil')"
       - name: Browser tests
+        env:
+          DOVETAIL_E2E: '1'
         run: .venv/bin/python -m pytest -q -m e2e

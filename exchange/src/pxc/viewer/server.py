@@ -93,8 +93,9 @@ class RemoteLibrary:
 
 
 class Viewer:
-    def __init__(self, root: Path, library_url: str | None = None, author_url: str | None = None):
+    def __init__(self, root: Path, library_url: str | None = None, author_url: str | None = None, *, audience=False):
         self.root = root.resolve()
+        self.audience = audience
         self._library: Any = RemoteLibrary(library_url) if library_url else None
         self._author = Remote(author_url) if author_url else None
 
@@ -120,8 +121,8 @@ class Viewer:
         return self._library
 
     def run_dir(self, name: str) -> Path:
-        target = (self.root / name).resolve()
-        if target != self.root and self.root not in target.parents or not (target / "host.toml").is_file():
+        target = self.root if name == self.root.name and data.is_run(self.root) else (self.root / name).resolve()
+        if target != self.root and self.root not in target.parents or not data.is_run(target):
             raise FileNotFoundError(name)
         return target
 
@@ -183,7 +184,15 @@ def make_handler(viewer: Viewer) -> type[BaseHTTPRequestHandler]:
                 if url.path == "/api/runs":
                     return self.send_json(viewer.runs())
                 if url.path.startswith("/api/runs/"):
-                    return self.send_json(data.load_run(viewer.run_dir(unquote(url.path[len("/api/runs/"):]))))
+                    return self.send_json(data.load_run(viewer.run_dir(unquote(url.path[len("/api/runs/"):])), audience=viewer.audience))
+                if url.path in {"/api/terminal", "/api/chain"}:
+                    query = parse_qs(url.query)
+                    run = viewer.run_dir(query["run"][0])
+                    if url.path == "/api/terminal":
+                        from .terminals import transcript
+                        return self.send_json(transcript(run, query["path"][0]))
+                    from .ethereum import explorer
+                    return self.send_json(explorer(run, query.get("transaction", [None])[0]))
                 if url.path == "/api/transcript":
                     query = parse_qs(url.query)
                     run = viewer.run_dir(query["run"][0])

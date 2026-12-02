@@ -78,3 +78,46 @@ def test_concurrent_local_evm_start_owns_one_process_and_stops_before_restart(tm
         assert evm.start(home)["pid"] != states[0]["pid"]
     finally:
         evm.stop(home)
+
+
+@pytest.mark.skipif(os.environ.get("DOVETAIL_E2E") != "1", reason="requires pinned local EVM")
+def test_persistent_demo_chain_retains_deployment_receipt_and_explorer_after_restart(tmp_path):
+    import json
+    from eth_account import Account
+    from pxc.core.config import PROJECT_ROOT
+    from pxc.dovetail import evm
+    from pxc.viewer.ethereum import explorer
+
+    home = tmp_path / "chain"
+    home.mkdir(mode=0o700)
+    try:
+        chain = evm.start(home, "amsterdam", persistent=True)
+        rpc = RPC(chain["rpc_url"], 31337)
+        genesis = rpc.genesis()
+        accounts = [Account.create() for _ in range(3)]
+        for account in accounts:
+            rpc.call("anvil_setBalance", [account.address, hex(10**19)])
+        bytecode = "0x" + (PROJECT_ROOT.parent / "ethereum/artifacts/creation.hex").read_text().strip()
+        creation = evm.creation_data({"creation_bytecode": bytecode}, "ab" * 32, [account.address for account in accounts], 3)
+        transaction = evm.send_local(rpc, accounts[0], creation, gas=5_000_000)
+        receipt = rpc.receipt(transaction, 1)
+        assert receipt["state"] == "confirmed"
+        (tmp_path / "runtime.json").write_text(json.dumps({"chain": chain}))
+        before = explorer(tmp_path, transaction)
+        assert before["receipt"]["contractAddress"] == receipt["receipt"]["contractAddress"]
+        assert before["runtime_code_hash"] != "0x" + "00" * 32
+        assert explorer(tmp_path)["chain"]["block_number"] >= 1
+        for account in accounts:
+            data = evm.calldata("attest(bytes32,uint8)", ["bytes32", "uint8"], [bytes.fromhex("cd" * 32), 1])
+            attestation = evm.send_local(rpc, account, data, receipt["receipt"]["contractAddress"])
+        final = explorer(tmp_path, attestation)
+        assert [event["name"] for event in final["events"]] == ["Attested(address,bytes32,uint8)", "Finalized(bytes32,uint8)"]
+        assert final["events"][-1]["decoded"] == {"root": "0x" + "cd" * 32, "choice": 1}
+        assert evm.stop(home)["state"] == "stopped"
+        restored = evm.start(home, "amsterdam", persistent=True)
+        assert restored["rpc_url"] == chain["rpc_url"]
+        assert RPC(restored["rpc_url"], 31337).genesis() == genesis
+        assert explorer(tmp_path, transaction)["receipt"] == before["receipt"]
+        assert explorer(tmp_path, attestation)["receipt"] == final["receipt"]
+    finally:
+        evm.stop(home)

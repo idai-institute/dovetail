@@ -12,6 +12,9 @@ export const api = {
   run: (name: string) => get<Run>(`/runs/${name.split("/").map(encodeURIComponent).join("/")}`),
   transcript: (run: string, path: string) =>
     get<Obj[]>(`/transcript?run=${encodeURIComponent(run)}&path=${encodeURIComponent(path)}`),
+  terminal: (run: string, path: string) => get<Obj>(`/terminal?run=${encodeURIComponent(run)}&path=${encodeURIComponent(path)}`),
+  chain: (run: string, transaction?: string) =>
+    get<Obj>(`/chain?run=${encodeURIComponent(run)}${transaction ? `&transaction=${encodeURIComponent(transaction)}` : ""}`),
   authorInfo: () => get<Obj>("/author/info"),
   authorSessions: () => get<{ sessions: Obj[] }>("/author/sessions?limit=500"),
   authorSession: (id: string) => get<Obj>(`/author/sessions/${encodeURIComponent(id)}`),

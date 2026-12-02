@@ -14,6 +14,15 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
+from . import terminals
+
+
+def is_run(path):
+    if (path / "host.toml").is_file():
+        return True
+    config = path / "showcase.json"
+    return config.is_file() and json.loads(config.read_text()).get("mode") == "ethereum"
+
 
 def _ro(path: Path) -> sqlite3.Connection | None:
     if not path.is_file():
@@ -50,7 +59,7 @@ def find_runs(root: Path, depth: int = 3) -> list[Path]:
     found: list[Path] = []
 
     def walk(directory: Path, level: int) -> None:
-        if (directory / "host.toml").is_file():
+        if is_run(directory):
             found.append(directory)
             return
         if level >= depth:
@@ -65,6 +74,11 @@ def find_runs(root: Path, depth: int = 3) -> list[Path]:
 
 
 def run_summary(root: Path, run: Path) -> dict[str, Any]:
+    if not (run / "host.toml").exists():
+        config = json.loads((run / "showcase.json").read_text())
+        return {"name": str(run.relative_to(root)) if run != root else run.name, "scenario": "ethereum",
+                "state": "recorded", "expected_state": None, "passed": None, "title": config["task"],
+                "negotiations": 0, "modified": (run / "showcase.json").stat().st_mtime}
     evidence = _evidence(run)
     negotiations = [n for x in _exchange_dbs(run) for n in _rows(_ro(x), "SELECT * FROM negotiations")]
     latest = max(negotiations, key=lambda n: n["updated_at"], default=None)
@@ -153,9 +167,18 @@ def _executor(run: Path) -> dict[str, Any]:
     return {"runs": runs, "reports": _decode(_rows(conn, "SELECT * FROM run_reports ORDER BY report_id"))}
 
 
-def load_run(run: Path) -> dict[str, Any]:
+def load_run(run: Path, *, audience=False) -> dict[str, Any]:
+    if not (run / "host.toml").exists():
+        from .ethereum import snapshot
+        return {"kind": "ethereum", "path": str(run), "ethereum": snapshot(run), "terminal_sessions": terminals.sessions(run),
+                "evidence": {}, "host": {}, "exchanges": [], "parties": [], "executor": {"runs": [], "reports": []}}
     parties = [_party(run, p) for p in sorted((run / "agents").glob("*.toml"))]
+    if audience:
+        for party in parties:
+            party["inputs"] = {}
+            party["config"] = {key: party["config"].get(key) for key in ("agent_id", "role", "policy")}
     return {
+        "terminal_sessions": terminals.sessions(run), "audience": audience,
         "path": str(run),
         "evidence": _evidence(run),
         "host": _toml(run / "host.toml"),
@@ -183,7 +206,8 @@ def read_transcript(run: Path, path: str) -> list[Any]:
     if run.resolve() not in target.parents and "state" in Path(path).parts:
         parts = Path(path).parts
         target = (run / Path(*parts[parts.index("state"):])).resolve()
-    if run.resolve() not in target.parents or target.suffix not in (".jsonl", ".json") or not target.is_file():
+    if (run.resolve() not in target.parents or "transcripts" not in target.relative_to(run.resolve()).parts
+            or target.suffix not in (".jsonl", ".json") or not target.is_file() or target.stat().st_size > 16_777_216):
         raise FileNotFoundError(path)
     text = target.read_text()
     if target.suffix == ".json":

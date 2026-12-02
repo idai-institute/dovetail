@@ -8,6 +8,7 @@ import signal
 import socket
 import subprocess
 import time
+from urllib.parse import urlparse
 from pathlib import Path
 
 from eth_abi import decode as abi_decode
@@ -51,35 +52,41 @@ def running(home: Path) -> dict:
     return {**value, "state": "running" if actual and actual == value["process"] else "stopped"}
 
 
-def start(home: Path, fork: str | None = None) -> dict:
+def start(home: Path, fork: str | None = None, *, persistent: bool = False) -> dict:
     descriptor = os.open(home / "evm.lock", os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
     with os.fdopen(descriptor, "a+") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        return _start(home, fork)
+        return _start(home, fork, persistent=persistent)
 
 
-def _start(home: Path, fork: str | None = None) -> dict:
+def _start(home: Path, fork: str | None = None, *, persistent: bool = False) -> dict:
     from .ethereum_proof import FORKS
     from .ethereum_strict import check_fork
 
     require(fork is None or fork in FORKS, "evm_fork_unsupported", "Select an EVM fork covered by the installed proofs.")
     previous = running(home)
+    require(not previous.get("pid") or previous.get("persistent", False) == persistent,
+            "evm_configuration_mismatch", "Reuse the EVM's original persistence setting.")
     if previous["state"] == "running":
         if fork:
             check_fork(RPC(previous["rpc_url"], 31337), fork)
         return {**previous, **({"fork": fork} if fork else {})}
     executable = resolve("anvil")
     with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
+        sock.bind(("127.0.0.1", urlparse(previous["rpc_url"]).port if persistent and previous.get("rpc_url") else 0))
         port = sock.getsockname()[1]
     command = [str(executable), "--host", "127.0.0.1", "--port", str(port), "--chain-id", "31337",
                "--accounts", "0", "--threads", "1", "--silent"]
     if fork:
         command += ["--hardfork", fork]
+    if persistent:
+        state = home / "evm-state.json"
+        require(not state.is_symlink() and (not state.exists() or state.is_file()), "unsafe_home", "EVM snapshots must be regular files.")
+        command += ["--state", str(state), "--state-interval", "5", "--preserve-historical-states"]
     process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                                stderr=subprocess.DEVNULL, start_new_session=True)
     value = {"pid": process.pid, "process": process_identity(process.pid), "chain_id": 31337,
-             "rpc_url": f"http://127.0.0.1:{port}", "state": "running", **({"fork": fork} if fork else {})}
+             "rpc_url": f"http://127.0.0.1:{port}", "state": "running", "persistent": persistent, **({"fork": fork} if fork else {})}
     atomic_write(home / "evm.json", canonical(value))
     rpc = RPC(value["rpc_url"], 31337)
     for _ in range(100):
@@ -88,7 +95,8 @@ def _start(home: Path, fork: str | None = None) -> dict:
             rpc.check_chain()
             if fork:
                 check_fork(rpc, fork)
-            return {**value, "boundary": "This disposable local chain resets when stopped; its test funds have no value."}
+            return {**value, "boundary": "Local test funds have no value. " +
+                    ("Chain state is retained across graceful stops." if persistent else "This disposable chain resets when stopped.")}
         except DovetailError:
             time.sleep(0.05)
     _stop(home)
