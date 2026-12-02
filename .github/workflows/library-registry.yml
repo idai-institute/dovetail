@@ -1,0 +1,60 @@
+name: "library: refresh signed registry metadata"
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 5 * * *'
+permissions:
+  contents: write
+concurrency:
+  group: library-registry-publication
+  cancel-in-progress: false
+jobs:
+  refresh:
+    if: vars.DOVETAIL_REGISTRY_ENABLED == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ${{ vars.CI_RUNNER || 'idai-box1' }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Install the pinned registry client
+        run: |
+          python3 -m pip install --quiet 'uv==0.13.10'
+          uv sync --project exchange --locked
+      - name: Authenticate, renew and publish unchanged library versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DOVETAIL_REGISTRY_TARGETS_KEY: ${{ secrets.DOVETAIL_REGISTRY_TARGETS_KEY }}
+          DOVETAIL_REGISTRY_SNAPSHOT_KEY: ${{ secrets.DOVETAIL_REGISTRY_SNAPSHOT_KEY }}
+          DOVETAIL_REGISTRY_TIMESTAMP_KEY: ${{ secrets.DOVETAIL_REGISTRY_TIMESTAMP_KEY }}
+        run: |
+          exchange/.venv/bin/python - <<'PY'
+          import json
+          import os
+          import shutil
+          import subprocess
+          import tempfile
+          from pathlib import Path
+
+          with tempfile.TemporaryDirectory(prefix="dovetail-registry-", dir=os.environ["RUNNER_TEMP"]) as temporary:
+              directory = Path(temporary)
+              keys = directory / "keys"
+              keys.mkdir(mode=0o700)
+              for role in ("targets", "snapshot", "timestamp"):
+                  value = os.environ["DOVETAIL_REGISTRY_" + role.upper() + "_KEY"]
+                  if not value:
+                      raise SystemExit("Registry signing keys are not configured")
+                  path = keys / (role + ".pem")
+                  path.write_text(value)
+                  path.chmod(0o600)
+              command = ["exchange/.venv/bin/dovetail", "--home", str(directory / "home"), "registry"]
+              previous, output = directory / "previous", directory / "publication"
+              subprocess.run([*command, "mirror", "--output", str(previous)], check=True)
+              shutil.copyfile(previous / "metadata/root.json", keys / "root.json")
+              subprocess.run([*command, "refresh", "--signing-directory", str(keys), "--previous", str(previous), "--output", str(output)], check=True)
+              commit = json.loads((output / "release.json").read_text())["commit"]
+              subprocess.run([*command, "publish", "--output", str(output), "--expected-repository", os.environ["GITHUB_REPOSITORY"], "--expected-commit", commit], check=True)
+          PY

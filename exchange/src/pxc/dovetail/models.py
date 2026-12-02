@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_serializer, model_validator
 
 from .encoding import canonical
 
@@ -39,6 +39,21 @@ class Requirement(Contract):
     imports: list[Annotated[str, Field(pattern=r"^(?:Dovetail|Mathlib|Init|Std)(?:\.[A-Za-z_][A-Za-z0-9_]*)*$")]] = Field(default_factory=list, max_length=32)
 
 
+class LibraryLock(Contract):
+    schema_version: Literal["dovetail-library-lock-v1"] = "dovetail-library-lock-v1"
+    source: Name
+    kind: Literal["registry", "local"]
+    entry: str = Field(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$", max_length=80)
+    version: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$")
+    commit: str = Field(pattern=r"^[0-9a-f]{40}$")
+    bundle_digest: Digest
+    source_digest: Digest
+    entry_digest: Digest
+    authority_digest: Digest
+    lean_toolchain: str = Field(min_length=1, max_length=100)
+    profile_digests: dict[str, Digest] = Field(default_factory=dict)
+
+
 class ProjectSpec(Contract):
     schema_version: Literal["dovetail-project-v1"] = "dovetail-project-v1"
     project: Name
@@ -51,9 +66,19 @@ class ProjectSpec(Contract):
     accepted_assumptions: list[str] = Field(default_factory=list, max_length=100)
     limits: Limits = Field(default_factory=Limits)
     library_commit: Annotated[str, Field(pattern=r"^[0-9a-f]{40}$")]
+    library: LibraryLock | None = None
+
+    @model_serializer(mode="wrap")
+    def serialize(self, handler):
+        value = handler(self)
+        if self.library is None:
+            value.pop("library", None)
+        return value
 
     @model_validator(mode="after")
     def unique_ids(self) -> ProjectSpec:
+        if self.library is not None and self.library.commit != self.library_commit:
+            raise ValueError("library commit must match the immutable library lock")
         for values, label in (([p.identity for p in self.participants], "participant"),
                               ([p.public_key for p in self.participants], "participant key"),
                               ([r.id for r in self.requirements], "requirement")):

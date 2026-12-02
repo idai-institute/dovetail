@@ -26,7 +26,7 @@ def configuration(service, project: str, release_digest: str | None = None):
     rpc = RPC(spec.parameters["rpc_url"], spec.parameters["chain_id"])
     if strict:
         from .ethereum_strict import check_artifact, check_fork
-        check_artifact(service.repository, service.store, artifact)
+        check_artifact(service.repository_for(spec), service.store, artifact)
         check_fork(rpc, spec.parameters["fork"])
         require(int(digest(spec), 16) != 0, "ethereum_configuration_invalid", "The contract requires a nonzero specification digest.")
     return row, spec, release, artifact_digest, artifact, rpc

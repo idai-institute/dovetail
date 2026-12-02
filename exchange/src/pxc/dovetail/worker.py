@@ -50,6 +50,14 @@ def execute(home: Path, repository: Path, actor: str, identity: str) -> None:
                 try:
                     candidate = Candidate.model_validate(store.get(job["subject"]))
                     spec = ProjectSpec.model_validate(store.get(candidate.spec_digest))
+                    if spec.library is not None:
+                        from types import SimpleNamespace
+                        from .library_registry import Registry
+                        from .profiles import profile_named
+                        selected = Registry(SimpleNamespace(store=store, repository=repository)).resolve(spec.library)
+                        require(selected == repository.resolve()
+                                and spec.library.profile_digests.get(spec.profile) == digest(profile_named(spec.profile)),
+                                "library_worker_source_mismatch", "Worker sources or runtime profile differ from the approved library lock.")
                     def expired(_signal, _frame):
                         raise DovetailError("time_limit", "The worker exhausted its approved total wall-clock budget.")
                     signal.signal(signal.SIGALRM, expired)

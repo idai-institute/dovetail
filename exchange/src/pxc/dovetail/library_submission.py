@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 from contextlib import contextmanager
@@ -90,9 +91,13 @@ def install(service):
     def view(identity):
         proposal = load(identity)
         current = state(identity)
-        actions = [{"tool": "library.prepare", "arguments": {"submission": identity}}] if current["state"] == "submitted" else [
-            {"tool": "library.export", "arguments": {"submission": identity, "artifact": "patch"}},
-            {"tool": "tools.describe", "arguments": {"tool": "library.publish"}}]
+        cli = shlex.join(["dovetail", "--home", str(service.store.home), "--identity", proposal["actor"]])
+        actions = [{"tool": "library.prepare", "arguments": {"submission": identity},
+                    "command": f"{cli} library prepare {identity}"}] if current["state"] == "submitted" else [
+            {"tool": "library.export", "arguments": {"submission": identity, "artifact": "patch"},
+             "command": f"{cli} library export {identity} --artifact patch"},
+            {"tool": "tools.describe", "arguments": {"tool": "library.publish"},
+             "command": f"{cli} tools describe library.publish"}]
         return {"submission": identity, **current, "entry": proposal["entry"],
                 "base_commit": proposal["base_commit"], "files": sorted(proposal["files"]),
                 "rationale": proposal["rationale"], "required_checks": CHECKS, "boundary": BOUNDARY,

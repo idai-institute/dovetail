@@ -12,13 +12,14 @@ from pathlib import Path
 from typing import Any, Callable, Literal
 
 from pydantic import Field, ValidationError
+from tuf.api import exceptions as registry_exceptions
 
 from pxc.core.config import dovetail_source
 
 from .encoding import digest
 from .errors import DovetailError, require
 from .identity import KeyStore, verify
-from .models import Candidate, Contract, Digest, Limits, Name, Participant, ProjectSpec, Requirement, SignedRecord, SourceFile
+from .models import Candidate, Contract, Digest, LibraryLock, Limits, Name, Participant, ProjectSpec, Requirement, SignedRecord, SourceFile
 from .profiles import ETHEREUM_PROFILES, catalog, missing_assumptions, profile_named, validate_spec
 from .store import Store
 
@@ -48,6 +49,7 @@ class CreateProjectArgs(Contract):
     accepted_assumptions: list[str] = Field(default_factory=list)
     requirements: list[Requirement] = Field(default_factory=list)
     limits: Limits = Field(default_factory=Limits)
+    library: "LibraryLock | None" = None
 
 
 class ReviseProjectArgs(ProjectArgs):
@@ -59,6 +61,7 @@ class ReviseProjectArgs(ProjectArgs):
     participants: list[Participant] | None = None
     profile_digest: Digest | None = None
     limits: Limits | None = None
+    library: "LibraryLock | None" = None
 
 
 class RefreshArgs(ProjectArgs):
@@ -165,7 +168,7 @@ class Service:
             ("jobs.cancel", JobArgs, self.jobs_cancel, "Request cancellation without converting incomplete evidence into success.", False),
         ):
             self.register(name, arguments, handler, summary, read_only)
-        from . import auth, data_access, demo, deployment, ethereum_proof, ethereum_tools, library_submission, library_tools, node, releases, toolchain, voting_tools, workflow
+        from . import auth, data_access, demo, deployment, ethereum_proof, ethereum_tools, library_submission, library_tools, node, registry_tools, releases, toolchain, voting_tools, workflow
         auth.install(self)
         deployment.install(self)
         ethereum_tools.install(self)
@@ -175,6 +178,7 @@ class Service:
         voting_tools.install(self)
         workflow.install(self)
         library_tools.install(self)
+        registry_tools.install(self)
         library_submission.install(self)
         data_access.install(self)
         releases.install(self)
@@ -205,6 +209,9 @@ class Service:
                                     next_actions=[{"tool": "tools.describe", "arguments": {"tool": name}}])
         except DovetailError as error:
             problem = error
+        except (registry_exceptions.RepositoryError, registry_exceptions.DownloadError) as error:
+            problem = DovetailError("registry_authentication_failed", "Registry metadata or downloaded content failed authentication.",
+                                    details={"cause": type(error).__name__})
         except (OSError, subprocess.SubprocessError, sqlite3.Error) as error:
             problem = DovetailError("operation_failed", "A local dependency or filesystem operation failed.",
                                     details={"exception_type": type(error).__name__})
@@ -228,6 +235,14 @@ class Service:
         require(self.keys.public(actor)["public_key"] == self._roster(spec)[actor], "identity_key_mismatch",
                 "Local signing key differs from the key in the agreed roster.")
         return row, spec
+
+    def repository_for(self, spec: ProjectSpec) -> Path:
+        if spec.library is None:
+            return self.repository
+        from .library_registry import Registry
+        require(spec.library.profile_digests.get(spec.profile) == digest(profile_named(spec.profile)),
+                "library_profile_incompatible", "The pinned library does not support this installed runtime profile; install a compatible Dovetail version.")
+        return Registry(self).resolve(spec.library)
 
     @staticmethod
     def _roster(spec: ProjectSpec) -> dict[str, str]:
@@ -280,8 +295,16 @@ class Service:
 
     def project_create(self, args: CreateProjectArgs) -> dict[str, Any]:
         actor = self._actor()
-        commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.repository,
-                                capture_output=True, text=True, check=True).stdout.strip()
+        if args.library is None and not (self.repository / "lakefile.lean").is_file():
+            from .library_registry import Registry
+            from .library_tools import RUNTIME_ENTRIES
+            profile = "ethereum-ballot-v1" if args.profile == "ethereum-ballot-v2" else args.profile
+            entry = next((name for name, value in RUNTIME_ENTRIES.items() if value == profile), None)
+            require(entry is not None, "library_selection_required", "Choose a library source with library.install and include its lock in this project's specification.")
+            installed = Registry(self).install("dovetail/" + entry)
+            args = args.model_copy(update={"library": LibraryLock.model_validate(installed["lock"])})
+        commit = args.library.commit if args.library else subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.repository,
+                                    capture_output=True, text=True, check=True).stdout.strip()
         data = args.model_dump()
         if args.profile == "ethereum-ballot-v2" and "timeout_seconds" not in args.limits.model_fields_set:
             data["limits"]["timeout_seconds"] = 1800
@@ -289,6 +312,7 @@ class Service:
             data["requirements"] = [{"id": identity, "description": description}
                                     for identity, description in profile_named(args.profile).guarantees.items()]
         spec = validate_spec(ProjectSpec(**data, library_commit=commit))
+        self.repository_for(spec)
         require(self._roster(spec).get(actor) == self.keys.public(actor)["public_key"],
                 "identity_key_mismatch", "The creator must be included with its own authenticated public key.")
         identity = self.store.put(spec)
@@ -319,7 +343,11 @@ class Service:
         require(row["spec_digest"] == args.expected_spec_digest, "revision_conflict", "Specification changed; inspect it before revising.")
         changes = args.model_dump(exclude={"project", "expected_spec_digest"}, exclude_none=True)
         data = {**old.model_dump(mode="json"), **changes}
+        if args.library is not None:
+            data["library_commit"] = args.library.commit
         spec = validate_spec(ProjectSpec.model_validate(data))
+        if args.library is not None:
+            self.repository_for(spec)
         require(self._roster(spec).get(self._actor()) == self.keys.public(self._actor())["public_key"],
                 "identity_key_mismatch", "A revision must retain its owner's authenticated identity.")
         identity = self.store.put(spec)
@@ -365,7 +393,7 @@ class Service:
         self._require_approved(spec)
         candidate = Candidate(spec_digest=row["spec_digest"], profile_digest=digest(profile_named(spec.profile)),
                               implementation={"kind": "profile-reference", "profile": spec.profile,
-                                              "parameters": spec.parameters, "source_digest": fingerprint(self.repository)})
+                                              "parameters": spec.parameters, "source_digest": fingerprint(self.repository_for(spec))})
         identity = self.store.put(candidate)
         changed = self.store.db.execute("UPDATE projects SET candidate_digest=?,release_digest=NULL,updated_at=? "
                                         "WHERE id=? AND spec_digest=? AND (candidate_digest IS NULL OR candidate_digest=?)",
@@ -380,7 +408,7 @@ class Service:
         row, spec = self._project(args.project)
         self._require_approved(spec)
         require(row["candidate_digest"] == args.expected_candidate_digest, "candidate_conflict", "Inspect the current candidate before refreshing it.")
-        source_digest = fingerprint(self.repository)
+        source_digest = fingerprint(self.repository_for(spec))
         require(source_digest == args.expected_source_digest, "implementation_changed", "The reviewed implementation changed again.", source_digest=source_digest)
         previous = Candidate.model_validate(self.store.get(args.expected_candidate_digest))
         if previous.implementation.get("source_digest") == source_digest:

@@ -111,7 +111,7 @@ def install(service):
             (args.project, row["candidate_digest"])).fetchone()
         result = service.store.get(latest["result_digest"]) if latest and latest["result_digest"] else None
         receipt = service.store.get(result["proof_receipt_digest"]) if result else None
-        current = bool(receipt and receipt["verifier_digest"] == fingerprint(service.repository))
+        current = bool(receipt and receipt["verifier_digest"] == fingerprint(service.repository_for(spec)))
         checked = bool(current and latest["state"] == "succeeded" and result.get("status") == "verified"
                        and receipt.get("complete_registry_refinement") is True)
         release_check = None
@@ -125,7 +125,7 @@ def install(service):
                 artifact_digest = verification.axes["evm-refinement"].artifact
                 require(artifact_digest is not None, "ethereum_evidence_missing", "The local release lacks its bytecode proof artifact.")
                 artifact = service.store.get(artifact_digest)
-                check_artifact(service.repository, service.store, artifact)
+                check_artifact(service.repository_for(spec), service.store, artifact)
                 release_check = {"release_digest": row["release_digest"], "status": "verified",
                                  "proof_artifact_digest": artifact_digest, "report_digest": artifact["report_digest"]}
                 checked = True
