@@ -139,19 +139,25 @@ def init_world(root: Path, *, backend: str = "scripted", lean: Literal["real", "
                dataset: list[dict[str, str]] | None = None, queries: list[list[str]] | None = None,
                extra_inputs: dict[str, dict[str, Any]] | None = None,
                backend_options: dict[str, Any] | None = None,
-               party_backends: dict[str, dict[str, Any]] | None = None) -> Path:
+               party_backends: dict[str, dict[str, Any]] | None = None, public_url: str | None = None) -> Path:
     """Create the world under `root` (must be new or empty) and return the host.toml path.
 
     `party_backends` maps an agent id to its own negotiator backend, `{"backend", "model", "options",
     "scripts"}`, overriding `backend`, `model`, `backend_options` and `scripts` for that party. `extra_inputs` adds
     private input files: agent id -> {input name: value}, written as `state/<agent>/inputs/<name>.json` next to
-    the data-access defaults (`dataset.json`, `queries.json`)."""
+    the data-access defaults (`dataset.json`, `queries.json`).
+
+    `public_url` (e.g. `https://host.example`) is where a reverse proxy publishes the world: `/exchange*` and
+    `/library/*` reach the host, `/executor/*` the executor. Every URL a party or the executor uses is then
+    the public one, because an agreement names its executor and a run names its exchange by URL, and a
+    party's gateway and the executor refuse a URL other than the one they were configured with. The
+    processes still listen on 127.0.0.1 (`port`, `executor_port`)."""
     root = root.resolve()
     root.mkdir(parents=True, exist_ok=True)
     exchanges = ["exchange-x", "exchange-y"]
-    base = f"http://127.0.0.1:{port}"
+    base = public_url.rstrip("/") if public_url else f"http://127.0.0.1:{port}"
     urls = {"exchange-x": f"{base}/exchange/mcp", "exchange-y": f"{base}/exchange-y/mcp"}
-    executor_url = f"http://127.0.0.1:{executor_port}/executor/mcp"
+    executor_url = f"{base}/executor/mcp" if public_url else f"http://127.0.0.1:{executor_port}/executor/mcp"
     secrets: dict[str, dict[str, str]] = {CLIENT: {}, PROVIDER: {}, EXECUTOR: {}}
 
     host_exchanges = []

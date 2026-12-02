@@ -19,6 +19,9 @@ def register(sub: argparse._SubParsersAction) -> None:
     init.add_argument("--scenario", default=None, help="scripted backend: scenario scripts to use")
     init.add_argument("--port", type=int, default=8700)
     init.add_argument("--executor-port", type=int, default=8710)
+    init.add_argument("--public-url", default=None,
+                      help="where a reverse proxy publishes the world (/exchange*, /library/* -> host, "
+                           "/executor/* -> executor); every party and the executor then use it")
     init.set_defaults(func=cmd_init)
 
     serve = commands.add_parser("serve", help="provider host: exchanges + library + provider runner")
@@ -48,7 +51,7 @@ def cmd_init(args: argparse.Namespace) -> int:
     from .world import init_world
     scripts = SCENARIOS_DIR / args.scenario if args.scenario else None
     path = init_world(args.dir, backend=args.backend, lean=args.lean, scripts=scripts, port=args.port,
-                      executor_port=args.executor_port, model=args.model)
+                      executor_port=args.executor_port, model=args.model, public_url=args.public_url)
     print(f"world created: {path.parent}\n"
           f"  provider host:  pxc host serve --dir {args.dir}\n"
           f"  executor:       pxc host executor --dir {args.dir}\n"
