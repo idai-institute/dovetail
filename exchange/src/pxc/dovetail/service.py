@@ -132,14 +132,19 @@ class Tool:
                 "input_schema": self.arguments.model_json_schema(), "read_only": self.read_only}
 
 
+DISCOVERY_TOOLS = {"tools.list", "tools.describe"}
+
+
 class Service:
     def __init__(self, home: Path, actor: str | None = None, *, repository: Path | None = None,
-                 local_control: bool = True):
-        self.store = Store(home)
-        self.keys = KeyStore(self.store.home)
+                 local_control: bool = True, discovery_only: bool = False):
+        self.home = home if discovery_only else home.expanduser().absolute()
+        self.store = None if discovery_only else Store(self.home)
+        self.keys = None if discovery_only else KeyStore(self.store.home)
         self.actor = actor
         self.local_control = local_control
-        self.repository = (repository or dovetail_source()).resolve()
+        source = repository or dovetail_source()
+        self.repository = source if discovery_only else source.resolve()
         self.tools: dict[str, Tool] = {}
         for name, arguments, handler, summary, read_only in (
             ("tools.list", Empty, self.tools_list, "Discover installed Dovetail tools and their exact JSON schemas.", True),
@@ -185,7 +190,8 @@ class Service:
         demo.install(self)
 
     def close(self) -> None:
-        self.store.close()
+        if self.store is not None:
+            self.store.close()
 
     def register(self, name: str, arguments: type[Contract], handler: Callable[..., Any], summary: str,
                  read_only: bool = False) -> None:
@@ -197,6 +203,8 @@ class Service:
         try:
             tool = self.tools.get(name)
             require(tool is not None, "tool_unknown", "Tool is not installed. Call tools.list to discover supported operations.", tool=name)
+            require(self.store is not None or name in DISCOVERY_TOOLS, "state_required",
+                    "Open a private Dovetail home to run this tool.", tool=name)
             parsed = tool.arguments.model_validate(arguments if arguments is not None else {})
             result = tool.handler(parsed)
             require(not inspect.isawaitable(result), "internal_error", "An asynchronous handler was registered in the synchronous service.")

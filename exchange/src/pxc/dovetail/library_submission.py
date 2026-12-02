@@ -68,7 +68,7 @@ def locked(directory: Path):
 
 
 def install(service):
-    root = service.store.home / "library-submissions"
+    root = service.home / "library-submissions"
 
     def local():
         require(service.local_control, "local_control_required", "Library proposals and publication require the local operator.")

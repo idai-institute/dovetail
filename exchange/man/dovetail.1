@@ -1,0 +1,175 @@
+.TH DOVETAIL 1 "2026-12-02" "Dovetail" "User Commands"
+.SH NAME
+dovetail \- design, verify and run protocols
+.SH SYNOPSIS
+.B dovetail
+.RI [ "global options" ]
+.RI [ command
+.RI [ argument ...]]
+.SH GETTING STARTED
+Run
+.B dovetail
+for a short command guide.
+Browse tools from any directory, even before creating a node or identity.
+.PP
+.EX
+dovetail tools
+dovetail tools search voting
+dovetail tools describe project.create
+.EE
+.PP
+Tool names such as
+.B project.create
+also work with
+.BR "dovetail call" .
+Use
+.B dovetail
+.I command
+.B \-\-help
+for the options accepted by a particular command.
+.SH COMMANDS
+.TP
+.BR tools " [list]"
+List installed tools.
+In a terminal, the list groups tools by name.
+When piped or redirected, it includes full input schemas in a JSON response.
+.TP
+.BI "tools search " keyword
+Find tools by name or description.
+Quote a multiword query to match all its words.
+.TP
+.BI "tools describe " tool
+Show the tool's purpose and arguments.
+All three forms of
+.B tools
+accept
+.B \-\-format text
+or
+.B \-\-format json
+to select the output explicitly.
+.TP
+.BI "call " tool " " \fR[\fB\-\-json\fR " object" \fR]
+Invoke a tool with a JSON object.
+The default argument is an empty object.
+Use
+.B \-\-json \-
+to read the object from standard input.
+.TP
+.BR init " [" "\-\-json" " \fIobject\fR]"
+Create a project from its specification.
+Reads a JSON object from standard input by default.
+See
+.B dovetail tools describe project.create
+for the required fields.
+Use
+.BI "\-\-from " entry
+to instantiate a library protocol.
+.BI "\-\-version " version
+selects a published version of that entry.
+.TP
+.BR library " [search [\fIquery\fR]]"
+Browse protocols, inspect entries and install a pinned version.
+Use
+.B dovetail library \-\-help
+for project locks and contribution commands.
+.TP
+.BR registry " [list]"
+List configured protocol sources.
+Use
+.B dovetail registry \-\-help
+to configure a source or manage releases.
+.TP
+.BI "showcase " action
+Set up and run client and provider agents in separate terminals.
+Use
+.B dovetail showcase \-\-help
+for available actions.
+.TP
+.BI "status " project
+Show the current project phase, approvals and suggested next actions.
+.TP
+.BI "verify " project " \-\-idempotency\-key " key
+Start a verification job for the current candidate.
+Reuse the same key when retrying the same request.
+Inspect the job with
+.BR jobs.show .
+.TP
+.BI "build " project " \-\-idempotency\-key " key
+Start a build job for the current candidate.
+Inspect the returned job for completion and evidence.
+.TP
+.B doctor
+Check local verification prerequisites.
+.TP
+.BI "demo run " name " \fR[\fB\-\-scenario voting\fR|\fBethereum\fR|\fBresearch\fR] [\fB\-\-manual\fR]"
+Run a three-node demo. The default scenario is voting.
+Use
+.B \-\-manual
+to pause for individual ballots.
+Use
+.BR "demo status" ,
+.BR "demo cast" ,
+.BR "demo serve" ,
+and
+.B "demo stop"
+to inspect progress, cast a ballot, open the viewer and stop the demo.
+.TP
+.B mcp
+Serve the tools over Model Context Protocol standard input and output using the selected local identity.
+.TP
+.BR serve " [" "\-\-host" " \fIaddress\fR] [" "\-\-port" " \fIport\fR]"
+Run the authenticated tool and peer transport server for the selected local identity.
+The default address is 127.0.0.1 and the default port is 8710.
+.SH GLOBAL OPTIONS
+Place global options before the command.
+.TP
+.BI "\-\-home " directory
+Use this directory for private node state, including signing keys.
+Choose a new directory for a new node.
+An existing node directory must be owned by the current user and private (mode 0700).
+.TP
+.BI "\-\-identity " name
+Select the local identity acting in this session.
+.TP
+.B \-\-pretty
+Indent JSON output.
+For tool discovery this selects JSON even in a terminal unless an explicit format is given.
+.TP
+.BR \-h ", " \-\-help
+Show command help and exit.
+.SH EXAMPLES
+Create a signing identity in a dedicated local node directory, then read its public key.
+.PP
+.EX
+export DOVETAIL_HOME="$HOME/.local/share/dovetail/alice"
+dovetail call identity.create \-\-json '{"identity":"alice"}'
+dovetail call identity.show \-\-json '{"identity":"alice"}'
+.EE
+.PP
+Inspect the project schema as JSON, then create a project from a completed specification.
+.PP
+.EX
+dovetail tools describe project.create \-\-format json
+dovetail \-\-identity alice init < spec.json
+.EE
+.SH ENVIRONMENT
+.TP
+.B DOVETAIL_HOME
+Default for
+.BR \-\-home .
+If unset, Dovetail uses
+.IR ~/.local/share/dovetail .
+.TP
+.B DOVETAIL_IDENTITY
+Default for
+.BR \-\-identity .
+.SH EXIT STATUS
+.TP
+.B 0
+The command succeeded or displayed help.
+.TP
+.B 1
+The operation failed. JSON responses include an error code and message.
+.TP
+.B 2
+The command line could not be parsed.

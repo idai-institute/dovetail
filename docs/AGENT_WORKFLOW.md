@@ -31,12 +31,19 @@ development checkout as the explicit `local` source.
 
 ```sh
 uv sync --project exchange
-uv run --project exchange dovetail --home ~/.local/share/dovetail/alice --identity alice tools list
+uv run --project exchange dovetail tools
+uv run --project exchange dovetail tools search voting
+uv run --project exchange dovetail tools describe project.create
 uv run --project exchange dovetail --home ~/.local/share/dovetail/alice --identity alice \
   call identity.create --json '{"identity":"alice"}'
-uv run --project exchange dovetail --home ~/.local/share/dovetail/alice --identity alice \
-  tools describe project.create
 ```
+
+Run `dovetail` for a short command guide or `man dovetail` for the CLI manual.
+Tool discovery works from any directory,
+including before creating a node or identity. In a terminal, `dovetail tools`
+groups operations by name. Pipe the output or use `dovetail tools --format json`
+for the versioned response and full input schemas. Use `--format text` to pipe
+the human-readable view through a pager.
 
 These examples keep signing keys and private data outside the source checkout.
 The home directory must be private (0700). Identity creation returns a public

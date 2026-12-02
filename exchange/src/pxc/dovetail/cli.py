@@ -1,29 +1,70 @@
-"""Dovetail's JSON tool client. Run `dovetail tools list` to discover the complete interface."""
+"""Design, verify and run protocols with Dovetail."""
 from __future__ import annotations
 
 import argparse
 import json
 import os
 import sys
+from itertools import groupby
 from pathlib import Path
 
 from .errors import DovetailError, require
-from .service import Service
+from .service import DISCOVERY_TOOLS, Service
 
 
 def default_home() -> Path:
     return Path(os.environ.get("DOVETAIL_HOME", Path.home() / ".local/share/dovetail"))
 
 
+def print_tools(args, response: dict) -> None:
+    if not response["ok"]:
+        print(response["error"]["message"], file=sys.stderr)
+        print("Find a tool with dovetail tools search WORD.", file=sys.stderr)
+        return
+    result = response["result"]
+    if args.action == "describe":
+        print(result["name"], result["description"], sep="\n")
+        schema = result["input_schema"]
+        required = schema.get("required", [])
+        optional = [name for name in schema["properties"] if name not in required]
+        print("Required arguments:", ", ".join(required) or "none")
+        if optional:
+            print("Optional arguments:", ", ".join(optional))
+        print(f"Full schema: dovetail tools describe {args.term} --format json")
+        command = f"dovetail call {args.term}"
+        print("Run:", command + (" --json -" if required else ""))
+    elif args.action == "search":
+        for tool in result["tools"]:
+            print(f"{tool['name']}  {tool['description']}")
+        if not result["tools"]:
+            print(f"No tools matched {args.term!r}. Run dovetail tools to browse the groups.")
+        else:
+            print("\nInspect a match with dovetail tools describe TOOL.")
+    else:
+        print(f"{len(result['tools'])} tools grouped by name\n")
+        names = [tool["name"] for tool in result["tools"]]
+        for group, tools in groupby(names, key=lambda name: name.partition(".")[0]):
+            print(f"  {group:<16} {', '.join(name.partition('.')[2] for name in tools)}")
+        print("\nSearch by keyword:  dovetail tools search voting")
+        print("Inspect one tool:   dovetail tools describe project.create")
+
+
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="dovetail", description=__doc__)
+    parser = argparse.ArgumentParser(prog="dovetail", description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter, epilog="""Getting started
+  dovetail tools                         Browse the available operations
+  dovetail tools search voting           Find tools for a task
+  dovetail tools describe project.create Inspect the inputs to create a project
+  dovetail demo --help                   Explore the local demos
+  man dovetail                          Read the command manual""")
     parser.add_argument("--home", type=Path, default=default_home(), help="private local Dovetail state directory")
     parser.add_argument("--identity", default=os.environ.get("DOVETAIL_IDENTITY"), help="identity acting in this local session")
     parser.add_argument("--pretty", action="store_true", help="indent JSON for human readers")
-    commands = parser.add_subparsers(dest="command", required=True)
+    commands = parser.add_subparsers(dest="command")
     listing = commands.add_parser("tools", help="discover available agent tools")
-    listing.add_argument("action", choices=["list", "describe"], default="list", nargs="?")
-    listing.add_argument("tool", nargs="?")
+    listing.add_argument("action", choices=["list", "search", "describe"], default="list", nargs="?")
+    listing.add_argument("term", nargs="?", help="keyword for search or full tool name for describe")
+    listing.add_argument("--format", choices=["text", "json"], help="defaults to text in a terminal and JSON when piped")
     call = commands.add_parser("call", help="invoke a typed Dovetail tool")
     call.add_argument("tool")
     call.add_argument("--json", default="{}", help="JSON arguments; '-' reads standard input")
@@ -51,6 +92,17 @@ def main(argv: list[str] | None = None) -> int:
     server.add_argument("--fd", type=int, help=argparse.SUPPRESS)
     server.add_argument("--instance", default="foreground", help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
+    if args.command is None:
+        parser.print_help()
+        return 0
+    if args.command == "tools":
+        if args.action == "describe" and not args.term:
+            listing.error("give a tool name, for example: dovetail tools describe project.create")
+        if args.action == "search" and not (args.term and args.term.strip()):
+            listing.error("give a keyword, for example: dovetail tools search voting")
+        if args.action == "list" and args.term is not None:
+            listing.error("to filter the list use: dovetail tools search WORD")
+    discovery = args.command == "tools" or (args.command == "call" and args.tool in DISCOVERY_TOOLS)
     service = None
     try:
         if args.command == "showcase":
@@ -58,7 +110,7 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps({"schema_version": "dovetail-response-v1", "ok": True, "result": result},
                              ensure_ascii=False, indent=2 if args.pretty else None, allow_nan=False))
             return 0
-        service = Service(args.home, args.identity)
+        service = Service(args.home, args.identity, discovery_only=discovery)
         if args.command == "demo":
             result = demo_cli.run(service, args)
             print(json.dumps({"schema_version": "dovetail-response-v1", "ok": True, "result": result},
@@ -95,7 +147,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.command in {"library", "registry"}:
             tool, arguments = library_cli.invocation(args)
         elif args.command == "tools":
-            tool, arguments = "tools." + args.action, {"tool": args.tool} if args.action == "describe" else {}
+            tool, arguments = ("tools.describe", {"tool": args.term}) if args.action == "describe" else ("tools.list", {})
         elif args.command == "status":
             tool, arguments = "project.show", {"project": args.project}
         elif args.command == "doctor":
@@ -111,12 +163,20 @@ def main(argv: list[str] | None = None) -> int:
                 tool = "library.instantiate"
                 arguments = {**arguments, "entry": args.library_entry, "version": args.version}
         response = service.invoke(tool, arguments)
+        if args.command == "tools" and args.action == "search" and response["ok"]:
+            words = args.term.casefold().split()
+            result = response["result"]
+            result["tools"] = [t for t in result["tools"]
+                               if all(word in (t["name"] + " " + t["description"]).casefold() for word in words)]
     except DovetailError as error:
         response = {"schema_version": "dovetail-response-v1", "ok": False, "error": error.payload()}
     finally:
         if service:
             service.close()
-    print(json.dumps(response, ensure_ascii=False, indent=2 if args.pretty else None, allow_nan=False))
+    if args.command == "tools" and (args.format == "text" or (args.format is None and not args.pretty and sys.stdout.isatty())):
+        print_tools(args, response)
+    else:
+        print(json.dumps(response, ensure_ascii=False, indent=2 if args.pretty else None, allow_nan=False))
     return 0 if response["ok"] else 1
 
 
