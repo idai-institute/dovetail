@@ -71,3 +71,21 @@ def test_adequacy_j2(kit, seals):
         assert kit.compile(spec.module).ok
         done = kit.check_adequacy(spec.module, spec.declaration, STANDARD)
         assert done.ok is expected, done.diagnostics
+
+
+@pytest.mark.parametrize("size", [{"bidders": 2, "items": 1, "bound": 3},
+                                 {"bidders": 3, "items": 3, "bound": 10}])
+def test_combinatorial_adequacy_rejects_weakened_requests(kit, size):
+    """Owner properties must follow from the sealed spec, even when the candidate happens to be VCG."""
+    entry = json.loads((PROJECT_ROOT / "library/catalog/auction-combinatorial.json").read_text())
+    required = ["combinatorial/" + name for name in
+                ("truthful", "individually-rational", "efficient", "exact-vcg")]
+    for index, properties in enumerate((required, required[:1])):
+        neg_id = f"ng_00000000d{size['bidders']:02d}{index}"
+        inst = instantiate_models(entry, {**size, "properties": properties}, CLIENT, neg_id, 1, PROVIDER, 1)
+        spec = inst["spec_source"]
+        kit.materialize(CLIENT, "Requests", spec.files)
+        compiled = kit.compile(spec.module)
+        assert compiled.ok, compiled.diagnostics
+        done = kit.check_adequacy(spec.module, spec.declaration, required)
+        assert done.ok is (index == 0), done.diagnostics

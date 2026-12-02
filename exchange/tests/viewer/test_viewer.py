@@ -28,6 +28,7 @@ def test_load_run(runs: Path):
     alice = next(p for p in loaded["parties"] if p["agent_id"] == "alice")
     assert alice["receipts"] and alice["turns"] and "queries.json" in alice["inputs"]
     assert loaded["executor"]["runs"][0]["inputs"] and "payload_json" not in loaded["executor"]["runs"][0]["inputs"][0]
+    assert loaded["executor"]["runs"][0]["executable_sha256"], "the viewer shows which native binary served a run"
     turn = next(t for t in alice["turns"] if t["trigger"] == "proposed")
     steps = data.read_transcript(run, turn["transcript_path"])
     assert any(isinstance(s, dict) and s.get("tool") == "verify_proposal" for s in steps)

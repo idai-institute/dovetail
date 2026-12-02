@@ -1,0 +1,11 @@
+{
+  "steps": [
+    {
+      "tool": "propose_library",
+      "args": {
+        "neg_id": "${neg_id}",
+        "notes": "The library's reference mechanism for your spec: Dovetail's VCG (Clarke pivot)."
+      }
+    }
+  ]
+}

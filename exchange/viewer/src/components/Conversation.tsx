@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import type { Obj, Run, Selected } from "../types";
 import { Code, Digest, fmtTime, Kv, Tree } from "./common";
 import { Answers } from "./Views";
@@ -8,6 +8,7 @@ type Side = "client" | "provider" | "center";
 interface Entry {
   at: string; side: Side; tone: "msg" | "note" | "system" | "good" | "bad" | "human";
   icon: string; head: string; text?: string; chips?: string[]; detail?: () => JSX.Element;
+  body?: () => JSX.Element;
   run?: RunRow;  // one run of the agreement, folded from its opened / served / started / completed events
 }
 
@@ -132,7 +133,8 @@ export function buildConversation(run: Run, sel: Selected): Entry[] {
     const ok = row.status === "completed";
     out.push({ at: row.at, side: "center", tone: ok ? "good" : row.status === "failed" ? "bad" : "system", icon: ok ? "▶️" : "💥",
                head: `run ${n}${row.label ? ` · ${row.label}` : ""} · ${row.status}${row.seconds !== null ? ` in ${row.seconds.toFixed(1)} s` : ""}`,
-               text: `${row.by} started it → ${served.length ? `${served.join(", ")}'s gateway served its inputs automatically (no model turn)` : "inputs submitted"} → executor ${row.executor} ran the agreed package${ok ? " → each party got only its own outputs" : ""}.`,
+               text: `${row.by} started it → ${served.length ? `${served.join(", ")}'s gateway served its inputs automatically (no model turn)` : "inputs submitted"} → executor ${row.executor} ran the agreed package${!ok ? "" : publicOutcome(ex) ? " → each party got its outputs, and both see the whole outcome" : " → each party got only its own outputs"}.`,
+               chips: ok ? runChips(ex) : undefined, body: ok && publicOutcome(ex) ? () => <OutcomeTable outcome={publicOutcome(ex)!} /> : undefined,
                run: row, detail: ex?.outputs_json ? () => <Outputs run={ex} /> : undefined });
   }
   for (const party of run.parties) {
@@ -155,13 +157,76 @@ export function buildConversation(run: Run, sel: Selected): Entry[] {
   return out.sort((x, y) => String(x.at).localeCompare(String(y.at)));
 }
 
+/** Playback pacing: how long the typing dots show before a message, and the pause between messages in auto mode. */
+const TYPING_MS = 900;
+const AUTO_GAP_MS = 1400;
+
+/** The output slot of an auction whose result is public (`Exec.serveOpen`): every bidder's goods and payment. */
+const OUTCOME_SLOT = "outcome";
+
+interface Outcome { bundles: number[][]; payments: string[]; welfare?: string }
+
+function publicOutcome(ex?: Obj): Outcome | null {
+  const o = ex?.outputs_json?.[OUTCOME_SLOT];
+  return o && Array.isArray(o.bundles) && Array.isArray(o.payments) ? o : null;
+}
+
+/** Who gets which goods and who pays what: the whole outcome of a run, when the agreement makes it public. */
+function OutcomeTable({ outcome }: { outcome: Outcome }) {
+  return (
+    <table className="outcome">
+      <thead><tr><th>bidder</th><th>goods</th><th>pays</th></tr></thead>
+      <tbody>
+        {outcome.bundles.map((goods, i) => (
+          <tr key={`bidder-${i}`} className={goods.length ? "won" : undefined}>
+            <td>{i === 0 ? "0 (client)" : i}</td><td>{goods.length ? goods.join(", ") : "nothing"}</td><td>{outcome.payments[i]}</td>
+          </tr>
+        ))}
+      </tbody>
+      {outcome.welfare !== undefined && <tfoot><tr><td colSpan={3}>reported welfare {outcome.welfare}</td></tr></tfoot>}
+    </table>
+  );
+}
+
+/** A completed run at a glance: each released output (shortened) and the native binary that served it. */
+function runChips(ex?: Obj): string[] {
+  const short = (v: unknown) => { const t = JSON.stringify(v); return t.length > 40 ? `${t.slice(0, 37)}…` : t; };
+  const outputs = Object.entries(ex?.outputs_json ?? {}).filter(([slot]) => slot !== OUTCOME_SLOT)
+    .map(([slot, v]) => `${slot}: ${short(v)}`);
+  return ex?.executable_sha256 ? [...outputs, `native binary ${String(ex.executable_sha256).slice(0, 8)}…`] : outputs;
+}
+
 export function Conversation({ run, sel, onTechnical }: { run: Run; sel: Selected; onTechnical: () => void }) {
   const entries = useMemo(() => buildConversation(run, sel), [run, sel]);
   const [open, setOpen] = useState<Set<number>>(new Set());
   const [notes, setNotes] = useState(true);
+  const [played, setPlayed] = useState<number | null>(null);
+  const [typing, setTyping] = useState(false);
+  const [auto, setAuto] = useState(false);
+  const endRef = useRef<HTMLDivElement>(null);
   const start = entries.length ? new Date(entries[0].at).getTime() : 0;
   const { neg } = sel;
   const shown = entries.map((e, i) => [e, i] as const).filter(([e]) => notes || e.tone !== "note");
+  const playing = played !== null;
+  const finished = !playing || played >= shown.length;
+  const visible = playing ? shown.slice(0, played) : shown;
+  const nextEntry = playing && !finished ? shown[played][0] : null;
+  const advance = () => { if (playing && !finished && !typing) setTyping(true); };
+  const stopPlayback = () => { setPlayed(null); setTyping(false); setAuto(false); };
+  useEffect(() => {
+    if (!typing) return;
+    const t = setTimeout(() => { setTyping(false); setPlayed((n) => (n ?? 0) + 1); }, TYPING_MS);
+    return () => clearTimeout(t);
+  }, [typing]);
+  useEffect(() => {
+    if (!auto || typing || !playing) return;
+    if (finished) { setAuto(false); return; }
+    const t = setTimeout(() => setTyping(true), AUTO_GAP_MS);
+    return () => clearTimeout(t);
+  }, [auto, typing, playing, finished]);
+  useEffect(() => {
+    if (playing && (typing || played)) endRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [playing, typing, played]);
   const bench = run.bench && run.bench.follow_up?.neg_id === neg.neg_id ? run.bench : run.bench && !run.bench.follow_up ? run.bench : null;
   // later runs (pxbench months and probes, or any long series after the first run) collapse into one block
   const runEntries = shown.filter(([e]) => e.run);
@@ -185,10 +250,20 @@ export function Conversation({ run, sel, onTechnical }: { run: Run; sel: Selecte
         <button className="btn" onClick={() => setOpen(new Set())}>collapse</button>
         <button className="btn" onClick={onTechnical}>technical timeline →</button>
       </div>
+      <div className="convo-tools playback">
+        {!playing
+          ? <button type="button" className="btn" onClick={() => { setOpen(new Set()); setPlayed(0); setTyping(true); }}>▶ play conversation</button>
+          : <>
+              <button type="button" className="btn" onClick={advance} disabled={finished || typing}>next message ▸</button>
+              <button type="button" className={`btn${auto ? " on" : ""}`} onClick={() => setAuto((a) => !a)} disabled={finished}>{auto ? "⏸ pause" : "⏵ auto"}</button>
+              <button type="button" className="btn" onClick={stopPlayback}>show all</button>
+              <span className="muted">{played} / {shown.length} messages</span>
+            </>}
+      </div>
       <ConversationStory neg={neg} bench={bench} first={runEntries.find(([, i]) => i === firstRunIdx)?.[0].run} group={groupRows} />
       <PhaseDivider id="ph-neg" eyebrow="Negotiation" title={`${neg.client} and ${neg.provider} agree on a package`}
         sub="messages, proposals, private checks and human reviews, in order" />
-      {shown.map(([e, i]) => repeated.has(i) ? (i === [...repeated][0] ? (
+      {visible.map(([e, i]) => repeated.has(i) ? (i === [...repeated][0] ? (
         <div key={i}>
           <PhaseDivider id="ph-repeat" eyebrow={bench?.follow_up ? `Months 1–${(bench.follow_up.calls ?? 12) - 1}, then probes` : `Runs ${groupRows[0].n}–${groupRows[groupRows.length - 1].n}`}
             title="Repeated use of the agreement" sub={`${groupRows.length} runs; each served by the provider's gateway without a model turn`} />
@@ -197,12 +272,13 @@ export function Conversation({ run, sel, onTechnical }: { run: Run; sel: Selecte
         <div key={i}>
         {i === firstRunIdx && <PhaseDivider id="ph-first" eyebrow={bench ? "Month 0" : "First run"} title={`${neg.client} runs the agreement`}
           sub="the client agent starts a run with its own inputs on the agreed executor" />}
-        <div className={`convo-row ${e.side}`}>
+        <div className={`convo-row ${e.side}${playing ? " pop" : ""}`}>
           <div className={`bubble ${e.tone}${e.detail ? " clickable" : ""}${open.has(i) ? " open" : ""}`}
                onClick={e.detail ? () => toggle(i) : undefined} role={e.detail ? "button" : undefined}>
             <div className="bubble-head"><span className="icon">{e.icon}</span><span>{e.head}</span>
               <span className="time" title={fmtTime(e.at)}>{ago(start, e.at)}</span></div>
             {e.text && <div className="bubble-text">{e.text}</div>}
+            {e.body?.()}
             {e.chips && <div className="bubble-chips">{e.chips.filter(Boolean).map((c) => <span className="chip" key={c}>{c}</span>)}</div>}
             {e.detail && <div className="bubble-more">{open.has(i) ? "▾ hide details" : "▸ show what was sent"}</div>}
           </div>
@@ -211,12 +287,18 @@ export function Conversation({ run, sel, onTechnical }: { run: Run; sel: Selecte
         {i === firstRunIdx && bench && <BenchSubmissions bench={bench} client={neg.client} />}
         </div>
       ))}
-      <div className={`convo-end ${["accepted", "closed"].includes(neg.state) ? "good" : ["declined", "expired", "withdrawn"].includes(neg.state) ? "bad" : ""}`}>
+      {typing && nextEntry && (
+        <div className={`convo-row ${nextEntry.side} pop`}>
+          <div className="bubble typing" aria-label="typing"><span /><span /><span /></div>
+        </div>
+      )}
+      <div ref={endRef} />
+      {finished && <div className={`convo-end ${["accepted", "closed"].includes(neg.state) ? "good" : ["declined", "expired", "withdrawn"].includes(neg.state) ? "bad" : ""}`}>
         {neg.state === "accepted" ? `✔ Agreement still active · ${neg.runs?.length ?? 0} run(s) so far`
           : neg.state === "closed" ? `✔ Agreed once, ran ${neg.runs?.length ?? 0} time(s), then closed`
           : neg.agreement && neg.state === "expired" ? `Agreement expired after ${neg.runs?.length ?? 0} run(s)` : `Ended: ${neg.state}`}
         {neg.decline ? ` — ${neg.decline.by}: ${neg.decline.reason}` : ""}
-      </div>
+      </div>}
     </div>
   );
 }

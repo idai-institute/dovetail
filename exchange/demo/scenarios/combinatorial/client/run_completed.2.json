@@ -1,0 +1,32 @@
+{
+  "steps": [
+    {
+      "tool": "get_output",
+      "args": {
+        "neg_id": "${neg_id}",
+        "run": 2
+      },
+      "save": "out"
+    },
+    {
+      "tool": "start_run",
+      "args": {
+        "neg_id": "${neg_id}",
+        "inputs": {
+          "bid": {
+            "bundles": [
+              {
+                "items": [
+                  2
+                ],
+                "value": 5
+              }
+            ]
+          }
+        }
+      },
+      "save": "run"
+    }
+  ],
+  "final": "run 2 outcome: ${out}; started run ${run.run}: we only want item 2 now, at 5"
+}

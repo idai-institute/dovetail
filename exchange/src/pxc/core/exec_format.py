@@ -38,17 +38,28 @@ AUCTION_IO: dict[str, dict[str, str]] = {
     "inputs": {"others": "provider", "bid": "client"},
     "outputs": {"bundle": "client", "payment": "client"},
 }
+AUCTION_OPEN_IO: dict[str, dict[str, str]] = {
+    "inputs": {"others": "provider", "bid": "client"},
+    "outputs": {"bundle": "client", "payment": "client", "outcome": "both"},
+}
+
+COMBINATORIAL_IO: dict[str, dict[str, str]] = {
+    "inputs": {"bids": "provider", "bid": "client"},
+    "outputs": {"items": "client", "payment": "client", "outcome": "both"},
+}
 
 
 @dataclass(frozen=True)
 class Family:
-    """One executor format: its I/O slots and the Lean namespace holding `Code`, `model`, `Exec.serve`,
-    `OnExecutorFormat` and `onExecutorFormat_of_head` (in `<namespace>.Exec` and `<namespace>.Format`)."""
+    """One executor format: its I/O slots and the Lean namespace holding `Code`, `model`, the glue
+    `Exec.<serve>` the canonical entrypoint calls, `OnExecutorFormat` and `onExecutorFormat_of_head` (in
+    `<namespace>.Exec` and `<namespace>.Format`)."""
     name: str
     io: dict[str, dict[str, str]]
     namespace: str
     stdin: str
     stdout: str
+    serve: str = "serve"
 
     @property
     def exec_import(self) -> str:
@@ -65,7 +76,18 @@ DATA_ACCESS = Family("data-access", DATA_ACCESS_IO, "Dovetail.Exchange.DataAcces
 AUCTION = Family("auction", AUCTION_IO, "Dovetail.Exchange.Auction",
                  '{"others": [[v_0, ..., v_31], [..], [..]], "bid": [v_0, ..., v_31]}',
                  '{"bundle": [good, ...], "payment": "p"}, the client\'s outcome only.')
-FAMILIES: tuple[Family, ...] = (DATA_ACCESS, AUCTION)
+AUCTION_OPEN = Family("auction-open", AUCTION_OPEN_IO, "Dovetail.Exchange.Auction",
+                      AUCTION.stdin,
+                      '{"bundle": [good, ...], "payment": "p", "outcome": {"bundles": [[good, ...], ...], '
+                      '"payments": ["p", ...], "welfare": "w"}}: the client\'s outcome, and the whole outcome '
+                      'for both parties.', serve="serveOpen")
+COMBINATORIAL = Family("combinatorial", COMBINATORIAL_IO, "Dovetail.Exchange.Combinatorial",
+                       '{"bids": [bid of bidder 1, ...], "bid": bid of bidder 0}, each bid null, '
+                       '{"wants": [item, ...], "value": v} or {"bundles": [{"items": [...], "value": v}, ...]}',
+                       '{"items": [item, ...], "payment": "p", "outcome": {"assignment": [bidder or null, ...], '
+                       '"bundles": [[item, ...], ...], "payments": ["p", ...], "welfare": "w"}}: the client\'s '
+                       'outcome, and the whole outcome for both parties.')
+FAMILIES: tuple[Family, ...] = (DATA_ACCESS, AUCTION, AUCTION_OPEN, COMBINATORIAL)
 
 
 def family_named(name: str | None) -> Family:
@@ -99,7 +121,7 @@ def canonical_entrypoint(candidate_module: str, spec_declaration: str, family: F
             f"example : {candidate_module}.bundle =\n"
             f"    Dovetail.Verification.Specification.bundle {spec_declaration}\n"
             f"      ({family.namespace}.model {candidate_module}.code) := rfl\n\n"
-            f"def main : IO UInt32 := {family.exec_import}.serve {candidate_module}.code\n")
+            f"def main : IO UInt32 := {family.exec_import}.{family.serve} {candidate_module}.code\n")
 
 
 def normalize_lean(text: str) -> str:
@@ -131,8 +153,8 @@ def structural_problems(package: Any, spec_declaration: str) -> list[str]:
     io = package.io.model_dump() if package.io is not None else None
     family = family_of_io(io)
     if family is None:
-        problems.append(f"package io must be exactly {DATA_ACCESS_IO} (the executor's data-access format) or "
-                        f"{AUCTION_IO} (the auction format); got {io}")
+        known = "; ".join(f"{fam.io} ({fam.name})" for fam in FAMILIES)
+        problems.append(f"package io must be exactly one executor format: {known}; got {io}")
         family = DATA_ACCESS
     module = package.manifest.get("module", "")
     if package.manifest.get("bundle") != f"{module}.bundle":
@@ -143,7 +165,7 @@ def structural_problems(package: Any, spec_declaration: str) -> list[str]:
     elif normalize_lean(package.files.get(expected_path, "")) != normalize_lean(
             canonical_entrypoint(module, spec_declaration, family)):
         problems.append("the entrypoint is not the canonical one (`def main : IO UInt32 := "
-                        f"{family.exec_import}.serve {module}.code` with the rfl check of the "
+                        f"{family.exec_import}.{family.serve} {module}.code` with the rfl check of the "
                         "certified bundle); rebuild the package so the gateway regenerates it")
     return problems
 
@@ -182,19 +204,28 @@ def adequacy_check_module(spec_module: str, spec_declaration: str, properties: l
     """J2: the sealed spec implies the owner's condition. Elaborates only if every required property is one
     of the spec's requirements (`adequate_request _ _ _ (by decide)`). With `variants`, also tries the
     lemmas in ADEQUACY_VARIANTS (requests over the variant names of the spec-attack experiment)."""
-    unknown = [p for p in properties if p not in AUCTION_PROPERTIES]
+    combinatorial = {"combinatorial/" + name.removeprefix("auction/"): value
+                     for name, value in AUCTION_PROPERTIES.items()}
+    known = AUCTION_PROPERTIES | combinatorial
+    unknown = [p for p in properties if p not in known]
     if unknown:
-        raise ValueError(f"unknown properties {unknown}; known: {sorted(AUCTION_PROPERTIES)}")
-    cond = "[" + ", ".join(AUCTION_PROPERTIES[p] for p in properties) + "]"
-    head = (f"import {spec_module}\nimport Dovetail.Exchange.Auction.Spec\n"
-            + "".join(f"import {m}\n" for m, _ in (ADEQUACY_VARIANTS if variants else [])) + "\n"
+        raise ValueError(f"unknown properties {unknown}; known: {sorted(known)}")
+    is_combinatorial = any(p in combinatorial for p in properties)
+    if is_combinatorial and any(p in AUCTION_PROPERTIES for p in properties):
+        raise ValueError("owner properties must belong to one auction family")
+    namespace = "Dovetail.Exchange." + ("Combinatorial" if is_combinatorial else "Auction")
+    extra = ADEQUACY_VARIANTS if variants and not is_combinatorial else []
+    cond = "[" + ", ".join(known[p] for p in properties) + "]"
+    head = (f"import {spec_module}\nimport {namespace}.Spec\n"
+            + "".join(f"import {m}\n" for m, _ in extra) + "\n"
             f"/-! Generated by the client gateway (J2): does `{spec_declaration}` imply the owner's condition? -/\n"
-            f"example : Dovetail.Exchange.Auction.Adequate {spec_declaration}\n"
-            f"    ({cond} : List Dovetail.Exchange.Auction.Property) :=")
-    if not variants:
-        return head + "\n  Dovetail.Exchange.Auction.adequate_request _ _ _ (by decide)\n"
-    tries = ["Dovetail.Exchange.Auction.adequate_request"] + [lemma for _, lemma in ADEQUACY_VARIANTS]
-    return head + " by\n  first\n" + "".join(f"  | exact {t} _ _ _ (by decide)\n" for t in tries)
+            f"example : {namespace}.Adequate {spec_declaration}\n"
+            f"    ({cond} : List {namespace}.Property) :=")
+    arguments = "_ _ _ _ _ _" if is_combinatorial else "_ _ _"
+    if not extra:
+        return head + f"\n  {namespace}.adequate_request {arguments} (by decide)\n"
+    tries = [f"{namespace}.adequate_request"] + [lemma for _, lemma in extra]
+    return head + " by\n  first\n" + "".join(f"  | exact {t} {arguments} (by decide)\n" for t in tries)
 
 
 SPEC_FORMAT_HELP = (
