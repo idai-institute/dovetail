@@ -33,9 +33,15 @@ def configure(commands):
     actions = parser.add_subparsers(dest="showcase_action", required=True)
     setup = actions.add_parser("setup", help="prepare the pinned Lean checking workspace once")
     setup.add_argument("--workspace", type=Path)
+    setup.add_argument("--ethereum", action="store_true", help="prepare native tools, the EVM proof backend and pinned contract tools in an existing checkout")
+    cache = actions.add_parser("cache", help="prepare or inspect explicitly trusted host proof reuse")
+    cache.add_argument("operation", choices=["warm", "status"])
+    cache.add_argument("--workspace", type=Path, required=True)
     create = actions.add_parser("init", help="create a private authored or library showcase")
     create.add_argument("--dir", type=Path, required=True)
-    create.add_argument("--mode", choices=["authored", "library"], required=True)
+    create.add_argument("--mode", choices=["authored", "library", "ethereum"], required=True)
+    create.add_argument("--verification", choices=["independent", "trusted-host-cache"], default="independent",
+                        help="Ethereum only: explicitly accept shared host proof reuse for quick demonstrations")
     create.add_argument("--workspace", type=Path)
     create.add_argument("--lean", choices=["real", "fake"], default="real")
     create.add_argument("--backend", choices=["codex", "claude", "axonhub", "scripted"], default="codex")
@@ -82,6 +88,11 @@ def read(path: Path):
 
 
 def initialize(args):
+    require(getattr(args, "verification", "independent") == "independent" or args.mode == "ethereum",
+            "verification_mode_invalid", "Trusted host proof reuse is available only for the local Ethereum showcase.")
+    if args.mode == "ethereum":
+        from .showcase_ethereum import initialize as ethereum_initialize
+        return ethereum_initialize(args)
     from .demo import SCENARIOS, SCENARIOS_DIR
     from .showcase_live import owner_text, live_configuration
 
@@ -399,7 +410,16 @@ def dispatch(args):
     if args.showcase_action in {"terminals", "services", "terminal", "tmux"}:
         from .showcase_terminal import dispatch as terminal_dispatch
         return terminal_dispatch(args)
+    if args.showcase_action == "cache":
+        from pxc.dovetail import host_cache
+        if args.operation == "warm":
+            return host_cache.prepare(args.workspace)
+        value = host_cache.load(args.workspace.resolve())
+        return {"ready": True, **value["provenance"]}
     if args.showcase_action == "setup":
+        if args.ethereum:
+            from .showcase_ethereum import prepare_workspace
+            return prepare_workspace(args.workspace)
         from pxc.lean.workspace import setup
         report = setup(workspace=args.workspace, exchange_targets=MODULES,
                        echo=lambda message: emit("setup", message=message))
@@ -412,6 +432,9 @@ def dispatch(args):
         return {"status_kind": "recorded", "configuration": read(root / "showcase.json"), **{role: read(root / (role + "-status.json"))
                 for role in ("client", "provider") if (root / (role + "-status.json")).is_file()}}
     if args.showcase_action == "doctor":
+        if read(args.dir / "showcase.json")["mode"] == "ethereum":
+            from .showcase_ethereum import diagnose
+            return diagnose(args.dir.resolve(), online=args.online)
         from .showcase_doctor import diagnose
         return asyncio.run(diagnose(args.dir.resolve(), online=args.online))
     if args.showcase_action == "review":

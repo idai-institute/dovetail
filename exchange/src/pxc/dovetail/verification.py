@@ -16,7 +16,7 @@ from .encoding import blob_digest, decode, digest
 from .errors import require
 from .models import Candidate, EvidenceAxis, ProjectSpec, Release, SourceFile, VerificationReceipt
 from .process import run
-from .profiles import ETHEREUM_PROFILES, profile_named
+from .profiles import ETHEREUM_PROFILES, PROVED_ETHEREUM_PROFILES, profile_named
 from .research import explore
 from .runtime import NativeCore
 from .sandbox import LeanSandbox
@@ -187,18 +187,28 @@ class Verifier:
         require(candidate.implementation.get("source_digest") == initial, "implementation_changed",
                 "The installed implementation changed since candidate creation. Review and create a new candidate revision.")
         self.workspace.mkdir(mode=0o700, parents=True, exist_ok=True)
+        cached = None
+        if spec.profile == "ethereum-ballot-cached-v1":
+            from . import host_cache
+            require(host_cache.ASSUMPTION in spec.accepted_assumptions and not candidate.files,
+                    "host_cache_policy", "Cached verification requires explicit host trust and the unchanged installed reference implementation.")
+            progress(self.workspace, "host-cache-check")
+            cached = host_cache.load(self.repository)
         require(spec.profile in {"voting-unanimous-v1", "consensus-research-v1", *ETHEREUM_PROFILES, "data-access-v1"}, "verification_profile_pending",
                 "This installed profile does not yet have its complete verifier configured.")
         proof_module = {"data-access-v1": "Dovetail.Runtime.ProjectionProof",
                         "ethereum-ballot-v1": "Dovetail.Ethereum.BallotComposition",
                         "ethereum-ballot-v2": "Dovetail.Ethereum.BallotComposition"}.get(
                             spec.profile, "Dovetail.Consensus.UnanimousBallot")
-        progress(self.workspace, "trusted-tools")
-        self.command(["lake", "build", "dovetail-audit", "dovetail-node-core", proof_module],
-                     cwd=self.repository, timeout=spec.limits.timeout_seconds)
-        sandbox = LeanSandbox(self.repository)
-        progress(self.workspace, "kernel-replay")
-        if spec.profile == "consensus-research-v1" and not candidate.files:
+        if cached is None:
+            progress(self.workspace, "trusted-tools")
+            self.command(["lake", "build", "dovetail-audit", "dovetail-node-core", proof_module],
+                         cwd=self.repository, timeout=spec.limits.timeout_seconds)
+            sandbox = LeanSandbox(self.repository)
+        progress(self.workspace, "host-cache-hit" if cached else "kernel-replay")
+        if cached:
+            kernel = cached["kernel"]
+        elif spec.profile == "consensus-research-v1" and not candidate.files:
             p = spec.parameters
             source = ("import Mathlib.Data.Nat.Basic\nnamespace Dovetail.Generated\n"
                       "/-- The chosen quorum has strictly more overlap than the faulty-set bound. -/\n"
@@ -212,8 +222,11 @@ class Verifier:
             kernel = decode(self.command(sandbox.command(self.workspace, ["--module-strict", proof_module], checker=True),
                                          timeout=spec.limits.timeout_seconds)["stdout"])
         require(kernel.get("status") == "verified", "kernel_report_invalid", "Kernel checker did not report verified declarations.")
-        axes = {"kernel": EvidenceAxis(status="passed", summary="Independent kernel replay and standard-axiom audit completed.",
+        axes = {"kernel": EvidenceAxis(status="passed", summary="Trusted host cache: previously completed kernel replay and axiom audit." if cached else "Independent kernel replay and standard-axiom audit completed.",
                                        artifact=self.store.put(kernel))}
+        if cached:
+            axes["host-cache"] = EvidenceAxis(status="passed", summary=host_cache.BOUNDARY,
+                                              artifact=self.store.put(cached["provenance"]))
         runtime_digest = None
         if spec.profile == "consensus-research-v1":
             experiment = explore(spec.parameters, self.cancelled)
@@ -232,13 +245,15 @@ class Verifier:
             require([requirement.model_dump() for requirement in spec.requirements] == expected,
                     "requirements_unmapped", "This reference verifier checks the profile's exact requirements. Custom requirements need an explicit refinement contract.")
             executable = self.repository / ".lake/build/bin/dovetail-node-core"
+            if cached:
+                host_cache.check_runtime(self.repository, cached)
             runtime_digest = self.store.put_file(executable)
             core = NativeCore(executable, runtime_digest)
-            compiled = decode(self.command(sandbox.command(self.workspace, ["--code", "DovetailNodeCore", "main", "dispatch",
+            compiled = cached["compiled_code_audit"] if cached else decode(self.command(sandbox.command(self.workspace, ["--code", "DovetailNodeCore", "main", "dispatch",
                 "Dovetail.Consensus.UnanimousBallot.tally", "Dovetail.Consensus.UnanimousBallot.lockAllowed",
                 "Dovetail.Consensus.UnanimousBallot.complete", "Dovetail.Exchange.DataAccess.answer"], checker=True), timeout=spec.limits.timeout_seconds)["stdout"])
             checked = projection_checks(core) if spec.profile == "data-access-v1" else native_checks(core, len(spec.parameters["choices"]))
-            axes["implementation"] = EvidenceAxis(status="passed", summary="The native executable calls the proved protocol definitions and passes its compiled-call audit; signatures, JSON and durable I/O are trusted adapters.",
+            axes["implementation"] = EvidenceAxis(status="passed", summary=("Trusted host cache supplies the compiled-call audit; exact native binary identity and adapter tests are checked locally." if cached else "The native executable calls the proved protocol definitions and passes its compiled-call audit; signatures, JSON and durable I/O are trusted adapters."),
                                                   artifact=self.store.put({"sources": source_inventory(self.repository), "compiled_code_audit": compiled,
                                                       "native_inputs": {str(path.relative_to(self.repository)): self.store.put_file(path) for path in [
                                                           self.repository / ".lake/build/ir/DovetailNodeCore.c",
@@ -249,13 +264,16 @@ class Verifier:
                                                   artifact=self.store.put(checked))
             if spec.profile in ETHEREUM_PROFILES:
                 from .evm import regression_tests
-                if spec.profile == "ethereum-ballot-v2":
+                if spec.profile in PROVED_ETHEREUM_PROFILES:
                     from . import ethereum_proof, ethereum_strict
-                    report, _ = ethereum_proof.run_check(self, spec, candidate)
+                    if cached:
+                        report = cached["evm_report"]
+                    else:
+                        report, _ = ethereum_proof.run_check(self, spec, candidate)
                     self.store.put(report)
                     contract = ethereum_strict.artifact(self.repository, report)
                     axes["evm-refinement"] = EvidenceAxis(status="passed",
-                        summary="Independent kernel replay binds exact creation/runtime bytecode, model refinement, event correspondence and accepted-call gas progress to the covered EVM forks.",
+                        summary=("Trusted host cache supplies exact-bytecode refinement, event and gas proofs; no independent EVM replay was performed by this participant." if cached else "Independent kernel replay binds exact creation/runtime bytecode, model refinement, event correspondence and accepted-call gas progress to the covered EVM forks."),
                         artifact=self.store.put(contract))
                 else:
                     from .solidity import verify_contract
@@ -271,6 +289,10 @@ class Verifier:
                 axes["evm-tests"] = EvidenceAxis(status="passed", summary="Exact bytecode passed deployment, authorization, state and event regressions on the pinned local EVM.",
                                                  artifact=self.store.put(exercised))
         self.remaining()
+        if cached:
+            # keep: Cached proof data is authenticated and is never loaded from mutable
+            # keep: compiled imports after lookup; only the native runtime still executes.
+            host_cache.check_runtime(self.repository, cached)
         require(initial == fingerprint(self.repository), "source_changed", "Trusted verifier source changed during this job. No evidence is issued.")
         progress(self.workspace, "receipt")
         receipt = VerificationReceipt(spec_digest=digest(spec), candidate_digest=digest(candidate), profile_digest=digest(profile),

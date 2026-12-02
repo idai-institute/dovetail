@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import fcntl
 import os
 import re
 import shlex
@@ -36,13 +37,14 @@ def configure(actions):
     prepare = actions.add_parser("terminals", help="prepare isolated stock Codex workspaces for an initialized showcase")
     prepare.add_argument("--dir", type=Path, required=True)
     prepare.add_argument("--codex", type=Path, help="stock Codex executable (otherwise PXC_CODEX_BIN or PATH)")
+    prepare.add_argument("--viewer-port", type=int, default=0, help="localhost dashboard port; zero chooses an available port")
     for name, help_text in (("services", "serve exchanges, executor and authenticated gateways without model runners"),
                             ("terminal", "launch one stock interactive Codex participant in Bubblewrap"),
                             ("tmux", "start services and both interactive participants in a detached tmux session")):
         parser = actions.add_parser(name, help=help_text)
         parser.add_argument("--dir", type=Path, required=True)
         if name == "terminal":
-            parser.add_argument("role", choices=list(ROLES))
+            parser.add_argument("role", choices=[*ROLES, "alice", "bob", "carol"])
             parser.add_argument("--resume", action="store_true", help="resume this participant's latest Codex conversation")
         if name == "tmux":
             parser.add_argument("--session", default="dovetail-demo")
@@ -72,6 +74,14 @@ def settings(root):
     return config
 
 
+def roles(root):
+    from .showcase import read
+    if read(root / "showcase.json")["mode"] == "ethereum":
+        from .showcase_ethereum import ACTORS
+        return {actor: actor for actor in ACTORS}
+    return ROLES
+
+
 def prompt(role, scenario):
     actor = ROLES[role]
     if role == "client":
@@ -99,7 +109,7 @@ Never invent an output, change policy, approve your own human review, or bypass 
 """
 
 
-def prepare(root, codex=None):
+def prepare(root, codex=None, viewer_port=0):
     from .showcase import read, write
     scenario = read(root / "showcase.json")
     require(scenario["backend"] == "codex", "terminal_backend_invalid", "Initialize with --backend codex.")
@@ -110,12 +120,15 @@ def prepare(root, codex=None):
     auth = local_auth_json({})
     require(auth is not None and auth.is_file(), "terminal_login_missing", "Run codex login first, or set PXC_CODEX_AUTH_JSON to an existing login file.")
     require(shutil.which("bwrap") is not None, "terminal_sandbox_missing", "Install Bubblewrap first.")
+    require(0 <= viewer_port <= 65535, "viewer_port_invalid", "Choose a port from zero to 65535.")
+    with socket.socket() as sock, socket.socket() as gateway_socket:
+        sock.bind(("127.0.0.1", viewer_port))
+        viewer_port = sock.getsockname()[1]
+        gateway_socket.bind(("127.0.0.1", 0))
+        port = gateway_socket.getsockname()[1]
     target.mkdir(mode=0o700)
     tokens = TokenStore(Database(target / "gateway-tokens.db"))
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        port = sock.getsockname()[1]
-    for role, actor in ROLES.items():
+    for role, actor in roles(root).items():
         home, workspace = target / actor / "codex", target / actor / "workspace"
         home.mkdir(parents=True, mode=0o700)
         workspace.mkdir(mode=0o700)
@@ -133,6 +146,23 @@ def prepare(root, codex=None):
         shutil.copytree(PROJECT_ROOT.parent / "Dovetail", reference / "Dovetail")
         shutil.copytree(PROJECT_ROOT / "lean/Dovetail", reference / "Dovetail", dirs_exist_ok=True)
         shutil.copytree(PROJECT_ROOT.parent / "docs", reference / "docs")
+        if scenario["mode"] == "ethereum":
+            from .showcase_ethereum import prompt as ethereum_prompt
+            atomic_write(workspace / "AGENTS.md", f"""# Live Dovetail Ethereum participant: {actor}
+
+Use only gateway MCP for all Dovetail interactions. Call status and discover first.
+You control only your own node. Read exact tool schemas with discover(operation=...).
+Your peers are real agents: send_message and wait_for_update coordinate proposals.
+Use node.sync for signed protocol traffic; no operator casts votes or approves releases.
+Inspect your own verification receipts before approving deployment or transactions.
+The operator authorizes this local test-chain demonstration under the installed profile's
+disclosed assumptions. No approval here is a human semantic review.
+Never read credentials, change Codex configuration, call raw RPC, or run shell protocol scripts.
+The dovetail directory is a reference snapshot. Do not run Lean or Lake yourself.
+Keep working while peers and proof jobs are progressing. There is no model runner.
+""".encode())
+            atomic_write(workspace / "PROMPT.md", ethereum_prompt(actor, scenario).encode())
+            continue
         agent = load_agent_config(root / "agents" / (actor + ".toml"))
         atomic_write(workspace / "AGENTS.md", f"""# Live Dovetail participant: {actor} ({role})
 
@@ -151,7 +181,7 @@ Local file edits alone never change the checked package. Never run Lean or Lake 
 Do not delegate authoring: you are the author. Do not read credentials or change your Codex config.
 """.encode())
         atomic_write(workspace / "PROMPT.md", prompt(role, scenario).encode())
-    config = {"schema_version": "dovetail-terminals-v1", "port": port, "codex": str(binary),
+    config = {"schema_version": "dovetail-terminals-v1", "port": port, "viewer_port": viewer_port, "codex": str(binary),
               "agent_mode": "stock-interactive-codex", "lean": scenario["lean"],
               "budget": "Interactive sessions have no managed-runner turn cap; the operator can interrupt with Ctrl-C."}
     write(root / "terminals.json", config)
@@ -159,10 +189,12 @@ Do not delegate authoring: you are the author. Do not read credentials or change
 
 
 async def services(root):
-    import uvicorn
+    from .showcase import read
+    if read(root / "showcase.json")["mode"] == "ethereum":
+        from .showcase_ethereum import services as ethereum_services
+        return await ethereum_services(root)
     from pxc.gateway.server import Gateway, default_library_catalog
     from .app import build_executor_app, build_host, make_lean
-    from .showcase import emit
 
     config = settings(root)
     host_config = load_host(root / "host.toml")
@@ -177,14 +209,23 @@ async def services(root):
                           make_lean(host_config.lean, host_config.dovetail_workspace), library_catalog=default_library_catalog())
         mounts.append(Mounted("/" + actor, gateway.mcp, wrap=lambda app, actor=actor: GatewayAuth(app, tokens, actor)))
     gateways = build_app(mounts, allowed_hosts=["127.0.0.1:*", "localhost:*"])
+    await serve_apps(root, [(host.app, host_config.port), (executor, executor_config.port), (gateways, config["port"])], host_config.lean)
+
+
+async def serve_apps(root, apps, lean):
+    import uvicorn
+    from pxc.viewer.live import observer
+    from .showcase import emit
+
+    config = settings(root)
     class Server(uvicorn.Server):
         def capture_signals(self):
             return contextlib.nullcontext()
 
     servers = [Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
-               for app, port in ((host.app, host_config.port), (executor, executor_config.port), (gateways, config["port"]))]
-    emit("services", lean=host_config.lean, agent_mode="stock-interactive-codex", gateway_port=config["port"])
-    with termination_event() as stop:
+               for app, port in apps]
+    with termination_event() as stop, observer(root, config.get("viewer_port", 0)) as viewer:
+        emit("services", lean=lean, agent_mode="stock-interactive-codex", gateway_port=config["port"], viewer=viewer)
         tasks = [asyncio.create_task(server.serve()) for server in servers]
         stopped = asyncio.create_task(stop.wait())
         try:
@@ -201,7 +242,7 @@ async def services(root):
 def termination_event():
     """One signal owner drains all servers instead of Uvicorn instances replaying the same interrupt."""
     loop, stop = asyncio.get_running_loop(), asyncio.Event()
-    previous = {sig: signal.getsignal(sig) for sig in (signal.SIGINT, signal.SIGTERM)}
+    previous = {sig: signal.getsignal(sig) for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
     try:
         for sig in previous:
             loop.add_signal_handler(sig, stop.set)
@@ -222,7 +263,8 @@ def terminal(root, role, resume=False):
         except OSError:
             require(time.monotonic() < deadline, "terminal_services_unavailable", "Start showcase services before launching participants.")
             time.sleep(0.2)
-    actor = ROLES[role]
+    require(role in roles(root), "terminal_role_invalid", "Choose a participant in this showcase.")
+    actor = roles(root)[role]
     state = root / "terminals" / actor
     workspace = state / "workspace"
     arguments = ["--no-daemon", "--no-alt-screen", "-C", "/workspace"]
@@ -240,24 +282,35 @@ def tmux(root, session):
     require(present.returncode != 0, "terminal_session_exists", "That tmux session already exists; attach to it or choose another name.")
     base = [sys.executable, "-m", "pxc.dovetail.cli", "showcase"]
     environment = ["env", f"PATH={os.environ.get('PATH', os.defpath)}", f"PYTHONPATH={PROJECT_ROOT / 'src'}", "PXC_NO_DOTENV=1"]
+    if os.environ.get("DOVETAIL_TOOLCHAIN_DIR"):
+        environment.append(f"DOVETAIL_TOOLCHAIN_DIR={os.environ['DOVETAIL_TOOLCHAIN_DIR']}")
+    if os.environ.get("DOVETAIL_HOST_PROOF_CACHE"):
+        environment.append(f"DOVETAIL_HOST_PROOF_CACHE={os.environ['DOVETAIL_HOST_PROOF_CACHE']}")
     subprocess.run(["tmux", "new-session", "-d", "-s", session, "-n", "services", "-x", "180", "-y", "50",
                     shlex.join([*environment, *base, "services", "--dir", str(root)])], check=True)
-    for role in ("provider", "client"):
+    participants = list(roles(root)) if "alice" in roles(root) else ["provider", "client"]
+    for role in participants:
         subprocess.run(["tmux", "new-window", "-t", session, "-n", role,
                         shlex.join([*environment, *base, "terminal", role, "--dir", str(root)])], check=True)
     return {"session": session, "attach": ["tmux", "attach-session", "-t", session],
-            "review": [*base, "review", "list", "--dir", str(root)],
+            "viewer": f"http://127.0.0.1:{settings(root)['viewer_port']}" if settings(root).get("viewer_port") else "See the services window for the dashboard URL.",
+            "review": [*base, "review", "list", "--dir", str(root)] if "client" in participants else None,
             "stop": ["tmux", "kill-session", "-t", session]}
 
 
 def dispatch(args):
     root = args.dir.resolve()
     if args.showcase_action == "terminals":
-        return prepare(root, args.codex)
+        return prepare(root, args.codex, args.viewer_port)
     if args.showcase_action == "terminal":
         return terminal(root, args.role, args.resume)
     if args.showcase_action == "tmux":
         return tmux(root, args.session)
-    with contextlib.suppress(KeyboardInterrupt):
-        asyncio.run(services(root))
+    with (root / "terminals/services.lock").open("a+") as owned:
+        try:
+            fcntl.flock(owned, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            require(False, "terminal_services_running", "This world's services are already running.")
+        with contextlib.suppress(KeyboardInterrupt):
+            asyncio.run(services(root))
     return {"state": "services-stopped"}

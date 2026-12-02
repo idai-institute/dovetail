@@ -8,6 +8,8 @@ import { AuthorPage } from "./components/AuthorPage";
 import { Conversation } from "./components/Conversation";
 import { Timeline, TurnDetail } from "./components/Timeline";
 import { Agents, Gates, Overview, Proposals, Specs } from "./components/Views";
+import { EthereumShowcase } from "./components/EthereumShowcase";
+import { TerminalSessions } from "./components/TerminalSessions";
 import type { Obj, Run, RunSummary, Selected } from "./types";
 
 type Tab = "conversation" | "code" | "overview" | "timeline" | "specs" | "proposals" | "gates" | "agents";
@@ -54,6 +56,20 @@ export function App() {
     api.run(runName).then((r) => { setRun(r); setError(null); }, (e) => setError(String(e)));
   }, [runName]);
   useEffect(() => { setRun(null); setTurn(null); loadRun(); }, [loadRun]);
+  useEffect(() => {
+    let active = true;
+    let timer: ReturnType<typeof setTimeout>;
+    if (view !== "runs") return;
+    const refresh = async () => {
+      try {
+        const [listed, current] = await Promise.all([api.runs(), runName ? api.run(runName) : Promise.resolve(null)]);
+        if (active) { setRuns(listed); if (current) setRun(current); setError(null); }
+      } catch (problem) { if (active) setError(String(problem)); }
+      if (active) timer = setTimeout(refresh, 2000);
+    };
+    timer = setTimeout(refresh, 2000);
+    return () => { active = false; clearTimeout(timer); };
+  }, [view, runName]);
 
   const negotiations: Selected[] = useMemo(
     () => (run?.exchanges ?? []).flatMap((x) => x.negotiations.map((neg) => ({ exchange_id: x.exchange_id, neg }))), [run]);
@@ -131,7 +147,9 @@ export function App() {
       </aside>
       <main className="main">
         {error && <div className="err-box">{error}</div>}
-        {!run ? <div className="empty">{runName ? "Loading…" : "Pick a run."}</div> : !sel ? <div className="empty">This run has no negotiation yet.</div> : (
+        {run && runName && run.terminal_sessions && <TerminalSessions key={runName} runName={runName} sessions={run.terminal_sessions} />}
+        {!run ? <div className="empty">{runName ? "Loading…" : "Pick a run."}</div> : run.kind === "ethereum" ?
+          <EthereumShowcase key={runName} runName={runName!} state={run.ethereum!} /> : !sel ? <div className="empty">This run has no negotiation yet.</div> : (
           <>
             <div className="tabs">{TABS.map(([k, label]) => <button key={k} className={`tab${tab === k ? " on" : ""}`} onClick={() => { setTab(k); setTurn(null); }}>{label}</button>)}</div>
             {tab === "conversation" && <Conversation run={run} sel={sel} onTechnical={() => setTab("timeline")} />}

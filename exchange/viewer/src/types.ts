@@ -19,6 +19,7 @@ export interface Party extends Obj {
 }
 
 export interface Run {
+  kind?: "ethereum"; ethereum?: Obj; terminal_sessions?: Obj[]; audience?: boolean;
   path: string; evidence: Obj; host: Obj;
   exchanges: { exchange_id: string; negotiations: Negotiation[]; providers: Obj[] }[];
   parties: Party[]; executor: { runs: Obj[]; reports: Obj[] };

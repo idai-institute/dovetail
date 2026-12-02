@@ -1,4 +1,4 @@
-# Two-terminal protocol showcases
+# Live terminal protocol showcases
 
 ## Interactive Codex in tmux (presentation path)
 
@@ -26,7 +26,11 @@ tmux attach-session -t dovetail-library
 
 `terminals --codex /absolute/path/to/codex` selects an explicit installation.
 Keep its companion binaries alongside it. The launcher mounts those binaries too.
-The tmux session has `services`, `provider` and `client` windows. Switch with
+The tmux session has `services`, `provider` and `client` windows. The services
+window prints the localhost dashboard URL; `terminals --viewer-port 8780` fixes
+its port instead of selecting an available one. Build the dashboard once with
+`(cd exchange/viewer && pnpm install --frozen-lockfile && pnpm build)` using the
+Node and pnpm versions in the exchange README. Switch with
 Ctrl-B then 0, 1 or 2; detach with Ctrl-B then D. Stop this demo with
 `tmux kill-session -t dovetail-library`; its persisted evidence survives.
 
@@ -84,6 +88,126 @@ exchange retains agreements. An existing tmux session is never overwritten.
 Use a new world to show a fresh conversation. The normal Codex session history
 under `terminals/<actor>/codex/sessions` and server databases contain the evidence;
 `showcase status` records only the managed runner's phases, not terminal activity.
+
+### Three live agents deploying on local Ethereum
+
+The Ethereum terminal scenario uses three ordinary Codex sessions, separate
+Dovetail nodes and wallets, and a persistent local Anvil chain (31337). The
+bootstrap supplies transport and test balances. Agents own the proposal,
+requirements signatures, independent builds, release approvals, ballots and
+contract transactions. It never invokes the scripted `demo.advance` controller.
+
+Prepare an existing source checkout once; this command serializes the native
+and Ethereum backend builds under the normal 2 GiB / 200% CPU limits and installs
+checksum-pinned Anvil, solc and Z3.
+
+The cache fetch follows the backend and upstream audit imports; it does not
+download all of Mathlib. Existing compiled files remain preparation artifacts,
+not substitutes for each participant's independent proof replay.
+
+```sh
+uv run --project exchange dovetail showcase setup --ethereum --workspace "$PWD"
+uv run --project exchange dovetail showcase init --mode ethereum \
+  --workspace "$PWD" --dir "$HOME/.local/share/dovetail/terminal-ethereum" \
+  --accept-demo-assumptions
+uv run --project exchange dovetail showcase terminals \
+  --dir "$HOME/.local/share/dovetail/terminal-ethereum" --viewer-port 8782
+uv run --project exchange dovetail showcase tmux \
+  --dir "$HOME/.local/share/dovetail/terminal-ethereum" --session dovetail-ethereum-live
+tmux attach-session -t dovetail-ethereum-live
+```
+
+The windows are `services`, `alice`, `bob`, and `carol`. For separate panes, use
+`showcase services` and `showcase terminal alice|bob|carol` with the same `--dir`.
+Each participant exposes only its own authenticated Dovetail tools. It discovers
+schemas, inspects the installed `ethereum-ballot-v2` profile, exchanges proposals
+and approvals in a shared room, and checks its own candidate. Signed protocol
+messages travel through the actual node HTTP endpoints using `node.sync`.
+
+Alice coordinates contract creation after all three agents have built and
+approved their own releases. Each independently binds the deployed bytecode,
+signs a ballot, checks the complete off-chain certificate, submits its own
+contract attestation and checks finalization. The owner authorizes these local
+test-chain actions and their disclosed assumptions; agent signatures are not
+human semantic review. Public networks and funded wallets are not used.
+
+Independent proof replay runs serially and can take tens of minutes per
+participant. The dashboard reports stages and module counts, then the actual
+receipt. A full progress bar never substitutes for a successful receipt.
+Prompts ask agents to wait for peers and proof jobs; model decisions and elapsed
+times remain variable. Freeze the checkout while presenting.
+
+A graceful services shutdown stops its nodes, requests cancellation of its
+active jobs and saves Anvil state. Restart with the same directory and resume
+each terminal with `--resume`. The chain retains its RPC port, genesis identity,
+contracts and receipts; an occupied port or changed source must be resolved
+before resuming. Use a new world directory for a fresh demo.
+
+### Quick Ethereum with an explicitly trusted host cache
+
+Prepare the Ethereum workspace as above, then warm the host cache once. Warming
+runs the full independent verifier under the usual proof lock and 2 GiB limit;
+it is preparation work, not the live demonstration.
+
+```sh
+export DOVETAIL_HOST_PROOF_CACHE="$HOME/.cache/dovetail/host-proof-cache"
+uv run --project exchange dovetail showcase cache warm --workspace "$PWD"
+uv run --project exchange dovetail showcase cache status --workspace "$PWD"
+uv run --project exchange dovetail showcase init --mode ethereum \
+  --verification trusted-host-cache --workspace "$PWD" \
+  --dir "$HOME/.local/share/dovetail/terminal-ethereum-quick" --accept-demo-assumptions
+uv run --project exchange dovetail showcase terminals \
+  --dir "$HOME/.local/share/dovetail/terminal-ethereum-quick" --viewer-port 8783
+uv run --project exchange dovetail showcase tmux \
+  --dir "$HOME/.local/share/dovetail/terminal-ethereum-quick" --session dovetail-ethereum-quick
+tmux attach-session -t dovetail-ethereum-quick
+```
+
+The separate `ethereum-ballot-cached-v1` profile requires the signed assumption
+`trusted-host-proof-cache` and supports local chain 31337 only. Agents inspect
+the cache provenance in their receipts. The dashboard explicitly labels the
+proof source as a trusted host cache; it never presents reuse as independent
+participant replay. The existing `ethereum-ballot-v2` profile always replays its
+proofs, even when a host cache is present.
+
+Reuse covers generic kernel proofs, the compiled-call audit and exact-bytecode
+proofs. Each participant still runs native and EVM regressions, binds its exact
+specification and candidate, approves its own release and transactions, checks
+the deployed code and roster, exchanges signed ballots and checks finalization.
+No protocol proposal, approval or ballot is created by cache preparation.
+
+The owner-only cache authenticates its contents with a private host key. Its
+identity includes source content, policy, dependency and foundation sources,
+native inputs and actual Lean toolchain binaries; file timestamps are not evidence.
+The original reports retain compiled-artifact hashes. Quick checks consume those
+authenticated reports, not the mutable compiled proof imports; rebuilding an
+unused `.olean` alone does not invalidate their mathematical result. Missing,
+tampered or stale entries fail closed and direct the operator to warm the cache.
+They never trigger a silent long replay or a profile downgrade. Keep the same
+cache environment setting in the operator shell; the tmux launcher forwards it
+to services. Do not copy another host's cache as independent proof evidence.
+
+### Live observability
+
+The dashboard starts with terminal services and refreshes every two seconds.
+The native scenarios retain the Conversation, Specs, Code, Proposals & checks,
+Gates and Overview views. All three scenarios include a selector for ordinary
+Codex sessions, showing messages and tool calls without relying on managed
+runner turn records. Login files, account metadata and hidden reasoning are
+excluded; large transcripts are bounded and explicitly marked as truncated.
+The automatically started audience view omits private input files and backend
+configuration. The standalone operator viewer retains its existing detailed
+views. Serve the dashboard on localhost and use an SSH tunnel to view it from
+another PC.
+
+The Ethereum view combines the shared conversation, per-participant proof jobs,
+specification and release digests, local deployments, contract bindings and
+submitted transaction hashes. Selecting a hash opens the built-in read-only
+block explorer: recent blocks, transactions, receipts, runtime code hashes and
+decoded `Attested`/`Finalized` events. It reads only the configured local chain;
+there is no arbitrary RPC forwarding or transaction-submission endpoint.
+Chain observations and recorded Dovetail evidence are displayed separately.
+This explorer is part of the viewer, not a Blockscout installation.
 
 The setup uses Codex's documented [interactive CLI options](https://developers.openai.com/codex/cli/reference/)
 and [HTTP MCP bearer-token configuration](https://developers.openai.com/codex/config-reference/).

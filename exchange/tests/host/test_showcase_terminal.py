@@ -105,6 +105,7 @@ def test_sandbox_drops_host_tokens_and_exposes_only_own_files(tmp_path, monkeypa
 
 
 def test_stock_terminal_uses_interactive_binary_and_resumes_without_prompt_injection(tmp_path, monkeypatch):
+    (tmp_path / "showcase.json").write_text('{"mode":"library"}')
     root = tmp_path
     state = root / "terminals/alice"
     (state / "workspace").mkdir(parents=True)
@@ -134,7 +135,7 @@ def test_prompt_requires_waiting_and_manual_inputs_without_claiming_rehearsed_ou
     assert "Ada" not in client and "36" not in client
 
 
-@pytest.mark.parametrize("sig", [signal.SIGINT, signal.SIGTERM])
+@pytest.mark.parametrize("sig", [signal.SIGINT, signal.SIGTERM, signal.SIGHUP])
 def test_services_shut_down_all_servers_without_replaying_signals(tmp_path, monkeypatch, sig):
     root = world(tmp_path)
     auth = tmp_path / "auth.json"

@@ -9,7 +9,7 @@ from pydantic import Field
 
 from . import evm, wallet
 from .encoding import digest
-from .profiles import ETHEREUM_PROFILES
+from .profiles import ETHEREUM_PROFILES, PROVED_ETHEREUM_PROFILES
 from .errors import DovetailError, require
 from .ethereum_deploy import binding, check_contract, configuration
 from .ethereum_rpc import RPC, SEPOLIA_RPC
@@ -164,7 +164,7 @@ def install(service) -> None:
             transaction["to"] = to
         estimate = int(rpc.call("eth_estimateGas", [transaction]), 16)
         gas = max(21000, (estimate * 12 + 9) // 10)
-        strict = spec.profile == "ethereum-ballot-v2"
+        strict = spec.profile in PROVED_ETHEREUM_PROFILES
         if strict and action == "attest":
             from .ethereum_strict import attestation_gas
             gas = max(gas, attestation_gas(data, spec.parameters["fork"]))
@@ -195,7 +195,7 @@ def install(service) -> None:
         require(value.gas <= spec.parameters["max_gas"] and value.max_fee_per_gas <= spec.parameters["max_fee_gwei"] * 10**9
                 and value.max_priority_fee_per_gas <= value.max_fee_per_gas,
                 "transaction_budget_exceeded", "Transaction exceeds approved gas or fee limits.")
-        if spec.profile == "ethereum-ballot-v2":
+        if spec.profile in PROVED_ETHEREUM_PROFILES:
             from .ethereum_strict import check_plan
             check_plan(spec, value, artifact_digest)
         return value, spec, rpc

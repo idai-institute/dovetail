@@ -79,7 +79,12 @@ class EthereumVerifiedParameters(EthereumParameters):
         return self
 
 
-ETHEREUM_PROFILES = {"ethereum-ballot-v1", "ethereum-ballot-v2"}
+PROVED_ETHEREUM_PROFILES = {"ethereum-ballot-v2", "ethereum-ballot-cached-v1"}
+ETHEREUM_PROFILES = {"ethereum-ballot-v1", *PROVED_ETHEREUM_PROFILES}
+
+
+class EthereumCachedParameters(EthereumVerifiedParameters):
+    chain_id: Literal[31337] = 31337
 
 
 class DataAccessParameters(Contract):
@@ -99,6 +104,7 @@ PARAMETERS: dict[str, type[Contract]] = {
     "consensus-research-v1": ConsensusParameters,
     "ethereum-ballot-v1": EthereumParameters,
     "ethereum-ballot-v2": EthereumVerifiedParameters,
+    "ethereum-ballot-cached-v1": EthereumCachedParameters,
     "data-access-v1": DataAccessParameters,
 }
 
@@ -193,6 +199,15 @@ def catalog() -> dict[str, Profile]:
         "parameters_schema": EthereumVerifiedParameters.model_json_schema(),
         "required_axes": ["kernel", "implementation", "protocol-tests", "evm-refinement", "evm-tests"],
         "implementation_version": "2"}))
+    proved = definitions[-1]
+    definitions.append(proved.model_copy(update={
+        "id": "ethereum-ballot-cached-v1", "title": "Ethereum ballot with trusted host proof reuse",
+        "description": "Reuse this host's authenticated generic proof checks, then independently check runtime behavior, contract identity and the ballot certificate.",
+        "assumptions": {**proved.assumptions, "trusted-host-proof-cache":
+                        "Participants trust this host's verifier, private cache authentication key and cached successful generic proof results; they do not independently replay those proofs."},
+        "boundaries": ["Local Ethereum only. Proof reuse is an explicit host trust assumption, not independent participant replay.", *proved.boundaries[1:]],
+        "parameters_schema": EthereumCachedParameters.model_json_schema(),
+        "required_axes": [*proved.required_axes, "host-cache"], "implementation_version": "1"}))
     return {profile.id: profile for profile in definitions}
 
 
@@ -223,7 +238,7 @@ def validate_spec(spec: ProjectSpec) -> ProjectSpec:
     require(accepted <= set(profile.assumptions), "assumption_unknown", "The specification names an unknown assumption.",
             unknown=sorted(accepted - set(profile.assumptions)))
     validated = spec.model_copy(update={"parameters": parameters.model_dump(mode="json"), "profile_digest": identity})
-    if spec.profile == "ethereum-ballot-v2":
+    if spec.profile in PROVED_ETHEREUM_PROFILES:
         require(int(digest(validated), 16) != 0, "ethereum_configuration_invalid", "The proved constructor requires a nonzero specification digest.")
     return validated
 
