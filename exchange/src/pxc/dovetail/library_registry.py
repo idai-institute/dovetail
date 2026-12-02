@@ -70,7 +70,7 @@ def cached_metadata(directory, bootstrap):
 class Registry:
     def __init__(self, service):
         self.service = service
-        self.root = service.store.home / "library"
+        self.root = service.home / "library"
 
     def configuration(self):
         path = self.root / "sources.json"

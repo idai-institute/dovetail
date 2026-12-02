@@ -5,6 +5,7 @@ import os
 import hashlib
 import re
 import secrets
+import shlex
 import sqlite3
 import stat
 import time
@@ -73,7 +74,10 @@ class Store:
         self.home.mkdir(parents=True, exist_ok=True, mode=0o700)
         require(self.home.stat().st_uid == os.getuid(), "unsafe_home", "Dovetail home is owned by another user.")
         require(self.home.stat().st_mode & 0o077 == 0, "unsafe_home",
-                "Dovetail home must be private (mode 0700).", path=str(self.home))
+                f"The Dovetail state directory {self.home} must be private because it holds signing keys. "
+                f"If it is dedicated to your node, run chmod 700 -- {shlex.quote(str(self.home))}. "
+                "For a separate node, choose a new directory with dovetail --home PATH COMMAND.",
+                path=str(self.home))
         self.blobs = self.home / "blobs"
         self.blobs.mkdir(exist_ok=True, mode=0o700)
         require(not self.blobs.is_symlink(), "unsafe_home", "Artifact storage must not be a symbolic link.")

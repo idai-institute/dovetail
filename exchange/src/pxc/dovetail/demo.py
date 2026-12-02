@@ -86,7 +86,7 @@ def placement_boundary(state):
 
 
 def install(service):
-    root = service.store.home / "demos"
+    root = service.home / "demos"
 
     @contextmanager
     def locked():
