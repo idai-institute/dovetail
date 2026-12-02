@@ -23,6 +23,11 @@ on:
       - 'lean-toolchain'
       - '.github/workflows/exchange.yml'
   workflow_dispatch:
+    inputs:
+      live_showcase:
+        description: 'Spend model tokens on a bounded Codex-to-Dovetail MCP smoke (main only)'
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -47,7 +52,56 @@ jobs:
       - name: Install the exchange and its development tools
         run: uv sync --all-extras --locked
       - name: Tests (fake Lean; real Lean and live models are opt-in)
-        run: .venv/bin/python -m pytest -q
+        run: .venv/bin/python -m pytest -q --junitxml="$RUNNER_TEMP/exchange-tests.xml"
+      - name: Upload offline test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: exchange-tests-${{ github.sha }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/exchange-tests.xml
+          if-no-files-found: warn
+  live-showcase:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.live_showcase
+    runs-on: ${{ vars.CI_RUNNER || 'idai-box1' }}
+    timeout-minutes: 10
+    environment: live-demo
+    defaults:
+      run:
+        working-directory: exchange
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Install locked Python dependencies
+        run: |
+          python3 -m pip install --quiet 'uv==0.13.10'
+          uv sync --all-extras --locked
+      - name: Require the runner's pinned Codex installation
+        env:
+          PXC_CODEX_BIN: ${{ vars.LIVE_DEMO_CODEX_BIN }}
+        run: |
+          codex_bin=${PXC_CODEX_BIN:-codex}
+          command -v "$codex_bin"
+          test "$("$codex_bin" --version)" = 'codex-cli 0.172.0'
+      - name: One real model turn through authenticated Dovetail tools (fake Lean)
+        env:
+          PXC_LIVE_SHOWCASE: '1'
+          PXC_CODEX_BIN: ${{ vars.LIVE_DEMO_CODEX_BIN }}
+          PXC_LIVE_MODEL: ${{ vars.LIVE_DEMO_MODEL }}
+          OPENAI_API_KEY: ${{ secrets.LIVE_DEMO_OPENAI_API_KEY }}
+        run: |
+          test -n "$OPENAI_API_KEY"
+          .venv/bin/python -m pytest -q tests/host/test_showcase_model_smoke.py -m live --junitxml="$RUNNER_TEMP/live-showcase.xml"
+      - name: Upload smoke results without credentials, homes or transcripts
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: live-showcase-${{ github.sha }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/live-showcase.xml
+          if-no-files-found: warn
   viewer:
     runs-on: ${{ vars.CI_RUNNER || 'idai-box1' }}
     timeout-minutes: 10

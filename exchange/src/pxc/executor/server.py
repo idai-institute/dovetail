@@ -387,6 +387,11 @@ class ExecutorServer:
         mcp = MCPServer("pxc-executor", instructions=INSTRUCTIONS)
 
         @mcp.tool()
+        async def whoami() -> dict[str, Any]:
+            """Authenticate without starting a run; return your agent id and this executor's id."""
+            return {"agent_id": require_agent(), "executor_id": self.executor_id}
+
+        @mcp.tool()
         async def prepare(exchange_url: str, neg_id: str) -> dict[str, Any]:
             """Either party, right after acceptance: build the agreed package into a native executable
             and audit its compiled code (no extern, implemented_by or unsafe code outside the Lean core;
