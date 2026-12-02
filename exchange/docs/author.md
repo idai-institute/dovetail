@@ -46,6 +46,23 @@ stays in `drafting` with no statement and no failed check. The requester answers
 writes or revises the statement as far as the answers settle it, asking again if something still decides the
 claim. A clear request gets a statement directly, together with the modelling choices to confirm.
 
+## Replaying a session (demos)
+
+A live session varies from run to run and spends model credit. For a demo, record a session once and replay it:
+each model run then returns the recorded turns in order (the same questions, statement and proof), while the
+tools, Lean and the library still run for real. Nothing calls a model.
+
+```sh
+pxc author export --url http://author.idai.internal/author/api au_… --out auction.json   # once, after a good run
+pxc author serve --replay auction.json --library-url http://10.6.0.1:8702/library/api --port 8713
+```
+
+Then drive it like a live author, with the same steps as the recording: the same number of messages, then
+`agree` and `implement`. The requester's words may differ; the author's answers do not. Use a new entry id
+(the recorded entry may already be in the library): the recorded Lean is rewritten to the new entry's
+namespace. Each replayed run is marked `replay:<model>` and costs nothing. A replay server hands out the
+recording's runs once; restart it to replay the session again.
+
 ## Inspecting a session
 
 `/author/` lists every session with its conversation, statement, proof, checks and library verdict, and each

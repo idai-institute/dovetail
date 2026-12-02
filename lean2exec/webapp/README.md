@@ -8,6 +8,10 @@
 > result for comparison. The guarantees apply only to the results the
 > **executable** computes; see `docs/USER_GUIDE.md` and `dovetail-auctions guarantees`.
 
+For auctions with several participants, each bidding from their own page, see
+[`single-machine/`](single-machine/README.md), on one computer, and
+[`lan-cloudflare/`](lan-cloudflare/README.md), online from any device.
+
 ## Running it
 
 Build the executable first (`lake build` in `lean2exec/`). Then, from `lean2exec/`:

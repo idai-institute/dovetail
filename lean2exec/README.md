@@ -133,6 +133,27 @@ theorems that prove them. `--mode online` is accepted but runs offline: there is
 networking code. `docs/USER_GUIDE.md` covers every mechanism, with worked examples that
 the tests run against the program.
 
+### Web interfaces (unverified)
+
+Both run the executable and show its output; neither computes a result.
+- **`webapp/`:** one person enters every input, for any mechanism.
+- **`webapp/single-machine/`:** auctions with several participants, all on one computer.
+  - The host creates an auction and gets one private link per participant.
+  - Each participant submits one bid on their own page.
+  - When everyone has bid, the server runs the executable once on all the bids, and
+    every page shows its output and the command to re-run it. The host can cancel an
+    auction while it is open.
+  - It listens on `127.0.0.1` only, so every participant's page is on the same computer.
+- **`webapp/lan-cloudflare/`:** the same server, online, through a free Cloudflare quick
+  tunnel.
+  - Participants join from any device, on any network, over HTTPS.
+  - No port is opened on this computer, and no Cloudflare account is needed.
+  - It adds a host key (only the host creates auctions), a rate limit per client and
+    auction expiry.
+  - **Needs `cloudflared`:** `sudo pacman -S cloudflared` on Arch. On Ubuntu, use
+    Cloudflare's `.deb` or apt repository; `webapp/lan-cloudflare/README.md` gives the
+    commands.
+
 Mechanisms that are not computable as written (the general n-bidder second-price
 auction, `FragmentFunding`, `MultiUnit`, `Groves`) are excluded. `PLAN.md` section 3
 gives the reasons.
@@ -190,6 +211,8 @@ is left empty.
 | `docs/VERIFICATION.md` | Users and auditors: how to check a release, what is hashed, what you still have to trust |
 | `docs/RELEASING.md` | The maintainer: the key, building, signing and publishing a release |
 | `webapp/README.md` | The local web interface: unverified plumbing that runs the executable and shows its output |
+| `webapp/single-machine/README.md` | Auctions with several participants on one computer: private bid links, results from the executable |
+| `webapp/lan-cloudflare/README.md` | The same auctions online through a Cloudflare tunnel: setup, protections, what you trust |
 
 ## Quick start
 
@@ -215,7 +238,7 @@ Once a release is published, users download it and check it as described in
 
 | Command | Time | What it runs |
 | --- | --- | --- |
-| `tests/run_tests.sh` | about 1 min | build, audit regressions, verifier, manifest, verified-build and independent-verifier tests (the cases that fail before a build), user guide examples, web interface |
+| `tests/run_tests.sh` | about 1 min | build, audit regressions, verifier, manifest, verified-build and independent-verifier tests (the cases that fail before a build), user guide examples, the web interfaces |
 | `tests/run_tests.sh --full` | about 3 h | also the real builds: the tamper suite (`test_tamper.py`, about 70 min) and a full dry-run release with a test key (`test_dry_run.py`, about 90 min) |
 | `tests/determinism.sh WORKDIR` | about 20 min | a second build from scratch must give identical artifacts (copies the 8 GB dependency cache, so not in `--full`) |
 
@@ -244,6 +267,8 @@ lean2exec/
   tests/               run_tests.sh and the tests it runs; determinism.sh
   packaging/           dovetail-auctions.desktop
   webapp/              local web interface (unverified)
+  webapp/single-machine/ multi-participant auctions on one computer (unverified)
+  webapp/lan-cloudflare/ the same, online through a Cloudflare tunnel (unverified)
 ```
 
 `PLAN.md` section 6 describes each file.
@@ -272,9 +297,13 @@ In rough order:
    - the command-line parsing.
 5. **Narrow the trusted toolchain.** Hash clang and the linker separately, and find a
    way to detect a toolchain that misreports its version.
-6. **Later:**
-   - an online mode: networking, commit-reveal sealed bidding, authentication, TLS;
-   - other platforms.
+6. **Grow the online auctions (`webapp/lan-cloudflare/`):**
+   - each participant can download the round and check the result with their own
+     executable, in one command;
+   - a permanent address: a named Cloudflare tunnel on our own domain, or a small
+     server;
+   - later: commit-reveal sealed bidding and proper accounts.
+7. **Later:** other platforms.
 
 ## Known limits
 

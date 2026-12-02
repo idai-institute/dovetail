@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dovetail Auctions · your bid</title>
+<script src="/theme.js"></script>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/auctions.css">
+</head>
+<body>
+<!-- keep: UNVERIFIED PLUMBING: this page and webapp/single-machine/server.py are not verified. -->
+<header class="top">
+  <div class="brand">
+    <span class="logo">◆</span>
+    <div>
+      <h1>Dovetail Auctions</h1>
+      <p class="sub">Your private bidding page: do not share this link</p>
+    </div>
+  </div>
+  <div class="meta">
+    <span class="pill warn" title="This page and its Python server are not verified">UI: unverified plumbing</span>
+    <span class="pill" id="version">…</span>
+    <span class="pill mono" id="hash">…</span>
+  </div>
+</header>
+
+<main id="main" class="narrow">
+  <p class="muted">Loading…</p>
+</main>
+
+<footer class="foot">
+  The result is computed by the verified <code>dovetail-auctions</code> executable. This
+  page and the server that collects the bids are not verified: the result page shows
+  the exact command, so you can re-run it yourself.
+</footer>
+<script src="/common.js"></script>
+<script src="/bid.js"></script>
+</body>
+</html>
