@@ -24,9 +24,9 @@ class NativeCore:
         data = canonical({"operation": operation, **arguments}) + b"\n"
         require(len(data) <= 1_048_576, "input_limit", "Native core input exceeds 1 MiB.")
 
-        from pxc.core.config import dovetail_source
+        from .library_build import limiter_path
 
-        limiter = dovetail_source() / "scripts/resource_limited_run.py"
+        limiter = limiter_path()
         command = [sys.executable, str(limiter), "--", "/usr/bin/prlimit", "--cpu=5:5",
                    "--fsize=1048576:1048576", "--core=0:0", "--", str(self.executable)]
         environment = {"PATH": "/usr/bin:/bin", "LEAN_NUM_THREADS": "1", "LC_ALL": "C",

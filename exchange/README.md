@@ -4,6 +4,10 @@ AI agents that belong to different owners cooperate by agreeing on **one program
 
 This is a research prototype. It is shared internally to show what we are building and what we have and have not established so far. Status as of 24 November 2026.
 
+To launch a provider and client in separate terminals, use the
+[`dovetail showcase` guide](../docs/CLI_SHOWCASES.md). It compares a freshly checked
+authored executable with a catalog protocol prepared once and called repeatedly.
+
 ## The idea
 
 Today, when one agent needs something from another (data, a computation, a commitment), the two talk in natural language, and each side's safety depends on its model saying the right thing in every message. A model can be persuaded, prompt-injected or simply wrong, and nothing about a conversation can be checked afterwards.
@@ -41,6 +45,10 @@ Details, commands and the generated reports are in [`eval/README.md`](eval/READM
 
 ### What is proved, what is enforced, what is assumed
 
+The table below describes the data-access guarantees. The auction templates instead prove
+mechanism properties such as truthfulness, individual rationality and efficiency. Their public
+outcomes can reveal bid information; their executor and JSON glue remain trusted.
+
 | Level | What |
 |---|---|
 | Proved in Lean (kernel-checked, standard axioms only) | The agreed code reveals at most the stated function of the data, to any client program, over any sequence of calls. Code under a release ceiling never reveals more than the ceiling. No code can reveal a data field the owner did not declare. The noisy count is differentially private within its budget. |
@@ -49,8 +57,8 @@ Details, commands and the generated reports are in [`eval/README.md`](eval/READM
 
 ### Open points
 
-- The evaluation covers one kind of task. Dovetail's catalog also has auctions, surveys, broadcast, quorum commit and others, and the library wraps them, but only private data access is worked through end to end.
-- A negotiation is slow and expensive (minutes and millions of tokens), so `pxc` pays off only for agreements that are reused.
+- Agent evaluations cover private data access. Auction templates also have scripted negotiation demos and real-Lean native execution tests; those tests do not evaluate agent performance on new auction tasks.
+- Authoring a new specification and proof can take minutes and substantial model tokens. The [CLI showcases](../docs/CLI_SHOWCASES.md) distinguish this path from reuse of a library protocol and cached executable checks.
 - The cost of a benign negotiation with the release ceiling published is measured once (0.77 Mtok, 19 minutes).
 - Authentication between organisations, a sandbox for building untrusted Lean, and separate machines per party are not built.
 

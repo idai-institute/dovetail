@@ -1,6 +1,8 @@
 import Dovetail.Protocol.Verification
 import Dovetail.Exchange.Combinatorial.Basic
 
+set_option autoImplicit false
+
 /-! Requester-owned specifications for combinatorial auctions of any size (`Basic`). Every
 specification fixes the size and the model shape (`model code`, only the code varies) and then lists
 properties of the code, for every bidder:
@@ -186,5 +188,25 @@ theorem certificate_of_all (names : List String) (nodup : (fixedName :: names).N
   cases h : Property.ofName q with
   | none => simp [h] at k
   | some p => exact all p
+
+/-- Every certified candidate has an auction model whose code satisfies the owner's properties. -/
+def Adequate (S : Specification 1) (cond : List Property) : Prop :=
+  ∃ n m bound : ℕ, ∀ M, Certificate (S.bundle M) →
+    ∃ code : Code n m bound, M = model code ∧ ∀ q ∈ cond, q.holds code
+
+/-- A request implies each owner property explicitly included among its requirements. -/
+theorem adequate_request (n m bound : ℕ) (names : List String) (nodup : (fixedName :: names).Nodup)
+    (cond : List Property) (sub : ∀ q ∈ cond, q.name ∈ names) :
+    Adequate (request n m bound names nodup) cond := by
+  refine ⟨n, m, bound, ?_⟩
+  intro M cert
+  obtain ⟨code, rfl⟩ := cert (fixedModel n m bound M) List.mem_cons_self
+  refine ⟨code, rfl, fun q hq => ?_⟩
+  have mem : requirement n m bound (model code) q.name ∈
+      (request n m bound names nodup).requirements (model code) := by
+    show _ ∈ fixedModel n m bound _ :: requirements n m bound _ names
+    rw [requirements_eq_map]
+    exact List.mem_cons_of_mem _ (List.mem_map.mpr ⟨q.name, sub q hq, rfl⟩)
+  exact (holdsName_name q code).mp (cert _ mem code rfl)
 
 end Dovetail.Exchange.Combinatorial

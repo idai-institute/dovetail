@@ -80,8 +80,9 @@ def receipts_root(workspace: Path | None = None) -> Path:
 def executables_root(workspace: Path | None = None) -> Path:
     """Where agreed packages are built into native executables, one Lake package per package digest
     (`pxc.lean.native`). Outside the workspace, so Dovetail's source fingerprint never sees it."""
-    workspace = Path(workspace or dovetail_workspace())
-    return workspace.parent / "exec"
+    workspace = Path(workspace or dovetail_workspace()).resolve()
+    identity = hashlib.sha256(str(workspace).encode()).hexdigest()
+    return workspace.parent / "exec" / identity
 
 
 @dataclass
@@ -230,7 +231,7 @@ def build(workspace: Path, targets: list[str] | tuple[str, ...], timeout_s: floa
 
 def setup(workspace: Path | None = None, source: Path | None = None, sibling: Path | None = None,
           do_build: bool = True, extra_targets: tuple[str, ...] = (), timeout_s: float = 7200,
-          echo=print) -> SetupReport:
+          echo=print, exchange_targets: tuple[str, ...] = EXCHANGE_MODULES) -> SetupReport:
     workspace = Path(workspace or dovetail_workspace()).resolve()
     source = Path(source or dovetail_source()).resolve()
     sibling = Path(sibling or lake_source()).resolve()
@@ -255,15 +256,13 @@ def setup(workspace: Path | None = None, source: Path | None = None, sibling: Pa
          f"({report.add('sync', start, detail=json.dumps(synced['changed'])).seconds}s)")
 
     if do_build:
-        groups = [("build dovetail-audit + Verification", list(BASE_TARGETS)),
-                  ("build Exchange modules", list(EXCHANGE_MODULES) + list(extra_targets))]
-        for name, targets in groups:
-            start = time.monotonic()
-            done = build(workspace, targets, timeout_s, log_dir=logs)
-            step = report.add(name, start, done.ok, done.log_path or "")
-            echo(f"{name}: {'ok' if done.ok else 'FAILED'} ({step.seconds}s) log={done.log_path}")
-            if not done.ok:
-                echo(done.output[-6000:])
-                break
+        targets = list(dict.fromkeys((*BASE_TARGETS, *exchange_targets, *extra_targets)))
+        echo(f"build: checking {len(targets)} requested targets in one Lake invocation")
+        start = time.monotonic()
+        done = build(workspace, targets, timeout_s, log_dir=logs)
+        step = report.add("build Dovetail and Exchange modules", start, done.ok, done.log_path or "")
+        echo(f"build: {'ok' if done.ok else 'FAILED'} ({step.seconds}s) log={done.log_path}")
+        if not done.ok:
+            echo(done.output[-6000:])
     (logs / "last-setup.json").write_text(json.dumps(report.as_dict(), indent=2) + "\n")
     return report

@@ -1,5 +1,7 @@
 import Dovetail.Exchange.Combinatorial.Spec
 
+set_option autoImplicit false
+
 /-! Reference package of the combinatorial family: Dovetail's VCG over every assignment, with every
 property proved by Dovetail's own theorems about `settle` (`Dovetail.Mechanisms.Combinatorial`):
 `dominant`, `participation` and `efficient`, the theorems lean2exec cites for `combinatorial`. One

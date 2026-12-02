@@ -133,7 +133,7 @@ The report is stored verbatim, including failures (`{"status": "failed", "error"
 
 The executor runs agreed packages as native executables, built the way `lean2exec` builds `dovetail-auctions` (`src/pxc/lean/native.py`).
 
-- **Project.** Each package gets its own Lake package in `work/exec/<package_sha256>/`, outside the workspace, so Dovetail's source fingerprint never sees it. Its `lakefile.lean` requires the workspace as a path dependency and shares `work/dovetail/.lake/packages`. Its `lake-manifest.json` inherits the workspace's pins, and `PxcExec/Main.lean` is the package's entrypoint, byte for byte.
+- **Project.** Each package gets its own Lake package in `work/exec/<workspace-path-sha256>/<package_sha256>/`, outside the workspace, so Dovetail's source fingerprint never sees it. Different checking workspaces never share mutable native projects. Its `lakefile.lean` requires the workspace as a path dependency and shares `work/dovetail/.lake/packages`. Its `lake-manifest.json` inherits the workspace's pins, and `PxcExec/Main.lean` is the package's entrypoint, byte for byte.
 - **Build.** Under the workspace lock, the toolkit writes the package files, then runs `lake build pxc-exec` through the limiter. Mathlib and the Dovetail objects that `dovetail-audit` already compiled are reused. On a set-up workspace, the SATS reference takes about 40 s.
 - **Audit.** The toolkit first checks that `PxcExec.Main` resolves on `LEAN_PATH` to this package's own `.olean`: a dependency's module with the same name would be audited instead (Duper ships a `Main`). Then `lake env dovetail-audit --code PxcExec.Main main` loads the compiled module as data and walks its IR from `main` (`Dovetail.Protocol.ExecutableAudit`, the walk behind lean2exec's `AuditGuarantees`). It fails on:
   - `@[extern]`, `implemented_by` or `unsafe` code outside the Lean core;
@@ -141,6 +141,7 @@ The executor runs agreed packages as native executables, built the way `lean2exe
   - reachable non-core code without compiled code.
 
   The build is `ok` only if the report is `verified`, its roots are `["main"]` and its axioms are within `propext`, `Classical.choice` and `Quot.sound`. The result records the binary's sha256 and its ELF architecture.
+- **Reuse.** Successful builds have private HMAC-authenticated local records. The toolkit rechecks the exact package, source/dependency inventory, verifier, audit binary, configuration, architecture and binary digest before reusing one, including after an executor restart. Changed inputs cause a build and audit; unsupported external Lean paths disable caching. This is local evidence reuse, not a transferable certificate or an approval. See [CLI showcases](../../docs/CLI_SHOWCASES.md#what-makes-the-warm-path-faster).
 - **Run.** `run_executable` checks the binary's sha256 again, then runs it through the limiter, feeding `stdin`. It does not take the workspace lock, so runs do not wait for checks. The SATS reference answers in about 0.2 s, against 4.5–15 s for `run_entrypoint`.
 - The owner's acceptance cases (J3) still run through `run_entrypoint` in the client's gateway.
 

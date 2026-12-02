@@ -32,7 +32,6 @@ export function CodeTab({ runName, sel }: { runName: string; sel: Selected }) {
   const [current, setCurrent] = useState<string>(() => local.find((f) => f.group.startsWith("Package"))?.key ?? local[0]?.key ?? "");
   useEffect(() => { setExtra(new Map()); setCurrent(local.slice().reverse().find((f) => f.group.startsWith("Package") && !f.path.endsWith("Exec.lean"))?.key ?? local[0]?.key ?? ""); }, [local]);
 
-  // Fetch the imported pxc and Dovetail mechanism modules (transitively) so the implementation is visible too.
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -45,7 +44,7 @@ export function CodeTab({ runName, sel }: { runName: string; sel: Selected }) {
         try {
           const src = await moduleSource(runName, m);
           const group = m.startsWith("Dovetail.Exchange.") ? "Imported pxc library modules (shared tree — NOT in any digest)"
-            : "Dovetail mechanism modules (pinned library — trusted foundation)";
+            : "Dovetail mechanism source (display only)";
           found.set(m, { key: `mod:${m}`, module: m, path: src.path, group, origin: src.origin, covered: null, text: src.text });
           for (const i of importsOf(src.text)) if (fetched(i)) queue.push(i);
         } catch { found.set(m, "missing"); }
@@ -114,7 +113,8 @@ function ExecutedCode({ chain, uses, onOpen }: { chain: Definition[]; uses: Defi
   const last = chain[chain.length - 1];
   return (
     <div className="card executed">
-      <h3>The code that runs</h3>
+      <h3>Code referenced by the package</h3>
+      <p className="muted">This source lookup is approximate and helps navigation. Verification receipts record the proof and executable evidence.</p>
       <div className="muted" style={{ fontSize: 12 }}>
         {chain.map((d, i) => (
           <span key={`${d.module}.${d.name}`}>{i > 0 && " → "}<button type="button" className="link mono" onClick={() => onOpen(d.module)}>

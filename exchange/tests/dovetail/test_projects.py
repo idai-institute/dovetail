@@ -256,11 +256,11 @@ def test_refresh_requires_review_of_the_installed_revision(parties, monkeypatch)
 
 def test_library_does_not_promote_catalog_membership_into_local_evidence(parties):
     alice = parties["alice"]
-    entry = call(alice, "library.show", entry="certified-public-ballot")
+    entry = call(alice, "library.show", entry="local/certified-public-ballot")
     assert entry["readiness"]["current_local_verification"] == "not_run"
     assert entry["readiness"]["human_reviewed"] is False
     assert entry["runtime_profile"] == "voting-unanimous-v1"
-    results = call(alice, "library.search", query="ballot")
+    results = call(alice, "library.search", query="ballot", source="local")
     assert results["authority"] == "library/entries" and results["total"] >= 2
 
 

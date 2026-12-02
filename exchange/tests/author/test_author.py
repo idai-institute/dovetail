@@ -300,7 +300,7 @@ def test_the_state_machine_is_complete_enforced_and_documented():
 
 
 def test_a_recorded_session_replays_under_a_new_entry(tmp_path, tree):
-    from pxc.author.replay import Recording, ReplayError
+    from pxc.author.replay import Recording, ReplayCoder, ReplayError
 
     recorded = make(tmp_path / "recorded", tree, [
         ["Should a refund be covered too?"],
@@ -338,3 +338,6 @@ def test_a_recorded_session_replays_under_a_new_entry(tmp_path, tree):
         recording.coder(None)
     with pytest.raises(ReplayError, match="no runs"):
         Recording({"runs": []})
+    other = ReplayCoder({"backend": original.runs[0]["backend"],
+                         "transcript": [{"text": f"{NS}.holds {NS}Two.holds {NS}'"}]}, NS, "prefix")
+    assert other.turn(f"namespace {new_ns}", "", [], []).text == f"{new_ns}.holds {NS}Two.holds {NS}'"

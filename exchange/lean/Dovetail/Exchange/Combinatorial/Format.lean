@@ -1,5 +1,7 @@
 import Dovetail.Exchange.Combinatorial.Spec
 
+set_option autoImplicit false
+
 /-! The executor's combinatorial format as a compile-time obligation, like
 `Dovetail.Exchange.Auction.Format`. The executor decodes the JSON bids into the canonical `Profile`
 (`Dovetail.Exchange.Combinatorial.Exec`) and calls the package's `code`. A proof is about what actually

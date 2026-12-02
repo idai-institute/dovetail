@@ -116,6 +116,10 @@ def main():
         code, _ = raw(port, 'POST', '/api/run', {'Host': host, 'Content-Type': 'application/json',
                                                  'Origin': 'https://evil.example'}, run)
         ok(code == 403, 'run from a foreign Origin refused')
+        for length in ['-1', 'many']:
+            code, body = raw(port, 'POST', '/api/run', {'Host': host, 'Content-Type': 'application/json',
+                                                       'Content-Length': length})
+            ok(code == 400 and b'bad Content-Length' in body, f'Content-Length {length}: {code} {body[:200]}')
         code, body = raw(port, 'GET', '/api/meta', {'Host': f'evil.example:{port}'})
         ok(code == 403 and b'dovetail-auctions' not in body, 'foreign Host (DNS rebinding) refused')
         code, _ = raw(port, 'POST', '/api/run', {'Host': f'evil.example:{port}', 'Content-Type': 'application/json'}, run)

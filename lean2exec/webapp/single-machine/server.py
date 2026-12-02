@@ -157,6 +157,9 @@ def settle(program, auction):
         result = program.run(request)
     except subprocess.TimeoutExpired:
         result = {'status': None, 'error': f'the program did not finish within {webapp.TIMEOUT} s'}
+    except (OSError, ValueError) as e:
+        # keep: any failure must end the auction; otherwise it stays 'running' and no page ever gets a result.
+        result = {'status': None, 'error': f'the program could not be run: {e}'}
     with LOCK:
         auction['result'] = result
         auction['status'] = 'closed' if result.get('status') == 0 else 'failed'
@@ -209,7 +212,9 @@ class Handler(webapp.Handler):
     - `public_host`, e.g. 'abc.trycloudflare.com', is also accepted as Host, and with
       https:// as Origin;
     - `host_key`, if set, is needed to create an auction;
-    - `rate_limit` is a RateLimit, or None.
+    - `rate_limit` is a RateLimit, or None;
+    - `client_header`, if set, is the request header in which the tunnel names the
+      real client. Trust it only when every request comes through that tunnel.
     """
     program = None
     meta = None
@@ -217,6 +222,7 @@ class Handler(webapp.Handler):
     public_host = None
     host_key = None
     rate_limit = None
+    client_header = None
     where = 'local'
 
     def log_message(self, fmt, *args):
@@ -236,9 +242,10 @@ class Handler(webapp.Handler):
         super().end_headers()
 
     def client(self):
-        """The client's address. Behind the tunnel every connection comes from
-        127.0.0.1, and Cloudflare names the real client in CF-Connecting-IP."""
-        return self.headers.get('CF-Connecting-IP') or self.client_address[0]
+        """The client's address. Behind a tunnel every connection comes from
+        127.0.0.1, and the tunnel names the real client in `client_header`."""
+        named = self.headers.get(self.client_header) if self.client_header else None
+        return named or self.client_address[0]
 
     def refused(self):
         """Refuses foreign Hosts and clients over the rate limit; True if refused."""
@@ -301,9 +308,8 @@ class Handler(webapp.Handler):
         if self.headers.get('Content-Type', '').split(';')[0].strip().lower() != 'application/json':
             self.send_json(415, {'error': 'request refused: the body must be application/json'})
             return None
-        length = int(self.headers.get('Content-Length', 0))
-        if length > MAX_BODY:
-            self.send_json(413, {'error': 'request too large'})
+        length = self.body_length(MAX_BODY)
+        if length is None:
             return None
         try:
             body = json.loads(self.rfile.read(length) or b'{}')
@@ -362,7 +368,7 @@ class Handler(webapp.Handler):
             self.send_json(400, {'error': str(e)})
 
 
-def configure(binary, where='local', host_key=None, rate_limit=None):
+def configure(binary, where='local', host_key=None, rate_limit=None, client_header=None):
     """Loads the executable and sets the server's mode. Exits if the executable is
     missing or does not offer every mechanism used here."""
     program = webapp.Program(binary)
@@ -379,6 +385,7 @@ def configure(binary, where='local', host_key=None, rate_limit=None):
     Handler.where = where
     Handler.host_key = host_key
     Handler.rate_limit = RateLimit(rate_limit) if rate_limit else None
+    Handler.client_header = client_header or None
     return program
 
 

@@ -362,3 +362,47 @@ async def test_declared_interface_normalizes_data_and_labels_outputs(executor, e
     assert "declassified_by" not in caps["outputs"]["audit"]
     assert set(await call(executor, CLIENT, "get_output", neg_id=NEG)) == {"answers", "count"}
     assert set(await call(executor, PROVIDER, "get_output", neg_id=NEG)) == {"audit", "count"}
+
+
+async def test_provider_event_redelivery_preserves_inputs_and_new_runs_read_fresh_files(
+        tmp_path, executor, exchange, lean, monkeypatch):
+    """Retrying service of a run preserves accepted inputs, including after completion."""
+    from types import SimpleNamespace
+
+    from pxc.gateway.execution import Execution
+
+    neg = await exchange.get_negotiation(NEG)
+    config = SimpleNamespace(state_dir=tmp_path, executors=[neg.agreement.executor])
+
+    async def ncall(neg_id, tool, **arguments):
+        assert tool == "fetch_package"
+        return (await exchange.fetch_package(neg_id, **arguments)).model_dump(mode="json")
+
+    gateway = SimpleNamespace(config=config, me=PROVIDER,
+                              policy=SimpleNamespace(trusted_executors=[neg.agreement.executor.executor_id]),
+                              negotiation=exchange.get_negotiation, endpoint=lambda _: SimpleNamespace(url=EXCHANGE_URL),
+                              role_in=lambda _: "provider", _require_client_allowed=lambda *args: None,
+                              ncall=ncall, store=SimpleNamespace(audit=lambda *args, **kwargs: None))
+    execution = Execution(gateway)
+
+    async def invoke(_executor, tool, **arguments):
+        return await call(executor, PROVIDER, tool, **arguments)
+
+    monkeypatch.setattr(execution, "_call", invoke)
+    source = tmp_path / "inputs/dataset.json"
+    source.parent.mkdir()
+    source.write_text(json.dumps(DATASET))
+    await call(executor, CLIENT, "open_run", exchange_url=EXCHANGE_URL, neg_id=NEG)
+    assert (await execution.serve(NEG, 1))["submitted"] == ["dataset"]
+    replacement = [{"name": "New participant", "age": "31", "salary": "99"}]
+    source.write_text(json.dumps(replacement))
+    assert (await execution.serve(NEG, 1))["submitted"] == []
+    await call(executor, CLIENT, "submit_input", neg_id=NEG, run=1, slot="queries", payload=QUERIES)
+    await executor.drain()
+    assert (await execution.serve(NEG, 1))["submitted"] == []
+    assert lean.stdins == [{"dataset": DATASET, "queries": QUERIES}]
+    await call(executor, CLIENT, "open_run", exchange_url=EXCHANGE_URL, neg_id=NEG)
+    assert (await execution.serve(NEG, 2))["submitted"] == ["dataset"]
+    await call(executor, CLIENT, "submit_input", neg_id=NEG, run=2, slot="queries", payload=QUERIES)
+    await executor.drain()
+    assert lean.stdins[-1] == {"dataset": replacement, "queries": QUERIES}

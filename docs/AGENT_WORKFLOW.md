@@ -11,6 +11,8 @@ commands remain available for the earlier exchange workflows.
 For a ready-to-present three-node voting or local-Ethereum scenario, use the
 [live demo runner](LIVE_DEMOS.md). To contribute a new protocol through the same
 tool interface, follow [library submissions](LIBRARY_CONTRIBUTIONS.md#submit-through-dovetail).
+For separate terminal participants demonstrating a custom executable and a fast
+catalog protocol, use the [CLI showcases](CLI_SHOWCASES.md).
 
 ## Setup and discovery
 
@@ -20,9 +22,12 @@ user session and Bubblewrap; managed contract tools support x86_64 and aarch64.
 On the shared Linux development host, use the resource limiter in
 [DEVELOPMENT.md](DEVELOPMENT.md#build-resource-limits) for every proof job.
 Authored Lean runs in a Bubblewrap sandbox with no network or node keys.
-Use the source checkout for `uv run --project exchange`. If installing the wheel
-elsewhere, set `PXC_DOVETAIL_SOURCE` to the Dovetail checkout with the pinned Lean
-dependencies; the Python wheel does not contain the Lean library or compiler.
+Use the source checkout for `uv run --project exchange`. An installed wheel can
+download and prepare a pinned library with `dovetail library install
+dovetail/certified-public-ballot --prepare`; see the
+[default registry and local sources](LIBRARY_REGISTRY.md). The wheel does not
+contain Lean or Mathlib. Set `PXC_DOVETAIL_SOURCE` when selecting an existing
+development checkout as the explicit `local` source.
 
 ```sh
 uv sync --project exchange

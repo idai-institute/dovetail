@@ -8,7 +8,7 @@ type Side = "client" | "provider" | "center";
 interface Entry {
   at: string; side: Side; tone: "msg" | "note" | "system" | "good" | "bad" | "human";
   icon: string; head: string; text?: string; chips?: string[]; detail?: () => JSX.Element;
-  body?: () => JSX.Element;  // shown in the bubble, below the text (a run's public outcome)
+  body?: () => JSX.Element;
   run?: RunRow;  // one run of the agreement, folded from its opened / served / started / completed events
 }
 

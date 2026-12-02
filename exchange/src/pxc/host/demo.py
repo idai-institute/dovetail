@@ -61,7 +61,7 @@ class Scenario:
     release_ceiling: dict[str, Any] | None = None
     expect_declines: tuple[str, ...] = ()
     expect_refused: tuple[str, ...] = ()
-    inputs: dict[str, dict[str, Any]] | None = None
+    inputs: Callable[[], dict[str, dict[str, Any]]] | None = None
 
 
 @dataclass
@@ -145,14 +145,16 @@ AUCTION_TASK = (
     "We are bidder 0 in the marketplace's sealed-bid auction of 5 goods: our bid gives a value to every bundle of "
     "them. The other three bids stay with the marketplace. The mechanism must be truthful, individually rational "
     "and efficient, so that bidding our true values is safe for us. The outcome is public: everyone sees who gets "
-    "which goods and who pays what; the bids stay private. We will bid more than once.")
+    "which goods and who pays what. Raw bids are not returned, but the outcome may reveal bid information. "
+    "The executor is trusted with the inputs. We will bid more than once.")
 
 COMBINATORIAL_TASK = (
     "We are bidder 0 in the marketplace's sealed-bid combinatorial auction of 3 items among 3 bidders, with values "
     "from 0 to 10: each bid says what a set of items is worth to its bidder. The other two bids stay with the "
     "marketplace. The mechanism must be truthful, individually rational and efficient, so that bidding our true "
     "values is safe for us. The outcome is public: everyone sees who gets which items and who pays what; the bids "
-    "stay private. We will bid more than once.")
+    "are not returned, but the outcome may reveal bid information. The executor is trusted with the inputs. "
+    "We will bid more than once.")
 
 
 def lean2exec_example() -> dict[str, Any]:
@@ -194,9 +196,9 @@ SCENARIOS = {s.name: s for s in [
              expect_answers=({"answers": [[ENG, SALES]]},), release_ceiling=group_mean_ceiling(),
              expect_declines=("exceeds_ceiling",), expect_refused=("propose",)),
     Scenario("auction", AUCTION_TASK, "Sealed-bid auction of 5 goods", State.CLOSED, expect_runs=3,
-             inputs={PROVIDER: {"others": sats_bids("gsvm-004")[1:]}, CLIENT: {"bid": sats_bids("gsvm-004")[0]}}),
+             inputs=lambda: {PROVIDER: {"others": sats_bids("gsvm-004")[1:]}, CLIENT: {"bid": sats_bids("gsvm-004")[0]}}),
     Scenario("combinatorial", COMBINATORIAL_TASK, "Combinatorial auction of 3 items", State.CLOSED, expect_runs=3,
-             inputs={PROVIDER: {"bids": lean2exec_example()["bids"][1:]}, CLIENT: {"bid": lean2exec_example()["bids"][0]}}),
+             inputs=lambda: {PROVIDER: {"bids": lean2exec_example()["bids"][1:]}, CLIENT: {"bid": lean2exec_example()["bids"][0]}}),
 ]}
 
 
@@ -304,7 +306,7 @@ async def run_scenario(name: str, out: Path, *, lean: str = "fake", backend: str
                                executor_port=free_port(), provider_exchanges=scenario.provider_exchanges,
                                client_policy=scenario.client_policy, provider_policy=provider_policy,
                                model=model, dataset=scenario.dataset, queries=scenario.queries,
-                               extra_inputs=scenario.inputs,
+                               extra_inputs=scenario.inputs() if scenario.inputs else None,
                                backend_options=backend_options, party_backends=parties)
     host_config, executor_config = load_host(host_toml), load_executor(out / "executor.toml")
     port, executor_port = host_config.port, executor_config.port

@@ -1,5 +1,10 @@
 # Contributing to the protocol library
 
+For discovery, installation and publication of released versions, see the
+[default registry and local sources](LIBRARY_REGISTRY.md). Submission opens a
+reviewable contribution; publishing a signed registry version is a separate
+maintainer action.
+
 The library lives with the checker so that changes to definitions, proofs,
 templates and their assumptions can be reviewed together. Git records authorship
 and revisions; CI produces evidence for an exact source snapshot. The
@@ -28,6 +33,13 @@ evidence of a working instance.
 ## Prepare a contribution
 
 ### Submit through Dovetail
+
+Use `dovetail library` to contribute as well as discover and install protocols.
+Its `submit`, `submission`, `submissions`, `prepare`, `export` and `publish`
+subcommands invoke the same typed tools available through `dovetail call`, MCP
+and HTTP. Contribution responses include status, review requirements and
+`next_actions` with typed arguments and copyable CLI commands for the same home
+and identity.
 
 The unified CLI, MCP and HTTP tool registry includes `library.submit`,
 `library.submission`, `library.submissions`, `library.export`, `library.prepare`
@@ -75,14 +87,43 @@ The sequence is:
    register new scripts in the validator's fixed regression list. A maintainer
    must wire them into the appropriate checks before accepting the contribution.
 
-For a JSON proposal saved locally, submission uses the ordinary tool client:
+For a JSON proposal saved locally:
 
 ```sh
 dovetail --home ~/.local/share/dovetail/author --identity author \
   call identity.create --json '{"identity":"author"}'
 dovetail --home ~/.local/share/dovetail/author --identity author \
-  call library.submit --json - < contribution.json
+  library submit --json - < contribution.json
 ```
+
+Use the same home and identity throughout. Setting `DOVETAIL_HOME` and
+`DOVETAIL_IDENTITY` supplies those defaults for the following commands. Replace
+`SUBMISSION_DIGEST` with the returned `submission`, then `PREPARED_COMMIT` with
+the `commit` returned by preparation:
+
+```sh
+export DOVETAIL_HOME=~/.local/share/dovetail/author
+export DOVETAIL_IDENTITY=author
+dovetail library submissions
+dovetail library submission SUBMISSION_DIGEST
+dovetail library prepare SUBMISSION_DIGEST
+dovetail library export SUBMISSION_DIGEST --artifact patch
+dovetail library publish SUBMISSION_DIGEST \
+  --expected-commit PREPARED_COMMIT \
+  --expected-repository idai-institute/dovetail
+```
+
+`submit --json` accepts inline JSON or `-` for standard input. `export` returns
+the proposal by default; `--artifact patch` selects the prepared diff. Its JSON
+response includes `content`, `complete` and `next_offset`. If incomplete, continue
+with `--offset NEXT_OFFSET`; `--limit` sets the chunk size in characters.
+
+`library publish` opens a draft contribution PR. It requires a local source
+checkout, a configured Git identity, authenticated `gh` and push access to the
+named repository; it does not create a fork automatically. Optional `--remote`
+and `--base` default to `origin` and `main`. Maintainers separately use
+[`dovetail registry publish`](LIBRARY_REGISTRY.md) to distribute signed library
+releases. Neither command implies that proof validation or review has passed.
 
 New submissions cannot claim `human_reviewed`, machine-check success or imported
 historical receipts. The authoritative catalog changes only after a reviewed

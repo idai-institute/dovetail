@@ -2,6 +2,8 @@ import Lean.Data.Json
 import Std.Data.TreeMap.Raw.Basic
 import Dovetail.Exchange.Combinatorial.Basic
 
+set_option autoImplicit false
+
 /-! Trusted executor glue for combinatorial-auction packages. An entrypoint is
 `def main : IO UInt32 := Dovetail.Exchange.Combinatorial.Exec.serve Candidate.code`; the size
 (bidders, items, value bound) is the code's. It reads one JSON object on stdin,

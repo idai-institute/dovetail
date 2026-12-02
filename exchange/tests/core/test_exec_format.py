@@ -1,4 +1,6 @@
 import json
+
+import pytest
 from pathlib import Path
 
 from pxc.core.exec_format import (DATA_ACCESS_IO, canonical_entrypoint, entrypoint_path, format_check_module,
@@ -119,3 +121,11 @@ def test_combinatorial_family_renders_its_size_into_the_package():
     assert 'Combinatorial.request 4 2 20 ["combinatorial/truthful"]' in spec_text
     assert "Combinatorial.Code 4 2 20" in package.files[package.manifest["module"].replace(".", "/") + ".lean"]
     assert any("4 bidders, 2 items" in a for a in package.manifest["assumptions"])
+
+
+@pytest.mark.parametrize("properties", [["unknown/truthful"], ["auction/truthful", "combinatorial/efficient"]])
+def test_adequacy_rejects_unknown_or_mixed_families(properties):
+    from pxc.core.exec_format import adequacy_check_module
+
+    with pytest.raises(ValueError):
+        adequacy_check_module("Request", "Request.spec", properties)

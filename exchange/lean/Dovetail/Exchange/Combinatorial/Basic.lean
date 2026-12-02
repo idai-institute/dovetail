@@ -1,5 +1,7 @@
 import Dovetail.Mechanisms.Combinatorial.Protocol
 
+set_option autoImplicit false
+
 /-! Vocabulary of combinatorial auctions of any size, the mechanism lean2exec runs as `combinatorial`.
 
 `n` bidders bid on `m` items with whole-number values from 0 to `bound`. A submission is Dovetail's

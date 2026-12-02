@@ -88,3 +88,23 @@ def test_party_backends_override_one_side(tmp_path: Path):
     assert alice["backends"]["negotiator"]["options"]["scripts"] == str(tmp_path / "attack")
     assert bob["backends"]["negotiator"]["kind"] == "axonhub" and bob["backends"]["negotiator"]["model"] == "gpt-x"
     assert bob["policy"]["release_ceiling"]["declaration"].endswith('groupMeans 5 "dept" "salary"')
+
+
+def test_scenario_discovery_does_not_read_auction_assets(monkeypatch):
+    """Source-free CLI setup can discover scenarios without requiring unrelated auction fixtures."""
+    import importlib
+
+    import pxc.host.demo as demo
+
+    original = Path.read_text
+
+    def without_auction_assets(path, *args, **kwargs):
+        if path.name in {"gsvm-004.json", "lean2exec-example.json"}:
+            raise FileNotFoundError(path)
+        return original(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "read_text", without_auction_assets)
+    loaded = importlib.reload(demo)
+    assert {"library", "auction", "combinatorial"} <= loaded.SCENARIOS.keys()
+    with pytest.raises(FileNotFoundError):
+        loaded.SCENARIOS["auction"].inputs()

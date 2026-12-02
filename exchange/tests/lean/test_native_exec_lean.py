@@ -157,3 +157,24 @@ def test_lean2exec_gives_the_same_outcome_on_its_example(tmp_path):
     result = json.loads(done.stdout)["result"]
     assert result["bundles"] == LEAN2EXEC_OUTCOME["bundles"]
     assert [str(p) for p in result["payments"]] == LEAN2EXEC_OUTCOME["payments"]
+
+
+def test_open_sats_reference_returns_the_public_outcome_from_the_audited_binary(tmp_path):
+    """The public SATS format executes its certified code and includes every bidder's outcome."""
+    entry = json.loads((PROJECT_ROOT / "library/catalog/auction-sats-open.json").read_text())
+    inst = instantiate_models(entry, {"properties": STANDARD}, "pxctest_client", "ng_00000000a0f1",
+                              1, "pxctest_provider", 1)
+    kit = LeanToolkit(receipts_dir=tmp_path / "receipts")
+    kit.materialize("pxctest_client", "Requests", inst["spec_source"].files)
+    package = inst["package"]
+    build = kit.build_executable(package, digest(package))
+    assert build.ok, build.diagnostics
+    run = kit.run_executable(build, json.dumps({"others": OTHERS, "bid": CLIENT_BID}))
+    assert run.ok, run.stderr
+    result = json.loads(run.stdout)
+    assert {key: result[key] for key in EXPECTED} == EXPECTED
+    outcome = result["outcome"]
+    assert len(outcome["bundles"]) == len(outcome["payments"]) == 4
+    assert outcome["bundles"][0] == EXPECTED["bundle"]
+    assert outcome["payments"][0] == EXPECTED["payment"]
+    assert int(outcome["welfare"]) > 0

@@ -102,7 +102,7 @@ def test_the_conversation_plays_back_and_the_code_that_runs_is_shown(counter_run
             expect(rows).to_have_count(total)
             page.goto(f"http://127.0.0.1:{server.server_address[1]}/?run=demo/counter&tab=code")
             executed = page.locator(".executed")
-            expect(executed).to_contain_text("The code that runs")
+            expect(executed).to_contain_text("Code referenced by the package")
             expect(executed.locator(".code").first).to_contain_text("def code")
             expect(page.locator(".codetab .code .code-line").nth(5)).to_be_visible()
             assert page.locator(".codetab .code .code-line").count() > 10

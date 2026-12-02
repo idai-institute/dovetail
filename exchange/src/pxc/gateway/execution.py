@@ -108,6 +108,7 @@ class Execution:
         assert neg.agreement is not None
         fetched = await self.gw.ncall(neg_id, "fetch_package", round=neg.agreement.round)
         slots = ((fetched.get("package") or {}).get("io") or {}).get("inputs") or {}
+        slots = {slot: owner for slot, owner in slots.items() if slot not in status["received"]}
         submitted, missing = await self._submit_own(executor, exchange_url, neg_id, {"run": run, "inputs": slots},
                                                     "provider", {})
         self.gw.store.audit("serve_run", neg_id, not missing, missing, run=run, submitted=submitted)
@@ -152,7 +153,8 @@ def register(server: Any, gw: Gateway) -> None:
     @tool()
     async def serve_run(neg_id: str, run: int) -> dict[str, Any]:
         """Provider: supply your private inputs to run `run` of an accepted agreement, from your local
-        files. Your runner does this automatically when your policy says serve_runs = "auto"."""
+        files, skipping inputs the executor already received. Your runner does this automatically
+        when your policy says serve_runs = "auto"."""
         return await execution.serve(neg_id, run)
 
     @tool()
