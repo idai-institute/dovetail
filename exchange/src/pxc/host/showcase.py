@@ -54,6 +54,9 @@ def configure(commands):
     agent.add_argument("--timeout", type=float, default=3600)
     status = actions.add_parser("status", help="read the recorded phases, timings and evidence")
     status.add_argument("--dir", type=Path, required=True)
+    doctor = actions.add_parser("doctor", help="check local prerequisites; optionally probe authenticated services")
+    doctor.add_argument("--dir", type=Path, required=True)
+    doctor.add_argument("--online", action="store_true", help="also require the running exchange and executor")
     review = actions.add_parser("review", help="inspect and decide a live participant's pending human review")
     review.add_argument("action", choices=["list", "show", "approve", "reject"])
     review.add_argument("review", nargs="?", help="review or negotiation id")
@@ -401,8 +404,11 @@ def dispatch(args):
         return initialize(args)
     if args.showcase_action == "status":
         root = args.dir.resolve()
-        return {"configuration": read(root / "showcase.json"), **{role: read(root / (role + "-status.json"))
+        return {"status_kind": "recorded", "configuration": read(root / "showcase.json"), **{role: read(root / (role + "-status.json"))
                 for role in ("client", "provider") if (root / (role + "-status.json")).is_file()}}
+    if args.showcase_action == "doctor":
+        from .showcase_doctor import diagnose
+        return asyncio.run(diagnose(args.dir.resolve(), online=args.online))
     if args.showcase_action == "review":
         from .showcase_live import review
         return asyncio.run(review(args))

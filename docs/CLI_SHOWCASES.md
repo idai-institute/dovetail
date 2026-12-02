@@ -56,6 +56,37 @@ checking workspace; the toolkit serializes proof work with its workspace lock
 and runs Lean under the repository's process-tree resource limiter. Keep the
 checkout and Python installation fixed while checking or presenting.
 
+## Preflight and deployment
+
+After initialization, check prerequisites before starting participants:
+
+```sh
+uv run --project exchange dovetail showcase doctor --dir "$HOME/.local/share/dovetail/showcase-authored"
+```
+
+This checks configured model runtimes, credential presence, remaining durable
+turn budgets, private file permissions and the checking workspace. It makes no
+model calls and does not validate account credit or prove anything. For Codex,
+use your local login or `OPENAI_API_KEY`; `PXC_CODEX_BIN` selects an explicit
+executable. Use `ANTHROPIC_API_KEY` for Claude or `AXONHUB_API_KEY` for AxonHub.
+Keep API keys in the process environment or your secret manager.
+
+Once the provider is running, append `--online`. Both participants authenticate
+to the exchange and executor and verify the returned identities, without
+opening runs or sharing inputs. Failed checks produce structured details and a
+nonzero exit code. `showcase status` is explicitly **recorded state**, not a
+liveness probe; a saved `serving` phase does not establish that a process is up.
+
+Run the showcase under a dedicated operator account with a private persistent
+directory on the presentation server. Keep both services bound to localhost;
+use VPN SSH terminals to run participants and inspect reviews there. Stop a
+participant with Ctrl-C and restart the same command to reuse durable state.
+Freeze the checkout, Python environment, toolchain and library snapshot for the
+presentation. Stop participants before upgrading those inputs, run preflight
+again, and initialize a new showcase when demonstrating a fresh negotiation.
+This is a supervised local demonstration deployment, not a multi-host security
+boundary or an unattended high-availability service.
+
 ## The authored demonstration
 
 Initialize once; this refuses to overwrite an existing nonempty directory:
@@ -104,6 +135,8 @@ This reports protocol execution, not independent validation of the English goal.
 until Ctrl-C or its timeout. `--timeout` defaults to 3,600 seconds. Repeating a
 completed live client command displays the retained execution; initialize a
 new directory to demonstrate a fresh negotiation and check.
+The retained result is explicitly labeled and keeps its original elapsed time;
+restarting a client does not turn an old execution into a new timing measurement.
 
 `init --max-turns 40 --turn-timeout 600` sets per-participant model limits. Turn
 counts survive process restarts and count failed attempts. These are call/time
@@ -214,3 +247,28 @@ proof checks. A future portable cache would need an explicit policy for acceptin
 signed publisher evidence or local proof replay; accepting a peer's success
 claim would change the trust model. These optimizations do not change the
 independent proof-replay policy of the [voting and Ethereum demos](LIVE_DEMOS.md).
+
+## Pipeline evidence
+
+The exchange workflow runs offline tests on pull requests, including both CLI
+processes, live-controller behavior, time/turn limits, and authenticated
+preflight. The agent workflow separately compiles the authored certificate
+templates and exercises independent deployments with real Lean. Neither check
+calls a model or establishes that a model can finish every new authoring task.
+
+The exchange workflow also offers a `live_showcase` manual input on `main`.
+Configure the `live-demo` environment with `LIVE_DEMO_OPENAI_API_KEY`, and set
+`LIVE_DEMO_CODEX_BIN` to Codex CLI 0.172.0 on the runner; the job checks that version. Set
+`LIVE_DEMO_MODEL` to pin the model used for the presentation. This optional job
+permits one model turn, capped at 120 seconds, and verifies a real MCP call and
+the resulting provider registration. It uses fake Lean and establishes only
+model-to-tool connectivity. Pull requests cannot trigger the paid job. Uploaded
+artifacts contain test reports, not participant homes, credentials or model
+transcripts. Runner provisioning and these credentials must be configured by
+the deployment operator; adding the workflow does not provision them.
+
+Locally, opt in with `PXC_LIVE_SHOWCASE=1` and run
+`exchange/tests/host/test_showcase_model_smoke.py`. Tests do not borrow your
+local login automatically: set `PXC_LIVE_CODEX_AUTH_JSON` to its path or supply
+`OPENAI_API_KEY`. Real authoring and a complete model-driven verified deployment
+still need a separate rehearsal against the actual presentation goal.

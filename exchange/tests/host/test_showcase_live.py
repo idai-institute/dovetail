@@ -142,6 +142,31 @@ async def test_live_controller_observes_actual_outputs_without_driving_or_approv
 
 
 @pytest.mark.asyncio
+async def test_live_restart_preserves_evidence_and_does_not_claim_a_fresh_fast_run(tmp_path, monkeypatch):
+    prior = {"phase": "complete", "negotiation": "neg", "agent_mode": "live-model", "elapsed_seconds": 80,
+             "updated_at": 10, "outputs": [{"run": 1, "output": "retained"}]}
+    path = tmp_path / "client-status.json"
+    path.write_text(json.dumps(prior))
+    before = path.read_bytes()
+    events = []
+
+    async def ready(*args):
+        pass
+
+    async def negotiation(*args):
+        return {"state": "closed", "neg_id": "neg"}
+
+    runner = SimpleNamespace(db=SimpleNamespace(one=lambda query: {"task_id": "task"}),
+                             task=lambda task: {"neg_ids": ["neg"]})
+    monkeypatch.setattr(showcase, "ready", ready)
+    monkeypatch.setattr(showcase, "negotiation", negotiation)
+    monkeypatch.setattr(showcase, "emit", lambda event, **values: events.append(values))
+    await showcase_live.client(tmp_path, runner, {}, time.monotonic() + 10)
+    assert path.read_bytes() == before
+    assert events == [{**prior, "retained_result": True}]
+
+
+@pytest.mark.asyncio
 async def test_wall_timeout_cancels_a_running_turn(tmp_path, capsys, monkeypatch):
     root = tmp_path / "world"
     assert initialize(root, capsys)[0] == 0

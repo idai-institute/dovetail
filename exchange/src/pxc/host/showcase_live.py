@@ -33,6 +33,8 @@ def live_configuration(root, config):
         path = root / "agents" / (actor + ".toml")
         agent = load_agent_config(path)
         agent.backends["negotiator"].timeout_s = config["turn_timeout"]
+        if agent.backends["negotiator"].kind == "codex":
+            agent.backends["negotiator"].options["api_key_env"] = "OPENAI_API_KEY"
         instructions = ("Interact through your Dovetail gateway. Do not read the other participant's files, "
                         "tokens, databases or private inputs. Never supply an operator review decision. ")
         if actor == CLIENT:
@@ -66,18 +68,23 @@ def budget_runner(runner, config):
 
 
 async def client(root, runner, config, deadline):
-    from .showcase import emit, negotiation, ready, record, turns
+    from .showcase import emit, negotiation, ready, read, record, turns
 
     started = time.monotonic()
     await ready(runner, min(deadline, time.monotonic() + 120))
     existing = runner.db.one("SELECT task_id FROM tasks ORDER BY created_at LIMIT 1")
     task = existing["task_id"] if existing else runner.queue_task(PROVIDER, config["task"], title="Live protocol showcase")
+    prior = read(root / "client-status.json") if (root / "client-status.json").is_file() else {}
     previous, seen_reviews = None, set()
     while time.monotonic() < deadline:
         row = runner.task(task) or {}
         identities = row.get("neg_ids") or []
         state = await negotiation(runner, identities[-1]) if identities else None
         if state:
+            if (state["state"] == "closed" and prior.get("phase") == "complete"
+                    and prior.get("negotiation") == state["neg_id"] and prior.get("agent_mode") == "live-model"):
+                emit("status", **prior, retained_result=True)
+                return
             if state["state"] != previous:
                 previous = state["state"]
                 record(root, "client", phase=previous, negotiation=state["neg_id"], lean=config["lean"],
