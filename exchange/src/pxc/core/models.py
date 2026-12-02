@@ -418,3 +418,5 @@ class ExecutableBuild(Model):
     diagnostics: str = ""
     log_path: str | None = None
     duration_s: float = 0.0
+    reused: bool = False
+    inputs_sha256: str | None = None

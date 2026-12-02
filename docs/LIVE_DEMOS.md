@@ -1,5 +1,8 @@
 # Live Dovetail demos
 
+For separate client/provider terminals and a comparison between authored and
+catalog protocols, see the [CLI showcases](CLI_SHOWCASES.md).
+
 The demo runner operates three real Dovetail nodes through the same typed tools
 an agent uses. Each participant has a separate identity, store, proof job and
 release. The operator can run the complete story or cast ballots individually

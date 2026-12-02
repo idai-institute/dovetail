@@ -45,5 +45,23 @@ async def test_a_package_failing_the_audit_never_runs(executor, exchange: FakeEx
 
 
 async def test_prepare_is_for_the_parties_only(executor):
+    assert (await call(executor, CLIENT, "prepare", exchange_url=EXCHANGE_URL, neg_id=NEG))["ok"]
     with pytest.raises(ToolCallError, match="not a party"):
         await call(executor, "carol", "prepare", exchange_url=EXCHANGE_URL, neg_id=NEG)
+
+
+async def test_cached_executable_cannot_reopen_a_closed_agreement(executor, exchange):
+    from pxc.core.models import State
+
+    assert (await call(executor, CLIENT, "prepare", exchange_url=EXCHANGE_URL, neg_id=NEG))["ok"]
+    exchange.set_state(NEG, State.CLOSED)
+    with pytest.raises(ToolCallError, match="closed"):
+        await call(executor, CLIENT, "open_run", exchange_url=EXCHANGE_URL, neg_id=NEG)
+
+
+async def test_prepared_persistent_evidence_is_revalidated_once_per_run(executor, lean):
+    lean.persistent_native_cache = True
+    assert (await call(executor, CLIENT, "prepare", exchange_url=EXCHANGE_URL, neg_id=NEG))["ok"]
+    for _ in range(2):
+        assert (await run_once(executor))["status"] == "completed"
+    assert sum(value[0] == "build_executable" for value in lean.calls) == 3

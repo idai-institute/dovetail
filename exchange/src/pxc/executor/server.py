@@ -169,11 +169,14 @@ class ExecutorServer:
                 "error": None if build.ok else "the package did not pass the native build and compiled-code audit"}
 
     async def _executable(self, package: Package, sha: str) -> ExecutableBuild:
-        """The audited native build of an agreed package, built once per executor process. A failed
-        build is not kept, so a later run retries it."""
+        """Reuse a locally audited executable after validating persistent cache inputs.
+
+        Toolkits without persistent evidence retain their process-local build. A
+        failed build is not kept, so a later run retries it.
+        """
         lock = self._builds.setdefault(sha, asyncio.Lock())
         async with lock:
-            if sha not in self._executables:
+            if sha not in self._executables or getattr(self.lean, "persistent_native_cache", False):
                 build = await asyncio.to_thread(self.lean.build_executable, package, sha, self.build_timeout_s)
                 if not build.ok:
                     log.warning("native build of package %s failed: %s", sha[:12], build.diagnostics[-2000:])
@@ -199,7 +202,8 @@ class ExecutorServer:
             raise ToolError(f"refused: cannot materialize the package: {error}") from None
         now = self.clock.now()
         self.store.set_materialized(key, now)
-        self._spawn(self._executable(package, sha))
+        if sha not in self._executables:
+            self._spawn(self._executable(package, sha))
         if not run.inputs_spec and self.store.start(key, now):
             self._spawn(self._execute(key))
         return self._view(self._get(run))
@@ -504,7 +508,8 @@ def _executable_view(build: ExecutableBuild) -> dict[str, Any] | None:
     if not build.ok:
         return None
     audit = {k: build.audit.get(k) for k in ("status", "axioms", "reachable", "core_externs", "core_modules")}
-    return {"sha256": build.sha256, "architecture": build.architecture, "audit": audit}
+    return {"sha256": build.sha256, "architecture": build.architecture, "audit": audit,
+            "reused": build.reused, "inputs_sha256": build.inputs_sha256, "duration_s": build.duration_s}
 
 
 def _iso(value: Any) -> str | None:
