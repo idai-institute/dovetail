@@ -298,7 +298,7 @@ class Service:
         if args.library is None and not (self.repository / "lakefile.lean").is_file():
             from .library_registry import Registry
             from .library_tools import RUNTIME_ENTRIES
-            profile = "ethereum-ballot-v1" if args.profile == "ethereum-ballot-v2" else args.profile
+            profile = "ethereum-ballot-v1" if args.profile in {"ethereum-ballot-v2", "ethereum-ballot-cached-v1"} else args.profile
             entry = next((name for name, value in RUNTIME_ENTRIES.items() if value == profile), None)
             require(entry is not None, "library_selection_required", "Choose a library source with library.install and include its lock in this project's specification.")
             installed = Registry(self).install("dovetail/" + entry)

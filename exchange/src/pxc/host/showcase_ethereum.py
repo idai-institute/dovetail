@@ -50,6 +50,7 @@ def initialize(args):
     root = args.dir.resolve()
     require(not root.exists() or (root.is_dir() and not any(root.iterdir())), "showcase_exists", "Use a new empty directory.")
     repository = (args.workspace or dovetail_source()).resolve()
+    quick = getattr(args, "verification", "independent") == "trusted-host-cache"
     require((repository / "ethereum/check.py").is_file(), "ethereum_backend_missing", "Choose a Dovetail checkout with the Ethereum proof backend.")
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
     root.chmod(0o700)
@@ -63,9 +64,11 @@ def initialize(args):
             service.close()
     config = {"schema_version": "dovetail-showcase-v1", "mode": "ethereum", "backend": "codex", "model": args.model,
               "lean": "real", "agent_mode": "stock-interactive-codex", "repository": str(repository),
-              "task": owner_text(args.task) or GOAL, "participants": roster, "accounts": accounts, "profile": PROFILE,
+              "task": owner_text(args.task) or GOAL, "participants": roster, "accounts": accounts,
+              "profile": "ethereum-ballot-cached-v1" if quick else PROFILE,
+              "verification_mode": "trusted-host-cache" if quick else "independent",
               "fork": "amsterdam", "choices": ["robustness", "latency", "privacy"],
-              "boundary": "Three live agents on one operator-controlled host. Each independently checks and deploys its release. The host, local EVM, RPC and disclosed proof foundations remain trusted. No public-network funds or automatic human reviews."}
+              "boundary": ("Three live agents explicitly trust this host's authenticated generic proof cache; they do not independently replay its proofs. Each checks runtime behavior, contract identity, ballots and its own deployment approvals." if quick else "Three live agents on one operator-controlled host. Each independently checks and deploys its release.") + " The host, local EVM, RPC and disclosed proof foundations remain trusted. No public-network funds or automatic human reviews."}
     atomic_write(root / "showcase.json", canonical(config))
     with room(root) as db:
         db.executescript("""
@@ -119,7 +122,7 @@ def invoke(root, actor, name, arguments, source_digest):
     if name in {"project.create", "project.import", "project.adopt"}:
         spec = arguments if name == "project.create" else arguments.get("spec", {})
         runtime = decode((root / "runtime.json").read_bytes())
-        require(spec.get("profile") == PROFILE and spec.get("participants") == config["participants"],
+        require(spec.get("profile") == config["profile"] and spec.get("participants") == config["participants"],
                 "showcase_roster_mismatch", "Use the pinned profile and authenticated three-participant roster from status.")
         parameters = spec.get("parameters", {})
         require(parameters.get("accounts") == config["accounts"] and parameters.get("rpc_url") == runtime["chain"]["rpc_url"]
@@ -146,7 +149,8 @@ def gateway(root, actor):
     async def status() -> dict[str, Any]:
         """Read your identity, authenticated roster, local chain and peer endpoints; no protocol action is performed."""
         runtime = decode((root / "runtime.json").read_bytes())
-        return {"actor": actor, "goal": config["task"], "participants": config["participants"], "profile": PROFILE,
+        return {"actor": actor, "goal": config["task"], "participants": config["participants"], "profile": config["profile"],
+                "verification_mode": config.get("verification_mode", "independent"),
                 "parameters": {"choices": config["choices"], "accounts": config["accounts"], "chain_id": 31337,
                                "rpc_url": runtime["chain"]["rpc_url"], "fork": config["fork"], "confirmations": 1},
                 "peers": [{"identity": name, "url": value["url"]} for name, value in runtime["nodes"].items() if name != actor],
@@ -236,8 +240,10 @@ def infrastructure(root):
 
 def prompt(actor, config):
     preference = {"alice": "robustness", "bob": "latency", "carol": "privacy"}[actor]
+    cache_instruction = ("Quick mode explicitly trusts the host's authenticated generic proof cache. You must inspect the host-cache evidence axis and disclose this reuse, never claim independent proof replay. Missing or stale cache is a blocker for the operator; never downgrade to another profile. Runtime tests, exact contract checks, ballots and your own approvals still run locally." if config.get("verification_mode") == "trusted-host-cache" else "Every participant performs its own independent proof replay.")
     return f"""You are {actor}, a live participant in Dovetail. {config['task']}
 Your research preference is {preference}; discuss the priorities and choose your own vote.
+{cache_instruction}
 
 Read AGENTS.md. All actions go through gateway MCP. Start with status, discover, and profiles.show.
 Inspect the profile's assumptions and guarantees. The owner authorizes this local test-chain demonstration,
@@ -249,7 +255,7 @@ Alice creates and exports a project. Others import the exported object, inspect 
 Each participant broadcasts its signed requirements approval; import peers' approvals. Alice then creates a
 candidate and exports the updated project. Every participant imports that SAME candidate and independently
 calls candidate.build with a stable unique idempotency key. Read operation schemas with discover before calling.
-Set timeout_seconds=3600 when creating the project; retain 2048 MiB and 200% CPU. Proof work is serialized.
+Set timeout_seconds={600 if config.get('verification_mode') == 'trusted-host-cache' else 3600} when creating the project; retain 2048 MiB and 200% CPU. Verification work is serialized.
 During a queued/running build, poll jobs.show and wait for peer messages. A wait of many minutes is normal.
 Do not treat progress, a peer receipt, or a compiled file as your own successful verification.
 
@@ -302,6 +308,15 @@ def diagnose(root, *, online=False):
             checks[tool] = True
         except DovetailError:
             checks[tool] = False
+    cache = None
+    if config.get("verification_mode") == "trusted-host-cache":
+        from pxc.dovetail import host_cache
+        try:
+            cache = host_cache.load(repository)["provenance"]
+            checks["trusted_host_cache"] = True
+        except DovetailError as error:
+            checks["trusted_host_cache"] = False
+            cache = {"error": error.payload()}
     if online:
         from .showcase_terminal import settings
         try:
@@ -311,7 +326,7 @@ def diagnose(root, *, online=False):
             checks["local_chain"] = RPC(chain["rpc_url"], 31337).probe()["chain_id"] == 31337
         except (OSError, DovetailError):
             checks["live_services"] = False
-    result = {"ready": all(checks.values()), "checks": checks, "online": online,
+    result = {"ready": all(checks.values()), "checks": checks, "online": online, "cache": cache,
               "boundary": "Prerequisite presence and optional local listeners only; agents must still verify and approve their own deployments."}
     require(result["ready"], "showcase_not_ready", "Resolve the failed prerequisites before presenting; run showcase setup --ethereum for missing build tools.", **result)
     return result

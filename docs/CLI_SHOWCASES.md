@@ -143,6 +143,50 @@ each terminal with `--resume`. The chain retains its RPC port, genesis identity,
 contracts and receipts; an occupied port or changed source must be resolved
 before resuming. Use a new world directory for a fresh demo.
 
+### Quick Ethereum with an explicitly trusted host cache
+
+Prepare the Ethereum workspace as above, then warm the host cache once. Warming
+runs the full independent verifier under the usual proof lock and 2 GiB limit;
+it is preparation work, not the live demonstration.
+
+```sh
+export DOVETAIL_HOST_PROOF_CACHE="$HOME/.cache/dovetail/host-proof-cache"
+uv run --project exchange dovetail showcase cache warm --workspace "$PWD"
+uv run --project exchange dovetail showcase cache status --workspace "$PWD"
+uv run --project exchange dovetail showcase init --mode ethereum \
+  --verification trusted-host-cache --workspace "$PWD" \
+  --dir "$HOME/.local/share/dovetail/terminal-ethereum-quick" --accept-demo-assumptions
+uv run --project exchange dovetail showcase terminals \
+  --dir "$HOME/.local/share/dovetail/terminal-ethereum-quick" --viewer-port 8783
+uv run --project exchange dovetail showcase tmux \
+  --dir "$HOME/.local/share/dovetail/terminal-ethereum-quick" --session dovetail-ethereum-quick
+tmux attach-session -t dovetail-ethereum-quick
+```
+
+The separate `ethereum-ballot-cached-v1` profile requires the signed assumption
+`trusted-host-proof-cache` and supports local chain 31337 only. Agents inspect
+the cache provenance in their receipts. The dashboard explicitly labels the
+proof source as a trusted host cache; it never presents reuse as independent
+participant replay. The existing `ethereum-ballot-v2` profile always replays its
+proofs, even when a host cache is present.
+
+Reuse covers generic kernel proofs, the compiled-call audit and exact-bytecode
+proofs. Each participant still runs native and EVM regressions, binds its exact
+specification and candidate, approves its own release and transactions, checks
+the deployed code and roster, exchanges signed ballots and checks finalization.
+No protocol proposal, approval or ballot is created by cache preparation.
+
+The owner-only cache authenticates its contents with a private host key. Its
+identity includes source content, policy, dependency and foundation sources,
+native inputs and actual Lean toolchain binaries; file timestamps are not evidence.
+The original reports retain compiled-artifact hashes. Quick checks consume those
+authenticated reports, not the mutable compiled proof imports; rebuilding an
+unused `.olean` alone does not invalidate their mathematical result. Missing,
+tampered or stale entries fail closed and direct the operator to warm the cache.
+They never trigger a silent long replay or a profile downgrade. Keep the same
+cache environment setting in the operator shell; the tmux launcher forwards it
+to services. Do not copy another host's cache as independent proof evidence.
+
 ### Live observability
 
 The dashboard starts with terminal services and refreshes every two seconds.

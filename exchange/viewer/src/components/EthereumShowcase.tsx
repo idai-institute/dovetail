@@ -36,6 +36,7 @@ export function EthereumShowcase({ runName, state }: { runName: string; state: O
       {participant.projects.map((project: Obj) => <details key={project.id}><summary>{project.id} · specification <Digest sha={project.spec_digest} /></summary><Tree value={project.specification} /></details>)}
       {participant.jobs.map((job: Obj) => <div key={job.id}>
         <p><b>{job.kind}: {job.state}</b>{job.progress && <> · {job.progress.stage} {job.progress.completed_modules ?? ""}{job.progress.total_modules ? `/${job.progress.total_modules}` : ""}</>}</p>
+        {job.result?.receipt?.axes?.["host-cache"] && <p><b>Proof source: trusted host cache.</b> Generic proofs were reused; this participant did not independently replay them.</p>}
         <details><summary>Proof receipt, progress and errors</summary><Tree value={job} /></details>
       </div>)}
       {participant.deployments.map((deployment: Obj) => <p key={deployment.id}>Local deployment: {deployment.state} · <Digest sha={deployment.release_digest} /></p>)}
