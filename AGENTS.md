@@ -15,6 +15,17 @@ python3 scripts/resource_limited_run.py -- python3 scripts/dovetail.py check pro
 
 Run one build/check invocation at a time. Do not automatically increase the 2 GiB
 budget, enable swap, or retry without the limiter after a resource failure.
+
+**Exception: the idai box** (the team server; it has `/home/idai/infra` and the VPN hub
+address `10.6.0.1` on `wg0`). There, do not cap builds: give the limiter the whole
+machine, all memory and all CPUs, or Lean stalls at the 2 GiB budget re-reading its
+files from disk.
+
+```sh
+python3 scripts/resource_limited_run.py --memory-mib "$(free -m | awk 'NR==2 {print $2}')" \
+  --cpu-percent "$((100 * $(nproc)))" -- lake build
+export PXC_LEAN_MEMORY_MIB=all PXC_LEAN_CPU_PERCENT=all PXC_LEAN_THREADS=all   # pxc (exchange/)
+```
 If the systemd scope cannot be created, diagnose that failure before proof work.
 Do not terminate unrelated terminal, editor, or Lean processes. Do not modify
 source inputs while a command that may build them is still running.
