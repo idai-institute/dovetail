@@ -35,7 +35,8 @@ HERE = Path(__file__).resolve().parent
 DEFAULT_BINARY = HERE.parent / '.lake/build/bin/dovetail-auctions'
 STATIC = {'/': ('index.html', 'text/html; charset=utf-8'),
           '/app.js': ('app.js', 'text/javascript; charset=utf-8'),
-          '/style.css': ('style.css', 'text/css; charset=utf-8')}
+          '/style.css': ('style.css', 'text/css; charset=utf-8'),
+          '/theme.js': ('theme.js', 'text/javascript; charset=utf-8')}
 VALUE_OPTIONS = {'bids', 'costs', 'values', 'faults', 'buyer', 'seller', 'value', 'cost',
                  'bound', 'participants', 'resources', 'needs', 'preset'}
 FLAG_OPTIONS = {'compare-gsp'}
@@ -129,6 +130,20 @@ class Handler(BaseHTTPRequestHandler):
         self.send_json(403, {'error': 'request refused: unexpected Host header'})
         return True
 
+    def body_length(self, maximum):
+        """The Content-Length of a request body, or None after sending a refusal."""
+        try:
+            length = int(self.headers.get('Content-Length', 0))
+        except ValueError:
+            length = -1
+        if length < 0:
+            self.send_json(400, {'error': 'request refused: bad Content-Length'})
+            return None
+        if length > maximum:
+            self.send_json(413, {'error': 'request too large'})
+            return None
+        return length
+
     def send(self, code, body, content_type):
         data = body if isinstance(body, bytes) else body.encode()
         self.send_response(code)
@@ -170,9 +185,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(403, {'error': 'request refused: run requested by another web page'})
         if self.headers.get('Content-Type', '').split(';')[0].strip().lower() != 'application/json':
             return self.send_json(415, {'error': 'request refused: the body must be application/json'})
-        length = int(self.headers.get('Content-Length', 0))
-        if length > MAX_BODY:
-            return self.send_json(413, {'error': 'request too large'})
+        length = self.body_length(MAX_BODY)
+        if length is None:
+            return
         try:
             request = json.loads(self.rfile.read(length) or b'{}')
             self.send_json(200, self.program.run(request))

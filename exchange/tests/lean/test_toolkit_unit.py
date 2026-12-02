@@ -619,6 +619,8 @@ def cached_native(kit, ws, monkeypatch):
     monkeypatch.delenv("LEAN_SRC_PATH", raising=False)
     monkeypatch.delenv("LEAN_SYSROOT", raising=False)
     monkeypatch.delenv("ELAN_TOOLCHAIN", raising=False)
+    monkeypatch.delenv("LD_LIBRARY_PATH", raising=False)
+    monkeypatch.delenv("LD_PRELOAD", raising=False)
     (ws / "lean-toolchain").write_text("leanprover/lean4:v4.34.1\n")
     (ws / "lakefile.lean").write_text("import Lake\n")
     (ws / "lake-manifest.json").write_text('{"version":"1.2.0","packages":[]}\n')
@@ -723,9 +725,11 @@ def test_native_cache_rejects_source_changes_during_build(kit, ws, monkeypatch, 
     assert not build.ok and "changed during" in build.diagnostics
 
 
-def test_native_cache_does_not_skip_checks_for_overridden_search_paths(ws, cached_native, monkeypatch):
+@pytest.mark.parametrize("variable", ["LEAN_PATH", "LEAN_SRC_PATH", "LEAN_SYSROOT", "ELAN_TOOLCHAIN",
+                                     "LD_LIBRARY_PATH", "LD_PRELOAD"])
+def test_native_cache_does_not_skip_checks_for_overridden_search_paths(ws, cached_native, monkeypatch, variable):
     package, _, _, _ = cached_native
-    monkeypatch.setenv("LEAN_PATH", "/another/source/tree")
+    monkeypatch.setenv(variable, "/another/source/tree")
     with pytest.raises(OSError, match="external Lean"):
         native_cache.inputs(ws, package)
 

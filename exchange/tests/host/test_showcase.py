@@ -8,6 +8,7 @@ import subprocess
 import sys
 import time
 from types import SimpleNamespace
+from pathlib import Path
 
 import pytest
 
@@ -24,7 +25,12 @@ def command(*args):
 
 def invoke(*args):
     result = subprocess.run(command(*args), capture_output=True, text=True, timeout=100)
-    assert result.returncode == 0, result.stdout + result.stderr
+    diagnostic = ""
+    if result.returncode and "--dir" in args:
+        path = Path(args[args.index("--dir") + 1]) / "showcase-error.log"
+        if path.is_file():
+            diagnostic = path.read_text()
+    assert result.returncode == 0, result.stdout + result.stderr + diagnostic
     return result
 
 
@@ -32,10 +38,10 @@ def status(root, role="client"):
     return json.loads((root / (role + "-status.json")).read_text())
 
 
-def start(root):
+def start(root, env=None):
     handle = (root / "provider-test.log").open("a")
     process = subprocess.Popen(command("agent", "provider", "--dir", root, "--timeout", "120"),
-                               stdout=handle, stderr=handle, env=dict(os.environ))
+                               stdout=handle, stderr=handle, env=dict(os.environ) if env is None else env)
     process.output_handle = handle
     return process
 
@@ -92,6 +98,46 @@ def test_failed_scripted_turn_stops_with_an_actionable_error():
         turns([SimpleNamespace(trigger="posed", neg_id="n", ok=False, final_text="", error="proof rejected")])
     assert failure.value.code == "showcase_agent_failed"
     assert failure.value.details["error"] == "proof rejected"
+
+
+@pytest.mark.parametrize("pending", [None, {"status": "failed"}])
+def test_exhausted_serving_retry_stops(pending):
+    from pxc.host.showcase import turns
+
+    runner = SimpleNamespace(config=SimpleNamespace(role="provider", policy=SimpleNamespace(serve_runs="auto")),
+                             db=SimpleNamespace(one=lambda *args: pending))
+    record = SimpleNamespace(trigger="run_opened", neg_id="n", ok=False, final_text="", error="unavailable",
+                             exchange_id="ex", event_ids=[1])
+    with pytest.raises(DovetailError, match="scripted agent turn failed"):
+        turns([record], runner)
+
+
+def test_provider_retries_when_executor_has_not_observed_run(tmp_path):
+    root = tmp_path / "demo"
+    invoke("init", "--dir", root, "--mode", "library", "--lean", "fake", "--accept-demo-assumptions")
+    hooks = tmp_path / "hooks"
+    hooks.mkdir()
+    (hooks / "sitecustomize.py").write_text(
+        "from pxc.executor.server import ExecutorServer, ToolError\n"
+        "original = ExecutorServer.run_status\n"
+        "pending = True\n"
+        "def status(self, caller, *args, **kwargs):\n"
+        "    global pending\n"
+        "    if caller == 'bob' and pending:\n"
+        "        pending = False\n"
+        "        raise ToolError('executor has not observed the opened run yet')\n"
+        "    return original(self, caller, *args, **kwargs)\n"
+        "ExecutorServer.run_status = status\n")
+    environment = dict(os.environ)
+    environment["PYTHONPATH"] = str(hooks) + os.pathsep + environment.get("PYTHONPATH", "")
+    provider = start(root, environment)
+    try:
+        invoke("agent", "client", "--dir", root, "--timeout", 90)
+        assert status(root)["phase"] == "complete"
+        assert len(status(root)["outputs"]) == 2
+        assert '"event": "retry"' in (root / "provider-test.log").read_text()
+    finally:
+        stop(provider)
 
 
 def test_setup_selects_only_showcase_modules_and_handles_interrupts(tmp_path, monkeypatch, capsys):

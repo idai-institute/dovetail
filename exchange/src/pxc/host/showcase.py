@@ -113,10 +113,17 @@ def record(root: Path, role: str, **values):
     emit("status", **value)
 
 
-def turns(records):
+def turns(records, runner=None):
     for value in records:
         emit("turn", trigger=value.trigger, negotiation=value.neg_id, ok=value.ok,
              message=value.final_text, error=value.error)
+        if (not value.ok and runner is not None and value.trigger == "run_opened"
+                and runner.config.role == "provider" and runner.config.policy.serve_runs == "auto"):
+            pending = [runner.db.one("SELECT status FROM pending WHERE exchange_id = ? AND event_id = ?",
+                                     (value.exchange_id, event_id)) for event_id in value.event_ids]
+            if pending and all(row and row["status"] == "pending" for row in pending):
+                emit("retry", trigger=value.trigger, negotiation=value.neg_id, error=value.error)
+                continue
         require(value.ok, "showcase_agent_failed", "A scripted agent turn failed; inspect its transcript before resuming.",
                 trigger=value.trigger, negotiation=value.neg_id, error=value.error)
 
@@ -261,7 +268,7 @@ async def client(root, runner, config, args, deadline):
                    elapsed_seconds=round(time.monotonic() - started, 3), lean=config["lean"],
                    human_semantic_review=False)
             return
-        turns(await runner.run_once(timeout_s=0.1))
+        turns(await runner.run_once(timeout_s=0.1), runner)
         if state and config["mode"] == "authored":
             await reviews(runner, await negotiation(runner, state["neg_id"]), scenario)
         require((runner.task(task) or {}).get("status") != "failed", "showcase_agent_failed", "The client task failed; inspect its retained transcript.")
@@ -317,7 +324,7 @@ async def participate(root, runner, config, args, deadline, host):
         turns([await runner.run_turn(exchange_id=None, neg_id=None, trigger="startup", event_ids=[],
                                       session_key=PROVIDER + ":startup", prompt="Publish your provider card.")])
         while time.monotonic() < deadline and not first.should_exit and not second.should_exit:
-            turns(await runner.run_once(timeout_s=0.1))
+            turns(await runner.run_once(timeout_s=0.1), runner)
             await asyncio.sleep(0.1)
         await executor.drain()
     record(root, "provider", phase="stopped", lean=config["lean"])

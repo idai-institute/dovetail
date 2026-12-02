@@ -50,7 +50,8 @@ def copy_cache(source, target, executable_targets=None):
             if path.is_symlink():
                 destination.symlink_to(os.path.relpath(target / path.resolve().relative_to(source), output))
             elif "build" in relative.parts and name.endswith(immutable) and source.stat().st_dev == target.stat().st_dev:
-                # keep: Lean outputs are replaced atomically; Lake traces and mutable linker outputs remain private.
+                # keep: pinned Lake's Module.buildLean unlinks these outputs before rebuilding.
+                # Traces and mutable linker outputs remain private.
                 os.link(path, destination)
             else:
                 shutil.copy2(path, destination)
