@@ -67,6 +67,10 @@ class McpClient:
             raise ToolCallError(tool, str(result_json(result)))
         return result_json(result)
 
+    async def tools(self) -> list[tuple[str, str]]:
+        assert self._client is not None
+        return [(tool.name, tool.description or "") for tool in (await self._client.list_tools()).tools]
+
     async def tool_names(self) -> list[str]:
         assert self._client is not None
         return [tool.name for tool in (await self._client.list_tools()).tools]

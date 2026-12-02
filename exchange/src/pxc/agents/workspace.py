@@ -22,7 +22,7 @@ import shutil
 from pathlib import Path
 
 from pxc.core.config import PROJECT_ROOT, AgentConfig, dovetail_workspace
-from pxc.core.lean_api import module_prefix, neg_token
+from pxc.core.lean_api import module_prefix, neg_token, relative_dir
 
 from .common import AgentPaths, mine_area, mine_target
 
@@ -41,6 +41,11 @@ def prepare_workspace(config: AgentConfig, skills_root: Path | None = None) -> P
     for tool in (".claude", ".codex"):
         (workspace / tool).mkdir(exist_ok=True)
         _symlink(workspace / tool / "skills", Path("..") / ".agents" / "skills")
+    if config.lean == "none":
+        target = config.state_dir / "lean" / relative_dir(config.agent_id, mine_area(config.role))
+        target.mkdir(parents=True, exist_ok=True)
+        _symlink(workspace / "mine", target)
+        return workspace
     tree = dovetail_workspace()
     _symlink(workspace / "dovetail", tree)
     target = mine_target(config)
@@ -134,6 +139,14 @@ def render_agents_md(config: AgentConfig) -> str:
             "with `h : Within <client entitlement> <ceiling>` (`Dovetail.Exchange.DataAccess.Policy`). If the "
             "client's entitlement reveals more than the ceiling, no proof exists: decline with code "
             "`exceeds_ceiling`, or ask the client to restate its spec within the ceiling.\n")
+    if config.lean == "none":
+        instructions += (
+            "\n## No local Lean (your owner's setting)\n"
+            "This machine has no Lean and no Dovetail tree, so you cannot write, compile or check Lean. "
+            "State every request as a library entry: `library_search`, then `draft_spec(provider, title, "
+            "english, library_entry=..., params=...)`. The gateway accepts a proposal only when the trusted "
+            "library vouches for that exact package; if `verify_proposal` says it does not, counter asking "
+            "for the library's reference package or decline. Ignore the Lean-writing parts of the skills.\n")
     clients = ""
     if role == "provider":
         clients = (f"- Clients served: {listing(policy.trusted_clients, 'anyone not banned')}; "

@@ -57,6 +57,13 @@ class HostConfig(Model):
     secrets: list[str] = Field(default_factory=list)
     lean: Literal["real", "fake"] = "real"
     dovetail_workspace: str | None = None
+    open_registration: int = 0
+    shared_agents: list[str] = Field(default_factory=list)
+    trial_agent: str | None = None
+
+    def shared_ids(self) -> frozenset[str]:
+        """Ids anyone may use with a self-made token: `shared_agents` plus the hosted `/try` client."""
+        return frozenset(self.shared_agents) | ({self.trial_agent} if self.trial_agent else set())
 
 
 def token_env(agent: str, exchange_id: str) -> str:

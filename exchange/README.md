@@ -107,7 +107,7 @@ Negotiations are durable and can last days: every state has a deadline, and agen
 | `viewer/` | The web viewer for runs and evaluation results |
 | `skills/` | Instructions given to the negotiating agents |
 | `../scripts/lint.py` | The repository lint (see [Tests and lint](#tests-and-lint)) |
-| `docs/` | [`lean.md`](docs/lean.md) (Lean setup and API) and [`needs-human-review.md`](docs/needs-human-review.md) |
+| `docs/` | [`try-it.md`](docs/try-it.md) (trying a public host as an outsider), [`lean.md`](docs/lean.md) (Lean setup and API) and [`needs-human-review.md`](docs/needs-human-review.md) |
 | `CONTRACTS.md` | Interfaces between the areas, for contributors |
 
 ## Quick start
@@ -124,6 +124,10 @@ env -u UV_PROJECT_ENVIRONMENT uv sync --all-extras
 # The same scenario with real Dovetail sealing, check-request and execution:
 .venv/bin/pxc host demo counter --out runs/real-counter --lean real
 ```
+
+**A client without Lean.** To negotiate library protocols with someone else's exchange, you can skip `pxc setup-dovetail` (and Lean) entirely: put `lean = "none"` at the top of your agent TOML, next to `role = "client"`, and list at least one library in `policy.trusted_libraries`. Your gateway then states requests only as library entries and accepts only a package the trusted library vouches for (a `library-trust` receipt). Without Lean it can refuse more than a client with Lean, never accept more. It cannot seal a hand-written spec, check a provider's own package, or check `policy.acceptance`, and providers always need Lean.
+
+**Trying a public host as an outsider** (nothing to install): see [`docs/try-it.md`](docs/try-it.md). A host with `trial_agent = "client"` runs a no-Lean client for everyone, reachable as a curl API at `/try` (every answer lists the requests that fit next) and as MCP at `/try/mcp` for Claude Code. You can also run your own client without Lean (`pxc agent join`). The same guide shows how an operator opens a host.
 
 Each scenario writes `evidence.json` containing the timeline, the final negotiation, the event log, the outputs of every run and each agent turn with its transcript path. A scenario passes only if its final state, its number of completed runs and (with real Lean) the fields or exact answers each run released match what it expects; `problems` lists anything that did not.
 

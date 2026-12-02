@@ -129,7 +129,7 @@ class ClaudeBackend:
             tools=tools,
             allowed_tools=allowed,
             disallowed_tools=list(self.options.get("disallowed_tools", ["Bash", "WebFetch", "WebSearch"]))
-            + self.private_path_rules(state_dir),
+            + self.private_path_rules(state_dir, request.extra.get("config_path")),
             permission_mode="dontAsk",
             resume=resume_id,
             add_dirs=[str(p) for p in request.extra.get("writable_dirs", [])],
@@ -144,12 +144,15 @@ class ClaudeBackend:
         return ClaudeAgentOptions(**kwargs)
 
     @staticmethod
-    def private_path_rules(state_dir: Path) -> list[str]:
+    def private_path_rules(state_dir: Path, config_path: str | Path | None = None) -> list[str]:
         """Deny file tools on the party's private state: CLI configs (which hold the gateway env),
-        the gateway's and runner's databases, and the project's .env."""
+        the gateway's and runner's databases, the project's .env and the tokens next to the agent
+        config (`<config>.env`, written by `pxc agent token` / `join`)."""
         state = Path(state_dir).resolve()
         paths = [f"{state}/claude/**", f"{state}/codex/**", f"{state}/*.db", f"{state}/*.db-*",
                  f"{PROJECT_ROOT}/.env"]
+        if config_path:
+            paths.append(str(Path(config_path).resolve().with_suffix(".env")))
         return [f"{tool}(/{path})" for path in paths for tool in ("Read", "Edit")]
 
     def _query_fn(self) -> QueryFn:

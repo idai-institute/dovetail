@@ -63,3 +63,14 @@ def test_refuses_to_replace_real_directory(make_config, skills_root: Path):
     (ws / "mine").mkdir(parents=True)
     with pytest.raises(FileExistsError):
         prepare_workspace(config, skills_root)
+
+
+def test_client_without_lean_needs_no_dovetail_tree(make_config, skills_root: Path, tmp_path: Path,
+                                                    monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("PXC_DOVETAIL_WORKSPACE", str(tmp_path / "absent"))
+    config, _ = make_config("alice", "client")
+    config = config.model_copy(update={"lean": "none"})
+    ws = prepare_workspace(config, skills_root)
+    assert not (ws / "dovetail").exists()
+    assert (ws / "mine").resolve() == (config.state_dir / "lean/Dovetail/Exchange/Requests/alice").resolve()
+    assert "No local Lean" in (ws / "AGENTS.md").read_text()

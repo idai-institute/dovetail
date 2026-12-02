@@ -5,6 +5,7 @@ import argparse
 import logging
 import os
 import sys
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from ..core.config import dovetail_workspace, load_agent_config, load_env
@@ -32,7 +33,14 @@ def build(config_path: str, fake_lean: bool = False) -> Gateway:
     """The gateway `serve` runs; the scripted backend can also use it in-process."""
     from .server import Gateway, default_library_catalog
     load_env()
-    return Gateway(load_agent_config(config_path), make_lean(fake_lean), library_catalog=default_library_catalog())
+    load_env(Path(config_path).with_suffix(".env"))
+    config = load_agent_config(config_path)
+    if config.lean == "none" and not fake_lean:
+        from ..core.nolean import NoLeanToolkit
+        lean: LeanToolkit = NoLeanToolkit(config.state_dir / "lean")
+    else:
+        lean = make_lean(fake_lean)
+    return Gateway(config, lean, library_catalog=default_library_catalog())
 
 
 def in_process_server(spec: McpServerSpec) -> MCPServer | None:

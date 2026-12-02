@@ -703,6 +703,9 @@ class Gateway:
             if previous is None or previous.library is None:
                 raise ToolError("params need a library_entry (the previous version is not a library spec)")
             library_entry = previous.library.entry_id
+        if not library_entry and self.config.lean == "none":
+            raise ToolError('this gateway runs without Lean (lean = "none"), so it cannot seal a hand-written '
+                            "spec: find a library entry with library_search and pass it as library_entry")
         if library_entry:
             if lean_text is not None:
                 raise ToolError("pass either library_entry/params or lean_text, not both")
@@ -726,10 +729,11 @@ class Gateway:
                                 "a library_entry) before sealing")
             source = SpecSource(module=module, declaration=f"{module}.specification", files=files)
         source_sha = digest(source)
-        compiled = await asyncio.to_thread(self.lean.compile, source.module)
         seal: SealResult | None = None
-        problem = "" if compiled.ok else _clip(compiled.diagnostics, 4000)
-        if compiled.ok:
+        no_lean = self.config.lean == "none"
+        compiled = None if no_lean else await asyncio.to_thread(self.lean.compile, source.module)
+        problem = "" if compiled is None or compiled.ok else _clip(compiled.diagnostics, 4000)
+        if compiled is not None and compiled.ok:
             try:
                 seal = await asyncio.to_thread(self.lean.seal_spec, source.module, source.declaration,
                                                self._seal_path(neg_id, version, "self"))
@@ -753,7 +757,10 @@ class Gateway:
                                "declaration": source.declaration, "files": sorted(source.files),
                                "source_sha256": source_sha, "seal_sha256": seal.sha256 if seal else None,
                                "library": source.library.model_dump() if source.library else None}
-        if seal is None:
+        if no_lean:
+            out["note"] = ('no local Lean (lean = "none"): a package for this spec is accepted only when the '
+                           "trusted library vouches for it")
+        elif seal is None:
             out["warning"] = ("this library spec could not be sealed locally; packages for it can only be "
                               f"accepted through the library-trust rule ({problem})")
         return out
@@ -857,6 +864,12 @@ class Gateway:
             else:
                 notes.append(f"library-trust rule does not apply: {how if trusted is None else 'digest differs'}")
         if receipt is None:
+            if self.config.lean == "none":
+                self.store.audit("verify_proposal", neg_id, False, ["no local Lean", *notes], round=round_,
+                                 package_sha256=sha)
+                raise ToolError('this gateway runs without Lean (lean = "none") and the trusted library does not '
+                                "vouch for this package (" + "; ".join(notes) + "). Counter asking for the "
+                                "library's reference package (propose_library), or decline.")
             if stored.seal is None:
                 raise ToolError("no local seal for this spec and the library-trust rule does not apply: "
                                 + "; ".join(notes))
