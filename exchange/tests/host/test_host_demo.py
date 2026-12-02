@@ -108,3 +108,27 @@ def test_scenario_discovery_does_not_read_auction_assets(monkeypatch):
     assert {"library", "auction", "combinatorial"} <= loaded.SCENARIOS.keys()
     with pytest.raises(FileNotFoundError):
         loaded.SCENARIOS["auction"].inputs()
+
+
+def test_a_published_world_uses_its_public_url_everywhere(tmp_path: Path):
+    """An agreement names its executor and a run names its exchange by URL, and the client's gateway and the
+    executor refuse any other URL than their own configuration's: behind a proxy, every party and the executor
+    must use the public URL (the box's first public world stalled at accept, then at start_run, without this)."""
+    import tomllib
+
+    from pxc.host.world import init_world
+    public = "https://idai.example.ts.net"
+    init_world(tmp_path / "w", backend="axonhub", lean="fake", port=8705, executor_port=8706,
+               public_url=public + "/")
+    world = tmp_path / "w"
+    host = tomllib.loads((world / "host.toml").read_text())
+    assert host["host"] == "127.0.0.1" and host["port"] == 8705
+    for agent in ("alice", "bob"):
+        conf = tomllib.loads((world / "agents" / f"{agent}.toml").read_text())
+        assert conf["library_url"] == f"{public}/library/mcp"
+        assert all(e["url"].startswith(f"{public}/exchange") for e in conf["exchanges"])
+        assert [e["url"] for e in conf["executors"]] == [f"{public}/executor/mcp"]
+    executor = tomllib.loads((world / "executor.toml").read_text())
+    assert executor["port"] == 8706
+    assert all(e.startswith(f"{public}/exchange") for e in executor["exchanges"])
+    assert "127.0.0.1" not in "".join(p.read_text() for p in (world / "agents").glob("*.toml"))
