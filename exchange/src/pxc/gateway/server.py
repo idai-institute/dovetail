@@ -520,9 +520,21 @@ class Gateway:
             return endpoint, await self.xcall(endpoint, "wait_events", after=self.store.cursor(endpoint.exchange_id),
                                               timeout_s=timeout, limit=100)
 
-        results = await asyncio.gather(*(poll(e) for e in self.config.exchanges), return_exceptions=True)
+        tasks = [asyncio.create_task(poll(e)) for e in self.config.exchanges]
+        pending = set(tasks)
+        try:
+            while pending:
+                done, pending = await asyncio.wait(pending, return_when=asyncio.FIRST_COMPLETED)
+                if any(not task.cancelled() and (task.exception() or task.result()[1].get("events")) for task in done):
+                    break
+        finally:
+            for task in pending:
+                task.cancel()
+            results = await asyncio.gather(*tasks, return_exceptions=True)
         events, errors = [], []
         for item in results:
+            if isinstance(item, asyncio.CancelledError):
+                continue
             if isinstance(item, BaseException):
                 errors.append(str(item))
                 continue

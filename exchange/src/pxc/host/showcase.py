@@ -63,6 +63,8 @@ def configure(commands):
     review.add_argument("--dir", type=Path, required=True)
     review.add_argument("--role", choices=["client", "provider"], default="client")
     review.add_argument("--note", default="")
+    from .showcase_terminal import configure as terminal_commands
+    terminal_commands(actions)
 
 
 def emit(event: str, **values):
@@ -394,6 +396,9 @@ def run(args):
 def dispatch(args):
     for name in ("httpx", "httpx2", "mcp", "mcp.server", "mcp.client"):
         logging.getLogger(name).setLevel(logging.WARNING)
+    if args.showcase_action in {"terminals", "services", "terminal", "tmux"}:
+        from .showcase_terminal import dispatch as terminal_dispatch
+        return terminal_dispatch(args)
     if args.showcase_action == "setup":
         from pxc.lean.workspace import setup
         report = setup(workspace=args.workspace, exchange_targets=MODULES,
