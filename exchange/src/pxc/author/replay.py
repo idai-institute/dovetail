@@ -64,6 +64,8 @@ class ReplayCoder(Coder):
         backend = run.get("backend") or run.get("coder") or ""
         super().__init__(f"replay:{backend}", coder_spec(backend))
         self.turns, self.recorded, self.where = list(run.get("transcript", [])), recorded_namespace, where
+        # keep: whole names only, so another entry whose namespace merely starts with the recorded one is not rewritten.
+        self.pattern = re.compile(re.escape(recorded_namespace) + r"(?![A-Za-z0-9_'])")
 
     def turn(self, system: str, user: str, history: list[dict], tools: list[ToolSpec]) -> Reply:
         if not self.turns:
@@ -72,7 +74,7 @@ class ReplayCoder(Coder):
         current = found.group(1) if found else self.recorded
 
         def swap(text: str) -> str:
-            return text.replace(self.recorded, current)
+            return self.pattern.sub(lambda _: current, text)
 
         recorded = self.turns.pop(0)
         calls = [ToolCall(call["id"], call["name"], swap(call["arguments"])) for call in recorded.get("calls", [])]

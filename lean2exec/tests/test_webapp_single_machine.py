@@ -9,11 +9,14 @@ webapp/single-machine/server.py.
   bids after the end or after a cancellation are refused.
 - Every auction type runs with every participant at the top of the range, and with
   everyone abstaining where allowed, so the server's ranges match the program's.
-- Requests from other web pages, foreign Host headers and non-JSON bodies are refused.
+- Requests from other web pages, foreign Host headers, non-JSON bodies and a bad
+  Content-Length are refused.
+- An auction whose program cannot be run fails; it does not stay running.
 
 Usage: python3 tests/test_webapp_single_machine.py
 """
 import http.client
+import importlib.util
 import json
 import socket
 import subprocess
@@ -187,6 +190,9 @@ def main():
                 ({**good, 'Origin': f'http://localhost:{port}', 'Host': f'localhost:{port}'}, 200, 'own origin')]:
             got, body = raw(port, 'POST', link if code != 200 else '/api' + a['seats'][1]['link'], headers, '{"value": 1}')
             ok(got == code, f'{why}: {got} {body[:200]}')
+        for length in ['-1', 'many']:
+            got, body = raw(port, 'POST', link, {**good, 'Content-Length': length})
+            ok(got == 400 and b'bad Content-Length' in body, f'Content-Length {length}: {got} {body[:200]}')
         got, _ = raw(port, 'GET', '/api/meta', {'Host': 'evil.example'})
         ok(got == 403, f'GET with a foreign Host: {got}')
         code, p = call(base, link)
@@ -194,6 +200,22 @@ def main():
     finally:
         server.terminate()
         server.wait(timeout=10)
+
+    spec = importlib.util.spec_from_file_location('auctions_under_test', PACKAGE / 'webapp/single-machine/server.py')
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    class Unrunnable:
+        def run(self, request):
+            raise OSError('the executable is gone')
+
+    stuck = mod.new_auction('bandwidth', 'stuck')
+    for seat in stuck['seats']:
+        seat.update(submitted=True, value=1)
+    stuck['status'] = 'running'
+    mod.settle(Unrunnable(), stuck)
+    ok(stuck['status'] == 'failed' and 'could not be run: the executable is gone' in stuck['result']['error'],
+       f'an auction whose program cannot be run fails instead of staying running: {stuck}')
     print(f'Passed: {checks} multi-participant demo checks.')
 
 

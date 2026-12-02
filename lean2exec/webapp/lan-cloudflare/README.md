@@ -60,6 +60,12 @@ Options:
 - `--no-browser`: don't open the host link in the browser.
 - `--public-url https://NAME`: use a tunnel you run yourself, for example a named
   Cloudflare tunnel on your own domain, instead of starting a quick one.
+- `--client-header NAME`: the header in which the tunnel names the real client, used
+  for the rate limit. The default, `CF-Connecting-IP`, is right for any Cloudflare
+  tunnel: Cloudflare sets it itself. If your `--public-url` tunnel is not Cloudflare's,
+  a client could send that header and pick its own rate-limit identity, so name the
+  header your tunnel sets, or pass `--client-header ''`: all clients then share one
+  limit.
 
 The laptop must stay on and awake while an auction runs.
 
@@ -110,7 +116,8 @@ finds the address can, so the server also:
 - **requires the host key** to create auctions. Participants can only see and use
   their own links. Each link is a random 128-bit token, and the host key is 192 bits.
 - **limits each client** to 240 requests a minute, identified by Cloudflare's
-  `CF-Connecting-IP` header. An open page polls 40 times a minute.
+  `CF-Connecting-IP` header (see `--client-header` for other tunnels). An open page
+  polls 40 times a minute.
 - **forgets auctions** 24 hours after their creation, along with their links.
 - **accepts only its public address** as Host, and only its `https://` address as
   Origin. It refuses changes requested by any other web page.
