@@ -46,7 +46,10 @@ Installation downloads sources without executing their Lake files. Optional
 `--prepare` builds the common audit and native runtime tools under the local
 2 GiB process-tree limit, one invocation at a time. It can reuse a compatible
 local dependency cache while keeping mutable build files private. A cold install
-needs network access to obtain the pinned Lean dependencies. The Linux systemd
+needs network access to obtain the pinned Lean dependencies. Preparation runs
+the selected library's Lake configuration with the caller's permissions, so its
+build sources must be trusted. Authored candidate proofs subsequently run in a
+separate sandbox. The Linux systemd
 user session, Elan/Lean and Bubblewrap prerequisites still apply. The Python
 wheel includes the registry client, public trust root and resource limiter;
 it does not include Lean or Mathlib. Preparing the Ethereum entry also prepares
