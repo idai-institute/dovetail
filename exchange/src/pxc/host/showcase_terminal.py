@@ -7,6 +7,7 @@ import os
 import re
 import shlex
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -176,16 +177,39 @@ async def services(root):
                           make_lean(host_config.lean, host_config.dovetail_workspace), library_catalog=default_library_catalog())
         mounts.append(Mounted("/" + actor, gateway.mcp, wrap=lambda app, actor=actor: GatewayAuth(app, tokens, actor)))
     gateways = build_app(mounts, allowed_hosts=["127.0.0.1:*", "localhost:*"])
-    servers = [uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
+    class Server(uvicorn.Server):
+        def capture_signals(self):
+            return contextlib.nullcontext()
+
+    servers = [Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
                for app, port in ((host.app, host_config.port), (executor, executor_config.port), (gateways, config["port"]))]
     emit("services", lean=host_config.lean, agent_mode="stock-interactive-codex", gateway_port=config["port"])
-    tasks = [asyncio.create_task(server.serve()) for server in servers]
+    with termination_event() as stop:
+        tasks = [asyncio.create_task(server.serve()) for server in servers]
+        stopped = asyncio.create_task(stop.wait())
+        try:
+            await asyncio.wait([stopped, *tasks], return_when=asyncio.FIRST_COMPLETED)
+        finally:
+            for server in servers:
+                server.should_exit = True
+            stopped.cancel()
+            await asyncio.gather(stopped, return_exceptions=True)
+            await asyncio.gather(*tasks)
+
+
+@contextlib.contextmanager
+def termination_event():
+    """One signal owner drains all servers instead of Uvicorn instances replaying the same interrupt."""
+    loop, stop = asyncio.get_running_loop(), asyncio.Event()
+    previous = {sig: signal.getsignal(sig) for sig in (signal.SIGINT, signal.SIGTERM)}
     try:
-        await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+        for sig in previous:
+            loop.add_signal_handler(sig, stop.set)
+        yield stop
     finally:
-        for server in servers:
-            server.should_exit = True
-        await asyncio.gather(*tasks)
+        for sig, handler in previous.items():
+            loop.remove_signal_handler(sig)
+            signal.signal(sig, handler)
 
 
 def terminal(root, role, resume=False):

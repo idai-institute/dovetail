@@ -4,7 +4,11 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import signal
+import socket
 import subprocess
+import sys
+import time
 import tomllib
 from pathlib import Path
 from types import SimpleNamespace
@@ -128,3 +132,33 @@ def test_prompt_requires_waiting_and_manual_inputs_without_claiming_rehearsed_ou
     assert "wait_for_update" in client and "Do not finish merely because you are waiting" in client
     assert "payload omitted" in provider and "no provider runner" in provider
     assert "Ada" not in client and "36" not in client
+
+
+@pytest.mark.parametrize("sig", [signal.SIGINT, signal.SIGTERM])
+def test_services_shut_down_all_servers_without_replaying_signals(tmp_path, monkeypatch, sig):
+    root = world(tmp_path)
+    auth = tmp_path / "auth.json"
+    auth.write_text('{"fixture":true}')
+    monkeypatch.setenv("PXC_CODEX_AUTH_JSON", str(auth))
+    monkeypatch.setattr(shutil, "which", lambda _: "/usr/bin/true")
+    config = prepare(root, Path("/usr/bin/true"))
+    with (root / "services-test.log").open("w") as log:
+        process = subprocess.Popen([sys.executable, "-m", "pxc.dovetail.cli", "showcase", "services", "--dir", str(root)],
+                                   stdout=log, stderr=log)
+        try:
+            deadline = time.monotonic() + 15
+            while True:
+                try:
+                    with socket.create_connection(("127.0.0.1", config["port"]), timeout=0.2):
+                        break
+                except OSError:
+                    assert process.poll() is None and time.monotonic() < deadline
+                    time.sleep(0.05)
+            process.send_signal(sig)
+            assert process.wait(timeout=10) == 0
+        finally:
+            if process.poll() is None:
+                process.kill()
+                process.wait(timeout=5)
+    output = (root / "services-test.log").read_text()
+    assert "services-stopped" in output and "Traceback" not in output
