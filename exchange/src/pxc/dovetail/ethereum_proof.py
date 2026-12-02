@@ -7,7 +7,7 @@ import time
 
 from .encoding import blob_digest, decode, digest
 from .errors import DovetailError, require
-from .profiles import ETHEREUM_PROFILES, profile_named
+from .profiles import ETHEREUM_PROFILES, PROVED_ETHEREUM_PROFILES, profile_named
 
 SCHEMA = "dovetail-ethereum-module-check-v4"
 FORKS = ["prague", "osaka", "bpo1", "bpo2", "amsterdam"]
@@ -115,7 +115,7 @@ def install(service):
         checked = bool(current and latest["state"] == "succeeded" and result.get("status") == "verified"
                        and receipt.get("complete_registry_refinement") is True)
         release_check = None
-        if spec.profile == "ethereum-ballot-v2" and row["release_digest"]:
+        if spec.profile in PROVED_ETHEREUM_PROFILES and row["release_digest"]:
             from .deployment import checked_release
             from .ethereum_strict import check_artifact
             from .models import VerificationReceipt
@@ -128,6 +128,10 @@ def install(service):
                 check_artifact(service.repository_for(spec), service.store, artifact)
                 release_check = {"release_digest": row["release_digest"], "status": "verified",
                                  "proof_artifact_digest": artifact_digest, "report_digest": artifact["report_digest"]}
+                cache_axis = verification.axes.get("host-cache")
+                release_check["verification_mode"] = "trusted-host-cache" if cache_axis else "independent"
+                if cache_axis:
+                    release_check["proof_reuse"] = service.store.get(cache_axis.artifact)
                 checked = True
             except DovetailError as error:
                 release_check = {"release_digest": row["release_digest"], "status": "blocked", "error": error.payload()}
@@ -138,7 +142,7 @@ def install(service):
                 "last_check": {"job": latest["id"], "state": latest["state"], "result": result,
                                "current_implementation": current} if latest else None,
                 "trust_assumptions": profile_named(spec.profile).assumptions,
-                "next_actions": [{"tool": "ethereum.check-proofs", "arguments": {"project": args.project,
+                "next_actions": [] if checked else [{"tool": "candidate.build" if spec.profile == "ethereum-ballot-cached-v1" else "ethereum.check-proofs", "arguments": {"project": args.project,
                     "idempotency_key": "evm-proof-" + row["candidate_digest"]}}] if row["candidate_digest"] else
                     [{"tool": "candidate.create", "arguments": {"project": args.project}}]}
 

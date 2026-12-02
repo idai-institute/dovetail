@@ -284,6 +284,8 @@ def tmux(root, session):
     environment = ["env", f"PATH={os.environ.get('PATH', os.defpath)}", f"PYTHONPATH={PROJECT_ROOT / 'src'}", "PXC_NO_DOTENV=1"]
     if os.environ.get("DOVETAIL_TOOLCHAIN_DIR"):
         environment.append(f"DOVETAIL_TOOLCHAIN_DIR={os.environ['DOVETAIL_TOOLCHAIN_DIR']}")
+    if os.environ.get("DOVETAIL_HOST_PROOF_CACHE"):
+        environment.append(f"DOVETAIL_HOST_PROOF_CACHE={os.environ['DOVETAIL_HOST_PROOF_CACHE']}")
     subprocess.run(["tmux", "new-session", "-d", "-s", session, "-n", "services", "-x", "180", "-y", "50",
                     shlex.join([*environment, *base, "services", "--dir", str(root)])], check=True)
     participants = list(roles(root)) if "alice" in roles(root) else ["provider", "client"]

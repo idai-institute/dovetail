@@ -5,7 +5,7 @@ from eth_utils import keccak, to_checksum_address
 
 from .deployment import checked_release
 from .encoding import digest
-from .profiles import ETHEREUM_PROFILES
+from .profiles import ETHEREUM_PROFILES, PROVED_ETHEREUM_PROFILES
 from .errors import require
 from .ethereum_rpc import RPC
 from .evm import creation_data, view
@@ -19,7 +19,7 @@ def configuration(service, project: str, release_digest: str | None = None):
     require(identity is not None, "release_missing", "Independently verify and build this node's release first.")
     release, spec = checked_release(service, project, identity)
     receipt = VerificationReceipt.model_validate(service.store.get(release.receipt_digest))
-    strict = spec.profile == "ethereum-ballot-v2"
+    strict = spec.profile in PROVED_ETHEREUM_PROFILES
     artifact_digest = receipt.axes["evm-refinement" if strict else "solidity"].artifact
     require(artifact_digest is not None, "ethereum_evidence_missing", "This release lacks its required contract verifier artifact.")
     artifact = service.store.get(artifact_digest)
@@ -33,7 +33,7 @@ def configuration(service, project: str, release_digest: str | None = None):
 
 
 def check_contract(rpc: RPC, spec, artifact: dict, transaction_hash: str) -> dict:
-    strict = spec.profile == "ethereum-ballot-v2"
+    strict = spec.profile in PROVED_ETHEREUM_PROFILES
     if strict:
         from .ethereum_strict import check_fork
         check_fork(rpc, spec.parameters["fork"])
