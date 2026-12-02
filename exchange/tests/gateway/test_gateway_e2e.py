@@ -1,6 +1,7 @@
 """End to end, in process: client gateway + provider gateway + the real exchange + library +
 FakeLeanToolkit on one shared tree. Every model action goes through the gateway's MCP tools."""
 import argparse
+import asyncio
 from typing import Any
 
 import pytest
@@ -289,6 +290,57 @@ async def test_wait_for_update_and_status(world: World):
     assert client_status["negotiations"][0]["next"].startswith("waiting")
     policy = await call(alice, "my_policy")
     assert policy["policy"]["agent_id"] == "alice" and policy["my_lean_dir"] == "Dovetail/Exchange/Requests/alice"
+
+
+async def test_active_exchange_wakes_before_idle_exchange_without_consuming_its_cursor(world: World, monkeypatch):
+    alice = world.party("alice", "client", exchanges=("ex_a", "ex_b"))
+    idle_started, idle_cancelled = asyncio.Event(), asyncio.Event()
+
+    async def poll(endpoint, tool, **arguments):
+        if endpoint.exchange_id == "ex_b":
+            idle_started.set()
+            try:
+                await asyncio.Event().wait()
+            finally:
+                idle_cancelled.set()
+        await idle_started.wait()
+        return {"events": [{"event_id": 7, "kind": "posed", "neg_id": "ng_123456789abc"}], "last_event_id": 7}
+
+    monkeypatch.setattr(alice, "xcall", poll)
+    result = await asyncio.wait_for(alice.wait_for_update(30), timeout=1)
+    assert [event["event_id"] for event in result["events"]] == [7]
+    assert result["errors"] == [] and idle_cancelled.is_set()
+    assert alice.store.cursor("ex_a") == 7 and alice.store.cursor("ex_b") == 0
+
+    async def remaining(endpoint, tool, **arguments):
+        if endpoint.exchange_id == "ex_b":
+            assert arguments["after"] == 0
+            return {"events": [{"event_id": 9, "kind": "posed"}], "last_event_id": 9}
+        return {"events": [], "last_event_id": 7}
+
+    monkeypatch.setattr(alice, "xcall", remaining)
+    assert [event["event_id"] for event in (await alice.wait_for_update(0))["events"]] == [9]
+
+
+async def test_wait_cancellation_closes_all_outstanding_exchange_polls(world: World, monkeypatch):
+    alice = world.party("alice", "client", exchanges=("ex_a", "ex_b"))
+    started, cancelled = set(), set()
+
+    async def poll(endpoint, tool, **arguments):
+        started.add(endpoint.exchange_id)
+        try:
+            await asyncio.Event().wait()
+        finally:
+            cancelled.add(endpoint.exchange_id)
+
+    monkeypatch.setattr(alice, "xcall", poll)
+    task = asyncio.create_task(alice.wait_for_update(30))
+    while len(started) < 2:
+        await asyncio.sleep(0)
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert cancelled == started == {"ex_a", "ex_b"}
 
 
 async def test_draft_then_seal_from_disk(world: World):

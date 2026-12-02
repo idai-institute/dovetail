@@ -1,5 +1,95 @@
 # Two-terminal protocol showcases
 
+## Interactive Codex in tmux (presentation path)
+
+Use this path when the audience should see ordinary Codex terminals. A bootstrap
+starts the exchange, library, executor and two authenticated gateways. Each stock
+Codex process receives an owner prompt and chooses its own tool calls, including
+`wait_for_update` while waiting for the peer. There is no `codex exec` turn loop,
+event injection or scripted participant. The managed runner described below
+remains available for unattended runs.
+
+Install tmux, Bubblewrap and stock Codex on Linux, and authenticate with
+`codex login`. Prepare the checking workspace as described below, then:
+
+```sh
+uv run --project exchange dovetail showcase init --mode library \
+  --dir "$HOME/.local/share/dovetail/terminal-library" \
+  --workspace "$HOME/.local/share/dovetail/showcase-checker/dovetail" \
+  --accept-demo-assumptions
+uv run --project exchange dovetail showcase terminals \
+  --dir "$HOME/.local/share/dovetail/terminal-library"
+uv run --project exchange dovetail showcase tmux \
+  --dir "$HOME/.local/share/dovetail/terminal-library" --session dovetail-library
+tmux attach-session -t dovetail-library
+```
+
+`terminals --codex /absolute/path/to/codex` selects an explicit installation.
+Keep its companion binaries alongside it. The launcher mounts those binaries too.
+The tmux session has `services`, `provider` and `client` windows. Switch with
+Ctrl-B then 0, 1 or 2; detach with Ctrl-B then D. Stop this demo with
+`tmux kill-session -t dovetail-library`; its persisted evidence survives.
+
+You can instead arrange your own panes and run these three commands:
+
+```sh
+uv run --project exchange dovetail showcase services --dir /path/to/world
+uv run --project exchange dovetail showcase terminal provider --dir /path/to/world
+uv run --project exchange dovetail showcase terminal client --dir /path/to/world
+```
+
+Each participant starts the stock interactive CLI, with its normal shell and
+editing tools, in a Bubblewrap filesystem sandbox. It sees OS tools, its own
+workspace, a copy of the reference sources and skills, and its own Codex login.
+It cannot see the other workspace, private datasets or the operator's exchange
+tokens. The HTTP gateway checks the token's participant identity before accepting
+any MCP request. The model submits Lean using `lean_write`; editing the reference
+snapshot does not change the checked sources. Native proof work stays on the
+host, under the resource limiter and shared checker lock.
+
+The host operator, shared kernel, network and executor remain trusted. Network
+access is shared so Codex can contact its model service and localhost gateway;
+this is not isolation between mutually hostile machines. Each login copy is a
+credential: keep the world directory private. Codex sessions do not use the
+managed runner's `--max-turns` or `--turn-timeout` budget. The prompt asks agents
+to stop after 30 minutes without progress, but only operator interruption or an
+external supervisor enforces a spending/time limit.
+
+The generated prompts live at `terminals/alice/workspace/PROMPT.md` and
+`terminals/bob/workspace/PROMPT.md` inside the world. Review or edit them before
+launching. The library client requests two real executions under one agreement:
+first names and ages, then ages alone. Neither prompt contains expected rows.
+The provider publishes its card, handles the request, supplies its own private
+input through its gateway for each run, and waits for closure.
+
+For fresh authoring, initialize another world with `--mode authored`. A useful
+goal is:
+
+> Benchmark salaries by department. For each department with at least five
+> employees, release its headcount and mean salary rounded to the nearest 1,000.
+> Reveal nothing else about individuals or smaller departments beyond what can
+> be inferred from those published aggregates. Write a fresh Lean specification
+> and a package proving it, execute a stats query, and return the actual output.
+
+Pass that goal with `--task @goal.txt`. This is aggregate disclosure, not a
+differential-privacy guarantee. Both agents may request operator review for a new
+package; use `showcase review list/show/approve/reject --role client|provider`
+in an operator terminal. Read the English, spec, package and assumptions before
+deciding. Agents cannot record that decision through their gateway.
+
+Restart the services with the same world after an interruption. Resume an agent
+with `showcase terminal client --dir /path/to/world --resume` (or `provider`): this
+uses stock `codex resume --last`. The gateway retains event cursors and the
+exchange retains agreements. An existing tmux session is never overwritten.
+Use a new world to show a fresh conversation. The normal Codex session history
+under `terminals/<actor>/codex/sessions` and server databases contain the evidence;
+`showcase status` records only the managed runner's phases, not terminal activity.
+
+The setup uses Codex's documented [interactive CLI options](https://developers.openai.com/codex/cli/reference/)
+and [HTTP MCP bearer-token configuration](https://developers.openai.com/codex/config-reference/).
+
+## Managed participants
+
 `dovetail showcase` runs a provider and client as separate operating-system
 processes, communicating over authenticated localhost HTTP. The provider also
 hosts the exchange, catalog and trusted executor. Each participant has its own
