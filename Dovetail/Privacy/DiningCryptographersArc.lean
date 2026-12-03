@@ -30,12 +30,15 @@ def announce (m : Fin (n + 1) → G) (c : Coins n G) (j : Fin (n + 1)) : G :=
 def partialSum (δ : Fin (n + 1) → G) (j : Fin (n + 2)) : G :=
   ∑ t : Fin (n + 1), if (t : ℕ) < (j : ℕ) then δ t else 0
 
+/-- The partial sum before the first coin is zero. -/
 theorem partialSum_zero (δ : Fin (n + 1) → G) : partialSum δ 0 = 0 := by
   show ∑ t : Fin (n + 1), (if (t : ℕ) < ((0 : Fin (n + 2)) : ℕ) then δ t else 0) = 0
   apply Finset.sum_eq_zero
   intro t _
   exact ite_eq_right (by simp)
 
+/-- The partial sum before the last coin is the sum of all the honest parties' message
+differences. -/
 theorem partialSum_last (δ : Fin (n + 1) → G) :
     partialSum δ (Fin.last (n + 1)) = ∑ t, δ t := by
   show ∑ t : Fin (n + 1),
@@ -44,6 +47,8 @@ theorem partialSum_last (δ : Fin (n + 1) → G) :
   intro t _
   exact ite_eq_left (by rw [Fin.val_last]; exact t.isLt)
 
+/-- The partial sum before the coin on an honest party's right is the partial sum before the coin
+on its left plus that party's difference. -/
 theorem partialSum_succ (δ : Fin (n + 1) → G) (j : Fin (n + 1)) :
     partialSum δ j.succ = partialSum δ j.castSucc + δ j := by
   have single : ∑ t : Fin (n + 1), (if t = j then δ t else 0) = δ j := by
@@ -94,6 +99,8 @@ theorem announce_shift (m m' : Fin (n + 1) → G) (c : Coins n G) (j : Fin (n + 
     m j + (c j.succ - c j.castSucc)
   abel
 
+/-- Along the arc, the differences between each honest party's right and left coins sum to the
+last coin less the first. -/
 theorem telescope (c : Coins n G) :
     ∑ j : Fin (n + 1), (c j.succ - c j.castSucc) = c (Fin.last (n + 1)) - c 0 := by
   have bySucc : ∑ i : Fin (n + 2), c i = c 0 + ∑ j : Fin (n + 1), c j.succ :=
@@ -133,6 +140,9 @@ def translate (d : Coins n G) : Ω × Coins n G ≃ Ω × Coins n G where
   left_inv s := by simp
   right_inv s := by simp
 
+/-- For two message vectors of the honest parties with the same total, adjusting the arc's coins
+by the partial sums of their differences turns the coalition's observation under one vector into
+its observation under the other. -/
 theorem view_shift (m m' : Fin (n + 1) → G) (total : ∑ t, m t = ∑ t, m' t)
     (s : Ω × Coins n G) :
     view m' (translate (partialSum (fun t => m t - m' t)) s) = view m s := by

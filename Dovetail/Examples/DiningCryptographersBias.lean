@@ -33,16 +33,22 @@ def biasWitness : Bool × Bool × Bool × (Fin 3 → Bool) :=
 theorem biased_coins_cover : ∀ coins : Coins, ∃ seed, biasedCoins seed = coins := by
   decide +kernel
 
+/-- Under the biased coins, the witness observation of the first cryptographer arises from three
+of the sixteen seeds when the second cryptographer paid and from one when the third paid. -/
 theorem biased_counts :
     Sampling.count (biasedTranscript 0 Payer.second) biasWitness = 3 ∧
     Sampling.count (biasedTranscript 0 Payer.third) biasWitness = 1 := by
   decide +kernel
 
+/-- Under the biased coins, the witness observation of the first cryptographer has probability
+3/16 when the second cryptographer paid. -/
 theorem biased_second :
     Sampling.law (biasedTranscript 0 Payer.second) biasWitness = (3 : ℝ≥0∞) / 16 := by
   rw [Sampling.law_apply, biased_counts.1]
   norm_num [Fintype.card_prod]
 
+/-- Under the biased coins, the witness observation of the first cryptographer has probability
+1/16 when the third cryptographer paid. -/
 theorem biased_third :
     Sampling.law (biasedTranscript 0 Payer.third) biasWitness = (1 : ℝ≥0∞) / 16 := by
   rw [Sampling.law_apply, biased_counts.2]

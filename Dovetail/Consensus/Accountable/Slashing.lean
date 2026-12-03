@@ -43,6 +43,7 @@ variable {n : ℕ} {B : Type} [DecidableEq B]
 def voters (votes : Fin n → Finset B) (b : B) : Finset (Fin n) :=
   Finset.univ.filter (fun i => b ∈ votes i)
 
+/-- A validator is among the voters for a block exactly when the block is in its record of votes. -/
 theorem mem_voters (votes : Fin n → Finset B) (b : B) (i : Fin n) :
     i ∈ voters votes b ↔ b ∈ votes i := by
   show i ∈ Finset.univ.filter (fun i => b ∈ votes i) ↔ b ∈ votes i

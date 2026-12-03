@@ -27,10 +27,12 @@ set_option maxRecDepth 8192
 
 variable {k : ℕ} {r T1 T2 L F : ℚ}
 
+/-- Crediting one account leaves every other account's entry unchanged. -/
 theorem credit_other {f : Fin k → ℚ} {who i : Fin k} (ne : i ≠ who) (δ : ℚ) :
     credit f who δ i = f i :=
   (congrArg (fun z => f i + z) (ite_eq_right ne)).trans (add_zero _)
 
+/-- Crediting an account adds the amount to that account's entry. -/
 theorem credit_same (f : Fin k → ℚ) (who : Fin k) (δ : ℚ) : credit f who δ who = f who + δ :=
   congrArg (fun z => f who + z) (ite_eq_left rfl)
 
@@ -44,6 +46,8 @@ theorem Ledger.trySwapFirst_keeps (r : ℚ) (s : Ledger k) {who other : Fin k}
   · exact ⟨credit_other ne _, credit_other ne _⟩
   · exact ⟨rfl, rfl⟩
 
+/-- A swap of the second token by one account leaves every other account's balances of both
+tokens unchanged. -/
 theorem Ledger.trySwapSecond_keeps (r : ℚ) (s : Ledger k) {who other : Fin k}
     (ne : other ≠ who) (b m : ℚ) :
     (s.trySwapSecond r who b m).1.first other = s.first other ∧
@@ -57,11 +61,15 @@ theorem Ledger.trySwapSecond_keeps (r : ℚ) (s : Ledger k) {who other : Fin k}
 def play (r : ℚ) (calls : List (Request k)) (s : Ledger k) : Ledger k :=
   calls.foldl (fun s c => (handle r c s).1) s
 
+/-- Running one list of calls and then another gives the same state as running the two lists
+joined. -/
 theorem play_append (r : ℚ) (xs ys : List (Request k)) (s : Ledger k) :
     play r (xs ++ ys) s = play r ys (play r xs s) := by
   unfold play
   rw [List.foldl_append]
 
+/-- With the fee factor in the unit interval, the handler preserves the ledger's invariant after
+any list of calls. -/
 theorem play_sound (hr0 : 0 ≤ r) (hr1 : r ≤ 1) (calls : List (Request k)) (s : Ledger k)
     (h : Sound T1 T2 L F s) : Sound T1 T2 L F (play r calls s) := by
   induction calls generalizing s with
@@ -88,6 +96,7 @@ def Move.request : Move → Request 2
 /-- The value of one account's tokens at an external price. -/
 def worth (price : ℚ) (s : Ledger 2) (i : Fin 2) : ℚ := price * s.first i + s.second i
 
+/-- One move by the ordering player leaves the trader's balances of both tokens unchanged. -/
 theorem move_keeps_trader (r : ℚ) (mv : Move) (s : Ledger 2) :
     (handle r mv.request s).1.first 0 = s.first 0 ∧
       (handle r mv.request s).1.second 0 = s.second 0 := by
@@ -96,6 +105,8 @@ theorem move_keeps_trader (r : ℚ) (mv : Move) (s : Ledger 2) :
   | sellFirst a => exact Ledger.trySwapFirst_keeps r s other a 0
   | sellSecond b => exact Ledger.trySwapSecond_keeps r s other b 0
 
+/-- Any list of moves by the ordering player leaves the trader's balances of both tokens
+unchanged. -/
 theorem moves_keep_trader (r : ℚ) (moves : List Move) (s : Ledger 2) :
     (play r (moves.map Move.request) s).first 0 = s.first 0 ∧
       (play r (moves.map Move.request) s).second 0 = s.second 0 := by
@@ -106,6 +117,7 @@ theorem moves_keep_trader (r : ℚ) (moves : List Move) (s : Ledger 2) :
     have later := ih (handle r mv.request s).1
     exact ⟨later.1.trans step.1, later.2.trans step.2⟩
 
+/-- The trader's swap leaves the ordering player's balances of both tokens unchanged. -/
 theorem victim_keeps_orderer (r : ℚ) (s : Ledger 2) (a m : ℚ) :
     (handle r (.swapFirst 0 a m) s).1.first 1 = s.first 1 ∧
       (handle r (.swapFirst 0 a m) s).1.second 1 = s.second 1 :=
@@ -166,6 +178,8 @@ structure Proper (M : Market) : Prop where
   aligned : M.price * M.start.pool.first = M.start.pool.second
   gap : M.minimum ≤ M.price * M.amount
 
+/-- The outcome of a strategy is the state after running, from the market's starting state, the
+ordering player's first list, the trader's call and the second list as one list of calls. -/
 theorem outcome_eq_play (M : Market) (σ : List Move × List Move) :
     M.outcome σ =
       play M.keep (σ.1.map Move.request ++ [M.victim] ++ σ.2.map Move.request) M.start := by
@@ -209,6 +223,8 @@ theorem back_keeps_trader (M : Market) (front back : List Move) :
       (M.outcome (front, back)).second 0 = (M.outcome (front, [])).second 0 :=
   moves_keep_trader M.keep back (handle M.keep M.victim (M.before front)).1
 
+/-- In a proper market, the outcome of every strategy satisfies the invariant if the starting
+state does. -/
 theorem outcome_sound (M : Market) (proper : M.Proper) (σ : List Move × List Move)
     (h0 : Sound T1 T2 L F M.start) : Sound T1 T2 L F (M.outcome σ) :=
   play_sound proper.keep_nonneg proper.keep_le_one _ _
@@ -275,12 +291,15 @@ noncomputable abbrev game (M : Market) : StrategicGame Unit where
 /-- Doing nothing. -/
 def idle (M : Market) : M.game.Profile := fun _ => ([], [])
 
+/-- In the ordering game, the ordering player's payoff from changing from doing nothing to any
+strategy is that strategy's profit. -/
 theorem deviation_payoff (M : Market) (i : Unit) (τ : List Move × List Move) :
     M.game.payoff (M.game.change M.idle i τ) i = ((M.profit τ : ℚ) : ℝ) := by
   have changed : (M.game.change M.idle i τ) i = τ := by simp [StrategicGame.change]
   show ((M.profit ((M.game.change M.idle i τ) i) : ℚ) : ℝ) = _
   rw [changed]
 
+/-- In the ordering game, doing nothing has a payoff of zero. -/
 theorem idle_payoff (M : Market) (i : Unit) : M.game.payoff M.idle i = 0 := by
   show ((M.profit ([], []) : ℚ) : ℝ) = 0
   rw [idle_profit, Rat.cast_zero]
@@ -320,6 +339,7 @@ def sandwich : List Move × List Move := ([.sellFirst 100], [.sellSecond 90])
 /-- Trade only after the trader, against the price move it caused. -/
 def backrun : List Move × List Move := ([], [.sellSecond 50])
 
+/-- The market with a slack minimum meets the conditions of the general results. -/
 theorem slack_proper : slack.Proper where
   keep_nonneg := by decide +kernel
   keep_le_one := by decide +kernel
@@ -328,6 +348,7 @@ theorem slack_proper : slack.Proper where
   aligned := by decide +kernel
   gap := by decide +kernel
 
+/-- The market with a tight minimum meets the conditions of the general results. -/
 theorem tight_proper : tight.Proper where
   keep_nonneg := by decide +kernel
   keep_le_one := by decide +kernel

@@ -99,14 +99,19 @@ plus the producer's cost fit in the block. -/
 def Uncongested (s : Setting) (values : Fin n → ℚ) : Prop :=
   (eligible s values).card ≤ s.capacity
 
+/-- A transaction is worth including exactly when its bid covers the base fee plus the producer's
+cost. -/
 theorem mem_eligible {s : Setting} {bids : Fin n → ℚ} {i : Fin n} :
     i ∈ eligible s bids ↔ s.base + s.cost ≤ bids i :=
   Finset.mem_filter.trans ⟨fun h => h.2, fun h => ⟨Finset.mem_univ i, h⟩⟩
 
+/-- A user's honest bid covers the base fee plus the producer's cost exactly when its value does. -/
 theorem honest_eligible_iff {s : Setting} {v : ℚ} :
     s.base + s.cost ≤ honestBid s v ↔ s.base + s.cost ≤ v :=
   ⟨fun h => (le_min_iff.mp h).2, fun h => le_min (le_refl _) h⟩
 
+/-- Under honest bids, the transactions worth including are exactly those whose values cover the
+base fee plus the producer's cost. -/
 theorem eligible_honest (s : Setting) (values : Fin n → ℚ) :
     eligible s (honestBids s values) = eligible s values := by
   ext i

@@ -315,6 +315,8 @@ theorem rule_rewarded_dissent (o : Offer R) (agg : (Fin n → R) → R)
 def exactReward (agg : (Fin n → R) → R) : (Fin n → R) → Fin n → Bool :=
   fun reports i => decide (reports i = agg reports)
 
+/-- Under any aggregation rule, a report that matches the result is rewarded by the rule that
+rewards exact matches. -/
 theorem exact_covers (agg : (Fin n → R) → R) (p : Fin n → R) (j : Fin n)
     (matched : p j = agg p) : exactReward agg p j = true :=
   decide_eq_true matched
@@ -398,18 +400,21 @@ theorem majority_robust (three : 3 ≤ n) : Robust (majority : (Fin n → Bool) 
 /-- The median of three numbers. -/
 def median3 (a b c : ℤ) : ℤ := max (min a b) (min (max a b) c)
 
+/-- The median of three numbers of which the last two are equal is their common value. -/
 theorem median3_first (x v : ℤ) : median3 x v v = v := by
   show max (min x v) (min (max x v) v) = v
   rcases le_total x v with below | above
   · rw [min_eq_left below, max_eq_right below, min_self, max_eq_right below]
   · rw [min_eq_right above, max_eq_left above, min_eq_right above, max_self]
 
+/-- The median of three numbers of which the first and the last are equal is their common value. -/
 theorem median3_second (x v : ℤ) : median3 v x v = v := by
   show max (min v x) (min (max v x) v) = v
   rcases le_total x v with below | above
   · rw [min_eq_right below, max_eq_left below, min_self, max_eq_right below]
   · rw [min_eq_left above, max_eq_right above, min_eq_right above, max_self]
 
+/-- The median of three numbers of which the first two are equal is their common value. -/
 theorem median3_third (x v : ℤ) : median3 v v x = v := by
   show max (min v v) (min (max v v) x) = v
   rw [min_self, max_self]
@@ -443,6 +448,8 @@ theorem median_robust : Robust medianRule := by
 def nearReward (agg : (Fin n → ℤ) → ℤ) (band : ℤ) : (Fin n → ℤ) → Fin n → Bool :=
   fun reports i => decide (|reports i - agg reports| ≤ band)
 
+/-- Under any aggregation rule and any nonnegative band, a report that matches the result is
+rewarded by the rule that rewards every report within the band. -/
 theorem near_covers (agg : (Fin n → ℤ) → ℤ) (band : ℤ) (nonneg : 0 ≤ band)
     (p : Fin n → ℤ) (j : Fin n) (matched : p j = agg p) : nearReward agg band p j = true := by
   have close : |p j - agg p| ≤ band := by

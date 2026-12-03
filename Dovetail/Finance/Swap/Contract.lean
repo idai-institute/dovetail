@@ -130,6 +130,7 @@ structure Safe (L : Locks Secret Hash) (s : Escrow Secret) : Prop where
     ∃ x, s.opened c = some x ∧ L.hash x = L.target c
   expired : ∀ c, s.status c = Status.refunded → L.deadline c ≤ s.clock
 
+/-- For any pair of locks, the escrow with both locks empty satisfies the safety invariant. -/
 theorem start_safe (L : Locks Secret Hash) : Safe L (Escrow.start Secret) := by
   refine ⟨?_, ?_⟩
   · intro c taken
@@ -139,6 +140,7 @@ theorem start_safe (L : Locks Secret Hash) : Safe L (Escrow.start Secret) := by
     have clash : Status.empty = Status.refunded := back
     exact absurd clash (by decide)
 
+/-- Funding either lock, whether or not the call succeeds, preserves the safety invariant. -/
 theorem tryFund_safe (L : Locks Secret Hash) (s : Escrow Secret) (c : Chain)
     (h : Safe L s) : Safe L (tryFund L s c).1 := by
   unfold tryFund
@@ -160,6 +162,8 @@ theorem tryFund_safe (L : Locks Secret Hash) (s : Escrow Secret) (c : Chain)
         exact h.expired c' moved
   · exact h
 
+/-- A claim on either lock with any secret, whether or not the call succeeds, preserves the
+safety invariant. -/
 theorem tryClaim_safe [DecidableEq Hash] (L : Locks Secret Hash) (s : Escrow Secret)
     (c : Chain) (x : Secret)
     (h : Safe L s) : Safe L (tryClaim L s c x).1 := by
@@ -189,6 +193,7 @@ theorem tryClaim_safe [DecidableEq Hash] (L : Locks Secret Hash) (s : Escrow Sec
         exact h.expired c' moved
   · exact h
 
+/-- A refund of either lock, whether or not the call succeeds, preserves the safety invariant. -/
 theorem tryRefund_safe (L : Locks Secret Hash) (s : Escrow Secret) (c : Chain)
     (h : Safe L s) : Safe L (tryRefund L s c).1 := by
   unfold tryRefund

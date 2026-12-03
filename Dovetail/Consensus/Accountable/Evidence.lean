@@ -91,6 +91,8 @@ theorem follows_kept (q : ℕ) (pos : 1 ≤ q) (ρ : Trace (Board n V))
 /-- The run in which nobody ever votes. -/
 def quiet (n : ℕ) (V : Type) : Trace (Board n V) := fun t => (t, fun _ => ∅)
 
+/-- The run in which nobody ever votes is one of the sequences of boards that rounds of votes can
+produce. -/
 theorem quiet_run : quiet n V ∈ boardRuns n V := by
   show quiet n V 0 = (0, fun _ => ∅) ∧
     ∀ t, ∃ cast : Fin n → Finset (Block V), quiet n V (t + 1) = advance (quiet n V t) cast

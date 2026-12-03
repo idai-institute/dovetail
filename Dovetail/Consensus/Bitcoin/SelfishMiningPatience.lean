@@ -47,14 +47,21 @@ def stay (α : ℝ) : ℕ → ℕ → ℝ
   | n + 1, 0 => 1 + α * stay α n 1
   | n + 1, j + 1 => 1 + α * stay α n (j + 2) + (1 - α) * stay α n j
 
+/-- With no further discovery allowed, the expected wait is zero at every lead. -/
 theorem stay_zero (α : ℝ) (j : ℕ) : stay α 0 j = 0 := by
   cases j <;> rfl
 
+/-- The recursion at a lead of two: one discovery, after which the wait goes on from a lead of
+three if the pool made it and is over if the honest miners did. -/
 theorem stay_base (α : ℝ) (n : ℕ) : stay α (n + 1) 0 = 1 + α * stay α n 1 := rfl
 
+/-- The recursion at a lead above two: one discovery, after which the lead is one higher if the
+pool made it and one lower if the honest miners did. -/
 theorem stay_step (α : ℝ) (n j : ℕ) :
     stay α (n + 1) (j + 1) = 1 + α * stay α n (j + 2) + (1 - α) * stay α n j := rfl
 
+/-- For a share in the unit interval, the expected wait is nonnegative at every limit on
+discoveries and every lead. -/
 theorem stay_nonneg {α : ℝ} (h0 : 0 ≤ α) (h1 : α ≤ 1) : ∀ n j, 0 ≤ stay α n j := by
   intro n
   induction n with
@@ -96,6 +103,7 @@ theorem stay_mono {α : ℝ} (h0 : 0 ≤ α) (h1 : α ≤ 1) :
       rw [stay_step α n j, stay_step α (n + 1) j]
       linarith
 
+/-- With one further discovery allowed, the expected wait is one at every lead. -/
 theorem stay_one (α : ℝ) (j : ℕ) : stay α 1 j = 1 := by
   cases j with
   | zero =>
@@ -107,11 +115,13 @@ theorem stay_one (α : ℝ) (j : ℕ) : stay α 1 j = 1 := by
     rw [stay_zero, stay_zero]
     ring
 
+/-- From a lead of two with two further discoveries allowed, the expected wait is `1 + α`. -/
 theorem stay_two (α : ℝ) : stay α 2 0 = 1 + α := by
   show 1 + α * stay α 1 1 = 1 + α
   rw [stay_one]
   ring
 
+/-- From a lead of two with three further discoveries allowed, the expected wait is `1 + 2α`. -/
 theorem stay_three (α : ℝ) : stay α 3 0 = 1 + 2 * α := by
   have mid : stay α 2 1 = 2 := by
     show 1 + α * stay α 1 2 + (1 - α) * stay α 1 0 = 2
@@ -125,19 +135,27 @@ theorem stay_three (α : ℝ) : stay α 3 0 = 1 + 2 * α := by
 below one half: the lead less one, divided by `1 - 2α`. -/
 def stayLimit (α : ℝ) (j : ℕ) : ℝ := ((j : ℝ) + 1) * (1 - 2 * α)⁻¹
 
+/-- For a share below one half, `1 - 2α` times its inverse is one. -/
 theorem inverse_unit {α : ℝ} (half : α < 1 / 2) : (1 - 2 * α) * (1 - 2 * α)⁻¹ = 1 :=
   mul_inv_cancel₀ (show (0 : ℝ) < 1 - 2 * α by linarith).ne'
 
+/-- For a share below one half, the inverse of `1 - 2α` is positive. -/
 theorem inverse_pos {α : ℝ} (half : α < 1 / 2) : 0 < (1 - 2 * α)⁻¹ :=
   inv_pos.mpr (by linarith)
 
+/-- With no limit on the number of discoveries, the expected wait from a lead of two is the
+inverse of `1 - 2α`. -/
 theorem stayLimit_zero (α : ℝ) : stayLimit α 0 = (1 - 2 * α)⁻¹ := by
   show (((0 : ℕ) : ℝ) + 1) * (1 - 2 * α)⁻¹ = (1 - 2 * α)⁻¹
   rw [Nat.cast_zero, zero_add, one_mul]
 
+/-- For a share below one half, the expected wait with no limit on discoveries is nonnegative at
+every lead. -/
 theorem stayLimit_nonneg {α : ℝ} (half : α < 1 / 2) (j : ℕ) : 0 ≤ stayLimit α j :=
   mul_nonneg (add_nonneg (Nat.cast_nonneg j) zero_le_one) (inverse_pos half).le
 
+/-- For a share below one half, the expected wait with no limit on discoveries satisfies the
+recursion of `stay` at a lead of two. -/
 theorem stayLimit_base {α : ℝ} (half : α < 1 / 2) :
     stayLimit α 0 = 1 + α * stayLimit α 1 := by
   have unit := inverse_unit half
@@ -146,6 +164,8 @@ theorem stayLimit_base {α : ℝ} (half : α < 1 / 2) :
   rw [Nat.cast_zero, Nat.cast_one]
   linarith
 
+/-- For a share below one half, the expected wait with no limit on discoveries satisfies the
+recursion of `stay` at every lead above two. -/
 theorem stayLimit_step {α : ℝ} (half : α < 1 / 2) (j : ℕ) :
     stayLimit α (j + 1) = 1 + α * stayLimit α (j + 2) + (1 - α) * stayLimit α j := by
   have unit := inverse_unit half
@@ -328,11 +348,15 @@ theorem patientGain_mono {α : ℝ} (γ : ℝ) (h0 : 0 ≤ α) (h1 : α ≤ 1) (
     α * (1 - α) * (α * (2 - γ) - (1 - γ) + α * α * stay α (n + 1) 0)
   linarith
 
+/-- If a positive number times `x` is positive, then `x` is positive. -/
 theorem pos_of_scaled {a x : ℝ} (ha : 0 < a) (h : 0 < a * x) : 0 < x := by
   by_contra neg
   have flip := mul_nonneg ha.le (neg_nonneg.mpr (not_lt.mp neg))
   linarith
 
+/-- The algebra behind the threshold. With `c` the inverse of `1 - 2α`, the bracket of the
+patient gain with the unlimited wait in place of the bounded one, multiplied by `1 - 2α`, equals
+`(1 - α) (α (3 - 2γ) - (1 - γ))`. -/
 theorem limit_identity {α γ c : ℝ} (unit : (1 - 2 * α) * c = 1) :
     (α * (2 - γ) - (1 - γ) + α * α * c) * (1 - 2 * α) =
       (1 - α) * (α * (3 - 2 * γ) - (1 - γ)) := by

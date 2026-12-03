@@ -34,6 +34,7 @@ open Classical in
 def slashed (K : Clock B) (votes : Fin n → Finset B) : Finset (Fin n) :=
   Finset.univ.filter (fun i => Slashable K votes i)
 
+/-- A validator is among those the votes convict exactly when it is slashable. -/
 theorem mem_slashed (K : Clock B) (votes : Fin n → Finset B) (i : Fin n) :
     i ∈ slashed K votes ↔ Slashable K votes i := by
   classical

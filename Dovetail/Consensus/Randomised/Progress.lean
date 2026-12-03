@@ -40,6 +40,7 @@ theorem bind_event_ge {X Y : Type} (p : PMF X) (k : X → PMF Y) (E : Set Y) (r 
   rw [PMF.toOuterMeasure_bind_apply]
   exact bound
 
+/-- A fair coin shows each side with probability one half. -/
 theorem coin_half (coin : Bool) : PMF.uniformOfFintype Bool coin = (2⁻¹ : ENNReal) := by
   have value : PMF.uniformOfFintype Bool coin = ((Fintype.card Bool : ℕ) : ENNReal)⁻¹ :=
     PMF.uniformOfFintype_apply coin

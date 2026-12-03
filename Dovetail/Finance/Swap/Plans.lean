@@ -54,11 +54,15 @@ theorem plan_play (p : Plan) (x : Moves) :
   rcases x with ⟨first, second⟩
   rfl
 
+/-- On any board at the end of the third round, the initiator's payoff is that of the outcome the
+board records, at the final price. -/
 theorem worth_initiator_board (s : Setting) (x : Moves) (locked revealed claimed : Bool) :
     worth s (x, 3, locked, revealed, claimed) 0 =
       initiatorPayoff s.terms (price s.market x) ⟨locked, revealed, claimed⟩ :=
   ite_eq_left rfl
 
+/-- On any board at the end of the third round, the participant's payoff is that of the outcome
+the board records, at the final price. -/
 theorem worth_participant_board (s : Setting) (x : Moves) (locked revealed claimed : Bool) :
     worth s (x, 3, locked, revealed, claimed) 1 =
       participantPayoff s.terms (price s.market x) ⟨locked, revealed, claimed⟩ :=
@@ -90,6 +94,8 @@ def planInitiator (t : Terms) (k : Market) (p : Plan) (x : Moves) : ℝ :=
     (bif p.reveal x then (1 + t.initiatorPremium) * price k x else t.rate - t.collateral)
   else t.rate
 
+/-- On every price path, when both players follow a plan the participant's payoff in the arena is
+the payoff the plan states for it. -/
 theorem plan_worth_participant (s : Setting) (p : Plan) (x : Moves) :
     worth s (play (planMove p) x) 1 = planParticipant s.terms s.market p x := by
   rw [plan_play p x, worth_participant_board]
@@ -106,6 +112,8 @@ theorem plan_worth_participant (s : Setting) (p : Plan) (x : Moves) :
     | false => exact participant_abandoned _ _
     | true => exact participant_completed _ _
 
+/-- On every price path, when both players follow a plan the initiator's payoff in the arena is
+the payoff the plan states for it. -/
 theorem plan_worth_initiator (s : Setting) (p : Plan) (x : Moves) :
     worth s (play (planMove p) x) 0 = planInitiator s.terms s.market p x := by
   rw [plan_play p x, worth_initiator_board]
@@ -146,6 +154,8 @@ theorem plan_initiator_payoff (s : Setting) (θ : (arena s).Types) (p : Plan) :
   (pure_payoff s θ (planned s p) (planMove p) (fun _ => rfl) 0).trans
     (congrArg (expect s.market) (funext (plan_worth_initiator s p)))
 
+/-- For every plan and first price move, the average of the participant's plan payoff over the
+second move is the participant's value after that first move. -/
 theorem half_value (t : Terms) (k : Market) (p : Plan) (rise : Bool) :
     k.chance * planParticipant t k p (rise, true) +
         (1 - k.chance) * planParticipant t k p (rise, false) =
@@ -174,6 +184,8 @@ theorem plan_participant_payoff (s : Setting) (θ : (arena s).Types) (p : Plan) 
     ← half_value s.terms s.market p false]
   ring
 
+/-- Against an initiator that follows a plan, on every price path the most a participant that
+locked can end with is what locking is worth on that path under the plan. -/
 theorem plan_best_locked (t : Terms) (k : Market) (p : Plan) (x : Moves) :
     best t k (planMove p 0) x true = lockAt t k p x := by
   rcases x with ⟨first, second⟩
@@ -205,6 +217,8 @@ theorem plan_best_locked (t : Terms) (k : Market) (p : Plan) (x : Moves) :
     exact max_eq_left
       (mul_nonneg (by linarith [t.participantPremium_nonneg]) t.rate_nonneg)
 
+/-- Against an initiator that follows a plan, on every price path a participant that kept its
+token ends with at most the final price. -/
 theorem plan_best_kept (t : Terms) (k : Market) (p : Plan) (x : Moves) :
     best t k (planMove p 0) x false = price k x := by
   have unused : participantPayoff t (price k x) ⟨false, false, true⟩ = price k x := by
@@ -215,6 +229,8 @@ theorem plan_best_kept (t : Terms) (k : Market) (p : Plan) (x : Moves) :
     (participantPayoff t (price k (first, second)) declined) = _
   rw [unused, participant_declined, max_self]
 
+/-- Against an initiator that follows a plan, after either first price move locking is worth the
+participant, in expectation over the second move, the plan's value of locking. -/
 theorem plan_side_locked (t : Terms) (k : Market) (p : Plan) (rise : Bool) :
     side t k (planMove p 0) rise true = lockValue t k p rise := by
   show k.chance * best t k (planMove p 0) (rise, true) true +
@@ -222,6 +238,8 @@ theorem plan_side_locked (t : Terms) (k : Market) (p : Plan) (rise : Bool) :
     k.chance * lockAt t k p (rise, true) + (1 - k.chance) * lockAt t k p (rise, false)
   rw [plan_best_locked, plan_best_locked]
 
+/-- Against an initiator that follows a plan, after either first price move keeping its token is
+worth the participant the expected final price. -/
 theorem plan_side_kept (t : Terms) (k : Market) (p : Plan) (rise : Bool) :
     side t k (planMove p 0) rise false = keepValue k rise := by
   show k.chance * best t k (planMove p 0) (rise, true) false +
@@ -318,6 +336,8 @@ theorem initiator_plan_deviation (s : Setting) (θ : (arena s).Types) (p : Plan)
   have planValue := pure_payoff s θ (planned s p) (planMove p) (fun _ => rfl) 0
   exact bound.trans (le_of_eq planValue.symm)
 
+/-- In a plan whose decisions for the participant are right, the participant's value after either
+first price move is the larger of what locking and what keeping are worth. -/
 theorem value_is_max (t : Terms) (k : Market) (p : Plan) (right : ParticipantRight t k p)
     (rise : Bool) :
     max (lockValue t k p rise) (keepValue k rise) = participantValue t k p rise := by

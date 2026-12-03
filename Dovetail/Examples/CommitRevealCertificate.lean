@@ -135,6 +135,8 @@ theorem invariant_instance :
   rw [count] at bound
   exact bound
 
+/-- On the certified instance, where the deposit of one is below the prize of two, always
+revealing is not a Nash profile of the arena's game when the last revealer's value is nonzero. -/
 theorem typical_not_nash (θ : (arena typical).Types) (nonzero : θ 0 ≠ 0) :
     ¬ ((context typical).game θ (environment typical) (environment_mem typical)).Nash
       (policy typical (fun _ _ => false)) := by
@@ -384,6 +386,7 @@ def requirements : List (Verification.Requirement model) := [
 abbrev bundle : Verification.Bundle 1 :=
   ⟨model, requirements, List.cons_ne_nil _ _, by decide⟩
 
+/-- Every named requirement of the commit-and-reveal beacon bundle holds for its model. -/
 theorem certificate : Verification.Certificate bundle := by
   intro r member
   simp only [bundle, requirements, List.mem_cons, List.mem_singleton, List.not_mem_nil,

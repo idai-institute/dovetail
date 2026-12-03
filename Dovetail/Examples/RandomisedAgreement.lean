@@ -194,6 +194,7 @@ def requirements : List (Verification.Requirement model) := [
 abbrev bundle : Verification.Bundle 4 :=
   ⟨model, requirements, List.cons_ne_nil _ _, by decide⟩
 
+/-- Every named requirement of the randomised agreement bundle holds for its model. -/
 theorem certificate : Verification.Certificate bundle := by
   intro r member
   simp only [bundle, requirements, List.mem_cons, List.mem_singleton, List.not_mem_nil,

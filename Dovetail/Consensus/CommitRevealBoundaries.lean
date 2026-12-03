@@ -47,11 +47,16 @@ theorem default_forced (d x : G) : hitsDefault d x (fun _ => true) {d} = Finset.
   Finset.eq_univ_of_forall
     (fun h => Finset.mem_filter.mpr ⟨Finset.mem_univ h, Finset.mem_singleton.mpr rfl⟩)
 
+/-- Under the default-output rule, a last revealer that always withholds reaches the default at
+every sum, whatever its value. -/
 theorem default_forced_card (d x : G) :
     (hitsDefault d x (fun _ => true) {d}).card = Fintype.card G := by
   rw [default_forced]
   exact Finset.card_univ
 
+/-- Under the default-output rule, for a set that does not contain the default and any
+withholding rule, the sums at which the output lands in the set lie in the set's shift by the
+value, so withholding cannot favour such a set. -/
 theorem hitsDefault_subset (d x : G) (rule : G → Bool) (W : Finset G) (outside : d ∉ W) :
     hitsDefault d x rule W ⊆ W.image (fun w => w - x) := by
   intro h member
@@ -121,6 +126,8 @@ def outputPair (h x y : G) : Bool → Bool → G
 def hitsPair (x y : G) (rule : G → Bool × Bool) (W : Finset G) : Finset G :=
   Finset.univ.filter (fun h => outputPair h x y (rule h).1 (rule h).2 ∈ W)
 
+/-- With two last revealers that may each withhold, for any rule the sums at which the output
+lands in a set lie in the set or in its shifts by the first value, by the second, or by both. -/
 theorem hitsPair_subset (x y : G) (rule : G → Bool × Bool) (W : Finset G) :
     hitsPair x y rule W ⊆
       (W ∪ W.image (fun w => w - x)) ∪

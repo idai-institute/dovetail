@@ -87,6 +87,7 @@ theorem bind_event_from {X Y : Type} (p : PMF X) (k : X → PMF Y) (B : Set X) (
   rw [source, target]
   exact ENNReal.tsum_le_tsum pointwise
 
+/-- If two booleans differ, the first is the negation of the second. -/
 theorem bool_other (a b : Bool) (differ : a ≠ b) : a = !b := by
   revert differ
   cases a <;> cases b <;> decide

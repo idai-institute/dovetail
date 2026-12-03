@@ -54,6 +54,8 @@ def context : OperationalContext arena where
 abbrev model : Model 1 := ⟨arena, context, fun _ _ _ => PMF.pure .reserves,
   "A constant-product pool of two tokens with a proportional fee, and a ledger of account balances and shares, in exact rational arithmetic. Every call is atomic and names the account it acts for; authentication of that account is assumed. A client sees only replies. The reference arena executes requests against the handler from a pool of 1000 of each token with a fee of three parts in a thousand. General requirements quantify over their own fees, ledgers, client programs and strategies. Where a requirement mentions an external price, that price is a parameter. The requirements about rounding concern a second handler for the same calls, which accepts whole amounts and rounds every division against the caller; the arena runs the exact one. Several pools and the formation of the external price are outside the model."⟩
 
+/-- The starting state of the slack market satisfies the invariant, with the token totals, the
+share accounting and the floor on the product per share squared read off that state. -/
 theorem start_sound : Sound (slack.start.pool.first + ∑ i, slack.start.first i)
     (slack.start.pool.second + ∑ i, slack.start.second i)
     (slack.start.pool.shares - ∑ i, slack.start.stake i) slack.start.pool.perShare slack.start :=
@@ -61,6 +63,8 @@ theorem start_sound : Sound (slack.start.pool.first + ∑ i, slack.start.first i
     (fun i => ⟨(slack_proper.holdings i).1, (slack_proper.holdings i).2.1,
       le_of_eq (slack_proper.holdings i).2.2.symm⟩)
 
+/-- In the market maker's arena, whatever the types, the invariant with the constants of the
+starting state is an invariant of play. -/
 theorem arena_invariant (θ : arena.Types) :
     arena.Invariant θ (Sound (slack.start.pool.first + ∑ i, slack.start.first i)
       (slack.start.pool.second + ∑ i, slack.start.second i)
@@ -243,6 +247,7 @@ def requirements : List (Requirement model) := [
 
 abbrev bundle : Bundle 1 := ⟨model, requirements, List.cons_ne_nil _ _, by decide⟩
 
+/-- Every named requirement of the market maker bundle holds for its model. -/
 theorem certificate : Certificate bundle := by
   intro r member
   simp only [bundle, requirements, List.mem_cons, List.mem_singleton, List.not_mem_nil,

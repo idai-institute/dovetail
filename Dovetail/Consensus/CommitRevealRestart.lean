@@ -39,10 +39,14 @@ variable {G : Type} [AddCommGroup G] [Fintype G] [DecidableEq G]
 /-- The average of `u` over a uniform output. -/
 def average (u : G → ℝ) : ℝ := (Fintype.card G : ℝ)⁻¹ * ∑ g, u g
 
+/-- If one valuation is at most another at every output, its average over a uniform output is at
+most the other's. -/
 theorem average_mono {a b : G → ℝ} (below : ∀ g, a g ≤ b g) : average a ≤ average b :=
   mul_le_mul_of_nonneg_left (Finset.sum_le_sum (fun g _ => below g))
     (inv_nonneg.mpr (Nat.cast_nonneg _))
 
+/-- The average over a uniform output of a prize on one target is the prize divided by the number
+of outputs. -/
 theorem average_prize (V : ℝ) (t : G) : average (prize V t) = (Fintype.card G : ℝ)⁻¹ * V := by
   show (Fintype.card G : ℝ)⁻¹ * ∑ g : G, (if g = t then V else 0) = (Fintype.card G : ℝ)⁻¹ * V
   rw [sum_single]
@@ -185,10 +189,13 @@ def restarted (again : G → Bool) : ℕ → PMF G
   | k + 1 => (PMF.uniformOfFintype G).bind
       (fun g => bif again g then restarted again k else PMF.pure g)
 
+/-- The uniform law on the group gives each output a probability of one over the number of
+outputs. -/
 theorem uniform_weight (g : G) :
     (PMF.uniformOfFintype G g).toReal = (Fintype.card G : ℝ)⁻¹ := by
   simp [PMF.uniformOfFintype_apply]
 
+/-- The mean of any valuation under the uniform law is its average. -/
 theorem mean_uniform (u : G → ℝ) :
     ∑ g, (PMF.uniformOfFintype G g).toReal * u g = average u := by
   have each : ∀ g : G,
@@ -198,6 +205,8 @@ theorem mean_uniform (u : G → ℝ) :
   show ∑ g, (PMF.uniformOfFintype G g).toReal * u g = (Fintype.card G : ℝ)⁻¹ * ∑ g, u g
   rw [Finset.sum_congr rfl (fun g _ => each g), ← Finset.mul_sum]
 
+/-- The mean of any valuation under the law concentrated on one output is its value at that
+output. -/
 theorem mean_pure (g : G) (u : G → ℝ) : ∑ h, (PMF.pure g h).toReal * u h = u g := by
   have each : ∀ h : G, (PMF.pure g h).toReal * u h = if h = g then u g else 0 := by
     intro h
@@ -216,6 +225,8 @@ theorem mean_bind (p : PMF G) (f : G → PMF G) (u : G → ℝ) :
     (fun x => ∑ h, ((f x) h).toReal * u h) (fun x => hasSum_fintype _)
   exact (hasSum_fintype _).unique mixed
 
+/-- Under any law on the outputs, the mean of a prize of one on a target is the probability of
+that target. -/
 theorem mean_indicator (p : PMF G) (t : G) : ∑ g, (p g).toReal * prize 1 t g = (p t).toReal := by
   have each : ∀ g : G, (p g).toReal * prize 1 t g = if g = t then (p t).toReal else 0 := by
     intro g

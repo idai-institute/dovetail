@@ -62,12 +62,15 @@ def honestExpected (α γ : ℝ) : ℝ := (1 - α) + α * (1 - α) * (1 - α) * 
 /-- Expected excess of one cycle. -/
 def gain (α γ : ℝ) : ℝ := α * (1 - α) * (α * (2 - γ) - (1 - γ))
 
+/-- For a probability in the unit interval, both outcomes of a draw have nonnegative probability. -/
 theorem chance_nonneg {q : ℝ} (h0 : 0 ≤ q) (h1 : q ≤ 1) (b : Bool) : 0 ≤ chance q b := by
   cases b
   · show 0 ≤ 1 - q
     linarith
   · exact h0
 
+/-- For a share and a tie-breaking fraction in the unit interval, every combination of the four
+draws of a cycle has nonnegative probability. -/
 theorem weight_nonneg {α γ : ℝ} (hα0 : 0 ≤ α) (hα1 : α ≤ 1) (hγ0 : 0 ≤ γ) (hγ1 : γ ≤ 1)
     (x : Draws) : 0 ≤ weight α γ x := by
   obtain ⟨first, second, third, tie⟩ := x
@@ -75,6 +78,8 @@ theorem weight_nonneg {α γ : ℝ} (hα0 : 0 ≤ α) (hα1 : α ≤ 1) (hγ0 : 
   exact mul_nonneg (mul_nonneg (mul_nonneg (chance_nonneg hα0 hα1 first)
     (chance_nonneg hα0 hα1 second)) (chance_nonneg hα0 hα1 third)) (chance_nonneg hγ0 hγ1 tie)
 
+/-- For any share and tie-breaking fraction, the probabilities of the sixteen combinations of
+draws sum to one. -/
 theorem weight_sum (α γ : ℝ) : ∑ x, weight α γ x = 1 := by
   simp only [Fintype.sum_prod_type, Fintype.sum_bool, weight, chance, Bool.cond_true,
     Bool.cond_false]
@@ -86,17 +91,23 @@ def law {α γ : ℝ} (hα0 : 0 ≤ α) (hα1 : α ≤ 1) (hγ0 : 0 ≤ γ) (hγ
     rw [← ENNReal.ofReal_sum_of_nonneg (fun x _ => weight_nonneg hα0 hα1 hγ0 hγ1 x),
       weight_sum, ENNReal.ofReal_one])
 
+/-- The probability that the law of one cycle gives a combination of draws is the weight of that
+combination. -/
 theorem law_toReal {α γ : ℝ} (hα0 : 0 ≤ α) (hα1 : α ≤ 1) (hγ0 : 0 ≤ γ) (hγ1 : γ ≤ 1)
     (x : Draws) : (law hα0 hα1 hγ0 hγ1 x).toReal = weight α γ x := by
   show (ENNReal.ofReal (weight α γ x)).toReal = weight α γ x
   exact ENNReal.toReal_ofReal (weight_nonneg hα0 hα1 hγ0 hγ1 x)
 
+/-- The pool's blocks on the main chain, averaged over the draws of one cycle, equal the closed
+form for its expected blocks. -/
 theorem attacker_sum (α γ : ℝ) :
     ∑ x, weight α γ x * attackerBlocks x = attackerExpected α γ := by
   simp only [Fintype.sum_prod_type, Fintype.sum_bool, weight, chance, attackerBlocks,
     attackerExpected, Bool.cond_true, Bool.cond_false]
   ring
 
+/-- The honest miners' blocks on the main chain, averaged over the draws of one cycle, equal the
+closed form for their expected blocks. -/
 theorem honest_sum (α γ : ℝ) :
     ∑ x, weight α γ x * honestBlocks x = honestExpected α γ := by
   simp only [Fintype.sum_prod_type, Fintype.sum_bool, weight, chance, honestBlocks,
@@ -121,6 +132,8 @@ theorem honest_excess (α : ℝ) : ∑ b, chance α b * (bif b then 1 - α else 
   simp only [Fintype.sum_bool, chance, Bool.cond_true, Bool.cond_false]
   ring
 
+/-- The expected excess of one cycle is the pool's expected blocks less its share of the expected
+length of the main chain. -/
 theorem gain_eq (α γ : ℝ) :
     gain α γ = attackerExpected α γ - α * (attackerExpected α γ + honestExpected α γ) := by
   unfold gain attackerExpected honestExpected

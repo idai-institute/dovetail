@@ -86,6 +86,8 @@ def after (s : Setting G) (rule : G → G → Bool) (θ : (arena s).Types) (h : 
   History.advance h () (said s rule θ h)
     (settle s (History.current h) (said s rule θ h 0), [])
 
+/-- When the last revealer follows a deterministic rule, the arena's next state from any history
+is certain: the history after the round that the rule decides. -/
 theorem next_policy (s : Setting G) (rule : G → G → Bool) (θ : (arena s).Types)
     (h : (arena s).Hist) :
     (arena s).next θ (policy s rule) (environment s) h = PMF.pure (after s rule θ h) := by
@@ -128,6 +130,8 @@ theorem final_worth (s : Setting G) (rule : G → G → Bool) (θ : (arena s).Ty
 
 def ceiling (s : Setting G) : ℝ := ∑ g, |s.value g| + |s.deposit|
 
+/-- For every setting and round, the absolute value of the last revealer's utility is at most the
+arena's ceiling. -/
 theorem worth_bounded (s : Setting G) (round : Round G) : |worthOf s round| ≤ ceiling s := by
   have total : ∀ g, |s.value g| ≤ ∑ g, |s.value g| := fun g =>
     Finset.single_le_sum (fun i _ => abs_nonneg (s.value i)) (Finset.mem_univ g)
@@ -162,8 +166,10 @@ def context (s : Setting G) : OperationalContext (arena s) where
       (fun h => worthOf s (History.current h)) (ceiling s)
       (fun h => worth_bounded s (History.current h))
 
+/-- The environment of a setting is one of the environments of the setting's operational context. -/
 theorem environment_mem (s : Setting G) : environment s ∈ (context s).environments := rfl
 
+/-- One over the number of elements of the group is positive. -/
 theorem weight_pos : (0 : ℝ) < (Fintype.card G : ℝ)⁻¹ :=
   inv_pos.mpr (by exact_mod_cast (Fintype.card_pos : 0 < Fintype.card G))
 

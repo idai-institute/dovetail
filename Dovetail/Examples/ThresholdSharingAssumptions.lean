@@ -82,9 +82,12 @@ def tampered (s : ZMod 7) (a : Fin 2 → ZMod 7) : Fin 5 → ZMod 7 :=
   Function.update ((shamir 2 typicalPoint).share s a) 0
     ((shamir 2 typicalPoint).share s a 0 + 1)
 
+/-- With the first shareholder moved to the point two, the first two shareholders have the same
+point. -/
 theorem clash_same : clashPoint 0 = clashPoint 1 := by
   decide +kernel
 
+/-- With the first shareholder moved to the point zero, its point is the point of the secret. -/
 theorem zeroed_zero : zeroedPoint 0 = 0 := by
   show (if (0 : Fin 5) = 0 then (0 : ZMod 7) else typicalPoint 0) = 0
   rw [if_pos rfl]

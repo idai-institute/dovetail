@@ -86,6 +86,8 @@ def worth (s : Setting) (board : Board) (i : Fin 2) : ℝ :=
 
 def ceiling (s : Setting) (i : Fin 2) : ℝ := ∑ board : Board, |worth s board i|
 
+/-- For every setting, player and board, the absolute value of the player's payoff is at most the
+arena's ceiling for that player. -/
 theorem worth_bounded (s : Setting) (i : Fin 2) (board : Board) :
     |worth s board i| ≤ ceiling s i :=
   Finset.single_le_sum (f := fun board : Board => |worth s board i|)
@@ -103,6 +105,7 @@ def context (s : Setting) : OperationalContext (arena s) where
       (fun h => worth s (History.current h) i) (ceiling s i)
       (fun h => worth_bounded s i (History.current h))
 
+/-- The environment of a setting is one of the environments of the setting's operational context. -/
 theorem environment_mem (s : Setting) : environment s ∈ (context s).environments := rfl
 
 /-- One round under any profile: the new state comes from the old one by a
@@ -177,6 +180,8 @@ theorem outcome_final (x : Moves) (first second third : Fin 2 → Bool) :
     outcomeOf (advance (advance (advance (deal x) first) second) third) =
       ⟨first 1, second 0, third 1⟩ := rfl
 
+/-- Three rounds of play, whatever the players do in each, leave the price moves that were dealt
+unchanged. -/
 theorem moves_final (x : Moves) (first second third : Fin 2 → Bool) :
     (advance (advance (advance (deal x) first) second) third).1 = x := rfl
 
@@ -262,12 +267,16 @@ def honest (s : Setting) : (arena s).Profile := pureProfile s honestMove
 theorem honest_play : ∀ x : Moves, play honestMove x = (x, 3, true, true, true) := by
   decide +kernel
 
+/-- On every price path, honest play gives the initiator the payoff of a completed swap at the
+final price. -/
 theorem honest_worth_initiator (s : Setting) (x : Moves) :
     worth s (play honestMove x) 0 =
       initiatorPayoff s.terms (price s.market x) completed := by
   rw [honest_play x]
   exact ite_eq_left rfl
 
+/-- On every price path, honest play gives the participant the payoff of a completed swap at the
+final price. -/
 theorem honest_worth_participant (s : Setting) (x : Moves) :
     worth s (play honestMove x) 1 =
       participantPayoff s.terms (price s.market x) completed := by

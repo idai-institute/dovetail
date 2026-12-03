@@ -105,23 +105,34 @@ theorem sample_standings :
       standing sampleLocks (forgeRequests 0) = (Status.held, Status.empty) := by
   decide +kernel
 
+/-- With the two locks under different hashes, the initiator takes the participant's token, the
+participant's claim on the initiator's lock fails, and the initiator refunds its own lock after
+the deadline: the initiator ends with both. -/
 theorem mismatched_keeps_both :
     standing mismatchedLocks keepBothRequests = (Status.refunded, Status.claimed) := by
   decide +kernel
 
+/-- With the initiator's lock expiring first, the initiator refunds its own lock after its
+deadline and then claims the participant's token: the initiator ends with both. -/
 theorem reversed_keeps_both :
     standing reversedLocks refundThenTakeRequests = (Status.refunded, Status.claimed) := by
   decide +kernel
 
+/-- On the sample locks, a participant that has locked nothing and can put forward the secret
+takes the initiator's tokens: the initiator's lock ends claimed and the participant's empty. -/
 theorem found_secret_takes :
     standing sampleLocks (forgeRequests 7) = (Status.claimed, Status.empty) := by
   decide +kernel
 
+/-- The two sample locks are under the same target. -/
 theorem sample_shared : sampleLocks.target Chain.a = sampleLocks.target Chain.b := rfl
 
+/-- On the sample locks the participant's lock expires no later than the initiator's. -/
 theorem sample_ordered : sampleLocks.deadline Chain.b ≤ sampleLocks.deadline Chain.a := by
   decide +kernel
 
+/-- On the sample locks the value zero does not hash to the target of the initiator's lock, so it
+does not open that lock. -/
 theorem sample_closed : sampleLocks.hash 0 ≠ sampleLocks.target Chain.a := by
   decide +kernel
 

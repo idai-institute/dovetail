@@ -49,12 +49,14 @@ def Best (s : Setting) (bids : Fin n → ℚ) (B : Block n) : Prop :=
   B.Feasible s bids ∧
     ∀ B' : Block n, B'.Feasible s bids → producerUtility s bids B' ≤ producerUtility s bids B
 
+/-- A block the producer is content to build is feasible. -/
 theorem Best.feasible {s : Setting} {bids : Fin n → ℚ} {B : Block n} (best : Best s bids B) :
     B.Feasible s bids := by
   have both : B.Feasible s bids ∧ ∀ B' : Block n, B'.Feasible s bids →
       producerUtility s bids B' ≤ producerUtility s bids B := best
   exact both.1
 
+/-- No feasible block gives the producer more than a block it is content to build. -/
 theorem Best.optimal {s : Setting} {bids : Fin n → ℚ} {B : Block n} (best : Best s bids B)
     (B' : Block n) (feasible : B'.Feasible s bids) :
     producerUtility s bids B' ≤ producerUtility s bids B := by
@@ -385,10 +387,12 @@ theorem no_rule_at_three_profiles (s : Setting) (slot : s.capacity = 1)
 /-- Two users' values: the first user's and the second user's. -/
 def twoValues (v w : ℚ) : Fin 2 → ℚ := fun m => if m = 0 then v else w
 
+/-- Of two users' values, the first user's is the first. -/
 theorem twoValues_zero (v w : ℚ) : twoValues v w 0 = v := by
   show (if (0 : Fin 2) = 0 then v else w) = v
   exact ite_eq_left rfl
 
+/-- Of two users' values, the second user's is the second. -/
 theorem twoValues_one (v w : ℚ) : twoValues v w 1 = w := by
   show (if (1 : Fin 2) = 0 then v else w) = w
   exact ite_eq_right (by decide)

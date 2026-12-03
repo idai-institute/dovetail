@@ -81,6 +81,8 @@ def mistaken : Fin 5 → Bool := ![true, true, false, false, false]
 theorem agreed_result : ∀ v : Bool, result 5 (yesCount (fun _ : Fin 5 => v)) = v := by
   decide +kernel
 
+/-- With two of five voters believing yes and three believing no, the count of their beliefs
+gives the result no. -/
 theorem mistaken_result : result 5 (yesCount mistaken) = false := by
   decide +kernel
 

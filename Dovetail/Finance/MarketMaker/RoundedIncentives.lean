@@ -36,6 +36,8 @@ theorem Ledger.tryRoundedFirst_keeps (r : ℚ) (s : Ledger k) {who other : Fin k
   · exact ⟨credit_other ne _, credit_other ne _⟩
   · exact ⟨rfl, rfl⟩
 
+/-- A rounded swap of the second token by one account leaves every other account's balances of
+both tokens unchanged. -/
 theorem Ledger.tryRoundedSecond_keeps (r : ℚ) (s : Ledger k) {who other : Fin k}
     (ne : other ≠ who) (b m : ℚ) :
     (s.tryRoundedSecond r who b m).1.first other = s.first other ∧
@@ -49,6 +51,8 @@ theorem Ledger.tryRoundedSecond_keeps (r : ℚ) (s : Ledger k) {who other : Fin 
 def roundedPlay (r : ℚ) (calls : List (Request k)) (s : Ledger k) : Ledger k :=
   calls.foldl (fun s c => (handleRounded r c s).1) s
 
+/-- With the fee factor in the unit interval, the rounding handler preserves the ledger's
+invariant after any list of calls. -/
 theorem roundedPlay_sound (hr0 : 0 ≤ r) (hr1 : r ≤ 1) (calls : List (Request k))
     (s : Ledger k) (h : Sound T1 T2 L F s) : Sound T1 T2 L F (roundedPlay r calls s) := by
   induction calls generalizing s with
@@ -64,6 +68,8 @@ theorem run_roundedScript (r : ℚ) (initial : Ledger k) (calls : List (Request 
   rw [PMF.pure_bind]
   exact Program.eval_requests (I := api k) initial (handleRounded r) calls initial
 
+/-- Under the rounding handler, one move by the orderer leaves the trader's balances of both
+tokens unchanged. -/
 theorem rounded_move_keeps_trader (r : ℚ) (mv : Move) (s : Ledger 2) :
     (handleRounded r mv.request s).1.first 0 = s.first 0 ∧
       (handleRounded r mv.request s).1.second 0 = s.second 0 := by
@@ -72,6 +78,8 @@ theorem rounded_move_keeps_trader (r : ℚ) (mv : Move) (s : Ledger 2) :
   | sellFirst a => exact Ledger.tryRoundedFirst_keeps r s other a 0
   | sellSecond b => exact Ledger.tryRoundedSecond_keeps r s other b 0
 
+/-- Under the rounding handler, any list of moves by the orderer leaves the trader's balances of
+both tokens unchanged. -/
 theorem rounded_moves_keep_trader (r : ℚ) (moves : List Move) (s : Ledger 2) :
     (roundedPlay r (moves.map Move.request) s).first 0 = s.first 0 ∧
       (roundedPlay r (moves.map Move.request) s).second 0 = s.second 0 := by
@@ -82,6 +90,8 @@ theorem rounded_moves_keep_trader (r : ℚ) (moves : List Move) (s : Ledger 2) :
     have later := ih (handleRounded r mv.request s).1
     exact ⟨later.1.trans step.1, later.2.trans step.2⟩
 
+/-- Under the rounding handler, the trader's swap leaves the orderer's balances of both tokens
+unchanged. -/
 theorem rounded_victim_keeps_orderer (r : ℚ) (s : Ledger 2) (a m : ℚ) :
     (handleRounded r (.swapFirst 0 a m) s).1.first 1 = s.first 1 ∧
       (handleRounded r (.swapFirst 0 a m) s).1.second 1 = s.second 1 :=
@@ -123,6 +133,8 @@ def roundedOutcome (M : Market) (σ : List Move × List Move) : Ledger 2 :=
 def roundedProfit (M : Market) (σ : List Move × List Move) : ℚ :=
   worth M.price (M.roundedOutcome σ) 1 - worth M.price M.start 1
 
+/-- Under the rounding handler, an orderer that makes no move before or after the trader's swap
+has a profit of zero. -/
 theorem rounded_idle_profit (M : Market) : M.roundedProfit ([], []) = 0 := by
   have kept := rounded_victim_keeps_orderer M.keep M.start M.amount M.minimum
   show M.price * (handleRounded M.keep (.swapFirst 0 M.amount M.minimum) M.start).1.first 1 +
@@ -157,6 +169,8 @@ theorem rounded_trader_floor (M : Market) (σ : List Move × List Move)
   rw [a1, a2]
   exact step
 
+/-- In a proper market under the rounding handler, the ledger reached by any pair of move lists
+around the trader's swap satisfies the invariant if the starting ledger does. -/
 theorem roundedOutcome_sound (M : Market) (proper : M.Proper) (σ : List Move × List Move)
     (h0 : Sound T1 T2 L F M.start) : Sound T1 T2 L F (M.roundedOutcome σ) :=
   roundedPlay_sound proper.keep_nonneg proper.keep_le_one _ _
@@ -185,6 +199,8 @@ noncomputable abbrev roundedGame (M : Market) : StrategicGame Unit where
 /-- Doing nothing. -/
 def roundedIdle (M : Market) : M.roundedGame.Profile := fun _ => ([], [])
 
+/-- In the ordering game under the rounding handler, the orderer's payoff from changing from
+doing nothing to any pair of move lists is the profit of that pair. -/
 theorem rounded_deviation_payoff (M : Market) (i : Unit) (τ : List Move × List Move) :
     M.roundedGame.payoff (M.roundedGame.change M.roundedIdle i τ) i =
       ((M.roundedProfit τ : ℚ) : ℝ) := by
@@ -193,6 +209,7 @@ theorem rounded_deviation_payoff (M : Market) (i : Unit) (τ : List Move × List
   show ((M.roundedProfit ((M.roundedGame.change M.roundedIdle i τ) i) : ℚ) : ℝ) = _
   rw [changed]
 
+/-- In the ordering game under the rounding handler, doing nothing has a payoff of zero. -/
 theorem rounded_idle_payoff (M : Market) (i : Unit) :
     M.roundedGame.payoff M.roundedIdle i = 0 := by
   show ((M.roundedProfit ([], []) : ℚ) : ℝ) = 0
@@ -256,6 +273,8 @@ def roundedStep (V : Venue) (s : Ledger 2) : Act → Ledger 2
 def roundedRun (V : Venue) (acts : List Act) (s : Ledger 2) : Ledger 2 :=
   acts.foldl V.roundedStep s
 
+/-- With the pool's fee factor in the unit interval, one swap or loan in the combined system
+under the rounding handler preserves the ledger's invariant. -/
 theorem roundedStep_sound (V : Venue) (hk0 : 0 ≤ V.keep) (hk1 : V.keep ≤ 1) (s : Ledger 2)
     (act : Act) (h : Sound T1 T2 L F s) : Sound T1 T2 L F (V.roundedStep s act) := by
   cases act with
@@ -269,6 +288,8 @@ theorem roundedStep_sound (V : Venue) (hk0 : 0 ≤ V.keep) (hk1 : V.keep ≤ 1) 
       exact Ledger.lend_sound h hc accept.2.1 (roundDown_nonneg _) accept.2.2
     · exact h
 
+/-- With the pool's fee factor in the unit interval, every sequence of swaps and loans in the
+combined system under the rounding handler preserves the ledger's invariant. -/
 theorem roundedRun_sound (V : Venue) (hk0 : 0 ≤ V.keep) (hk1 : V.keep ≤ 1) (acts : List Act)
     (s : Ledger 2) (h : Sound T1 T2 L F s) : Sound T1 T2 L F (V.roundedRun acts s) := by
   induction acts generalizing s with
@@ -327,6 +348,9 @@ theorem roundedStep_lender (V : Venue) {price : ℚ} (hprice : 0 ≤ price) (hr0
       nlinarith [cap]
     · exact le_refl _
 
+/-- Under the rounding handler, if the lender's oracle never values the first token above a
+nonnegative external price and its loan-to-value ratio is in the unit interval, no sequence of
+swaps and loans leaves the lender worth less at that price. -/
 theorem roundedRun_lender (V : Venue) {price : ℚ} (hprice : 0 ≤ price) (hr0 : 0 ≤ V.ratio)
     (hr1 : V.ratio ≤ 1) (conservative : V.Conservative price) (acts : List Act)
     (s : Ledger 2) : worth price s 1 ≤ worth price (V.roundedRun acts s) 1 := by

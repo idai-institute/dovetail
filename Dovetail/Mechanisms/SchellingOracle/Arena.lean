@@ -35,6 +35,7 @@ open scoped BigOperators
 
 variable {n : ℕ}
 
+/-- If there is a voter, the number of voters is at least one. -/
 theorem voters_exist (j : Fin n) : 1 ≤ n := by
   have bound := j.isLt
   omega
@@ -78,6 +79,8 @@ def worth (s : Setting) (poll : Poll n) (j : Fin n) : ℝ :=
 /-- There are finitely many states, so payoffs are bounded. -/
 def ceiling (s : Setting) (j : Fin n) : ℝ := ∑ poll : Poll n, |worth s poll j|
 
+/-- For every setting, voter and poll, the absolute value of the voter's payoff is at most the
+arena's ceiling for that voter. -/
 theorem worth_bounded (s : Setting) (j : Fin n) (poll : Poll n) :
     |worth s poll j| ≤ ceiling s j :=
   Finset.single_le_sum (f := fun poll : Poll n => |worth s poll j|)
@@ -95,6 +98,8 @@ def context (s : Setting) (n : ℕ) : OperationalContext (arena n) where
       (fun h => worth s (History.current h) j) (ceiling s j)
       (fun h => worth_bounded s j (History.current h))
 
+/-- For any setting and number of voters, the environment is one of the environments of the
+operational context. -/
 theorem environment_mem (s : Setting) (n : ℕ) : environment n ∈ (context s n).environments :=
   rfl
 

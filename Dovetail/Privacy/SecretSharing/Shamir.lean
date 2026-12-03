@@ -49,6 +49,8 @@ def shamir (d : ℕ) (point : Fin n → F) : Scheme F (Fin n) (Fin d) where
   scale := fun _ => 1
   mix := fun i m => point i ^ (m.val + 1)
 
+/-- In Shamir's scheme of degree `d`, a shareholder's share is the value at its point of the
+polynomial whose constant term is the secret and whose other coefficients are the random values. -/
 theorem shamir_share (d : ℕ) (point : Fin n → F) (s : F) (a : Fin d → F) (i : Fin n) :
     (shamir d point).share s a i = s + ∑ m : Fin d, a m * point i ^ (m.val + 1) := by
   show 1 * s + ∑ m : Fin d, point i ^ (m.val + 1) * a m =
@@ -171,6 +173,8 @@ theorem eval_split (r : F[X]) (d : ℕ) (small : r.natDegree < d + 1) (x : F) :
   rw [spread, peel, indexed, constant, swap]
   exact add_comm _ _
 
+/-- If the shareholders' points are distinct and none of them is zero, the points stay distinct
+when zero is added as the point of the secret. -/
 theorem anchored_injective (point : Fin n → F) (inj : Function.Injective point)
     (nonzero : ∀ i, point i ≠ 0) : Function.Injective (anchored point) := by
   intro a b same

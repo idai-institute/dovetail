@@ -95,6 +95,7 @@ def point (s : Position K) : Position K → ℝ := fun t => if t = s then 1 else
 def mix (p : ℝ) (a b : Position K) : Position K → ℝ :=
   fun t => p * point a t + (1 - p) * point b t
 
+/-- The distribution with all weight on one position gives every position a nonnegative weight. -/
 theorem point_nonneg (s t : Position K) : 0 ≤ point s t := by
   by_cases same : t = s
   · have on : point s t = 1 := ite_eq_left same
@@ -103,6 +104,8 @@ theorem point_nonneg (s t : Position K) : 0 ≤ point s t := by
   · have off : point s t = 0 := ite_eq_right same
     exact le_of_eq off.symm
 
+/-- Averaging a function under the distribution with all weight on one position gives the
+function's value there. -/
 theorem sum_point (s : Position K) (f : Position K → ℝ) : ∑ t, point s t * f t = f s := by
   have single : ∑ t, point s t * f t = point s s * f s := by
     refine Finset.sum_eq_single s ?_ ?_
@@ -114,16 +117,21 @@ theorem sum_point (s : Position K) (f : Position K → ℝ) : ∑ t, point s t *
   have on : point s s = 1 := ite_eq_left rfl
   rw [single, on, one_mul]
 
+/-- The weights of the distribution with all weight on one position sum to one. -/
 theorem point_sum (s : Position K) : ∑ t, point s t = 1 :=
   (Finset.sum_congr rfl (fun t _ => (mul_one (point s t)).symm)).trans
     (sum_point s (fun _ => 1))
 
+/-- For a weight in the unit interval, the mixture of two positions gives every position a
+nonnegative weight. -/
 theorem mix_nonneg {p : ℝ} (h0 : 0 ≤ p) (h1 : p ≤ 1) (a b t : Position K) :
     0 ≤ mix p a b t := by
   show 0 ≤ p * point a t + (1 - p) * point b t
   exact add_nonneg (mul_nonneg h0 (point_nonneg a t))
     (mul_nonneg (by linarith) (point_nonneg b t))
 
+/-- Averaging a function under the mixture of two positions gives the weight times its value at
+the first plus the remaining weight times its value at the second. -/
 theorem sum_mix (p : ℝ) (a b : Position K) (f : Position K → ℝ) :
     ∑ t, mix p a b t * f t = p * f a + (1 - p) * f b := by
   have each : ∀ t ∈ (Finset.univ : Finset (Position K)),
@@ -137,6 +145,7 @@ theorem sum_mix (p : ℝ) (a b : Position K) (f : Position K → ℝ) :
     exact Finset.sum_congr rfl each
   rw [parts, sum_point, sum_point]
 
+/-- The weights of a mixture of two positions sum to one. -/
 theorem mix_sum (p : ℝ) (a b : Position K) : ∑ t, mix p a b t = 1 := by
   have weighted : ∑ t, mix p a b t * 1 = p * 1 + (1 - p) * 1 := sum_mix p a b (fun _ => 1)
   have same : ∑ t, mix p a b t = ∑ t, mix p a b t * 1 :=
@@ -205,6 +214,8 @@ def closing (o : Odds) (K : ℕ) (s : Position (K + 1)) : ℝ :=
   | .lead i => ((i.val : ℝ) + 1) * (1 - o.share)
   | _ => 0
 
+/-- In every position and for either action, one step of the decision problem leads to each
+position with nonnegative probability. -/
 theorem moves_nonneg (o : Odds) (K : ℕ) (s : Position (K + 1)) (go : Bool)
     (t : Position (K + 1)) : 0 ≤ moves o K s go t := by
   cases s with
@@ -234,6 +245,8 @@ theorem moves_nonneg (o : Odds) (K : ℕ) (s : Position (K + 1)) (go : Bool)
       show 0 ≤ mix o.share (raise i) (lower i) t
       exact mix_nonneg o.share_nonneg o.share_le_one _ _ t
 
+/-- In every position and for either action, the probabilities of where one step of the decision
+problem leads sum to one. -/
 theorem moves_sum (o : Odds) (K : ℕ) (s : Position (K + 1)) (go : Bool) :
     ∑ t, moves o K s go t = 1 := by
   cases s with
@@ -280,15 +293,22 @@ def potential (o : Odds) (K : ℕ) (s : Position (K + 1)) : ℝ :=
     (1 - o.share) * (((i.val : ℝ) + 1) + o.share * (i.val : ℝ) * (1 - 2 * o.share)⁻¹)
   | _ => 0
 
+/-- The bound on every policy is zero at the starting position. -/
 theorem potential_start (o : Odds) (K : ℕ) : potential o K Position.start = 0 := rfl
 
+/-- The bound on every policy is zero when nothing is held back. -/
 theorem potential_idle (o : Odds) (K : ℕ) : potential o K Position.idle = 0 := rfl
 
+/-- The bound on every policy is zero for a pool that has gone back to honest mining for good. -/
 theorem potential_retired (o : Odds) (K : ℕ) : potential o K Position.retired = 0 := rfl
 
+/-- The bound on every policy at an open tie is the tie's expected value: the tie-breaking
+fraction times the honest miners' share. -/
 theorem potential_tie (o : Odds) (K : ℕ) :
     potential o K Position.tie = o.tie * (1 - o.share) := rfl
 
+/-- The bound on every policy at a lead, written out: the honest miners' share times the blocks
+held plus `α i / (1 - 2α)`, where `i + 1` blocks are held. -/
 theorem potential_lead (o : Odds) (K : ℕ) (i : Fin (K + 1)) :
     potential o K (Position.lead i) =
       (1 - o.share) * (((i.val : ℝ) + 1) + o.share * (i.val : ℝ) * (1 - 2 * o.share)⁻¹) :=
@@ -320,6 +340,9 @@ theorem potential_identity {α c : ℝ} (unit : (1 - 2 * α) * c = 1) (x : ℝ) 
   rw [key, unit]
   ring
 
+/-- An identity used for the step at a lead above two. With `c` the inverse of `1 - 2α`,
+averaging the bound one block higher and, with one block credited, the bound one block lower
+gives the bound at the lead itself. -/
 theorem potential_scaled {α c : ℝ} (unit : (1 - 2 * α) * c = 1) (x : ℝ) :
     (1 - α) * (α * ((x + 2) + α * (x + 1) * c) + (1 - α) * (1 + (x + α * (x - 1) * c))) =
       (1 - α) * ((x + 1) + α * x * c) := by
@@ -350,6 +373,8 @@ theorem raise_le (o : Odds) (half : o.share < 1 / 2) (K : ℕ) (i : Fin (K + 1))
     rw [credit, target, potential_idle]
     linarith
 
+/-- For a share below one half and any cap, what a position is worth at the horizon is at most
+the bound at that position. -/
 theorem potential_base (o : Odds) (half : o.share < 1 / 2) (K : ℕ) (s : Position (K + 1)) :
     closing o K s ≤ potential o K s := by
   cases s with
@@ -365,6 +390,8 @@ theorem potential_base (o : Odds) (half : o.share < 1 / 2) (K : ℕ) (s : Positi
       (1 - o.share) * (((i.val : ℝ) + 1) + o.share * (i.val : ℝ) * (1 - 2 * o.share)⁻¹)
     linarith
 
+/-- Starting to withhold from the starting position is worth exactly the bound of zero there: the
+income of the step and the expected bound of where it leads sum to zero. -/
 theorem enter_step (o : Odds) (K : ℕ) :
     -(o.share * (1 - o.share)) +
         ∑ t, mix o.share (Position.lead (lowest K)) Position.idle t * potential o K t = 0 := by
@@ -375,6 +402,8 @@ theorem enter_step (o : Odds) (K : ℕ) :
   rw [Nat.cast_zero]
   ring
 
+/-- Giving up for good is worth exactly the bound of zero: it has no income and leads to a
+position whose bound is zero. -/
 theorem leave_step (o : Odds) (K : ℕ) :
     (0 : ℝ) + ∑ t, point Position.retired t * potential o K t = 0 := by
   rw [sum_point, potential_retired, add_zero]
@@ -484,12 +513,17 @@ def worth (o : Odds) (K : ℕ) (choose : ℕ → Position (K + 1) → Bool) (m :
     (s : Position (K + 1)) : ℝ :=
   (problem o K).value (deterministic (problem o K) choose) m s
 
+/-- The value of a policy that takes one action in each position at each time, with one more step
+to go: the income of its action plus its value with one step fewer, averaged over where the
+action leads. -/
 theorem worth_succ (o : Odds) (K : ℕ) (choose : ℕ → Position (K + 1) → Bool) (m : ℕ)
     (s : Position (K + 1)) :
     worth o K choose (m + 1) s =
       income o K s (choose m s) + ∑ t, moves o K s (choose m s) t * worth o K choose m t :=
   value_deterministic (problem o K) choose m s
 
+/-- Under every such policy and at every horizon, a pool that has gone back to honest mining for
+good is worth zero. -/
 theorem worth_retired (o : Odds) (K : ℕ) (choose : ℕ → Position (K + 1) → Bool) :
     ∀ m, worth o K choose m Position.retired = 0 := by
   intro m
@@ -500,6 +534,8 @@ theorem worth_retired (o : Odds) (K : ℕ) (choose : ℕ → Position (K + 1) �
     show (0 : ℝ) + ∑ t, point Position.retired t * worth o K choose m t = 0
     rw [sum_point, ih, add_zero]
 
+/-- Under a policy that gives up whenever nothing is held back after the start, the idle position
+is worth zero at every horizon. -/
 theorem worth_idle (o : Odds) (K : ℕ) (choose : ℕ → Position (K + 1) → Bool)
     (halts : ∀ m, choose m Position.idle = false) :
     ∀ m, worth o K choose m Position.idle = 0 := by
@@ -511,6 +547,8 @@ theorem worth_idle (o : Odds) (K : ℕ) (choose : ℕ → Position (K + 1) → B
     show (0 : ℝ) + ∑ t, point Position.retired t * worth o K choose m t = 0
     rw [sum_point, worth_retired o K choose m, add_zero]
 
+/-- Under a policy that gives up whenever nothing is held back after the start, an open tie is
+worth the tie-breaking fraction times the honest miners' share at every horizon. -/
 theorem worth_tie (o : Odds) (K : ℕ) (choose : ℕ → Position (K + 1) → Bool)
     (halts : ∀ m, choose m Position.idle = false) :
     ∀ m, worth o K choose m Position.tie = o.tie * (1 - o.share) := by
@@ -525,6 +563,8 @@ theorem worth_tie (o : Odds) (K : ℕ) (choose : ℕ → Position (K + 1) → Bo
 /-- Honest mining: publish at once, always. -/
 def publishAlways (K : ℕ) : ℕ → Position (K + 1) → Bool := fun _ _ => false
 
+/-- Under the policy that always publishes, one block held back is worth the honest miners' share
+at every horizon. -/
 theorem publish_lead (o : Odds) (K : ℕ) (m : ℕ) :
     worth o K (publishAlways K) m (Position.lead (lowest K)) = 1 - o.share := by
   cases m with

@@ -78,7 +78,6 @@ class TimelockSwapTests(unittest.TestCase):
         self.assertEqual(only["original_participant"], [227, 2])
         self.assertEqual(only["secured_initiator_gain"], [31, 1])
         self.assertEqual(only["secured_participant"], [611, 5])
-        # After a rise the participant locks with no pledge: 122.2 against 120.
         self.assertEqual(only["lock_after_a_rise"], [611, 5])
         self.assertEqual(only["keep_after_a_rise"], [120, 1])
 

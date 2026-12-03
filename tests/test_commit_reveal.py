@@ -57,7 +57,6 @@ class CommitRevealTests(unittest.TestCase):
         specified = self.demo["specified"]
         self.assertEqual(specified["rerun_draws"], 9)
         self.assertEqual(specified["rerun_target_hits"], 5)
-        # Leaving the value out reaches the target at two sums of three, six draws of nine.
         self.assertLess(specified["rerun_target_hits"],
                         3 * specified["greedy_target_hits"])
 

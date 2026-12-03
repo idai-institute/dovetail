@@ -33,6 +33,7 @@ def additive (F κ : Type) [CommRing F] [DecidableEq κ] : Scheme F (Option κ) 
 
 variable {F κ : Type} [CommRing F] [Fintype κ] [DecidableEq κ]
 
+/-- Summing over the index type the indicator of a single index gives one. -/
 theorem sum_hit (t : κ) : ∑ m : κ, (if m = t then (1 : F) else 0) = 1 := by
   have single : ∑ m : κ, (if m = t then (1 : F) else 0) = (if t = t then (1 : F) else 0) := by
     refine Finset.sum_eq_single t ?_ ?_
@@ -42,6 +43,8 @@ theorem sum_hit (t : κ) : ∑ m : κ, (if m = t then (1 : F) else 0) = 1 := by
       exact absurd (Finset.mem_univ t) absent
   exact single.trans (ite_eq_left rfl)
 
+/-- Summing a function against the indicator of a single index gives the function's value at that
+index. -/
 theorem sum_pick (f : κ → F) (t : κ) : ∑ m : κ, (if t = m then (1 : F) else 0) * f m = f t := by
   have single : ∑ m : κ, (if t = m then (1 : F) else 0) * f m =
       (if t = t then (1 : F) else 0) * f t := by

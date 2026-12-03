@@ -65,6 +65,8 @@ def sharerUtility (d : ℕ) (gain penalty : ℝ) (sent : Fin n → Bool) (i : Fi
   (if d ≤ othersSent sent i then gain else 0) -
     penalty * ((othersLearning d sent i).card : ℝ)
 
+/-- For any shareholder, the number of shareholders that send is the number of the others that
+send, plus one if it sends itself. -/
 theorem sent_split (sent : Fin n → Bool) (i : Fin n) :
     sentCount sent = othersSent sent i + (if sent i = true then 1 else 0) := by
   show (Finset.univ.filter (fun j => sent j = true)).card =
@@ -197,12 +199,16 @@ theorem sending_robust (d : ℕ) (gain penalty : ℝ) (D : Finset (Fin n))
 /-- The shareholders in the set withhold and the rest send. -/
 def withhold (D : Finset (Fin n)) : Fin n → Bool := fun j => decide (j ∉ D)
 
+/-- A shareholder outside the withholding set sends. -/
 theorem withhold_out (D : Finset (Fin n)) (j : Fin n) (outside : j ∉ D) :
     withhold D j = true := decide_eq_true outside
 
+/-- A shareholder in the withholding set does not send. -/
 theorem withhold_in (D : Finset (Fin n)) (j : Fin n) (member : j ∈ D) :
     withhold D j = false := decide_eq_false (fun outside => outside member)
 
+/-- The shareholders that send and the shareholders in the withholding set together number all of
+them. -/
 theorem withhold_count (D : Finset (Fin n)) : sentCount (withhold D) + D.card = n := by
   have parts := Finset.card_filter_add_card_filter_not
     (s := (Finset.univ : Finset (Fin n))) (fun k => withhold D k = true)

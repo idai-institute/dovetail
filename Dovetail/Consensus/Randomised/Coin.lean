@@ -99,6 +99,8 @@ def trio : Finset (Fin 4) := {0, 1, 2}
 /-- The followers hold two of `v` and one of the other bit. -/
 def splitHeld (v : Bool) : Fin 4 → Bool := ![v, v, !v, v]
 
+/-- In the split example the first and the third follower hold different bits, whichever bit the
+two others hold. -/
 theorem splitHeld_differs : ∀ v : Bool, splitHeld v 0 ≠ splitHeld v 2 := by
   decide +kernel
 

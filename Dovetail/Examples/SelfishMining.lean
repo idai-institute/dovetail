@@ -170,6 +170,8 @@ def after (s : Setting) (choose : Sight → Bool) (h : (arena s).Hist) : (arena 
   History.advance h () (said s choose h)
     (settle (History.current h) (said s choose h 0), [])
 
+/-- When the pool follows a deterministic policy, the arena's next state from any history is
+certain: the history advanced by one round under that policy. -/
 theorem next_policy (s : Setting) (choose : Sight → Bool) (θ : (arena s).Types)
     (h : (arena s).Hist) :
     (arena s).next θ (policy s choose) (environment s) h = PMF.pure (after s choose h) := by
@@ -200,6 +202,8 @@ theorem run_policy (s : Setting) (choose : Sight → Bool) (θ : (arena s).Types
       (after s choose)).map (after s choose) = _
   simp only [PMF.map_comp, Function.comp_def]
 
+/-- The table at the end of the advanced history is the previous table after one round under the
+policy. -/
 theorem current_after (s : Setting) (choose : Sight → Bool) (h : (arena s).Hist) :
     History.current (after s choose h) = move choose (History.current h) := rfl
 

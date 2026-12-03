@@ -152,6 +152,8 @@ theorem uniform_price_instance :
 and the producer get together when the user is included with bid `b`. -/
 def burnTotal (β cost v b : ℚ) : ℚ := (v - b) + (b - β * b - cost)
 
+/-- First-price with a share of each bid burned: lowering an included user's bid raises what the
+user and the producer get together by the burned share of the difference between the two bids. -/
 theorem burn_saved (β cost v b b' : ℚ) :
     burnTotal β cost v b' = burnTotal β cost v b + β * (b - b') := by
   show (v - b') + (b' - β * b' - cost) = (v - b) + (b - β * b - cost) + β * (b - b')

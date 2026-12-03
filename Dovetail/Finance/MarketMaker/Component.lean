@@ -30,6 +30,7 @@ variable {k : ℕ} {r a b d q m T1 T2 L F : ℚ}
 def credit (f : Fin k → ℚ) (who : Fin k) (δ : ℚ) : Fin k → ℚ :=
   fun i => f i + (if i = who then δ else 0)
 
+/-- Summing over the accounts a table that is `δ` at one account and zero elsewhere gives `δ`. -/
 theorem sum_indicator (who : Fin k) (δ : ℚ) : ∑ i, (if i = who then δ else 0) = δ := by
   have single : ∑ i, (if i = who then δ else 0) = (if who = who then δ else 0) := by
     refine Finset.sum_eq_single who ?_ ?_
@@ -40,11 +41,14 @@ theorem sum_indicator (who : Fin k) (δ : ℚ) : ∑ i, (if i = who then δ else
   rw [single]
   exact ite_eq_left rfl
 
+/-- Crediting one account by `δ` raises the total over all accounts by `δ`. -/
 theorem sum_credit (f : Fin k → ℚ) (who : Fin k) (δ : ℚ) :
     ∑ i, credit f who δ i = (∑ i, f i) + δ := by
   show ∑ i, (f i + (if i = who then δ else 0)) = (∑ i, f i) + δ
   rw [Finset.sum_add_distrib, sum_indicator]
 
+/-- If every entry is nonnegative and the credited account's entry stays nonnegative, every entry
+is nonnegative after the credit. -/
 theorem credit_nonneg {f : Fin k → ℚ} {who : Fin k} {δ : ℚ} (hf : ∀ i, 0 ≤ f i)
     (hw : 0 ≤ f who + δ) (i : Fin k) : 0 ≤ credit f who δ i := by
   show 0 ≤ f i + (if i = who then δ else 0)
@@ -98,6 +102,8 @@ def remove (s : Ledger k) (who : Fin k) (q : ℚ) : Ledger k where
   second := credit s.second who (q * s.pool.second / s.pool.shares)
   stake := credit s.stake who (-q)
 
+/-- With the fee factor in the unit interval, a swap of a nonnegative amount of the first token
+that the account can afford preserves the ledger's invariant. -/
 theorem swapFirst_sound (hr0 : 0 ≤ r) (hr1 : r ≤ 1) (h : Sound T1 T2 L F s) (ha : 0 ≤ a)
     (afford : a ≤ s.first who) : Sound T1 T2 L F (s.swapFirst r who a) where
   pool := Pool.sellFirst_valid hr0 h.pool ha
@@ -121,6 +127,8 @@ theorem swapFirst_sound (hr0 : 0 ≤ r) (hr1 : r ≤ 1) (h : Sound T1 T2 L F s) 
       exact credit_nonneg (fun j => (h.holdings j).2.1)
         (by linarith [(h.holdings who).2.1, output_nonneg hr0 h.pool.1 h.pool.2.1.le ha]) i
 
+/-- With the fee factor in the unit interval, a swap of a nonnegative amount of the second token
+that the account can afford preserves the ledger's invariant. -/
 theorem swapSecond_sound (hr0 : 0 ≤ r) (hr1 : r ≤ 1) (h : Sound T1 T2 L F s) (hb : 0 ≤ b)
     (afford : b ≤ s.second who) : Sound T1 T2 L F (s.swapSecond r who b) where
   pool := Pool.sellSecond_valid hr0 h.pool hb
@@ -144,6 +152,8 @@ theorem swapSecond_sound (hr0 : 0 ≤ r) (hr1 : r ≤ 1) (h : Sound T1 T2 L F s)
     · show 0 ≤ credit s.second who (-b) i
       exact credit_nonneg (fun j => (h.holdings j).2.1) (by linarith) i
 
+/-- A deposit of a nonnegative amount of the first token that the account can afford, when it can
+also afford the matching amount of the second, preserves the ledger's invariant. -/
 theorem add_sound (h : Sound T1 T2 L F s) (hd : 0 ≤ d) (afford : d ≤ s.first who)
     (matching : d * s.pool.second / s.pool.first ≤ s.second who) :
     Sound T1 T2 L F (s.add who d) where
@@ -175,6 +185,8 @@ theorem add_sound (h : Sound T1 T2 L F s) (hd : 0 ≤ d) (afford : d ≤ s.first
         (by linarith [(h.holdings who).2.2,
           div_nonneg (mul_nonneg hd h.pool.2.2.le) h.pool.1.le]) i
 
+/-- A withdrawal of a nonnegative number of shares that the account holds, fewer than all the
+pool's shares, preserves the ledger's invariant. -/
 theorem remove_sound (h : Sound T1 T2 L F s) (hq : 0 ≤ q) (held : q ≤ s.stake who)
     (partial_ : q < s.pool.shares) : Sound T1 T2 L F (s.remove who q) where
   pool := Pool.withdraw_valid h.pool partial_
@@ -232,6 +244,8 @@ def tryRemove (s : Ledger k) (who : Fin k) (q : ℚ) : Ledger k × (ℚ × ℚ) 
     (s.remove who q, (q * s.pool.first / s.pool.shares, q * s.pool.second / s.pool.shares))
   else (s, (0, 0))
 
+/-- With the fee factor in the unit interval, the handler's swap of the first token preserves the
+ledger's invariant, whether the swap is carried out or refused. -/
 theorem trySwapFirst_sound (hr0 : 0 ≤ r) (hr1 : r ≤ 1) (h : Sound T1 T2 L F s) :
     Sound T1 T2 L F (s.trySwapFirst r who a m).1 := by
   unfold trySwapFirst
@@ -239,6 +253,8 @@ theorem trySwapFirst_sound (hr0 : 0 ≤ r) (hr1 : r ≤ 1) (h : Sound T1 T2 L F 
   · exact swapFirst_sound hr0 hr1 h accept.1 accept.2.1
   · exact h
 
+/-- With the fee factor in the unit interval, the handler's swap of the second token preserves
+the ledger's invariant, whether the swap is carried out or refused. -/
 theorem trySwapSecond_sound (hr0 : 0 ≤ r) (hr1 : r ≤ 1) (h : Sound T1 T2 L F s) :
     Sound T1 T2 L F (s.trySwapSecond r who b m).1 := by
   unfold trySwapSecond
@@ -246,12 +262,16 @@ theorem trySwapSecond_sound (hr0 : 0 ≤ r) (hr1 : r ≤ 1) (h : Sound T1 T2 L F
   · exact swapSecond_sound hr0 hr1 h accept.1 accept.2.1
   · exact h
 
+/-- The handler's deposit preserves the ledger's invariant, whether the deposit is carried out or
+refused. -/
 theorem tryAdd_sound (h : Sound T1 T2 L F s) : Sound T1 T2 L F (s.tryAdd who d).1 := by
   unfold tryAdd
   split_ifs with accept
   · exact add_sound h accept.1 accept.2.1 accept.2.2
   · exact h
 
+/-- The handler's withdrawal preserves the ledger's invariant, whether the withdrawal is carried
+out or refused. -/
 theorem tryRemove_sound (h : Sound T1 T2 L F s) : Sound T1 T2 L F (s.tryRemove who q).1 := by
   unfold tryRemove
   split_ifs with accept
@@ -267,6 +287,8 @@ theorem trySwapFirst_minimum (r : ℚ) (s : Ledger k) (who : Fin k) (a m : ℚ) 
   · exact Or.inl accept.2.2
   · exact Or.inr rfl
 
+/-- A swap of the second token either pays at least the stated minimum or leaves the ledger
+unchanged. -/
 theorem trySwapSecond_minimum (r : ℚ) (s : Ledger k) (who : Fin k) (b m : ℚ) :
     m ≤ (s.trySwapSecond r who b m).2 ∨ (s.trySwapSecond r who b m).1 = s := by
   unfold trySwapSecond
@@ -351,6 +373,8 @@ theorem swapFirst_minimum (r : ℚ) (s : Ledger k) (who : Fin k) (a m : ℚ) :
     m ≤ (handle r (.swapFirst who a m) s).2 ∨ (handle r (.swapFirst who a m) s).1 = s :=
   Ledger.trySwapFirst_minimum r s who a m
 
+/-- Through the handler, a call to swap the second token either replies with at least the stated
+minimum or leaves the ledger unchanged. -/
 theorem swapSecond_minimum (r : ℚ) (s : Ledger k) (who : Fin k) (b m : ℚ) :
     m ≤ (handle r (.swapSecond who b m) s).2 ∨ (handle r (.swapSecond who b m) s).1 = s :=
   Ledger.trySwapSecond_minimum r s who b m

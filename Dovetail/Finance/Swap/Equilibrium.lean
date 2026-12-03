@@ -53,11 +53,16 @@ theorem participant_bound (t : Terms) (P : ℝ) (lock use : Bool)
       (1 + t.participantPremium) * t.rate
     linarith
 
+/-- After three rounds from any deal, whatever was played, the initiator's payoff is that of the
+outcome fixed by the participant's first move, the initiator's second and the participant's
+third. -/
 theorem worth_initiator_final (s : Setting) (x : Moves) (first second third : Fin 2 → Bool) :
     worth s (advance (advance (advance (deal x) first) second) third) 0 =
       initiatorPayoff s.terms (price s.market x) ⟨first 1, second 0, third 1⟩ :=
   ite_eq_left rfl
 
+/-- After three rounds from any deal, whatever was played, the participant's payoff is that of
+the outcome fixed by its own first move, the initiator's second and its own third. -/
 theorem worth_participant_final (s : Setting) (x : Moves)
     (first second third : Fin 2 → Bool) :
     worth s (advance (advance (advance (deal x) first) second) third) 1 =
@@ -195,9 +200,14 @@ def walkRule : Sight → Bool
 
 def walkMove (j : Fin 2) : Sight → Bool := if j = 0 then walkRule else honestMove 1
 
+/-- The board reached on each price path when the initiator walks away after two falls and the
+participant plays honestly: the token is locked, and the secret is shown and used exactly when
+some move was a rise. -/
 theorem walk_play : ∀ x : Moves, play walkMove x = (x, 3, true, x.1 || x.2, x.1 || x.2) := by
   decide +kernel
 
+/-- On every price path, an initiator that walks away after two falls, against an honest
+participant, has the payoff of the outcome `walk` at the final price. -/
 theorem walk_worth (s : Setting) (x : Moves) :
     worth s (play walkMove x) 0 = initiatorPayoff s.terms (price s.market x) (walk x) := by
   rw [walk_play x]
@@ -235,9 +245,14 @@ def refuseRule : Sight → Bool
 
 def refuseMove (j : Fin 2) : Sight → Bool := if j = 0 then honestMove 0 else refuseRule
 
+/-- The board reached on each price path when the participant does not lock after a rise and the
+initiator plays honestly: the token is locked, and the secret shown and used, exactly when the
+first move was a fall. -/
 theorem refuse_play : ∀ x : Moves, play refuseMove x = (x, 3, !x.1, !x.1, !x.1) := by
   decide +kernel
 
+/-- On every price path, a participant that does not lock after a rise, against an honest
+initiator, has the payoff of the outcome `refuse` at the final price. -/
 theorem refuse_worth (s : Setting) (x : Moves) :
     worth s (play refuseMove x) 1 =
       participantPayoff s.terms (price s.market x) (refuse x) := by

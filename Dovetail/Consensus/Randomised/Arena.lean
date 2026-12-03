@@ -62,6 +62,8 @@ def keep : Option Bool → Option Bool → Option Bool
   | some a, _ => some a
   | none, b => b
 
+/-- If any decision already made is for the bit `v`, recording a decision for `v` leaves `v`
+decided. -/
 theorem keep_decision (old : Option Bool) (v : Bool) (sole : ∀ w, old = some w → w = v) :
     keep old (some v) = some v := by
   cases old with
@@ -89,11 +91,13 @@ def message (f : ℕ) (s : Net n) (i : Fin n) : Bool → Option Bool
   | false => some (s.held i)
   | true => majority f s.reports i
 
+/-- A boolean is false or true. -/
 theorem phase_cases (b : Bool) : b = false ∨ b = true := by
   cases b with
   | false => exact Or.inl rfl
   | true => exact Or.inr rfl
 
+/-- An optional bit is either absent or some bit. -/
 theorem option_cases (o : Option Bool) : o = none ∨ ∃ w, o = some w := by
   cases o with
   | none => exact Or.inl rfl
@@ -222,6 +226,7 @@ def Sound (H : Finset (Fin n)) (s : Net n) : Prop :=
   (s.proposing = true → Reports H s.held s.reports) ∧
     ∀ j v, s.decided j = some v → ∀ k, s.held k = v
 
+/-- For any set of followers and any inputs, the record at the start satisfies the invariant. -/
 theorem sound_opening (H : Finset (Fin n)) (inputs : Fin n → Bool) :
     Sound H (opening inputs) := by
   refine And.intro ?_ ?_
@@ -232,6 +237,8 @@ theorem sound_opening (H : Finset (Fin n)) (inputs : Fin n → Bool) :
     have clash : (none : Option Bool) = some v := chosen
     cases clash
 
+/-- If the followers report the bits they hold, the same to every receiver, recording the reports
+of a round preserves the invariant. -/
 theorem sound_reports (H : Finset (Fin n)) (s : Net n) (acts : Table n)
     (own : ∀ i ∈ H, ∀ j, acts i j = some (s.held i)) (sound : Sound H s) :
     Sound H (afterReports s acts) := by
@@ -241,6 +248,9 @@ theorem sound_reports (H : Finset (Fin n)) (s : Net n) (acts : Table n)
     exact own
   · exact bound
 
+/-- With all but at most `f` processes following and `n` more than three times `f`, if proposals
+are due and the followers send the proposals their reports give them, counting the proposals
+against any coin preserves the invariant. -/
 theorem sound_proposals (f : ℕ) (H : Finset (Fin n)) (few : n ≤ H.card + f)
     (third : 3 * f < n) (s : Net n) (acts : Table n) (coin : Bool)
     (due : s.proposing = true) (own : Proposes f H s.reports acts) (sound : Sound H s) :
@@ -298,6 +308,8 @@ theorem follower_sound (f : ℕ) (H : Finset (Fin n)) (few : n ≤ H.card + f)
 def Unanimous (H : Finset (Fin n)) (v : Bool) (s : Net n) : Prop :=
   (∀ i ∈ H, s.held i = v) ∧ ∀ j w, s.decided j = some w → w = v
 
+/-- If every follower's input is the bit `v`, then at the start the followers hold `v` and no
+other bit has been decided. -/
 theorem unanimous_opening (H : Finset (Fin n)) (v : Bool) (inputs : Fin n → Bool)
     (same : ∀ i ∈ H, inputs i = v) : Unanimous H v (opening inputs) := by
   refine And.intro ?_ ?_
@@ -306,6 +318,8 @@ theorem unanimous_opening (H : Finset (Fin n)) (v : Bool) (inputs : Fin n → Bo
     have clash : (none : Option Bool) = some w := chosen
     cases clash
 
+/-- Recording the reports of a round, whatever they are, preserves that the followers hold `v`
+and no other bit has been decided. -/
 theorem unanimous_reports (H : Finset (Fin n)) (v : Bool) (s : Net n) (acts : Table n)
     (unanimous : Unanimous H v s) : Unanimous H v (afterReports s acts) := by
   obtain ⟨holds, sole⟩ := unanimous

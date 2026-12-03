@@ -64,6 +64,7 @@ open scoped BigOperators
 wants the answer no and has promised three. -/
 def typical : Setting := ⟨1, 1, false, 3, by norm_num, by norm_num, by norm_num⟩
 
+/-- On the certified oracle the promised bribe exceeds the reward plus the stake. -/
 theorem typical_strict : typical.reward + typical.stake < typical.bribe := by
   show (1 : ℝ) + 1 < 3
   norm_num
@@ -296,6 +297,7 @@ def requirements : List (Verification.Requirement model) := [
 
 abbrev bundle : Verification.Bundle 5 := ⟨model, requirements, List.cons_ne_nil _ _, by decide⟩
 
+/-- Every named requirement of the Schelling oracle bundle holds for its model. -/
 theorem certificate : Verification.Certificate bundle := by
   intro r member
   simp only [bundle, requirements, List.mem_cons, List.mem_singleton, List.not_mem_nil,

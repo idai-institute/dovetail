@@ -22,12 +22,17 @@ variable {r x y a b : ℚ}
 /-- Output of a swap of `a` into reserve `x` against reserve `y`. -/
 def output (r x y a : ℚ) : ℚ := r * a * y / (x + r * a)
 
+/-- With a nonnegative fee factor, a positive input reserve and a nonnegative input, the
+denominator of a swap's output is positive. -/
 theorem denominator_pos (hr : 0 ≤ r) (hx : 0 < x) (ha : 0 ≤ a) : 0 < x + r * a :=
   add_pos_of_pos_of_nonneg hx (mul_nonneg hr ha)
 
+/-- For a nonzero rational `c`, `c` times `n / c` is `n`. -/
 theorem mul_div_self {c : ℚ} (hc : c ≠ 0) (n : ℚ) : c * (n / c) = n := by
   rw [mul_comm, div_mul_cancel₀ _ hc]
 
+/-- With a nonnegative fee factor, a positive input reserve, a nonnegative output reserve and a
+nonnegative input, a swap's output is nonnegative. -/
 theorem output_nonneg (hr : 0 ≤ r) (hx : 0 < x) (hy : 0 ≤ y) (ha : 0 ≤ a) :
     0 ≤ output r x y a := by
   show 0 ≤ r * a * y / (x + r * a)
@@ -126,6 +131,8 @@ def withdraw (p : Pool) (q : ℚ) : Pool :=
 /-- The product of the reserves per share squared. -/
 def perShare (p : Pool) : ℚ := p.first * p.second / (p.shares * p.shares)
 
+/-- With a nonnegative fee factor, selling a nonnegative amount of the first token into a valid
+pool leaves a valid pool. -/
 theorem sellFirst_valid (hr : 0 ≤ r) (valid : p.Valid) (ha : 0 ≤ a) : (p.sellFirst r a).Valid := by
   refine ⟨?_, ?_, valid.2.2⟩
   · show 0 < p.first + a
@@ -133,6 +140,8 @@ theorem sellFirst_valid (hr : 0 ≤ r) (valid : p.Valid) (ha : 0 ≤ a) : (p.sel
   · show 0 < p.second - output r p.first p.second a
     linarith [output_lt hr valid.1 valid.2.1 ha]
 
+/-- With a nonnegative fee factor, selling a nonnegative amount of the second token into a valid
+pool leaves a valid pool. -/
 theorem sellSecond_valid (hr : 0 ≤ r) (valid : p.Valid) (hb : 0 ≤ b) :
     (p.sellSecond r b).Valid := by
   refine ⟨?_, ?_, valid.2.2⟩
@@ -141,10 +150,14 @@ theorem sellSecond_valid (hr : 0 ≤ r) (valid : p.Valid) (hb : 0 ≤ b) :
   · show 0 < p.second + b
     linarith [valid.2.1]
 
+/-- With the fee factor in the unit interval, selling a nonnegative amount of the first token
+into a valid pool does not lower the product of the reserves. -/
 theorem sellFirst_product (hr0 : 0 ≤ r) (hr1 : r ≤ 1) (valid : p.Valid) (ha : 0 ≤ a) :
     p.first * p.second ≤ (p.sellFirst r a).first * (p.sellFirst r a).second :=
   product_le hr0 hr1 valid.1 valid.2.1.le ha
 
+/-- With the fee factor in the unit interval, selling a nonnegative amount of the second token
+into a valid pool does not lower the product of the reserves. -/
 theorem sellSecond_product (hr0 : 0 ≤ r) (hr1 : r ≤ 1) (valid : p.Valid) (hb : 0 ≤ b) :
     p.first * p.second ≤ (p.sellSecond r b).first * (p.sellSecond r b).second := by
   have h := product_le hr0 hr1 valid.2.1 valid.1.le hb
@@ -153,6 +166,7 @@ theorem sellSecond_product (hr0 : 0 ≤ r) (hr1 : r ≤ 1) (valid : p.Valid) (hb
     _ ≤ (p.second + b) * (p.first - output r p.second p.first b) := h
     _ = (p.first - output r p.second p.first b) * (p.second + b) := mul_comm _ _
 
+/-- A nonnegative deposit into a valid pool leaves a valid pool. -/
 theorem deposit_valid (valid : p.Valid) (hd : 0 ≤ d) : (p.deposit d).Valid := by
   refine ⟨?_, ?_, ?_⟩
   · show 0 < p.first + d
@@ -162,6 +176,7 @@ theorem deposit_valid (valid : p.Valid) (hd : 0 ≤ d) : (p.deposit d).Valid := 
   · show 0 < p.shares + d * p.shares / p.first
     linarith [valid.2.2, div_nonneg (mul_nonneg hd valid.2.2.le) valid.1.le]
 
+/-- Redeeming fewer shares than a valid pool has issued leaves a valid pool. -/
 theorem withdraw_valid (valid : p.Valid) (hq : q < p.shares) : (p.withdraw q).Valid := by
   have part : ∀ {z : ℚ}, 0 < z → q * z / p.shares < z := by
     intro z hz
@@ -189,24 +204,32 @@ theorem withdraw_ratio (p : Pool) (q : ℚ) :
     p.second * (p.first - q * p.first / p.shares)
   ring
 
+/-- A deposit into a valid pool keeps each share's claim on the first reserve: the reserve and
+the shares grow in the same proportion. -/
 theorem deposit_first_claim (valid : p.Valid) (d : ℚ) :
     (p.deposit d).first * p.shares = p.first * (p.deposit d).shares := by
   show (p.first + d) * p.shares = p.first * (p.shares + d * p.shares / p.first)
   rw [mul_add, mul_div_self valid.1.ne']
   ring
 
+/-- A deposit keeps each share's claim on the second reserve: the reserve and the shares grow in
+the same proportion. -/
 theorem deposit_second_claim (p : Pool) (d : ℚ) :
     (p.deposit d).second * p.shares = p.second * (p.deposit d).shares := by
   show (p.second + d * p.second / p.first) * p.shares =
     p.second * (p.shares + d * p.shares / p.first)
   ring
 
+/-- Redeeming shares from a valid pool keeps each remaining share's claim on the first reserve:
+the reserve and the shares shrink in the same proportion. -/
 theorem withdraw_first_claim (valid : p.Valid) (q : ℚ) :
     (p.withdraw q).first * p.shares = p.first * (p.withdraw q).shares := by
   show (p.first - q * p.first / p.shares) * p.shares = p.first * (p.shares - q)
   rw [sub_mul, div_mul_cancel₀ _ valid.2.2.ne']
   ring
 
+/-- Redeeming shares from a valid pool keeps each remaining share's claim on the second reserve:
+the reserve and the shares shrink in the same proportion. -/
 theorem withdraw_second_claim (valid : p.Valid) (q : ℚ) :
     (p.withdraw q).second * p.shares = p.second * (p.withdraw q).shares := by
   show (p.second - q * p.second / p.shares) * p.shares = p.second * (p.shares - q)
@@ -226,15 +249,21 @@ theorem perShare_eq_of_claims {p' : Pool} (hp : 0 < p.shares) (hp' : 0 < p'.shar
     _ = (p.first * p'.shares) * (p.second * p'.shares) := by rw [first, second]
     _ = p.first * p.second * (p'.shares * p'.shares) := by ring
 
+/-- A nonnegative deposit into a valid pool leaves the product of the reserves per share squared
+unchanged. -/
 theorem deposit_perShare (valid : p.Valid) (hd : 0 ≤ d) : (p.deposit d).perShare = p.perShare :=
   perShare_eq_of_claims valid.2.2 (deposit_valid valid hd).2.2 (deposit_first_claim valid d)
     (deposit_second_claim p d)
 
+/-- Redeeming fewer shares than a valid pool has issued leaves the product of the reserves per
+share squared unchanged. -/
 theorem withdraw_perShare (valid : p.Valid) (hq : q < p.shares) :
     (p.withdraw q).perShare = p.perShare :=
   perShare_eq_of_claims valid.2.2 (withdraw_valid valid hq).2.2 (withdraw_first_claim valid q)
     (withdraw_second_claim valid q)
 
+/-- With the fee factor in the unit interval, selling a nonnegative amount of the first token
+into a valid pool does not lower the product of the reserves per share squared. -/
 theorem sellFirst_perShare (hr0 : 0 ≤ r) (hr1 : r ≤ 1) (valid : p.Valid) (ha : 0 ≤ a) :
     p.perShare ≤ (p.sellFirst r a).perShare := by
   show p.first * p.second / (p.shares * p.shares) ≤
@@ -242,6 +271,8 @@ theorem sellFirst_perShare (hr0 : 0 ≤ r) (hr1 : r ≤ 1) (valid : p.Valid) (ha
   exact (div_le_div_iff_of_pos_right (mul_pos valid.2.2 valid.2.2)).mpr
     (sellFirst_product hr0 hr1 valid ha)
 
+/-- With the fee factor in the unit interval, selling a nonnegative amount of the second token
+into a valid pool does not lower the product of the reserves per share squared. -/
 theorem sellSecond_perShare (hr0 : 0 ≤ r) (hr1 : r ≤ 1) (valid : p.Valid) (hb : 0 ≤ b) :
     p.perShare ≤ (p.sellSecond r b).perShare := by
   show p.first * p.second / (p.shares * p.shares) ≤

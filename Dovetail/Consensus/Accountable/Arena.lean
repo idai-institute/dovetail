@@ -56,6 +56,8 @@ theorem notarized_seen (q : ℕ) (pos : 1 ≤ q) (votes : Fin n → Finset (Bloc
   obtain ⟨i, member⟩ := Finset.card_pos.mp positive
   exact ⟨i, (mem_voters votes b i).mp member⟩
 
+/-- With a quorum of at least one, a notarized chain is no longer than the longest block anyone
+has voted for. -/
 theorem length_le_reach (q : ℕ) (pos : 1 ≤ q) (votes : Fin n → Finset (Block V))
     (d : Block V) (notarized : ChainNotarized q votes d) : d.length ≤ reach votes := by
   cases d with
@@ -87,6 +89,8 @@ def tip (q : ℕ) (votes : Fin n → Finset (Block V)) : Block V :=
       ∀ d : Block V, ChainNotarized q votes d → d.length ≤ c.length
     then h.choose else []
 
+/-- For every quorum and record of votes, the chain the honest strategy builds on is a notarized
+chain. -/
 theorem tip_notarized (q : ℕ) (votes : Fin n → Finset (Block V)) :
     ChainNotarized q votes (tip q votes) := by
   unfold tip
@@ -95,6 +99,8 @@ theorem tip_notarized (q : ℕ) (votes : Fin n → Finset (Block V)) :
     exact h.choose_spec.1
   · exact chainNotarized_nil q votes
 
+/-- With a quorum of at least one, no notarized chain on the board is longer than the chain the
+honest strategy builds on. -/
 theorem tip_longest (q : ℕ) (pos : 1 ≤ q) (votes : Fin n → Finset (Block V)) (d : Block V)
     (notarized : ChainNotarized q votes d) : d.length ≤ (tip q votes).length := by
   unfold tip
@@ -167,6 +173,8 @@ def Kept (q : ℕ) (i : Fin n) (s : Board n V) : Prop :=
       b = entry :: parent ∧ entry.1 ≤ s.1 ∧ ChainNotarized q s.2 parent) ∧
     Abides (chainClock V) s.2 i
 
+/-- On the empty board at epoch zero, what holds of a follower's record holds for every
+validator. -/
 theorem kept_initial (q : ℕ) (i : Fin n) : Kept q i ((0, fun _ => ∅) : Board n V) := by
   refine And.intro ?_ (And.intro ?_ ?_)
   · intro b member

@@ -50,6 +50,9 @@ theorem map_fintype_hasSum {X H : Type} [Fintype X] (p : PMF X) (g : X → H) (u
   rw [same]
   exact total
 
+/-- For a law on a finite type pushed forward along any map, the expectation of an integrable
+function is the finite sum, over the original outcomes, of each outcome's probability times the
+function at its image. -/
 theorem expectation_map_fintype {X H : Type} [Fintype X] (p : PMF X) (g : X → H) (u : H → ℝ)
     (integrable : Summable (fun h => ((p.map g) h).toReal * u h)) :
     expectation (p.map g) u integrable = ∑ x, (p x).toReal * u (g x) :=

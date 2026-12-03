@@ -67,6 +67,8 @@ inductive Reaches (height : C → ℕ) (q : ℕ) (votes : Fin n → Finset (C ×
   | link (x y : C) : Reaches height q votes a x → Notarized q votes (x, y) →
       height x < height y → Reaches height q votes a y
 
+/-- If a chain of supermajority links with rising heights leads from one checkpoint to another, the
+first is no higher than the second. -/
 theorem reaches_height (height : C → ℕ) (q : ℕ) (votes : Fin n → Finset (C × C)) (a b : C)
     (chain : Reaches height q votes a b) : height a ≤ height b := by
   induction chain with

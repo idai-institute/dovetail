@@ -56,6 +56,8 @@ def typical : Market 4 := ⟨3, 2, 5, 1, 20⟩
 the base fee plus the cost, which is what the block holds. -/
 def typicalValues : Fin 4 → Fin (typical.limit + 1) := ![10, 3, 8, 0]
 
+/-- On the certified market the base fee is high enough for the certified values: the honest
+block fits. -/
 theorem typical_fits : Fits typical typicalValues := by
   show (eligible typical.setting (honestAmounts typical typicalValues)).card ≤
     typical.capacity
@@ -189,6 +191,7 @@ def requirements : List (Verification.Requirement model) := [
 
 abbrev bundle : Verification.Bundle 4 := ⟨model, requirements, List.cons_ne_nil _ _, by decide⟩
 
+/-- Every named requirement of the transaction fee bundle holds for its model. -/
 theorem certificate : Verification.Certificate bundle := by
   intro r member
   simp only [bundle, requirements, List.mem_cons, List.mem_singleton, List.not_mem_nil,

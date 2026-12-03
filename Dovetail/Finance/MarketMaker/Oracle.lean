@@ -72,6 +72,8 @@ def Ledger.lend (s : Ledger 2) (c loan : ℚ) : Ledger 2 where
   second := credit (credit s.second 0 loan) 1 (-loan)
   stake := s.stake
 
+/-- A loan with nonnegative collateral and amount, which the borrower can cover from its first
+token and the lender can fund from its second, preserves the ledger's invariant. -/
 theorem Ledger.lend_sound {s : Ledger 2} {c loan : ℚ} (h : Sound T1 T2 L F s) (hc : 0 ≤ c)
     (afford : c ≤ s.first 0) (hl : 0 ≤ loan) (funded : loan ≤ s.second 1) :
     Sound T1 T2 L F (s.lend c loan) where
@@ -146,6 +148,8 @@ theorem step_sound (V : Venue) (hk0 : 0 ≤ V.keep) (hk1 : V.keep ≤ 1) (s : Le
     · exact Ledger.lend_sound h accept.1 accept.2.1 accept.2.2.1 accept.2.2.2
     · exact h
 
+/-- With the pool's fee factor in the unit interval, every sequence of swaps and loans by the
+borrower preserves the ledger's invariant. -/
 theorem run_sound (V : Venue) (hk0 : 0 ≤ V.keep) (hk1 : V.keep ≤ 1) (acts : List Act)
     (s : Ledger 2) (h : Sound T1 T2 L F s) : Sound T1 T2 L F (V.run acts s) := by
   induction acts generalizing s with
@@ -190,6 +194,9 @@ theorem step_lender (V : Venue) {price : ℚ} (hprice : 0 ≤ price) (hr0 : 0 �
       nlinarith [priced, margin]
     · exact le_refl _
 
+/-- If the lender's oracle never values the first token above a nonnegative external price and
+its loan-to-value ratio is in the unit interval, no sequence of swaps and loans leaves the lender
+worth less at that price. -/
 theorem run_lender (V : Venue) {price : ℚ} (hprice : 0 ≤ price) (hr0 : 0 ≤ V.ratio)
     (hr1 : V.ratio ≤ 1) (conservative : V.Conservative price) (acts : List Act) (s : Ledger 2) :
     worth price s 1 ≤ worth price (V.run acts s) 1 := by
@@ -249,6 +256,8 @@ theorem oracle_attack_cost : worth 1 (spotVenue.run attack bank) 1 < worth 1 ban
 theorem spot_not_conservative : ¬ spotVenue.Conservative 1 :=
   fun h => absurd (h ⟨⟨1, 2, 1⟩, ![0, 0], ![0, 0], ![0, 0]⟩) (by decide +kernel)
 
+/-- The lender whose oracle is fixed at the external price of one meets the conditions of the
+composition result on the sample ledger. -/
 theorem fixed_safe : fixedVenue.Safe bank 1 where
   keep_nonneg := by decide +kernel
   keep_le_one := by decide +kernel

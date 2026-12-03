@@ -169,9 +169,11 @@ def landsIn (W : Finset G) : G → ℝ := fun g => if g ∈ W then 1 else 0
 /-- The share of the outputs that lie in `W`. -/
 def density (W : Finset G) : ℝ := (Fintype.card G : ℝ)⁻¹ * (W.card : ℝ)
 
+/-- The share of the outputs that a set holds is nonnegative. -/
 theorem density_nonneg (W : Finset G) : 0 ≤ density W :=
   mul_nonneg (inv_nonneg.mpr (Nat.cast_nonneg _)) (Nat.cast_nonneg _)
 
+/-- The share of the outputs that a set holds is at most one. -/
 theorem density_le_one (W : Finset G) : density W ≤ 1 := by
   have within : (W.card : ℝ) ≤ (Fintype.card G : ℝ) := by
     exact_mod_cast Finset.card_le_univ W
@@ -200,11 +202,14 @@ theorem average_on (W : Finset G) (c V : ℝ) :
   rw [total, mul_add, cancel]
   ring
 
+/-- The average over a uniform output of the indicator of a set is the share of the outputs the
+set holds. -/
 theorem average_landsIn (W : Finset G) : average (landsIn W) = density W := by
   have split := average_on W 0 1
   rw [sub_zero, mul_one, zero_add] at split
   exact split
 
+/-- The indicator of a set, summed over all outputs, is the size of the set. -/
 theorem landsIn_sum (W : Finset G) : ∑ g, landsIn W g = (W.card : ℝ) := by
   show ∑ g : G, (if g ∈ W then (1 : ℝ) else 0) = (W.card : ℝ)
   rw [Finset.sum_ite_mem_eq, Finset.sum_const, nsmul_eq_mul, mul_one]
@@ -326,6 +331,9 @@ theorem rerunLaw_event_le (W : Finset G) (rule : ℕ → G → Bool) (k : ℕ) :
   rw [mean]
   exact rerun_event_le W rule k
 
+/-- For the law of the output itself: with no deposit and `k` reruns, rerunning on every miss
+leaves a set that holds a share `s` of the outputs unreached with probability exactly `(1 - s) ^
+(k + 1)`. -/
 theorem rerunLaw_retry_miss (W : Finset G) (k : ℕ) :
     1 - ∑ g ∈ W, (rerunLaw (retryRule W) k g).toReal = (1 - density W) ^ (k + 1) := by
   have mean := (mean_landsIn (rerunLaw (retryRule W) k) W).symm.trans
@@ -342,6 +350,7 @@ theorem landsIn_singleton (t : G) : landsIn ({t} : Finset G) = prize 1 t := by
   · rw [if_pos same, if_pos (Finset.mem_singleton.mpr same)]
   · rw [if_neg same, if_neg (fun member => same (Finset.mem_singleton.mp member))]
 
+/-- A single output holds a share of one over the number of outputs. -/
 theorem density_singleton (t : G) : density ({t} : Finset G) = (Fintype.card G : ℝ)⁻¹ := by
   show (Fintype.card G : ℝ)⁻¹ * ((({t} : Finset G).card : ℕ) : ℝ) = (Fintype.card G : ℝ)⁻¹
   rw [Finset.card_singleton, Nat.cast_one, mul_one]
@@ -354,6 +363,8 @@ theorem rerun_target_le (t : G) (rule : ℕ → G → Bool) (k : ℕ) :
   rw [landsIn_singleton, density_singleton] at bound
   exact bound
 
+/-- For the law of the output itself: with no deposit and `k` reruns, no rule gives a single
+target a probability above `1 - (1 - 1/n) ^ (k + 1)`, where `n` is the number of outputs. -/
 theorem rerunLaw_target_le (t : G) (rule : ℕ → G → Bool) (k : ℕ) :
     (rerunLaw rule k t).toReal ≤ 1 - (1 - (Fintype.card G : ℝ)⁻¹) ^ (k + 1) := by
   have mean := (mean_indicator (rerunLaw rule k) t).symm.trans
@@ -410,6 +421,8 @@ theorem hits_card_eq_sum (x : G) (rule : G → Bool) (W : Finset G) :
     ∑ h, (if output h x (rule h) ∈ W then (1 : ℝ) else 0)
   exact Finset.natCast_card_filter _ _
 
+/-- For every set and every sum, the number of values that carry the sum into the set is the size
+of the set. -/
 theorem landsIn_shift_sum (W : Finset G) (h : G) :
     ∑ x, landsIn W (h + x) = (W.card : ℝ) := by
   have moved : ∑ x, landsIn W (h + x) = ∑ x, landsIn W (x + h) :=
@@ -539,6 +552,7 @@ def rerunRounds (rule : ℕ → G → Bool) : ℕ → ℝ
   | 0 => 0
   | k + 1 => average (fun g => bif rule k g then 1 + rerunRounds rule k else 0)
 
+/-- The average of a constant valuation over a uniform output is that constant. -/
 theorem average_const (c : ℝ) : average (fun _ : G => c) = c := by
   have positive : (Fintype.card G : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
   show (Fintype.card G : ℝ)⁻¹ * ∑ _g : G, c = c

@@ -97,9 +97,13 @@ def unenforced : Installation := ⟨fun _ => 1, fun _ c => c, 2, 0⟩
 /-- A deposit of one, half the prize of two, posted and forfeited. -/
 def modest : Installation := ⟨fun _ => 1, fun _ c => c, 1, 1⟩
 
+/-- On the installation whose commitments leak, the output when nothing is withheld is zero at
+every sum of the other values. -/
 theorem leaky_fixes : ∀ h : ZMod 3, leaky.emit (fun _ => false) h = 0 := by
   decide +kernel
 
+/-- On the installation whose commitments do not bind, the output when nothing is withheld is
+zero at every sum of the other values. -/
 theorem unbound_fixes : ∀ h : ZMod 3, unbound.emit (fun _ => false) h = 0 := by
   decide +kernel
 
@@ -176,6 +180,8 @@ def rerunFrom (first again : PMF (ZMod 3)) (rule : ℕ → ZMod 3 → Bool) : �
   | 0 => first
   | k + 1 => first.bind (fun g => bif rule k g then later again rule k else PMF.pure g)
 
+/-- When a round run again has a uniform output, the law of the output with at most `k` further
+reruns is the model's rerun law, for every rule. -/
 theorem later_uniform (rule : ℕ → ZMod 3 → Bool) (k : ℕ) :
     later (PMF.uniformOfFintype (ZMod 3)) rule k =
       Consensus.CommitReveal.rerunLaw rule k := by
@@ -189,6 +195,8 @@ theorem later_uniform (rule : ℕ → ZMod 3 → Bool) (k : ℕ) :
         (fun g => bif rule k g then Consensus.CommitReveal.rerunLaw rule k else PMF.pure g)
     rw [ih]
 
+/-- When the first round and every round run again have a uniform output, the law of the output
+with at most `k` reruns is the model's rerun law, for every rule. -/
 theorem rerunFrom_uniform (rule : ℕ → ZMod 3 → Bool) (k : ℕ) :
     rerunFrom (PMF.uniformOfFintype (ZMod 3)) (PMF.uniformOfFintype (ZMod 3)) rule k =
       Consensus.CommitReveal.rerunLaw rule k := by

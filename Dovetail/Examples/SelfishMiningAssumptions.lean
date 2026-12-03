@@ -129,6 +129,8 @@ end Platform
 extending its branch in a tie. The lower threshold is one quarter. -/
 def modest : Setting := ⟨1 / 5, 1 / 2, by norm_num, by norm_num, by norm_num, by norm_num⟩
 
+/-- The modest pool's share is below one half and at or below the lower threshold for its
+tie-breaking fraction. -/
 theorem modest_bounded :
     modest.share < 1 / 2 ∧ modest.share * (3 - 2 * modest.tie) ≤ 1 - modest.tie := by
   refine ⟨?_, ?_⟩
@@ -149,10 +151,14 @@ def overstated : Platform := ⟨weight (1 / 5) typical.tie, 1 / 5, typical.tie, 
 /-- The certified share with no honest miner extending the pool's branch. -/
 def unsupported : Platform := ⟨weight typical.share 0, typical.share, 0, typical⟩
 
+/-- On the certified setting, the cycle that withholds the first block has a positive expected
+excess. -/
 theorem typical_gain : 0 < gain typical.share typical.tie := by
   show (0 : ℝ) < 2 / 5 * (1 - 2 / 5) * (2 / 5 * (2 - 1 / 2) - (1 - 1 / 2))
   norm_num
 
+/-- On the deployment whose discoveries come together instead of independently, withholding the
+first block has an expected excess of zero. -/
 theorem bursty_earns_nothing : bursty.expected withholdFirst = 0 := by
   have same : ∀ x ∈ (Finset.univ : Finset Draws),
       burst typical.share x * utility typical (play withholdFirst x) =
@@ -162,11 +168,15 @@ theorem bursty_earns_nothing : bursty.expected withholdFirst = 0 := by
   rw [Finset.sum_congr rfl same]
   exact burst_withhold_sum typical.share
 
+/-- On the deployment whose pool declares two fifths and finds each block with chance one fifth,
+honest mining has a negative expected excess against the declared share. -/
 theorem overstated_falls_short : overstated.expected publish < 0 := by
   rw [overstated.publish_expected (fun _ => rfl)]
   show 3 * ((1 / 5 : ℝ) - 2 / 5) < 0
   norm_num
 
+/-- On the deployment at the certified share in which no honest miner extends the pool's branch
+in a tie, withholding the first block has a negative expected excess. -/
 theorem unsupported_loses : unsupported.expected withholdFirst < 0 := by
   rw [unsupported.withhold_expected (fun _ => rfl) rfl]
   show (2 / 5 : ℝ) * (1 - 2 / 5) * (2 / 5 * (2 - 0) - (1 - 0)) < 0

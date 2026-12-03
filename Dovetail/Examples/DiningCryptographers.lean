@@ -80,12 +80,18 @@ theorem odd_iff_paid : ∀ (p : Payer) (coins : Coins),
     odd p coins = decide (p ≠ Payer.nobody) := by
   decide +kernel
 
+/-- With three cryptographers, when the parity is odd and cryptographer `i` did not pay, `i`
+knows that one of the other two paid: in every state it cannot tell from the actual one, somebody
+paid and it was not `i`. -/
 theorem formula_one_knows : ∀ (i : Fin 3) (p : Payer) (coins : Coins),
     odd p coins = true → p ≠ payerOf i →
       ∀ (p' : Payer) (coins' : Coins), localState i p' coins' = localState i p coins →
         p' ≠ Payer.nobody ∧ p' ≠ payerOf i := by
   decide +kernel
 
+/-- With three cryptographers, when the parity is odd and cryptographer `i` did not pay, `i` does
+not know which of the other two paid: for neither of them does every state it cannot tell from
+the actual one have that one as the payer. -/
 theorem formula_one_cannot_tell : ∀ (i : Fin 3) (p : Payer) (coins : Coins),
     odd p coins = true → p ≠ payerOf i → ∀ j : Fin 3, j ≠ i →
       ¬ ∀ (p' : Payer) (coins' : Coins),
@@ -102,6 +108,8 @@ theorem formula_one : ∀ (i : Fin 3) (p : Payer) (coins : Coins),
   fun i p coins parity other =>
     ⟨formula_one_knows i p coins parity other, formula_one_cannot_tell i p coins parity other⟩
 
+/-- For an observer that also hears each announcement: when the parity is odd and cryptographer
+`i` did not pay, `i` knows that one of the other two paid. -/
 theorem formula_one_hearing_knows : ∀ (i : Fin 3) (p : Payer) (coins : Coins),
     odd p coins = true → p ≠ payerOf i →
       ∀ (p' : Payer) (coins' : Coins),
@@ -109,6 +117,8 @@ theorem formula_one_hearing_knows : ∀ (i : Fin 3) (p : Payer) (coins : Coins),
           p' ≠ Payer.nobody ∧ p' ≠ payerOf i := by
   decide +kernel
 
+/-- For an observer that also hears each announcement: when the parity is odd and cryptographer
+`i` did not pay, `i` still does not know which of the other two paid. -/
 theorem formula_one_hearing_cannot_tell : ∀ (i : Fin 3) (p : Payer) (coins : Coins),
     odd p coins = true → p ≠ payerOf i → ∀ j : Fin 3, j ≠ i →
       ¬ ∀ (p' : Payer) (coins' : Coins),
@@ -133,6 +143,8 @@ abbrev CommonlyPossible : Payer × Coins → Payer × Coins → Prop :=
 def CommonKnowledge (fact : Payer → Coins → Prop) (p : Payer) (coins : Coins) : Prop :=
   ∀ w' : Payer × Coins, CommonlyPossible (p, coins) w' → fact w'.1 w'.2
 
+/-- The public parity is the same in any two states joined by a chain of states that some
+cryptographer cannot tell apart, so it is common knowledge. -/
 theorem parity_is_common (w w' : Payer × Coins)
     (reach : Relation.ReflTransGen
       (fun a b : Payer × Coins => ∃ i : Fin 3, localState i a.1 a.2 = localState i b.1 b.2)
@@ -146,6 +158,7 @@ theorem parity_is_common (w w' : Payer × Coins)
         congrArg (fun s : Bool × Bool × Bool × Bool => s.2.2.2) same
       exact parity.symm.trans ih
 
+/-- With three cryptographers, when the parity is even nobody paid. -/
 theorem even_means_nobody : ∀ (p : Payer) (coins : Coins),
     odd p coins = false → p = Payer.nobody := by
   decide +kernel

@@ -38,6 +38,7 @@ here. -/
 noncomputable section
 namespace Dovetail.Finance.Swap
 
+/-- In every market, the final price is positive on every price path. -/
 theorem price_pos (k : Market) (x : Moves) : 0 < price k x :=
   lt_of_lt_of_le (mul_pos (mul_pos k.start_pos k.down_pos) k.down_pos) (price_ge k x)
 
@@ -205,6 +206,9 @@ theorem room_expected (t : Terms) (k : Market) (p : Plan) :
   simp only [expect_eq]
   ring
 
+/-- For any terms and market, the expectation over the price moves of the initiator's premium
+price plus the rate, in closed form: the premium on the starting price times the expected factor
+twice, plus the rate. -/
 theorem ceiling_expected (t : Terms) (k : Market) :
     expect k (fun x => (1 + t.initiatorPremium) * price k x + t.rate) =
       (1 + t.initiatorPremium) * (k.start * drift k * drift k) + t.rate := by
@@ -290,6 +294,10 @@ theorem plan_room (s : Setting) (θ : (arena s).Types) (p : Plan) :
   rw [plan_initiator_payoff s θ p, plan_participant_expect s θ p]
   exact ⟨completion_room s.terms s.market p, matching_rate_nonneg s.terms s.market p⟩
 
+/-- The room is strict. For any setting and plan, if some premium is positive and the plan fails
+to complete on a price path of positive probability, the participant's payoff under the plan is
+strictly below its premium on the rate at which completing on every path would leave the
+initiator exactly as well off as the plan does. The payoffs are those of the arena's game. -/
 theorem plan_room_strict (s : Setting) (θ : (arena s).Types) (p : Plan)
     (wide : 0 < s.terms.initiatorPremium + s.terms.participantPremium) (x : Moves)
     (likely : 0 < weight s.market x) (stalls : (p.lock x.1 && p.reveal x) = false) :

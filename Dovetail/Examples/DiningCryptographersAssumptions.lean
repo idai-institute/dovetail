@@ -100,11 +100,14 @@ def shape (i : Fin 3) (state : Bool × Bool × Bool × (Fin 3 → Bool)) :
   (hold i state.1 state.2.1, state.2.2.1, state.2.2.2)
 
 set_option maxHeartbeats 0 in
+/-- On what a party is meant to read, the specified program announces `speak` of its payer bit
+and its two coins. -/
 theorem decided_visible : ∀ (i : Fin 3) (bit : Bool) (coins : Coins),
     decided i bit (visible i coins) = speak bit (coins i, coins (i + 2)) := by
   decide +kernel
 
 set_option maxHeartbeats 0 in
+/-- What a party is meant to read is fixed by its own two coins. -/
 theorem visible_hold : ∀ (i : Fin 3) (coins : Coins) (j : Fin 3),
     visible i coins j = hold i (coins i) (coins (i + 2)) j := by
   decide +kernel
@@ -203,6 +206,9 @@ theorem Platform.table_eq (p : Platform)
   rw [uniform, said]
   exact (actual_arena θ).symm
 
+/-- On a deployment with uniform coins, in which each party reads only what it is meant to, runs
+the specified program whatever it hears, and hears the announcements as they were made, each
+party's observation for a given payer has the law of the model's transcript state, relabelled. -/
 theorem Platform.observation_eq (p : Platform)
     (uniform : p.coins = PMF.uniformOfFintype Coins)
     (reads : ∀ i coins, p.installed.reads i coins = visible i coins)

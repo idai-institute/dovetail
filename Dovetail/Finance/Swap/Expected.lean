@@ -35,6 +35,8 @@ set_option maxRecDepth 8192
 /-- What is in view before anyone has moved: the first price move and nothing else. -/
 def firstSight (rise : Bool) : Sight := (0, rise, false, false, false, false)
 
+/-- At the start of play, what the players see is the first price move and nothing else: the
+second move is hidden and nothing is locked, shown or used. -/
 theorem see_deal (x : Moves) : see (deal x) = firstSight x.1 := by
   rcases x with ⟨first, second⟩
   rfl
@@ -61,6 +63,8 @@ def later (s : Setting) (θ : (arena s).Types) (σ : (arena s).Profile) (x : Mov
   ((arena s).next θ σ (environment s) (afterFirst s x a)).bind
     ((arena s).next θ σ (environment s))
 
+/-- For every profile and price path, the first round of the arena draws the two players' moves
+from a law that depends on the first price move only, and then advances the board by those moves. -/
 theorem first_round (s : Setting) (θ : (arena s).Types) (σ : (arena s).Profile) (x : Moves) :
     (arena s).next θ σ (environment s) (History.start (deal x)) =
       (firstLaw s θ σ x.1).bind (fun a => PMF.pure (afterFirst s x a)) := by
@@ -300,6 +304,7 @@ theorem honest_best_kept (t : Terms) (k : Market) (x : Moves) :
     (participantPayoff t (price k x) declined) = _
   rw [unused, participant_declined, max_self]
 
+/-- In every market, the expected factor of one price move is nonnegative. -/
 theorem drift_nonneg (k : Market) : 0 ≤ drift k := by
   have rise := mul_nonneg k.chance_nonneg (lt_of_lt_of_le k.down_pos k.down_le_up).le
   have fall := mul_nonneg (show (0 : ℝ) ≤ 1 - k.chance by linarith [k.chance_le_one])
@@ -318,6 +323,8 @@ theorem honest_side_kept (t : Terms) (k : Market) (rise : Bool) :
     k.start * factor k rise * (k.chance * k.up + (1 - k.chance) * k.down)
   ring
 
+/-- Against an honest initiator, after either first price move, locking is worth the participant
+its premium on the rate in expectation over the second move. -/
 theorem honest_side_locked (t : Terms) (k : Market) (rise : Bool) :
     side t k (honestMove 0) rise true = (1 + t.participantPremium) * t.rate := by
   show k.chance * best t k (honestMove 0) (rise, true) true +

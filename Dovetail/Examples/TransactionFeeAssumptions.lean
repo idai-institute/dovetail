@@ -228,10 +228,14 @@ def ideal : Platform := ⟨specified, typicalDemand⟩
 /-- The specified installation and three users who all want inclusion. -/
 def crowded : Platform := ⟨specified, crowdedDemand⟩
 
+/-- On the ideal deployment the base fee is high enough: the users who value inclusion at the
+base fee plus the producer's cost fit in the block. -/
 theorem ideal_fits : Uncongested ideal.installed.setting (amounts ideal.values) := by
   show (eligible specified.setting (amounts typicalDemand)).card ≤ specified.capacity
   decide +kernel
 
+/-- On the crowded deployment the base fee is not high enough: the users who value inclusion at
+the base fee plus the producer's cost do not fit in the block. -/
 theorem crowded_unfit : ¬ Uncongested crowded.installed.setting (amounts crowded.values) := by
   show ¬ (eligible specified.setting (amounts crowdedDemand)).card ≤ specified.capacity
   decide +kernel

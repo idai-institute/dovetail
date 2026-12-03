@@ -36,6 +36,8 @@ open Consensus.Bitcoin.SelfishMining
 /-- The pool's excess over a proportional share, from the final table. -/
 def utility (s : Setting) (t : Table) : ℝ := tally s.share t.pool.val t.honest.val
 
+/-- For every setting and every final table, the pool's excess over a proportional share is at
+most six in absolute value. -/
 theorem utility_bounded (s : Setting) (t : Table) : |utility s t| ≤ 6 := by
   have hp : (t.pool.val : ℝ) ≤ 3 := by
     have h : t.pool.val ≤ 3 := by
@@ -67,6 +69,7 @@ def context (s : Setting) : OperationalContext (arena s) where
       (fun h => utility s (History.current h)) 6
       (fun h => utility_bounded s (History.current h))
 
+/-- The environment of a setting is one of the environments of the setting's operational context. -/
 theorem environment_mem (s : Setting) : environment s ∈ (context s).environments := rfl
 
 /-- The payoff of a deterministic policy in the arena's game is a finite sum
@@ -87,12 +90,16 @@ theorem payoff_policy (s : Setting) (choose : Sight → Bool) (θ : (arena s).Ty
     weight s.share s.tie x * utility s (play choose x)
   rw [final_table s choose x, law_toReal]
 
+/-- On every tape, the pool's excess from honest mining in the arena is the excess computed from
+the block counts of honest mining on that tape. -/
 theorem publish_utility (s : Setting) (x : Draws) :
     utility s (play publish x) = tally s.share (publishPool x) (publishHonest x) := by
   have h := Prod.mk.inj (publish_play x)
   show tally s.share (play publish x).pool.val (play publish x).honest.val = _
   rw [h.1, h.2]
 
+/-- On every tape, the pool's excess from withholding the first block in the arena is the excess
+computed from the block counts of that strategy on that tape. -/
 theorem withhold_utility (s : Setting) (x : Draws) :
     utility s (play withholdFirst x) = tally s.share (withholdPool x) (withholdHonest x) := by
   have h := Prod.mk.inj (withhold_play x)
@@ -152,6 +159,8 @@ theorem honest_not_nash_above (s : Setting) (θ : (arena s).Types) (below_one : 
 of the honest miners extend its branch in a tie. The threshold is one third. -/
 def typical : Setting := ⟨2 / 5, 1 / 2, by norm_num, by norm_num, by norm_num, by norm_num⟩
 
+/-- On the certified instance, with a share of two fifths and a tie-breaking fraction of one
+half, honest mining is not a Nash profile of the arena's game, whatever the types. -/
 theorem typical_not_nash (θ : (arena typical).Types) :
     ¬ ((context typical).game θ (environment typical) (environment_mem typical)).Nash
       (policy typical publish) := by
@@ -232,6 +241,7 @@ def requirements : List (Verification.Requirement model) := [
 
 abbrev bundle : Verification.Bundle 1 := ⟨model, requirements, List.cons_ne_nil _ _, by decide⟩
 
+/-- Every named requirement of the selfish mining bundle holds for its model. -/
 theorem certificate : Verification.Certificate bundle := by
   intro r member
   simp only [bundle, requirements, List.mem_cons, List.mem_singleton, List.not_mem_nil,

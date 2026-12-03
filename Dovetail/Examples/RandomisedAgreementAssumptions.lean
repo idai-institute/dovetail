@@ -172,13 +172,16 @@ def ideal : Platform :=
   ⟨Finset.univ, fun _ => true, allTrue, allTrue, allTrue, allTrue,
     PMF.uniformOfFintype Bool⟩
 
+/-- On the ideal deployment every report and every proposal is received as it was sent. -/
 theorem ideal_delivered :
     ideal.reportsGot = ideal.reportsSent ∧ ideal.proposalsGot = ideal.proposalsSent :=
   ⟨rfl, rfl⟩
 
+/-- On the ideal deployment all four processes follow, so all but at most one do. -/
 theorem ideal_few : 4 ≤ (Finset.univ : Finset (Fin 4)).card + 1 := by
   decide +kernel
 
+/-- On the ideal deployment the coin shows each side with probability at least one half. -/
 theorem ideal_fair : ∀ b, (2⁻¹ : ENNReal) ≤ ideal.coin b :=
   fun b => le_of_eq (coin_half b).symm
 

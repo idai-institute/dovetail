@@ -74,12 +74,16 @@ def typicalMarket : Market :=
 range from 80 to 125. -/
 def typical : Setting := ⟨typicalTerms, typicalMarket⟩
 
+/-- On the certified swap, on every price path the initiator's premium on the final price is at
+least the rate less the collateral. -/
 theorem typical_lower : ∀ x, typical.terms.rate - typical.terms.collateral ≤
     (1 + typical.terms.initiatorPremium) * price typical.market x := by
   refine (collateral_covers_iff typical.market typical.terms).mpr ?_
   show (100 : ℝ) - (1 + 1 / 4) * (100 * (9 / 10) * (9 / 10)) ≤ 0
   norm_num
 
+/-- On the certified swap, on every price path the final price is at most the participant's
+premium on the rate. -/
 theorem typical_upper : ∀ x, price typical.market x ≤
     (1 + typical.terms.participantPremium) * typical.terms.rate := by
   refine (rate_covers_iff typical.market typical.terms).mpr ?_
@@ -98,6 +102,8 @@ def volatile : Setting := ⟨typicalTerms, volatileMarket⟩
 price fell twice. -/
 def cautious : Plan := ⟨fun _ => true, fun x => x.1 || x.2⟩
 
+/-- On the second swap, the cautious plan's decision for the initiator is right on every price
+path: show the secret unless the price fell twice. -/
 theorem volatile_initiator_right :
     InitiatorRight volatile.terms volatile.market cautious := by
   intro x _
@@ -124,6 +130,8 @@ theorem volatile_initiator_right :
       show (100 : ℝ) - 0 ≤ (1 + 1 / 4) * (100 * (6 / 5) * (6 / 5))
       norm_num
 
+/-- On the second swap, the cautious plan's decision for the participant is right after either
+first price move: lock. -/
 theorem volatile_participant_right :
     ParticipantRight volatile.terms volatile.market cautious := by
   intro rise
@@ -139,6 +147,8 @@ theorem volatile_participant_right :
       1 / 2 * ((1 + 1 / 4) * 100) + (1 - 1 / 2) * ((1 + 1 / 4) * 100)
     norm_num
 
+/-- On the second swap, honest play is not a Nash profile of the arena's game, whatever the
+players' types. -/
 theorem volatile_honest_fails (θ : (arena volatile).Types) :
     ¬ ((context volatile).game θ (environment volatile) (environment_mem volatile)).Nash
       (honest volatile) := by
@@ -148,6 +158,7 @@ theorem volatile_honest_fails (θ : (arena volatile).Types) :
   · show (1 + 1 / 4 : ℝ) * (100 * (4 / 5) * (4 / 5)) < 100 - 0
     norm_num
 
+/-- On the second swap, the cautious plan completes with probability three quarters. -/
 theorem volatile_completion : completionChance volatile.market cautious = 3 / 4 := by
   show expect volatile.market
     (fun x => bif cautious.lock x.1 && cautious.reveal x then 1 else 0) = 3 / 4
@@ -331,6 +342,8 @@ def keenSecuredTerms : Terms :=
 
 def keenSecured : Setting := ⟨keenSecuredTerms, volatileMarket⟩
 
+/-- On the swap with the participant's premium at three tenths and no collateral, the cautious
+plan's decision for the initiator is right on every price path. -/
 theorem keen_initiator_right : InitiatorRight keen.terms keen.market cautious := by
   intro x _
   rcases x with ⟨first, second⟩
@@ -356,6 +369,8 @@ theorem keen_initiator_right : InitiatorRight keen.terms keen.market cautious :=
       show (100 : ℝ) - 0 ≤ (1 + 1 / 4) * (100 * (6 / 5) * (6 / 5))
       norm_num
 
+/-- On the swap with the participant's premium at three tenths and no collateral, the cautious
+plan's decision for the participant is right after either first price move. -/
 theorem keen_participant_right : ParticipantRight keen.terms keen.market cautious := by
   intro rise
   cases rise with
@@ -370,6 +385,8 @@ theorem keen_participant_right : ParticipantRight keen.terms keen.market cautiou
       1 / 2 * ((1 + 3 / 10) * 100) + (1 - 1 / 2) * ((1 + 3 / 10) * 100)
     norm_num
 
+/-- On the swap with the participant's premium at three tenths and no collateral, honest play is
+not a Nash profile of the arena's game, whatever the players' types. -/
 theorem keen_honest_fails (θ : (arena keen).Types) :
     ¬ ((context keen).game θ (environment keen) (environment_mem keen)).Nash
       (honest keen) := by
@@ -752,6 +769,7 @@ def requirements : List (Verification.Requirement model) := [
 
 abbrev bundle : Verification.Bundle 2 := ⟨model, requirements, List.cons_ne_nil _ _, by decide⟩
 
+/-- Every named requirement of the timelock swap bundle holds for its model. -/
 theorem certificate : Verification.Certificate bundle := by
   intro r member
   simp only [bundle, requirements, List.mem_cons, List.mem_singleton, List.not_mem_nil,

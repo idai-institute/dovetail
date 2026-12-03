@@ -144,6 +144,8 @@ def worth (M : Market m) (θ : Fin m → Fin (M.limit + 1)) (table : Table M) (j
 def ceiling (M : Market m) (θ : Fin m → Fin (M.limit + 1)) (j : Fin m) : ℝ :=
   ∑ table : Table M, |(worth M θ table j : ℝ)|
 
+/-- For every market, values, player and state, the absolute value of the player's utility is at
+most the arena's ceiling for that player. -/
 theorem worth_bounded (M : Market m) (θ : Fin m → Fin (M.limit + 1)) (j : Fin m)
     (table : Table M) : |(worth M θ table j : ℝ)| ≤ ceiling M θ j :=
   Finset.single_le_sum (f := fun table : Table M => |(worth M θ table j : ℝ)|)
@@ -161,6 +163,7 @@ def context (M : Market m) : OperationalContext (arena M) where
       (fun h => (worth M θ (History.current h) j : ℝ)) (ceiling M θ j)
       (fun h => worth_bounded M θ j (History.current h))
 
+/-- The environment of a market is one of the environments of the market's operational context. -/
 theorem environment_mem (M : Market m) : environment M ∈ (context M).environments := rfl
 
 /-- One round under any profile: the new state comes from the old one by a
@@ -294,6 +297,8 @@ theorem honest_payoff (M : Market m) (θ : (arena M).Types) (j : Fin m) :
     ((context M).integrable θ (honest M) (environment M) (environment_mem M) j)
     (worth M θ (honestTable M θ) j : ℝ) constant
 
+/-- The honest bid as an amount within the limit is the honest bid for the same value: the base
+fee plus the producer's cost, capped by the value. -/
 theorem honest_amount_eq (M : Market m) (v : Fin (M.limit + 1)) :
     (((honestAmount M v : Fin (M.limit + 1)) : ℕ) : ℚ) =
       honestBid M.setting ((v : ℕ) : ℚ) := by
@@ -310,6 +315,8 @@ theorem honestAmounts_user (M : Market m) (θ : Fin m → Fin (M.limit + 1)) (j 
   rw [outer, inner]
   exact honest_amount_eq M (θ j)
 
+/-- In the bids of honest play the producer's own entry is minus one, below every bid that could
+be included. -/
 theorem honestAmounts_producer (M : Market m) (θ : Fin m → Fin (M.limit + 1)) :
     honestAmounts M θ M.producer = -1 := ite_eq_left rfl
 

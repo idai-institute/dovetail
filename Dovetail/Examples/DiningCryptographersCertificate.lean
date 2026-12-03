@@ -48,6 +48,8 @@ def after (θ : arena.Types) (h : arena.Hist) : arena.Hist :=
   History.advance h () (spoken θ h)
     (((History.current h).1, (History.current h).2.or (some (spoken θ h))), [])
 
+/-- When every cryptographer follows the protocol, the arena's next state from any history is
+certain: the history after one honest round. -/
 theorem next_honest (θ : arena.Types) (h : arena.Hist) :
     arena.next θ honest environment h = PMF.pure (after θ h) := by
   have together : independent (fun i : Fin 3 => PMF.pure (spoken θ h i)) =
@@ -177,6 +179,7 @@ def requirements : List (Verification.Requirement model) := [
 
 abbrev bundle : Verification.Bundle 3 := ⟨model, requirements, by simp [requirements], by decide⟩
 
+/-- Every named requirement of the dining cryptographers bundle holds for its model. -/
 theorem certificate : Verification.Certificate bundle := by
   intro r member
   simp only [bundle, requirements, List.mem_cons, List.mem_singleton, List.not_mem_nil,

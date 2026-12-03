@@ -44,6 +44,7 @@ theorem honest_uniform (c : G) :
   have moved := Sampling.law_comp_equiv (Equiv.addRight c) (id : G → G)
   exact moved.trans (PMF.map_id _)
 
+/-- Summing over the group a function that is `c` at one element and zero elsewhere gives `c`. -/
 theorem sum_single (t : G) (c : ℝ) : ∑ h, (if h = t then c else 0) = c := by
   have single : ∑ h, (if h = t then c else 0) = (if t = t then c else 0) := by
     refine Finset.sum_eq_single t ?_ ?_
@@ -58,6 +59,8 @@ theorem sum_single (t : G) (c : ℝ) : ∑ h, (if h = t then c else 0) = c := by
 def hits (x : G) (rule : G → Bool) (W : Finset G) : Finset G :=
   Finset.univ.filter (fun h => output h x (rule h) ∈ W)
 
+/-- For every value, withholding rule and set of outcomes, the sums at which the output lands in
+the set lie in the set or in its shift by the value. -/
 theorem hits_subset (x : G) (rule : G → Bool) (W : Finset G) :
     hits x rule W ⊆ W ∪ W.image (fun w => w - x) := by
   intro h member
@@ -105,6 +108,8 @@ theorem reveal_hits_card (x : G) (W : Finset G) :
 /-- Withhold exactly when the sum of the other values already is the target. -/
 def greedy (t : G) : G → Bool := fun h => decide (h = t)
 
+/-- For a single target, withholding exactly when the sum already is the target reaches the
+target at the target itself and at the target less the value, and at no other sum. -/
 theorem greedy_hits (x t : G) : hits x (greedy t) {t} = {t, t - x} := by
   ext h
   constructor
@@ -163,6 +168,8 @@ theorem reveal_dominates (u : G → ℝ) (D : ℝ) (bounded : ∀ g g', u g - u 
     have right : payoff u D x (fun _ => false) h = u (h + x) - 0 := rfl
     exact le_of_eq (left.trans right.symm)
 
+/-- If no two outputs differ in value by more than the deposit, then for every value and
+withholding rule the payoff summed over all sums is at most that of always revealing. -/
 theorem reveal_dominates_total (u : G → ℝ) (D : ℝ) (bounded : ∀ g g', u g - u g' ≤ D)
     (x : G) (rule : G → Bool) :
     ∑ h, payoff u D x rule h ≤ ∑ h, payoff u D x (fun _ => false) h :=
@@ -171,6 +178,8 @@ theorem reveal_dominates_total (u : G → ℝ) (D : ℝ) (bounded : ∀ g g', u 
 /-- A prize `V` for one outcome. -/
 def prize (V : ℝ) (t : G) : G → ℝ := fun g => if g = t then V else 0
 
+/-- With a prize on one target, always revealing wins the prize at exactly the sum that the value
+carries to the target, and nothing at any other sum. -/
 theorem reveal_payoff (V D : ℝ) (x t h : G) :
     payoff (prize V t) D x (fun _ => false) h = (if h = t - x then V else 0) := by
   show (if h + x = t then V else 0) - 0 = (if h = t - x then V else 0)
@@ -184,6 +193,9 @@ theorem reveal_payoff (V D : ℝ) (x t h : G) :
       exact sub_add_cancel t x
     rw [ite_eq_right moved, ite_eq_right apart]
 
+/-- With a prize on one target and a nonzero value, withholding exactly when the sum is the
+target wins the prize less the deposit at that sum, the prize at the sum the value carries to the
+target, and nothing elsewhere. -/
 theorem greedy_payoff (V D : ℝ) {x : G} (nonzero : x ≠ 0) (t h : G) :
     payoff (prize V t) D x (greedy t) h =
       (if h = t then V - D else 0) + (if h = t - x then V else 0) := by

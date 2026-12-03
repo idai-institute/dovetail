@@ -31,6 +31,7 @@ def ladder (p : V) : ℕ → Block V
   | 0 => []
   | t + 1 => (t + 1, p) :: ladder p t
 
+/-- The ladder up to epoch `t` has `t` blocks. -/
 theorem ladder_length (p : V) (t : ℕ) : (ladder p t).length = t := by
   induction t with
   | zero => rfl
@@ -38,6 +39,8 @@ theorem ladder_length (p : V) (t : ℕ) : (ladder p t).length = t := by
     show (ladder p t).length + 1 = t + 1
     rw [ih]
 
+/-- Every chain that the ladder up to epoch `t` extends is the ladder up to some epoch no later
+than `t`. -/
 theorem ladder_suffix (p : V) (t : ℕ) :
     ∀ s : Block V, s <:+ ladder p t → ∃ k, k ≤ t ∧ s = ladder p k := by
   induction t with
@@ -58,6 +61,8 @@ voted for exactly the first `t` blocks of the ladder. -/
 def Climbed (p : V) (t : ℕ) (H : Finset (Fin n)) (s : Board n V) : Prop :=
   s.1 = t ∧ ∀ i ∈ H, ∀ b : Block V, b ∈ s.2 i ↔ ∃ k, 1 ≤ k ∧ k ≤ t ∧ b = ladder p k
 
+/-- On the empty board at epoch zero no epoch has been counted and no follower has voted, which
+is the state `Climbed` describes after no rounds. -/
 theorem climbed_initial (p : V) (H : Finset (Fin n)) :
     Climbed p 0 H ((0, fun _ => ∅) : Board n V) := by
   refine And.intro rfl ?_

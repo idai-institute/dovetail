@@ -50,6 +50,8 @@ end Consumer
 
 variable {G : Type} [AddCommGroup G] [Fintype G] [DecidableEq G]
 
+/-- Whatever the last revealer does, the output is either the sum of the other values or that sum
+plus its own value. -/
 theorem output_cases (h x : G) (withhold : Bool) :
     output h x withhold = h ∨ output h x withhold = h + x := by
   cases withhold with
@@ -60,8 +62,10 @@ theorem output_cases (h x : G) (withhold : Bool) :
 def outputLaw (x : G) (rule : G → Bool) : PMF G :=
   Sampling.law (fun h => output h x (rule h))
 
+/-- Sampling the sum itself, with nothing withheld or added, gives the uniform law on the group. -/
 theorem uniform_law : Sampling.law (id : G → G) = PMF.uniformOfFintype G := PMF.map_id _
 
+/-- When the output is the sum itself, every output arises from exactly one sum. -/
 theorem count_id (y : G) : Sampling.count (id : G → G) y = 1 := by
   have same : (Finset.univ.filter (fun h : G => y = id h)) = {y} := by
     ext h
@@ -76,6 +80,8 @@ theorem count_id (y : G) : Sampling.count (id : G → G) y = 1 := by
   rw [same]
   exact Finset.card_singleton y
 
+/-- For any value and withholding rule, the number of sums that give a particular output is the
+number of sums at which the output lands in the set holding only that output. -/
 theorem count_output (x : G) (rule : G → Bool) (y : G) :
     Sampling.count (fun h => output h x (rule h)) y = (hits x rule {y}).card := by
   have same : (Finset.univ.filter (fun h => y = output h x (rule h))) = hits x rule {y} := by
@@ -186,8 +192,11 @@ theorem prize_spread {V D : ℝ} (nonneg : 0 ≤ V) (covered : V ≤ D) (t g g' 
 last, wins `V` if elected. -/
 def election (m : G) (V : ℝ) : Consumer G G := ⟨id, prize V m⟩
 
+/-- In the election, the last revealer's value for an output is the prize when the output names
+it and nothing otherwise. -/
 theorem election_value (m : G) (V : ℝ) : (election m V).value = prize V m := rfl
 
+/-- In the election, a deposit at least as large as a nonnegative prize covers the stake. -/
 theorem election_covered {V D : ℝ} (nonneg : 0 ≤ V) (covered : V ≤ D) (m : G) :
     (election m V).Covered D := fun o o' => prize_spread nonneg covered m o o'
 
@@ -213,6 +222,9 @@ theorem greedy_victim {x : G} (nonzero : x ≠ 0) (m h : G) : h ∉ hits x (gree
     have moved : h + x = m + x := landed
     exact same (add_right_cancel moved)
 
+/-- In the election, when the last revealer has a nonzero value and withholds exactly when the
+sum already names it, the participant that revealing would then have elected is elected at no
+sum. -/
 theorem greedy_victim_card {x : G} (nonzero : x ≠ 0) (m : G) :
     (hits x (greedy m) {m + x}).card = 0 :=
   Finset.card_eq_zero.mpr (Finset.eq_empty_of_forall_notMem (greedy_victim nonzero m))
@@ -250,6 +262,8 @@ theorem greedy_bystander (x m : G) {p : G} (other : p ≠ m) (spared : p ≠ m +
     rw [decision]
     exact back
 
+/-- In the election, when the last revealer withholds exactly when the sum already names it,
+every participant other than itself and the one it displaces is still elected at exactly one sum. -/
 theorem greedy_bystander_card (x m : G) {p : G} (other : p ≠ m) (spared : p ≠ m + x) :
     (hits x (greedy m) {p}).card = 1 := by
   rw [greedy_bystander x m other spared]

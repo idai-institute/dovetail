@@ -167,11 +167,17 @@ theorem rounded_call_keeps (r : ℚ) (c : Request 2) (s : Ledger 2) (j : Fin 2)
     · exact ⟨rfl, rfl, rfl⟩
   | reserves => exact ⟨rfl, rfl, rfl⟩
 
+/-- For any oracle, one step of the borrower against the rounding handler at the slack market's
+fee is one step of the combined system with a loan-to-value ratio of four fifths under the
+rounding handler. -/
 theorem borrowerStep_rounded (oracle : Ledger 2 → ℚ) (s : Ledger 2) (act : Act) :
     borrowerStep (handleRounded slack.keep) oracle s act =
       (Venue.mk slack.keep (4 / 5) oracle).roundedStep s act := by
   cases act <;> rfl
 
+/-- For any oracle, any sequence of the borrower's steps against the rounding handler at the
+slack market's fee is the run of the combined system with a loan-to-value ratio of four fifths
+under the rounding handler. -/
 theorem borrowerRun_rounded (oracle : Ledger 2 → ℚ) (acts : List Act) (s : Ledger 2) :
     acts.foldl (borrowerStep (handleRounded slack.keep) oracle) s =
       (Venue.mk slack.keep (4 / 5) oracle).roundedRun acts s := by

@@ -57,6 +57,7 @@ def announce (m : ι → G) (k : Keys ι G) (i : ι) : G := m i + pad k i
 /-- The public result computed from the announcements. -/
 def result (a : ι → G) : G := ∑ i, a i
 
+/-- For any key material, the masks of all the parties sum to zero. -/
 theorem pad_sum (k : Keys ι G) : ∑ i, pad k i = 0 := by
   show ∑ i, ((∑ j, k i j) - ∑ j, k j i) = 0
   rw [Finset.sum_sub_distrib, Finset.sum_comm]
@@ -67,6 +68,7 @@ theorem result_announce (m : ι → G) (k : Keys ι G) : result (announce m k) =
   show ∑ i, (m i + pad k i) = ∑ i, m i
   rw [Finset.sum_add_distrib, pad_sum, add_zero]
 
+/-- A party's mask under the sum of two sets of keys is the sum of its masks under each. -/
 theorem pad_add (k d : Keys ι G) (i : ι) : pad (k + d) i = pad k i + pad d i := by
   show (∑ j, (k + d) i j) - ∑ j, (k + d) j i =
     ((∑ j, k i j) - ∑ j, k j i) + ((∑ j, d i j) - ∑ j, d j i)
@@ -119,6 +121,7 @@ theorem knownKeys_shift (C : Finset ι) (k : Keys ι G) (r : ι) (honest : r ∉
     rw [zero, add_zero]
   · rw [ite_eq_right known, ite_eq_right known]
 
+/-- Two message vectors that agree on a coalition give the coalition the same own messages. -/
 theorem ownMessages_congr (C : Finset ι) (m m' : ι → G) (agree : ∀ i ∈ C, m i = m' i) :
     ownMessages C m = ownMessages C m' := by
   funext i
@@ -132,6 +135,8 @@ end Shift
 section Observation
 variable {ι G : Type} [Fintype ι] [DecidableEq ι] [AddCommGroup G]
 
+/-- For message differences that sum to zero, the keys each party adds under the key adjustment
+sum to zero. -/
 theorem shift_row (r : ι) (δ : ι → G) (i : ι) (balanced : ∑ j, δ j = 0) :
     ∑ j, shift r δ i j = 0 := by
   by_cases root : i = r
@@ -141,6 +146,8 @@ theorem shift_row (r : ι) (δ : ι → G) (i : ι) (balanced : ∑ j, δ j = 0)
     rw [Finset.sum_congr rfl each]
     exact Finset.sum_const_zero
 
+/-- Under the key adjustment, the keys each party subtracts sum to minus that party's message
+difference. -/
 theorem shift_col (r : ι) (δ : ι → G) (i : ι) : ∑ j, shift r δ j i = -δ i := by
   have single : ∑ j, shift r δ j i = shift r δ r i := by
     refine Finset.sum_eq_single r ?_ ?_
@@ -211,6 +218,7 @@ theorem view_determines (C : Finset ι) (m m' : ι → G) (k k' : Keys ι G)
     exact here
   · rw [← result_announce m k, ← result_announce m' k', announcements]
 
+/-- Summing over the parties a function that is `g` at one party and zero elsewhere gives `g`. -/
 theorem sum_indicator (r : ι) (g : G) : ∑ i, (if i = r then g else 0) = g := by
   have single : ∑ i, (if i = r then g else 0) = (if r = r then g else 0) := by
     refine Finset.sum_eq_single r ?_ ?_
@@ -247,6 +255,9 @@ variable {ι G : Type} [Fintype ι] [DecidableEq ι] [AddCommGroup G] [Fintype G
 /-- The law of a coalition's observation when all keys are uniform and independent. -/
 def viewLaw (C : Finset ι) (m : ι → G) : PMF (View ι G) := Sampling.law (view C m)
 
+/-- With uniform independent keys, if some party is outside the coalition, any two message
+vectors that agree on the coalition and have the same total give the coalition's observation the
+same law. -/
 theorem viewLaw_eq_of_root (C : Finset ι) (m m' : ι → G) (r : ι) (honest : r ∉ C)
     (agree : ∀ i ∈ C, m i = m' i) (total : ∑ i, m i = ∑ i, m' i) :
     viewLaw C m = viewLaw C m' := by

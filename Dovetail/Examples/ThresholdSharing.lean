@@ -61,12 +61,15 @@ instance : Fact (Nat.Prime 7) := ⟨by decide⟩
 /-- The certified points: shareholder `i` has the point `i + 1`. -/
 def typicalPoint (i : Fin 5) : ZMod 7 := ((i.val + 1 : ℕ) : ZMod 7)
 
+/-- The certified points of the five shareholders are pairwise distinct. -/
 theorem typical_distinct : ∀ i j : Fin 5, typicalPoint i = typicalPoint j → i = j := by
   decide +kernel
 
+/-- The map from the five shareholders to their certified points is injective. -/
 theorem typical_injective : Function.Injective typicalPoint :=
   fun i j same => typical_distinct i j same
 
+/-- None of the five certified points is zero, the point of the secret. -/
 theorem typical_nonzero : ∀ i : Fin 5, typicalPoint i ≠ 0 := by
   decide +kernel
 
@@ -228,6 +231,7 @@ def requirements : List (Verification.Requirement model) := [
 
 abbrev bundle : Verification.Bundle 5 := ⟨model, requirements, List.cons_ne_nil _ _, by decide⟩
 
+/-- Every named requirement of the threshold sharing bundle holds for its model. -/
 theorem certificate : Verification.Certificate bundle := by
   intro r member
   simp only [bundle, requirements, List.mem_cons, List.mem_singleton, List.not_mem_nil,

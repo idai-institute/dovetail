@@ -195,6 +195,8 @@ is not the target. -/
 def cost (s : Setting) (votes : Fin n → Bool) : ℝ :=
   ∑ i, (if votes i = s.target ∧ result n (yesCount votes) ≠ s.target then s.bribe else 0)
 
+/-- For any voter, the number of yes votes is the number among the other voters plus that voter's
+own vote. -/
 theorem yes_split (votes : Fin n → Bool) (i : Fin n) :
     yesCount votes = ballots (othersYes votes i) (votes i) := by
   show (Finset.univ.filter (fun j => votes j = true)).card =
@@ -215,6 +217,8 @@ theorem others_agree (votes votes' : Fin n → Bool) (i : Fin n)
     ((Finset.univ.erase i).filter (fun j => votes' j = true)).card
   rw [equal]
 
+/-- When every voter votes the same way, the yes votes among the others of any voter number all
+of them if the vote is yes and none if it is no. -/
 theorem others_unanimous (v : Bool) (i : Fin n) :
     othersYes (fun _ : Fin n => v) i = if v = true then n - 1 else 0 := by
   cases v

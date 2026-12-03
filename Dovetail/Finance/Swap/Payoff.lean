@@ -116,30 +116,41 @@ theorem secret_needed (o : Outcome) :
   revert locked revealed claimed
   decide
 
+/-- At every final price, an initiator whose swap completed ends with the participant's token,
+worth the price raised by the initiator's premium. -/
 theorem initiator_completed (t : Terms) (P : ℝ) :
     initiatorPayoff t P completed = (1 + t.initiatorPremium) * P := by
   show (0 : ℝ) + (1 + t.initiatorPremium) * P - 0 = (1 + t.initiatorPremium) * P
   ring
 
+/-- At every final price, an initiator that walked away after the participant locked ends with
+its own tokens, worth the rate, less the collateral. -/
 theorem initiator_abandoned (t : Terms) (P : ℝ) :
     initiatorPayoff t P abandoned = t.rate - t.collateral := by
   show t.rate + (0 : ℝ) - t.collateral = t.rate - t.collateral
   ring
 
+/-- At every final price, when the participant did not lock, the initiator ends with its own
+tokens, worth the rate. -/
 theorem initiator_declined (t : Terms) (P : ℝ) : initiatorPayoff t P declined = t.rate := by
   show t.rate + (0 : ℝ) - 0 = t.rate
   ring
 
+/-- At every final price, a participant whose swap completed ends with the initiator's tokens,
+worth the rate raised by the participant's premium. -/
 theorem participant_completed (t : Terms) (P : ℝ) :
     participantPayoff t P completed = (1 + t.participantPremium) * t.rate := by
   show (0 : ℝ) + (1 + t.participantPremium) * t.rate + 0 = (1 + t.participantPremium) * t.rate
   ring
 
+/-- At every final price, a participant that locked and was abandoned ends with its token, worth
+the price, and the collateral. -/
 theorem participant_abandoned (t : Terms) (P : ℝ) :
     participantPayoff t P abandoned = P + t.collateral := by
   show P + (0 : ℝ) + t.collateral = P + t.collateral
   ring
 
+/-- At every final price, a participant that did not lock ends with its token, worth the price. -/
 theorem participant_declined (t : Terms) (P : ℝ) : participantPayoff t P declined = P := by
   show P + (0 : ℝ) + 0 = P
   ring
@@ -226,16 +237,19 @@ def drift (k : Market) : ℝ := k.chance * k.up + (1 - k.chance) * k.down
 /-- The expectation of a quantity that depends on the two moves. -/
 def expect (k : Market) (f : Moves → ℝ) : ℝ := ∑ x, weight k x * f x
 
+/-- In every market, either price move multiplies the price by at least the factor for a fall. -/
 theorem factor_ge (k : Market) (rise : Bool) : k.down ≤ factor k rise := by
   cases rise
   · exact le_refl k.down
   · exact k.down_le_up
 
+/-- In every market, either price move multiplies the price by at most the factor for a rise. -/
 theorem factor_le (k : Market) (rise : Bool) : factor k rise ≤ k.up := by
   cases rise
   · exact k.down_le_up
   · exact le_refl k.up
 
+/-- In every market, either price move multiplies the price by a positive factor. -/
 theorem factor_pos (k : Market) (rise : Bool) : 0 < factor k rise :=
   lt_of_lt_of_le k.down_pos (factor_ge k rise)
 
@@ -257,21 +271,28 @@ theorem price_le (k : Market) (x : Moves) : price k x ≤ k.start * k.up * k.up 
   exact mul_le_mul firstStep (factor_le k second) (factor_pos k second).le
     (mul_nonneg k.start_pos.le (lt_of_lt_of_le k.down_pos k.down_le_up).le)
 
+/-- After two falls the final price is the starting price multiplied twice by the factor for a
+fall. -/
 theorem price_falls (k : Market) : price k (false, false) = k.start * k.down * k.down := rfl
 
+/-- After two rises the final price is the starting price multiplied twice by the factor for a
+rise. -/
 theorem price_rises (k : Market) : price k (true, true) = k.start * k.up * k.up := rfl
 
+/-- In every market, the chance of a rise and the chance of a fall are both nonnegative. -/
 theorem odds_nonneg (k : Market) (rise : Bool) : 0 ≤ odds k rise := by
   cases rise
   · show 0 ≤ 1 - k.chance
     linarith [k.chance_le_one]
   · exact k.chance_nonneg
 
+/-- In every market, each pair of price moves has a nonnegative probability. -/
 theorem weight_nonneg (k : Market) (x : Moves) : 0 ≤ weight k x := by
   obtain ⟨first, second⟩ := x
   show 0 ≤ odds k first * odds k second
   exact mul_nonneg (odds_nonneg k first) (odds_nonneg k second)
 
+/-- In every market, the probabilities of the four pairs of price moves sum to one. -/
 theorem weight_sum (k : Market) : ∑ x, weight k x = 1 := by
   simp only [Fintype.sum_prod_type, Fintype.sum_bool, weight, odds, Bool.cond_true,
     Bool.cond_false]
@@ -283,6 +304,7 @@ def law (k : Market) : PMF Moves :=
     rw [← ENNReal.ofReal_sum_of_nonneg (fun x _ => weight_nonneg k x), weight_sum,
       ENNReal.ofReal_one])
 
+/-- The probability that the market's law gives a pair of price moves is the weight of that pair. -/
 theorem law_toReal (k : Market) (x : Moves) : (law k x).toReal = weight k x := by
   show (ENNReal.ofReal (weight k x)).toReal = weight k x
   exact ENNReal.toReal_ofReal (weight_nonneg k x)

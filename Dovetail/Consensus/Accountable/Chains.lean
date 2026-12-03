@@ -46,11 +46,13 @@ def Final (q : ℕ) (votes : Fin n → Finset (Block V)) (c : Block V) : Prop :=
   ∃ (top mid low : ℕ × V) (rest : Block V), c = mid :: low :: rest ∧
     top.1 = mid.1 + 1 ∧ mid.1 = low.1 + 1 ∧ ChainNotarized q votes (top :: c)
 
+/-- The genesis chain is a notarized chain, for every quorum and record of votes. -/
 theorem chainNotarized_nil (q : ℕ) (votes : Fin n → Finset (Block V)) :
     ChainNotarized q votes ([] : Block V) := by
   intro s suffix nonempty
   exact absurd (List.suffix_nil.mp suffix) nonempty
 
+/-- A notarized block on top of a notarized chain makes a notarized chain. -/
 theorem chainNotarized_cons (q : ℕ) (votes : Fin n → Finset (Block V)) (entry : ℕ × V)
     (c : Block V) (here : Notarized q votes (entry :: c)) (below : ChainNotarized q votes c) :
     ChainNotarized q votes (entry :: c) := by
@@ -60,6 +62,7 @@ theorem chainNotarized_cons (q : ℕ) (votes : Fin n → Finset (Block V)) (entr
     exact here
   · exact below s inner nonempty
 
+/-- Every chain that a notarized chain extends is itself a notarized chain. -/
 theorem chainNotarized_suffix (q : ℕ) (votes : Fin n → Finset (Block V)) (c d : Block V)
     (suffix : c <:+ d) (notarized : ChainNotarized q votes d) : ChainNotarized q votes c :=
   fun s inner nonempty => notarized s (inner.trans suffix) nonempty
@@ -70,6 +73,7 @@ theorem chainNotarized_mono (q : ℕ) (votes votes' : Fin n → Finset (Block V)
     ChainNotarized q votes' c :=
   fun s suffix nonempty => notarized_mono q votes votes' more s (notarized s suffix nonempty)
 
+/-- A final chain is a notarized chain. -/
 theorem final_notarized (q : ℕ) (votes : Fin n → Finset (Block V)) (c : Block V)
     (final : Final q votes c) : ChainNotarized q votes c := by
   obtain ⟨top, mid, low, rest, _, _, _, whole⟩ := final

@@ -58,30 +58,44 @@ first and validator three for the second. -/
 def table : Fin 4 → Finset (Block Bool) :=
   ![{a1, a2, a3, b1, b2, b3}, {a1, a2, a3, b1, b2, b3}, {a1, a2, a3}, {b1, b2, b3}]
 
+/-- On the example table with a quorum of three, the chain of the first block of the first chain
+is notarized. -/
 theorem table_a1 : Notarized 3 table a1 := by
   show 3 ≤ (voters table a1).card
   decide +kernel
 
+/-- On the example table with a quorum of three, the chain of the first two blocks of the first
+chain is notarized. -/
 theorem table_a2 : Notarized 3 table a2 := by
   show 3 ≤ (voters table a2).card
   decide +kernel
 
+/-- On the example table with a quorum of three, the chain of the three blocks of the first chain
+is notarized. -/
 theorem table_a3 : Notarized 3 table a3 := by
   show 3 ≤ (voters table a3).card
   decide +kernel
 
+/-- On the example table with a quorum of three, the chain of the first block of the second chain
+is notarized. -/
 theorem table_b1 : Notarized 3 table b1 := by
   show 3 ≤ (voters table b1).card
   decide +kernel
 
+/-- On the example table with a quorum of three, the chain of the first two blocks of the second
+chain is notarized. -/
 theorem table_b2 : Notarized 3 table b2 := by
   show 3 ≤ (voters table b2).card
   decide +kernel
 
+/-- On the example table with a quorum of three, the chain of the three blocks of the second
+chain is notarized. -/
 theorem table_b3 : Notarized 3 table b3 := by
   show 3 ≤ (voters table b3).card
   decide +kernel
 
+/-- On the example table with a quorum of three, the first two blocks of the first chain are
+final. -/
 theorem table_first_final : Final 3 table a2 := by
   show ∃ (top mid low : ℕ × Bool) (rest : Block Bool), a2 = mid :: low :: rest ∧
     top.1 = mid.1 + 1 ∧ mid.1 = low.1 + 1 ∧ ChainNotarized 3 table (top :: a2)
@@ -90,6 +104,8 @@ theorem table_first_final : Final 3 table a2 := by
       (chainNotarized_cons 3 table (2, true) a1 table_a2
         (chainNotarized_cons 3 table (1, true) [] table_a1 (chainNotarized_nil 3 table)))⟩
 
+/-- On the example table with a quorum of three, the first two blocks of the second chain are
+final. -/
 theorem table_second_final : Final 3 table b2 := by
   show ∃ (top mid low : ℕ × Bool) (rest : Block Bool), b2 = mid :: low :: rest ∧
     top.1 = mid.1 + 1 ∧ mid.1 = low.1 + 1 ∧ ChainNotarized 3 table (top :: b2)
@@ -98,6 +114,7 @@ theorem table_second_final : Final 3 table b2 := by
       (chainNotarized_cons 3 table (2, false) b1 table_b2
         (chainNotarized_cons 3 table (1, false) [] table_b1 (chainNotarized_nil 3 table)))⟩
 
+/-- The two final chains of the example table conflict: neither extends the other. -/
 theorem table_conflict : ¬ (a2 <:+ b2) ∧ ¬ (b2 <:+ a2) := by
   refine And.intro ?_ ?_
   · intro whole
@@ -113,15 +130,21 @@ theorem table_conflict : ¬ (a2 <:+ b2) ∧ ¬ (b2 <:+ a2) := by
       · exact absurd same (by decide)
       · exact absurd (List.suffix_nil.mp deeper) (by decide)
 
+/-- On the example table, validator zero is slashable from its own votes. -/
 theorem table_zero_slashable : Slashable (chainClock Bool) table 0 :=
   Or.inl ⟨a1, by decide +kernel, b1, by decide +kernel, by decide, rfl⟩
 
+/-- On the example table, validator one is slashable from its own votes. -/
 theorem table_one_slashable : Slashable (chainClock Bool) table 1 :=
   Or.inl ⟨a1, by decide +kernel, b1, by decide +kernel, by decide, rfl⟩
 
+/-- On the example table, validator two abides: one vote for each epoch and never for a shorter
+block than before. -/
 theorem table_two_abides : Abides (chainClock Bool) table 2 := by
   refine And.intro ?_ ?_ <;> decide +kernel
 
+/-- On the example table, validator three abides: one vote for each epoch and never for a shorter
+block than before. -/
 theorem table_three_abides : Abides (chainClock Bool) table 3 := by
   refine And.intro ?_ ?_ <;> decide +kernel
 
@@ -252,6 +275,7 @@ def requirements : List (Verification.Requirement model) := [
 
 abbrev bundle : Verification.Bundle 4 := ⟨model, requirements, List.cons_ne_nil _ _, by decide⟩
 
+/-- Every named requirement of the accountable consensus bundle holds for its model. -/
 theorem certificate : Verification.Certificate bundle := by
   intro r member
   simp only [bundle, requirements, List.mem_cons, List.mem_singleton, List.not_mem_nil,

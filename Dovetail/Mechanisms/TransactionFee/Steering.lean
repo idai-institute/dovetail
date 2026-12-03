@@ -48,11 +48,13 @@ theorem nextBase_on_target (target : ℕ) (base : ℚ) : nextBase target base ta
   show base * (1 + ((target : ℚ) - (target : ℚ)) / (8 * (target : ℚ))) = base
   rw [sub_self, zero_div, add_zero, mul_one]
 
+/-- A positive base fee multiplied by one plus a negative adjustment falls. -/
 theorem scaled_lt (base x : ℚ) (positive : 0 < base) (negative : x < 0) :
     base * (1 + x) < base := by
   have product := mul_neg_of_pos_of_neg positive negative
   linarith [mul_add base 1 x, mul_one base]
 
+/-- A positive base fee multiplied by one plus a positive adjustment rises. -/
 theorem scaled_gt (base x : ℚ) (positive : 0 < base) (above : 0 < x) :
     base < base * (1 + x) := by
   have product := mul_pos positive above

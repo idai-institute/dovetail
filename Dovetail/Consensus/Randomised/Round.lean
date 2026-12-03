@@ -52,6 +52,7 @@ proposed to it, and otherwise the coin. -/
 def adopt (f : ℕ) (table : Table n) (j : Fin n) (coin : Bool) : Bool :=
   if f < count table j true then true else if f < count table j false then false else coin
 
+/-- What a receiver counts for the two bits together is at most the number of processes. -/
 theorem counts_le (table : Table n) (j : Fin n) :
     count table j true + count table j false ≤ n := by
   have total := Finset.card_union_add_card_inter
@@ -72,10 +73,12 @@ theorem counts_le (table : Table n) (j : Fin n) :
     (Finset.univ.filter (fun i => table i j = some false)).card ≤ n
   omega
 
+/-- A receiver that counts the bit true from more than `(n + f) / 2` processes proposes true. -/
 theorem majority_true (f : ℕ) (table : Table n) (j : Fin n)
     (big : n + f < 2 * count table j true) : majority f table j = some true :=
   ite_eq_left big
 
+/-- A receiver that counts the bit false from more than `(n + f) / 2` processes proposes false. -/
 theorem majority_false (f : ℕ) (table : Table n) (j : Fin n)
     (big : n + f < 2 * count table j false) : majority f table j = some false := by
   have bound := counts_le table j
@@ -86,12 +89,14 @@ theorem majority_false (f : ℕ) (table : Table n) (j : Fin n)
     ite_eq_left big
   exact outer.trans inner
 
+/-- A receiver that counts either bit from more than `(n + f) / 2` processes proposes that bit. -/
 theorem majority_of (f : ℕ) (table : Table n) (j : Fin n) (v : Bool)
     (big : n + f < 2 * count table j v) : majority f table j = some v := by
   cases v
   · exact majority_false f table j big
   · exact majority_true f table j big
 
+/-- A receiver proposes a bit only if it counts that bit from more than `(n + f) / 2` processes. -/
 theorem majority_some (f : ℕ) (table : Table n) (j : Fin n) (v : Bool)
     (chosen : majority f table j = some v) : n + f < 2 * count table j v := by
   by_cases upper : n + f < 2 * count table j true
@@ -114,10 +119,13 @@ theorem majority_some (f : ℕ) (table : Table n) (j : Fin n) (v : Bool)
       rw [outer, inner] at chosen
       cases chosen
 
+/-- A receiver that counts more than `f` proposals for true adopts true, whatever the coin. -/
 theorem adopt_true (f : ℕ) (table : Table n) (j : Fin n) (coin : Bool)
     (big : f < count table j true) : adopt f table j coin = true :=
   ite_eq_left big
 
+/-- A receiver that counts at most `f` proposals for true and more than `f` for false adopts
+false, whatever the coin. -/
 theorem adopt_false (f : ℕ) (table : Table n) (j : Fin n) (coin : Bool)
     (small : ¬ f < count table j true) (big : f < count table j false) :
     adopt f table j coin = false := by
@@ -126,6 +134,7 @@ theorem adopt_false (f : ℕ) (table : Table n) (j : Fin n) (coin : Bool)
   have inner : (if f < count table j false then false else coin) = false := ite_eq_left big
   exact outer.trans inner
 
+/-- A receiver that counts at most `f` proposals for each bit adopts the coin. -/
 theorem adopt_coin (f : ℕ) (table : Table n) (j : Fin n) (coin : Bool)
     (small : ¬ f < count table j true) (smaller : ¬ f < count table j false) :
     adopt f table j coin = coin := by
@@ -135,10 +144,14 @@ theorem adopt_coin (f : ℕ) (table : Table n) (j : Fin n) (coin : Bool)
     ite_eq_right smaller
   exact outer.trans inner
 
+/-- Filtering a set of processes by a condition that does not depend on the process and holds
+keeps the whole set. -/
 theorem filter_const_true (H : Finset (Fin n)) (p : Prop) [Decidable p] (holds : p) :
     (H.filter (fun _ : Fin n => p)).card = H.card :=
   congrArg Finset.card (Finset.filter_true_of_mem (fun _ _ => holds))
 
+/-- Filtering a set of processes by a condition that does not depend on the process and fails
+leaves nothing. -/
 theorem filter_const_false (H : Finset (Fin n)) (p : Prop) [Decidable p] (fails : ¬ p) :
     (H.filter (fun _ : Fin n => p)).card = 0 :=
   Finset.card_eq_zero.mpr (Finset.filter_false_of_mem (fun _ _ => fails))
@@ -190,6 +203,8 @@ def Reports (H : Finset (Fin n)) (held : Fin n → Bool) (reports : Table n) : P
 def Proposes (f : ℕ) (H : Finset (Fin n)) (reports proposals : Table n) : Prop :=
   ∀ i ∈ H, ∀ j, proposals i j = majority f reports i
 
+/-- In any set of processes, those holding true and those holding false together number the whole
+set. -/
 theorem holders_total (H : Finset (Fin n)) (held : Fin n → Bool) :
     (H.filter (fun i => some (held i) = some true)).card +
       (H.filter (fun i => some (held i) = some false)).card = H.card := by

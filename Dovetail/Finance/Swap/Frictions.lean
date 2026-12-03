@@ -89,32 +89,44 @@ theorem participantNet_frictionless (t : Terms) (P : ℝ) (o : Outcome) :
     simp [participantNet, participantPayoff, participantKeeps, participantGets, forfeited,
       frictionless]
 
+/-- With a cost of waiting and a pledge, at every final price an initiator whose swap completed
+ends with the price raised by its premium, as without them. -/
 theorem initiatorNet_completed (t : Terms) (f : Frictions) (P : ℝ) :
     initiatorNet t f P completed = (1 + t.initiatorPremium) * P := by
   show (0 : ℝ) + (1 + t.initiatorPremium) * P - 0 + 0 = (1 + t.initiatorPremium) * P
   ring
 
+/-- With a cost of waiting and a pledge, an initiator that walked away ends with the refund
+fraction of the rate less the collateral. -/
 theorem initiatorNet_abandoned (t : Terms) (f : Frictions) (P : ℝ) :
     initiatorNet t f P abandoned = f.refund * t.rate - t.collateral := by
   show f.refund * t.rate + (0 : ℝ) - t.collateral + 0 = f.refund * t.rate - t.collateral
   ring
 
+/-- With a cost of waiting and a pledge, when the participant did not lock the initiator ends
+with the refund fraction of the rate and the pledge. -/
 theorem initiatorNet_declined (t : Terms) (f : Frictions) (P : ℝ) :
     initiatorNet t f P declined = f.refund * t.rate + f.pledge := by
   show f.refund * t.rate + (0 : ℝ) - 0 + f.pledge = f.refund * t.rate + f.pledge
   ring
 
+/-- With a cost of waiting and a pledge, a participant whose swap completed ends with the rate
+raised by its premium, as without them. -/
 theorem participantNet_completed (t : Terms) (f : Frictions) (P : ℝ) :
     participantNet t f P completed = (1 + t.participantPremium) * t.rate := by
   show (0 : ℝ) + (1 + t.participantPremium) * t.rate + 0 - 0 =
     (1 + t.participantPremium) * t.rate
   ring
 
+/-- With a cost of waiting and a pledge, a participant that locked and was abandoned ends with
+the refund fraction of the price and the collateral. -/
 theorem participantNet_abandoned (t : Terms) (f : Frictions) (P : ℝ) :
     participantNet t f P abandoned = f.refund * P + t.collateral := by
   show f.refund * P + (0 : ℝ) + t.collateral - 0 = f.refund * P + t.collateral
   ring
 
+/-- With a cost of waiting and a pledge, a participant that did not lock ends with the price less
+the pledge. -/
 theorem participantNet_declined (t : Terms) (f : Frictions) (P : ℝ) :
     participantNet t f P declined = P - f.pledge := by
   show P + (0 : ℝ) + 0 - f.pledge = P - f.pledge
@@ -207,6 +219,8 @@ theorem declined_expected (k : Market) (t : Terms) (f : Frictions) (rise : Bool)
     k.start * factor k rise * (k.chance * k.up + (1 - k.chance) * k.down) - f.pledge
   ring
 
+/-- In every market, the expected factor of one price move is nonnegative. Restated here for the
+results on the pledge. -/
 theorem drift_ge_zero (k : Market) : 0 ≤ drift k := by
   have rise := mul_nonneg k.chance_nonneg (lt_of_lt_of_le k.down_pos k.down_le_up).le
   have fall := mul_nonneg (show (0 : ℝ) ≤ 1 - k.chance by linarith [k.chance_le_one])

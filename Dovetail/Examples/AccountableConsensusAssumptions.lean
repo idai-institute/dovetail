@@ -61,6 +61,8 @@ def votesOf (rows : Fin 4 → List (Block Bool)) : Fin 4 → Finset (Block Bool)
 theorem table_rows : ∀ i, votesOf tableRows i = table i := by
   decide +kernel
 
+/-- When votes for the second chain are shown under validator two's signature, which it did not
+cast, the table shown makes validator two slashable. -/
 theorem forged_two_slashable : Slashable (chainClock Bool) (votesOf forgedRows) 2 :=
   Or.inl ⟨a1, by decide +kernel, b1, by decide +kernel, by decide, rfl⟩
 

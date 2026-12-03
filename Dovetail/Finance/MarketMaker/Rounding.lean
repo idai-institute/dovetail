@@ -133,6 +133,9 @@ theorem payFirst_sound (hr0 : 0 ≤ r) (hr1 : r ≤ 1) (h : Sound T1 T2 L F s) (
       exact credit_nonneg (fun j => (h.holdings j).2.1)
         (by linarith [(h.holdings who).2.1]) i
 
+/-- With the fee factor in the unit interval, taking a nonnegative amount of the second token
+that the account can afford, and paying it a nonnegative amount of the first token no larger than
+the exact output, preserves the ledger's invariant. -/
 theorem paySecond_sound (hr0 : 0 ≤ r) (hr1 : r ≤ 1) (h : Sound T1 T2 L F s) (hb : 0 ≤ b)
     (afford : b ≤ s.second who) (ho : 0 ≤ o)
     (within : o ≤ output r s.pool.second s.pool.first b) :
@@ -292,56 +295,73 @@ def roundDown (x : ℚ) : ℚ := ((⌊x⌋₊ : ℕ) : ℚ)
 /-- A rational rounded up to a whole number. -/
 def roundUp (x : ℚ) : ℚ := ((⌈x⌉₊ : ℕ) : ℚ)
 
+/-- Any rational rounded down is nonnegative. -/
 theorem roundDown_nonneg (x : ℚ) : 0 ≤ roundDown x := by
   show (0 : ℚ) ≤ ((⌊x⌋₊ : ℕ) : ℚ)
   positivity
 
+/-- Any rational rounded up is nonnegative. -/
 theorem roundUp_nonneg (x : ℚ) : 0 ≤ roundUp x := by
   show (0 : ℚ) ≤ ((⌈x⌉₊ : ℕ) : ℚ)
   positivity
 
+/-- A nonnegative rational rounded down is at most the rational. -/
 theorem roundDown_le {x : ℚ} (hx : 0 ≤ x) : roundDown x ≤ x := Nat.floor_le hx
 
+/-- Every rational is less than its rounding down plus one. -/
 theorem lt_roundDown_add_one (x : ℚ) : x < roundDown x + 1 := Nat.lt_floor_add_one x
 
+/-- Every rational is at most its rounding up. -/
 theorem le_roundUp (x : ℚ) : x ≤ roundUp x := Nat.le_ceil x
 
+/-- Rounding a nonnegative rational up adds less than one. -/
 theorem roundUp_lt_add_one {x : ℚ} (hx : 0 ≤ x) : roundUp x < x + 1 :=
   Nat.ceil_lt_add_one hx
 
+/-- A rational below one rounds down to zero. -/
 theorem roundDown_eq_zero {x : ℚ} (small : x < 1) : roundDown x = 0 :=
   (congrArg (fun j : ℕ => (j : ℚ)) (Nat.floor_eq_zero.mpr small)).trans Nat.cast_zero
 
 /-- An integer. -/
 def IsInteger (x : ℚ) : Prop := ∃ z : ℤ, x = z
 
+/-- Every natural number, as a rational, is an integer. -/
 theorem isInteger_natCast (j : ℕ) : IsInteger (j : ℚ) :=
   Exists.intro (j : ℤ) (Int.cast_natCast j).symm
 
+/-- Zero is an integer. -/
 theorem isInteger_zero : IsInteger 0 := Exists.intro (0 : ℤ) Int.cast_zero.symm
 
+/-- Any rational rounded down is an integer. -/
 theorem isInteger_roundDown (x : ℚ) : IsInteger (roundDown x) := isInteger_natCast _
 
+/-- Any rational rounded up is an integer. -/
 theorem isInteger_roundUp (x : ℚ) : IsInteger (roundUp x) := isInteger_natCast _
 
+/-- A rational that equals its own rounding down is an integer. -/
 theorem isInteger_of_whole {x : ℚ} (whole : roundDown x = x) : IsInteger x := by
   obtain ⟨z, hz⟩ := isInteger_roundDown x
   exact Exists.intro z (whole.symm.trans hz)
 
+/-- The sum of two integers is an integer. -/
 theorem isInteger_add {x y : ℚ} (hx : IsInteger x) (hy : IsInteger y) : IsInteger (x + y) := by
   obtain ⟨i, rfl⟩ := hx
   obtain ⟨j, rfl⟩ := hy
   exact Exists.intro (i + j) (Int.cast_add i j).symm
 
+/-- The negation of an integer is an integer. -/
 theorem isInteger_neg {x : ℚ} (hx : IsInteger x) : IsInteger (-x) := by
   obtain ⟨i, rfl⟩ := hx
   exact Exists.intro (-i) (Int.cast_neg i).symm
 
+/-- The difference of two integers is an integer. -/
 theorem isInteger_sub {x y : ℚ} (hx : IsInteger x) (hy : IsInteger y) : IsInteger (x - y) := by
   obtain ⟨i, rfl⟩ := hx
   obtain ⟨j, rfl⟩ := hy
   exact Exists.intro (i - j) (Int.cast_sub i j).symm
 
+/-- Crediting an integer amount to one account, in a table whose balances are all integers,
+leaves every balance an integer. -/
 theorem isInteger_credit {f : Fin k → ℚ} {who : Fin k} {δ : ℚ} (hf : ∀ i, IsInteger (f i))
     (hδ : IsInteger δ) (i : Fin k) : IsInteger (credit f who δ i) := by
   show IsInteger (f i + (if i = who then δ else 0))
@@ -358,6 +378,8 @@ def Whole (s : Ledger k) : Prop :=
 namespace Ledger
 variable {s : Ledger k} {who : Fin k}
 
+/-- Taking an integer amount of the first token from an account and paying it an integer amount
+of the second keeps every amount in the ledger an integer. -/
 theorem payFirst_whole (w : Whole s) (ha : IsInteger a) (ho : IsInteger o) :
     Whole (s.payFirst who a o) := by
   obtain ⟨x, y, l, each⟩ := w
@@ -369,6 +391,8 @@ theorem payFirst_whole (w : Whole s) (ha : IsInteger a) (ho : IsInteger o) :
     exact And.intro (isInteger_credit (fun j => (each j).1) (isInteger_neg ha) i)
       (And.intro (isInteger_credit (fun j => (each j).2.1) ho i) (each i).2.2)
 
+/-- Taking an integer amount of the second token from an account and paying it an integer amount
+of the first keeps every amount in the ledger an integer. -/
 theorem paySecond_whole (w : Whole s) (hb : IsInteger b) (ho : IsInteger o) :
     Whole (s.paySecond who b o) := by
   obtain ⟨x, y, l, each⟩ := w
@@ -380,6 +404,8 @@ theorem paySecond_whole (w : Whole s) (hb : IsInteger b) (ho : IsInteger o) :
     exact And.intro (isInteger_credit (fun j => (each j).1) ho i)
       (And.intro (isInteger_credit (fun j => (each j).2.1) (isInteger_neg hb) i) (each i).2.2)
 
+/-- Taking integer amounts of both tokens from an account and issuing it an integer number of
+shares keeps every amount in the ledger an integer. -/
 theorem addPaying_whole (w : Whole s) (hd : IsInteger d) (he : IsInteger e) (hq : IsInteger q) :
     Whole (s.addPaying who d e q) := by
   obtain ⟨x, y, l, each⟩ := w
@@ -392,6 +418,8 @@ theorem addPaying_whole (w : Whole s) (hd : IsInteger d) (he : IsInteger e) (hq 
       (And.intro (isInteger_credit (fun j => (each j).2.1) (isInteger_neg he) i)
         (isInteger_credit (fun j => (each j).2.2) hq i))
 
+/-- Taking an integer number of shares from an account and paying it integer amounts of both
+tokens keeps every amount in the ledger an integer. -/
 theorem removePaying_whole (w : Whole s) (hq : IsInteger q) (hu : IsInteger u)
     (hv : IsInteger v) : Whole (s.removePaying who q u v) := by
   obtain ⟨x, y, l, each⟩ := w
@@ -409,6 +437,7 @@ end Ledger
 /-- The output of a swap, rounded down. -/
 def floorOut (r x y a : ℚ) : ℚ := roundDown (output r x y a)
 
+/-- The rounded output of a swap is nonnegative, for any fee factor, reserves and input. -/
 theorem floorOut_nonneg (r x y a : ℚ) : 0 ≤ floorOut r x y a := roundDown_nonneg _
 
 /-- The rounded output is never more than the exact one. -/
@@ -447,6 +476,8 @@ theorem floor_output (n d x y a : ℕ) (hd : 0 < d) :
   rw [form, ← castNum, ← castDen]
   exact Nat.floor_div_eq_div _ _
 
+/-- When the fee keeps `n / d` with `d` positive, and the reserves and the input are whole
+numbers, the rounded output is the natural-number quotient `n a y / (d x + n a)`. -/
 theorem floorOut_formula (n d x y a : ℕ) (hd : 0 < d) :
     floorOut ((n : ℚ) / d) x y a = ((n * a * y / (d * x + n * a) : ℕ) : ℚ) :=
   congrArg (fun j : ℕ => (j : ℚ)) (floor_output n d x y a hd)
@@ -486,6 +517,8 @@ def tryRoundedRemove (s : Ledger k) (who : Fin k) (q : ℚ) : Ledger k × (ℚ �
         roundDown (q * s.pool.second / s.pool.shares)))
   else (s, (0, 0))
 
+/-- With the fee factor in the unit interval, the rounding handler's swap of the first token
+preserves the ledger's invariant, whether the swap is carried out or refused. -/
 theorem tryRoundedFirst_sound (hr0 : 0 ≤ r) (hr1 : r ≤ 1) (h : Sound T1 T2 L F s) :
     Sound T1 T2 L F (s.tryRoundedFirst r who a m).1 := by
   unfold tryRoundedFirst
@@ -495,6 +528,8 @@ theorem tryRoundedFirst_sound (hr0 : 0 ≤ r) (hr1 : r ≤ 1) (h : Sound T1 T2 L
       (floorOut_le hr0 h.pool.1 h.pool.2.1.le ha)
   · exact h
 
+/-- With the fee factor in the unit interval, the rounding handler's swap of the second token
+preserves the ledger's invariant, whether the swap is carried out or refused. -/
 theorem tryRoundedSecond_sound (hr0 : 0 ≤ r) (hr1 : r ≤ 1) (h : Sound T1 T2 L F s) :
     Sound T1 T2 L F (s.tryRoundedSecond r who b m).1 := by
   unfold tryRoundedSecond
@@ -504,6 +539,8 @@ theorem tryRoundedSecond_sound (hr0 : 0 ≤ r) (hr1 : r ≤ 1) (h : Sound T1 T2 
       (floorOut_le hr0 h.pool.2.1 h.pool.1.le hb)
   · exact h
 
+/-- The rounding handler's deposit preserves the ledger's invariant, whether the deposit is
+carried out or refused. -/
 theorem tryRoundedAdd_sound (h : Sound T1 T2 L F s) :
     Sound T1 T2 L F (s.tryRoundedAdd who d).1 := by
   unfold tryRoundedAdd
@@ -513,6 +550,8 @@ theorem tryRoundedAdd_sound (h : Sound T1 T2 L F s) :
       (roundDown_le (div_nonneg (mul_nonneg hd h.pool.2.2.le) h.pool.1.le))
   · exact h
 
+/-- The rounding handler's withdrawal preserves the ledger's invariant, whether the withdrawal is
+carried out or refused. -/
 theorem tryRoundedRemove_sound (h : Sound T1 T2 L F s) :
     Sound T1 T2 L F (s.tryRoundedRemove who q).1 := by
   unfold tryRoundedRemove
@@ -524,18 +563,21 @@ theorem tryRoundedRemove_sound (h : Sound T1 T2 L F s) :
       (roundDown_le (div_nonneg (mul_nonneg hq h.pool.2.1.le) h.pool.2.2.le))
   · exact h
 
+/-- The rounding handler's swap of the first token keeps every amount in the ledger an integer. -/
 theorem tryRoundedFirst_whole (w : Whole s) : Whole (s.tryRoundedFirst r who a m).1 := by
   unfold tryRoundedFirst
   split_ifs with accept
   · exact payFirst_whole w (isInteger_of_whole accept.1) (isInteger_roundDown _)
   · exact w
 
+/-- The rounding handler's swap of the second token keeps every amount in the ledger an integer. -/
 theorem tryRoundedSecond_whole (w : Whole s) : Whole (s.tryRoundedSecond r who b m).1 := by
   unfold tryRoundedSecond
   split_ifs with accept
   · exact paySecond_whole w (isInteger_of_whole accept.1) (isInteger_roundDown _)
   · exact w
 
+/-- The rounding handler's deposit keeps every amount in the ledger an integer. -/
 theorem tryRoundedAdd_whole (w : Whole s) : Whole (s.tryRoundedAdd who d).1 := by
   unfold tryRoundedAdd
   split_ifs with accept
@@ -543,6 +585,7 @@ theorem tryRoundedAdd_whole (w : Whole s) : Whole (s.tryRoundedAdd who d).1 := b
       (isInteger_roundDown _)
   · exact w
 
+/-- The rounding handler's withdrawal keeps every amount in the ledger an integer. -/
 theorem tryRoundedRemove_whole (w : Whole s) : Whole (s.tryRoundedRemove who q).1 := by
   unfold tryRoundedRemove
   split_ifs with accept
@@ -558,6 +601,8 @@ theorem tryRoundedFirst_minimum (r : ℚ) (s : Ledger k) (who : Fin k) (a m : �
   · exact Or.inl accept.2.2
   · exact Or.inr rfl
 
+/-- A rounded swap of the second token either pays at least the stated minimum or leaves the
+ledger unchanged. -/
 theorem tryRoundedSecond_minimum (r : ℚ) (s : Ledger k) (who : Fin k) (b m : ℚ) :
     m ≤ (s.tryRoundedSecond r who b m).2 ∨ (s.tryRoundedSecond r who b m).1 = s := by
   unfold tryRoundedSecond
@@ -590,6 +635,8 @@ theorem tryRoundedFirst_le (hr : 0 ≤ r) (valid : s.pool.Valid) (who : Fin k) (
     · exact output_nonneg hr valid.1 valid.2.1.le other.1
     · exact le_refl 0
 
+/-- In a valid pool with a nonnegative fee factor, a rounded swap of the second token pays no
+more than the exact pool pays for the same call in the same state. -/
 theorem tryRoundedSecond_le (hr : 0 ≤ r) (valid : s.pool.Valid) (who : Fin k) (b m : ℚ) :
     (s.tryRoundedSecond r who b m).2 ≤ (s.trySwapSecond r who b m).2 := by
   by_cases accept :
