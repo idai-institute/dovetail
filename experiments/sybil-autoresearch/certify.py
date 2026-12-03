@@ -107,7 +107,7 @@ def certify(table: list[int], c: int, runner: list[str]) -> dict:
         unbounded = UNBOUNDED.format(K=K, Kc=K * c, G=G, c=c, M=M)
     reps, _ = d._bid_representatives(table)
     name = 'T' + '_'.join(map(str, table)) + f'_c{c}'
-    def lists(alphabet, n):  # same order as Moulin.lists
+    def lists(alphabet, n):  # keep: same order as Moulin.lists
         if n == 0:
             return [[]]
         return [[]] + [[a] + l for a in alphabet for l in lists(alphabet, n - 1)]
@@ -145,7 +145,7 @@ def certify(table: list[int], c: int, runner: list[str]) -> dict:
     start = time.time()
     proc = subprocess.run([*runner, 'lake', 'env', 'lean', str(path.relative_to(ROOT))],
                           cwd=ROOT, capture_output=True, text=True)
-    # Exit 137 means the limiter's memory cap killed Lean: report it, never retry unlimited.
+    # keep: Exit 137 means the limiter's memory cap killed Lean: report it, never retry unlimited.
     ok = proc.returncode == 0 and 'error' not in proc.stdout
     if proc.returncode == 137:
         proc = subprocess.CompletedProcess(proc.args, 137, proc.stdout, proc.stderr + '\nKILLED: memory limit')
@@ -166,7 +166,7 @@ def main() -> int:
         table, c = best['table'], args.from_best
     else:
         table, c = args.table, args.extra_cost
-    # Never spend kernel time on a candidate the harness already rejects.
+    # keep: Never spend kernel time on a candidate the harness already rejects.
     r = d.evaluate(d.moulin(table), c)
     if r['status'] != 'pass':
         print(f"harness rejects {table}: {r['reason']}")

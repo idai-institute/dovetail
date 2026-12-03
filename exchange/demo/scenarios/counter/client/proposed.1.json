@@ -1,0 +1,27 @@
+{
+  "steps": [
+    {
+      "tool": "verify_proposal",
+      "args": {
+        "neg_id": "${neg_id}"
+      }
+    },
+    {
+      "tool": "counter",
+      "args": {
+        "neg_id": "${neg_id}",
+        "english": "Also: only rows whose country is CH may be visible; other rows must not be revealed at all.",
+        "library_entry": "data-access/row-filter",
+        "params": {
+          "allowed_fields": [
+            "name",
+            "country"
+          ],
+          "filter_field": "country",
+          "filter_op": "eq",
+          "filter_value": "CH"
+        }
+      }
+    }
+  ]
+}

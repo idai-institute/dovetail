@@ -16,26 +16,26 @@ blocks = json.loads((FIXTURES/'blockfilters.json').read_text())[1:]
 requests = [{'kind': 'transaction', 'hex': raw} for raw in valid_txs]
 requests += [{'kind': 'block', 'hex': row[2]} for row in blocks]
 
-# Construct wire fields independently with Python's fixed-width packing.
+# keep: Construct wire fields independently with Python's fixed-width packing.
 version = struct.pack('<i', -1)
 inp = bytes.fromhex('01' + '00'*31) + struct.pack('<I', 0) + b'\0' + b'\xff'*4
 output = struct.pack('<q', 7) + b'\x01\x51'
 legacy = version + b'\x01' + inp + b'\x01' + output + b'\0'*4
 witness = version + b'\x00\x01\x01' + inp + b'\x01' + output + b'\x01\x00' + b'\0'*4
-# A stack containing one empty item is a witness; zero items is not.
+# keep: A stack containing one empty item is a witness; zero items is not.
 requests += [{'kind': 'transaction', 'hex': raw.hex()} for raw in [legacy, witness]]
 malformed = [
     legacy[:-1], legacy+b'\0',
-    version + b'\xfd\x01\x00' + legacy[5:],  # nonminimal input count
+    version + b'\xfd\x01\x00' + legacy[5:],  # keep: nonminimal input count
     version + b'\xfe\x01\x00\x00\x00' + legacy[5:],
     version + b'\xff' + struct.pack('<Q', 1) + legacy[5:],
-    version + b'\xfe\x01\x00\x00\x02',  # count exceeds Core MAX_SIZE
-    version + b'\x00\x03' + witness[6:],  # unknown witness flag
-    version + b'\x00\x00' + b'\0'*4,  # empty inputs/outputs
-    witness[:-6] + b'\x00' + b'\0'*4,  # superfluous witness record
+    version + b'\xfe\x01\x00\x00\x02',  # keep: count exceeds Core MAX_SIZE
+    version + b'\x00\x03' + witness[6:],  # keep: unknown witness flag
+    version + b'\x00\x00' + b'\0'*4,  # keep: empty inputs/outputs
+    witness[:-6] + b'\x00' + b'\0'*4,  # keep: superfluous witness record
     version + b'\x01' + inp + b'\x01' + struct.pack('<q', -1) + b'\0' + b'\0'*4,
     version + b'\x01' + inp + b'\x01' + struct.pack('<q', 2100000000000001) + b'\0' + b'\0'*4,
-    version + b'\x01' + inp + b'\x01' + struct.pack('<q', 1) + b'\xfd\xfd\x00', # truncated script
+    version + b'\x01' + inp + b'\x01' + struct.pack('<q', 1) + b'\xfd\xfd\x00', # keep: truncated script
 ]
 requests += [{'kind': 'transaction', 'hex': raw.hex()} for raw in malformed]
 requests += [{'kind': 'block', 'hex': blocks[0][2]+'00'},

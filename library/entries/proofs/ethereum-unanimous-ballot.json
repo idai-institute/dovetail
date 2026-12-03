@@ -1,0 +1,61 @@
+{
+  "id": "ethereum-unanimous-ballot",
+  "kind": "proof",
+  "title": "Unanimous ballot with Ethereum testnet attestation",
+  "rank": null,
+  "meaning": "Three independently operated nodes certify a public ballot and each registered Ethereum account attests its root and result. Lean proves the off-chain tally, a separate registry state machine, and conditional composition through one account enforcing the certificate policy. Solidity assertion evidence and EVM regressions remain separate from a bytecode refinement proof.",
+  "lean": [
+    {
+      "name": "Dovetail.Consensus.UnanimousBallot.unanimous_agreement",
+      "module": "Dovetail/Consensus/UnanimousBallot.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.Ethereum.Ballot.run_locked",
+      "module": "Dovetail/Ethereum/Ballot.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.Ethereum.Ballot.signer_provenance",
+      "module": "Dovetail/Ethereum/Ballot.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.Ethereum.Ballot.withholding_prevents_finalization",
+      "module": "Dovetail/Ethereum/Ballot.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.Ethereum.Ballot.cooperating_finalizes",
+      "module": "Dovetail/Ethereum/Ballot.lean",
+      "kind": "declaration"
+    },
+    {
+      "name": "Dovetail.Ethereum.Ballot.finalized_tally",
+      "module": "Dovetail/Ethereum/BallotComposition.lean",
+      "kind": "declaration"
+    }
+  ],
+  "boundary": "Testnets only; no asset transfer. Registry proofs describe a Lean state machine, not Solidity or EVM semantics. The tally composition requires one account to enforce the off-chain certificate policy. Ethereum finality, RPC integrity, the Solidity compiler and SMT solver remain explicit assumptions in ethereum-ballot-v1.",
+  "tags": [
+    "agreement",
+    "consensus"
+  ],
+  "related": [
+    "agreement"
+  ],
+  "source": "dovetail",
+  "check": {
+    "status": "unchecked",
+    "declarations": [],
+    "lean_toolchain": null,
+    "dovetail_commit": null,
+    "checked_at": null,
+    "duration_s": null,
+    "diagnostics": null
+  },
+  "review": {
+    "human_reviewed": false,
+    "reviewers": []
+  }
+}

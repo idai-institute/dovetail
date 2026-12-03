@@ -3,7 +3,7 @@
   "kind": "property",
   "title": "Liveness, termination and response",
   "rank": 3,
-  "meaning": "A desired state is eventually reached, or every triggering event\neventually receives its corresponding response. Dovetail distinguishes:\n\n- `Eventually Q` and `Termination Q`;\n- `LeadsTo P Q`, which responds separately to every occurrence of `P`;\n- `Within k P Q`, which imposes a finite bound;\n- eventual stability and infinitely-often progress.\n\nThese definitions live in [`Temporal`](../Dovetail/Temporal.lean) and\n[`Properties.Trace`](../Dovetail/Properties/Trace.lean). Keeping unbounded\nliveness separate from deadlines prevents fairness from silently becoming a\nsynchrony assumption.",
+  "meaning": "A desired state is eventually reached, or every triggering event\neventually receives its corresponding response. Dovetail distinguishes:\n\n- `Eventually Q` (reached once) and `Termination Q` (reached and never\n  revoked; `Termination (Quiescent enabled)` when nothing is left to do);\n- `LeadsTo P Q`, which responds separately to every occurrence of `P`;\n- `Within k P Q`, which imposes a finite bound;\n- eventual stability and infinitely-often progress.\n\nThese definitions live in [`Temporal`](../Dovetail/Temporal.lean) and\n[`Properties.Trace`](../Dovetail/Properties/Trace.lean). Keeping unbounded\nliveness separate from deadlines prevents fairness from silently becoming a\nsynchrony assumption.",
   "lean": [
     {
       "name": "Dovetail.Temporal",

@@ -133,6 +133,7 @@ fact about the interface, not a recovery guarantee: see `operate_valid`,
 `operate_refines` and `payment_completes` for crash schedules. -/
 theorem restart_preserves (s : State m) : E.handle .restart s = (s, ()) := rfl
 
+/-- An eligible, unpaid project with sufficient cash is recorded as paid after its payment. -/
 theorem pay_records (p : Fin m) (s : State m)
     (allowed : p ∈ selected s ∧ p ∉ s.paid ∧ E.cost p ≤ s.cash) :
     p ∈ (E.pay p s).1.paid := by
@@ -140,6 +141,7 @@ theorem pay_records (p : Fin m) (s : State m)
   rw [if_pos allowed]
   exact Finset.mem_insert_self p s.paid
 
+/-- A request failing the payment preconditions leaves the ledger unchanged and reports rejection. -/
 theorem pay_denied (p : Fin m) (s : State m)
     (denied : ¬ (p ∈ selected s ∧ p ∉ s.paid ∧ E.cost p ≤ s.cash)) :
     E.pay p s = (s, false) := by
@@ -218,8 +220,11 @@ The treasury node keeps the ledger and a one-slot payment journal on durable
 storage. Paying a project takes three separate durable writes: record the intent
 in the journal, apply the payment to the ledger, clear the journal. A crash may
 fall between any two writes; recovery replays the journal entry and clears it.
-Schedules are arbitrary lists of these steps, so every crash point, repeated
-crashes and interrupted recoveries are covered. Each single write is atomic. -/
+Schedules are arbitrary lists of these steps, including repeated crashes.
+`Step.crash` abstracts a crash followed by a completed recovery; the interval
+between replay and journal clear can be represented by `execute` followed by
+another crash. Each ledger or journal write is atomic. Offline time, torn writes
+and eventual delivery of a payment request are not modeled. -/
 
 structure Node (m : ℕ) where
   ledger : State m
@@ -256,6 +261,7 @@ def operate (node : Node m) (steps : List (Step m)) : Node m := steps.foldl E.st
 def applyPayments (s : State m) (payments : List (Fin m)) : State m :=
   payments.foldl (fun t p => (E.pay p t).1) s
 
+/-- Replaying the durable journal preserves the treasury ledger invariant. -/
 theorem recover_valid (node : Node m) (h : E.Valid node.ledger) :
     E.Valid (E.recover node).ledger := by
   obtain ⟨ledger, journal⟩ := node
@@ -263,6 +269,7 @@ theorem recover_valid (node : Node m) (h : E.Valid node.ledger) :
   | none => exact h
   | some p => exact E.pay_valid p ledger h
 
+/-- Each modeled journal, ledger, acknowledgment or crash/recovery step preserves a valid ledger. -/
 theorem step_valid (node : Node m) (c : Step m) (h : E.Valid node.ledger) :
     E.Valid (E.step node c).ledger := by
   cases c with
@@ -282,11 +289,13 @@ theorem operate_valid (node : Node m) (steps : List (Step m)) (h : E.Valid node.
   | nil => exact h
   | cons c rest ih => exact ih (E.step node c) (E.step_valid node c h)
 
+/-- Every modeled crash schedule preserves the total of treasury cash and project credits. -/
 theorem operate_conserves (node : Node m) (steps : List (Step m)) (h : E.Valid node.ledger) :
     (E.operate node steps).ledger.cash + ∑ p, (E.operate node steps).ledger.credit p =
       E.budget :=
   E.ledger_conservation _ (E.operate_valid node steps h)
 
+/-- Each node step has the ledger effect of some sequence of atomic payment attempts. -/
 theorem step_refines (node : Node m) (c : Step m) :
     ∃ payments, (E.step node c).ledger = E.applyPayments node.ledger payments := by
   obtain ⟨ledger, journal⟩ := node
@@ -302,6 +311,7 @@ theorem step_refines (node : Node m) (c : Step m) :
       | none => exact ⟨[], rfl⟩
       | some p => exact ⟨[p], rfl⟩
 
+/-- Applying two sequences of atomic payment attempts equals applying their concatenation. -/
 theorem applyPayments_append (s : State m) (earlier later : List (Fin m)) :
     E.applyPayments (E.applyPayments s earlier) later = E.applyPayments s (earlier ++ later) := by
   unfold applyPayments
@@ -327,6 +337,7 @@ def Within (p : Fin m) (s : State m) (node : Node m) : Prop :=
   (node.ledger = s ∨ node.ledger = (E.pay p s).1) ∧
     (node.journal = none ∨ node.journal = some p)
 
+/-- A step concerning only one project preserves the untouched-or-once-attempted ledger boundary. -/
 theorem step_within (p : Fin m) (s : State m) (node : Node m) (c : Step m)
     (sameProject : ∀ q, c = Step.intend q → q = p) (h : E.Within p s node) :
     E.Within p s (E.step node c) := by
@@ -351,6 +362,7 @@ theorem step_within (p : Fin m) (s : State m) (node : Node m) (c : Step m)
         · exact Or.inr rfl
         · exact Or.inr (E.pay_idempotent p s)
 
+/-- Every schedule concerning one project stays within the untouched-or-once-attempted ledger boundary. -/
 theorem operate_within (p : Fin m) (s : State m) (steps : List (Step m)) :
     ∀ node : Node m, (∀ c ∈ steps, ∀ q, c = Step.intend q → q = p) →
       E.Within p s node → E.Within p s (E.operate node steps) := by
@@ -374,8 +386,9 @@ theorem payment_at_most_once (p : Fin m) (s : State m) (steps : List (Step m))
   (E.operate_within p s steps ⟨s, none⟩ sameProject ⟨Or.inl rfl, Or.inl rfl⟩).1
 
 /-- After any such interrupted schedule, one further journal write and ledger
-write leave exactly one application of the payment: retry after a crash at any
-point pays once. -/
+write have the same ledger effect as one payment attempt. A rejected attempt
+leaves the ledger unchanged; successful payment still requires eligibility and
+sufficient funds. -/
 theorem payment_completes (p : Fin m) (s : State m) (steps : List (Step m))
     (sameProject : ∀ c ∈ steps, ∀ q, c = Step.intend q → q = p) :
     (E.operate ⟨s, none⟩ (steps ++ [Step.intend p, Step.execute])).ledger = (E.pay p s).1 := by

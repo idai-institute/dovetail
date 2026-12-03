@@ -31,6 +31,7 @@ website/
 ├── overrides/                 Material theme overrides
 │   ├── main.html              "Developer reference" badge on mounted pages
 │   └── assets/                stylesheet, MathJax config, favicon
+├── build_site.py              builds the site and the explorer into one directory
 ├── tests/test_hooks.py        hook unit tests (standard library only)
 └── requirements.txt           pinned site toolchain
 ```
@@ -41,9 +42,17 @@ website/
 python3 -m venv .venv-docs
 .venv-docs/bin/pip install -r website/requirements.txt
 .venv-docs/bin/mkdocs serve            # http://127.0.0.1:8000, live reload
-.venv-docs/bin/mkdocs build --strict   # output in site/ (ignored by Git)
+.venv-docs/bin/python website/build_site.py --out ../dovetail-site   # site + explorer, strict
 python3 -m unittest discover -s website/tests
 ```
+
+`build_site.py` is the one build: CI and the team server both run it. It builds
+the MkDocs site with `--strict` and adds the proof explorer under `explorer/`,
+with the repository files the explorer cites.
+
+For local work, keep this output outside the checkout as above. The explorer's
+copied `.lean` files otherwise enter the proof-input fingerprint, making existing
+verification reports appear stale even though the library has not changed.
 
 The site build does not invoke Lean, so it needs no resource limiter.
 `mkdocs serve` also reloads when files under `docs/` change.
@@ -82,11 +91,15 @@ of manifests or requirements; link to the generated catalog instead.
 
 ## Publishing
 
-`.github/workflows/docs.yml` runs the hook tests and a strict build on every
-change to `docs/`, `website/` or `mkdocs.yml`. Deployment to GitHub Pages is
-manual: run the workflow from the Actions tab on `main` (Pages must be set to
-"GitHub Actions" in the repository settings). Source links in a published site
-point at the exact commit it was built from.
+`.github/workflows/docs.yml` runs the hook tests, the explorer's model tests and
+`build_site.py` on every change to the pages the site includes, and keeps the
+result as a workflow artifact for review.
+
+The site is served to the team over the VPN at `http://docs.idai.internal/` by
+the `dovetail-docs` and `caddy` folders of the
+[infra repository](https://github.com/idai-institute/infra). The server builds
+`main` with the same script; source links point at the commit it built.
+`DOVETAIL_SITE_URL` sets the site URL for any other host.
 
 ## Local proof explorer
 

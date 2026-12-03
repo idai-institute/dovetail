@@ -11,12 +11,13 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 NAME = re.compile(r'^[A-Za-z_][A-Za-z_0-9]*(?:\.[A-Za-z_][A-Za-z_0-9]*)*$')
-# Top-level directories of standalone audit witnesses and vendored review
-# evidence. They belong to no Lake library and cannot be certified, so editing
+# keep: Top-level directories of standalone audit witnesses and vendored review
+# evidence, and the downstream `lean2exec` and `exchange` packages (they import
+# Dovetail; Dovetail never imports them). They belong to no root Lake library, so editing
 # them must not make every protocol report stale. `check_manifest` and
 # `input_digest` fail closed if a checked module or fingerprinted source could
 # depend on them.
-EXCLUDED_SOURCE_DIRECTORIES = frozenset({'audits', 'experiments'})
+EXCLUDED_SOURCE_DIRECTORIES = frozenset({'audits', 'experiments', 'lean2exec', 'exchange'})
 
 
 def excluded_module(module):
@@ -178,7 +179,7 @@ def excluded_imports(path):
     if current == 'prelude':
         current = token()
     while True:
-        # Lean 4.34 module headers allow `public meta import` and `import all`.
+        # keep: Lean 4.34 module headers allow `public meta import` and `import all`.
         # A public/meta body command still ends the import header.
         if current == 'public':
             current = token()
@@ -206,7 +207,7 @@ def input_digest():
                              'which is outside the report fingerprint')
     paths = {*sources,
                     *ROOT.joinpath('protocols').rglob('*.json'), ROOT/'scripts/dovetail.py',
-                    ROOT/'scripts/kernel_replay.py', ROOT/'scripts/specification.py',
+                    ROOT/'scripts/kernel_replay.py', ROOT/'scripts/lean_run.py', ROOT/'scripts/specification.py',
                     ROOT/'lean-toolchain', ROOT/'lake-manifest.json'}
     for lakefile in ('lakefile.toml', 'lakefile.lean'):
         if (ROOT/lakefile).is_file():

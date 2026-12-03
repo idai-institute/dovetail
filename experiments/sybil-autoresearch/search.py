@@ -35,8 +35,7 @@ HERE = Path(__file__).resolve().parent
 LOG = HERE / 'results.tsv'
 BEST = HERE / 'best.json'
 COALITION_BEST = HERE / 'best-coalition.json'
-TABLE_LEN = d.M_OTHERS + d.K_ALIASES  # population sizes the falsifier can reach
-
+TABLE_LEN = d.M_OTHERS + d.K_ALIASES
 
 def log(row: dict) -> None:
     new = not LOG.exists()
@@ -47,7 +46,6 @@ def log(row: dict) -> None:
                           ('time', 'source', 'candidate', 'extra_cost', 'status',
                            'efficiency', 'surplus', 'note')) + '\n')
 
-
 def record_row(source: str, candidate: str, r: dict) -> dict:
     cx = r.get('reason')
     note = '' if cx is None else f"{cx.kind}: v={cx.v} others={cx.others} aliases={cx.aliases} gain={cx.gain}"
@@ -56,11 +54,9 @@ def record_row(source: str, candidate: str, r: dict) -> dict:
             'efficiency': f"{r['efficiency']:.4f}" if 'efficiency' in r else '',
             'surplus': f"{r['surplus']:.3f}" if 'surplus' in r else '', 'note': note}
 
-
 def objective(r: dict) -> tuple[float, float]:
     """Maximize efficiency, then minimize surplus within the same constraints."""
     return r['efficiency'], -r['surplus']
-
 
 def save_best(extra_cost: int, r: dict, *, coalition: bool = False) -> None:
     path = COALITION_BEST if coalition else BEST
@@ -70,13 +66,9 @@ def save_best(extra_cost: int, r: dict, *, coalition: bool = False) -> None:
         best[key] = {'table': r['table'], 'efficiency': r['efficiency'], 'surplus': r['surplus']}
         path.write_text(json.dumps(best, indent=2, sort_keys=True) + '\n')
 
-
-# --------------------------------------------------------------------------
-
 def random_table(rng: random.Random) -> list[int]:
-    # Start inside the no-deficit region s * share(s) >= C, otherwise uniform.
+    # keep: Start inside the no-deficit region s * share(s) >= C, otherwise uniform.
     return [rng.randint(-(-d.C // s), d.VMAX) for s in range(1, TABLE_LEN + 1)]
-
 
 def mutate(table: list[int], rng: random.Random) -> list[int]:
     t = list(table)
@@ -84,7 +76,6 @@ def mutate(table: list[int], rng: random.Random) -> list[int]:
         i = rng.randrange(len(t))
         t[i] = min(d.VMAX, max(0, t[i] + rng.choice((-3, -2, -1, -1, 1, 1, 2, 3))))
     return t
-
 
 def table_search(extra_cost: int, iters: int, seed: int, coalition: bool, verbose: bool) -> dict | None:
     rng = random.Random(seed)
@@ -127,7 +118,6 @@ def table_search(extra_cost: int, iters: int, seed: int, coalition: bool, verbos
         save_best(extra_cost, best, coalition=coalition)
     return best
 
-
 def exhaustive(extra_cost: int, coalition: bool) -> list[dict]:
     """Ground truth over every table with values in 0..VMAX (no pruning by
     assumption: deficit is checked, not assumed)."""
@@ -140,7 +130,6 @@ def exhaustive(extra_cost: int, coalition: bool) -> list[dict]:
     passing.sort(key=objective, reverse=True)
     return passing
 
-
 def load_module(path: Path):
     spec = importlib.util.spec_from_file_location(path.stem, path)
     mod = importlib.util.module_from_spec(spec)
@@ -151,7 +140,6 @@ def load_module(path: Path):
     if not callable(mech):
         raise ValueError(f'{path}: define TABLE or a callable mechanism(bids)')
     return mech
-
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -189,7 +177,6 @@ def main() -> int:
         if r['status'] == 'pass' and r['table']:
             save_best(args.extra_cost, r, coalition=args.coalition)
     return 0
-
 
 if __name__ == '__main__':
     sys.exit(main())

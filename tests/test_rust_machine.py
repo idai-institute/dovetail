@@ -90,7 +90,7 @@ class RustMachineTests(unittest.TestCase):
     def test_transport_rejects_oversized_and_truncated_frames(self):
         fake = self.directory / 'invalid-node'
         for tail, reason in [('x' * 65536 + '\n', 'oversized'), ('partial', 'truncated')]:
-            # The valid first frame must not hide an invalid following frame.
+            # keep: The valid first frame must not hide an invalid following frame.
             output = json.dumps({'kind': 'hello', 'node': 0}) + '\n' + tail
             fake.write_text('#!' + sys.executable + '\nimport sys\nsys.stdout.write(' + repr(output) + ')\n')
             fake.chmod(0o700)
@@ -278,7 +278,7 @@ class RustMachineTests(unittest.TestCase):
         result = subprocess.run([sys.executable, str(driver), 'recheck', str(out), '--timeout', '600'], text=True, capture_output=True, timeout=650)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(json.loads(result.stdout)['structured_source_lowering'], 'proved')
-        # Alter real lowering while preserving valid opcode encoding: only the
+        # keep: Alter real lowering while preserving valid opcode encoding: only the
         # independently checked source correspondence can reject this mutation.
         source = json.loads((out / 'source-machine.json').read_text())
         branch = next(i for i in source['functions'][0]['code'] if i['op'] == 'branch')
@@ -287,7 +287,7 @@ class RustMachineTests(unittest.TestCase):
         (mutated / 'Generated.lean').write_text(compiler.lean_source(source, compiler.object_program(source), []))
         with self.assertRaises(RuntimeError):
             compiler.verify(mutated, source, [], 300)
-        # Changing a proved theorem's proposition must fail independently of
+        # keep: Changing a proved theorem's proposition must fail independently of
         # its axiom list. Statements are fixed before user proof code is loaded.
         original = json.loads((out / 'source-machine.json').read_text())
         forged = self.directory / 'forged-type'; forged.mkdir()

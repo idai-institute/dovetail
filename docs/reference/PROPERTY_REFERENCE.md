@@ -14,7 +14,9 @@ Definitions: [`Temporal`](../../Dovetail/Temporal.lean),
 | Property | Mathematical statement on a trace |
 | --- | --- |
 | State invariance | $\forall t,\ I(\rho(t))$ |
-| Eventual reachability (`Liveness` / `Termination`) | $\exists t,\ Q(\rho(t))$ |
+| Eventual reachability (`Liveness`) | $\exists t,\ Q(\rho(t))$ |
+| Termination (`Termination`, same as `IrreversibleCompletion`) | $(\exists t,\ Q(\rho(t)))\wedge\forall t\le u,\ Q(\rho(t))\Rightarrow Q(\rho(u))$ |
+| Quiescence, `Termination (Quiescent enabled)` | as above with $Q(s) := \forall a,\ \neg\mathit{enabled}(s,a)$: eventually nothing is enabled, and once nothing is, nothing ever is again |
 | Response, `LeadsTo P Q` | $\forall t,\ P(\rho(t))\Rightarrow\exists u\ge t,\ Q(\rho(u))$ |
 | Bounded response, `Within k P Q` | $\forall t,\ P(\rho(t))\Rightarrow\exists u\in[t,t+k],\ Q(\rho(u))$ |
 | Eventual stability | $\exists t,\ \forall u\ge t,\ Q(\rho(u))$ |
@@ -96,7 +98,8 @@ from every occurrence**, and implies eventual permanent completion. The converse
 fails if completion was already true and then revoked before the stable suffix.
 `DistributedAtomicCommitment.irreversible_completion` derives this property for
 each participant under its declared progress condition. It allows continued
-service after completion; quiescence is a separate choice.
+service after completion; quiescence is a separate choice. `Termination done`
+is the same contract (`termination_iff_irreversibleCompletion`).
 
 Agreement alone need not prove that anyone decides. `EventuallyAlwaysAgrees`
 asks that all honest views agree at every time after some point. Update delivery
@@ -133,8 +136,13 @@ These are distinct predicates in [`Properties.Trace`](../../Dovetail/Properties/
   event indices. Repeated receipts or rejections are still allowed.
 - **Atomicity:** participant effects are all-or-none at each state; every effect
   implies commitment, commitment implies every participant's effect, and abort
-  excludes both commitment and effects. Eventual resolution and temporal finality
-  are separate requirements.
+  excludes both commitment and effects. It is checked one state at a time, so
+  effects may appear after an abort or vanish after a commit. `DurableAtomicity`
+  adds stable decisions, which rules both out. Eventual resolution and temporal
+  finality are separate requirements.
+- **Exclusive resolution:** no transaction is committed at any time $t$ and
+  aborted at any time $u$, with $t$ and $u$ unrelated. `ExclusiveAtEachInstant`
+  is the weaker same-instant check, which accepts an abort followed by a commit.
 - **Accountability:** the execution family is nonempty, every available piece of
   blaming evidence accuses only faulty identities, and a violation eventually
   yields available evidence blaming someone. This does not automatically prove

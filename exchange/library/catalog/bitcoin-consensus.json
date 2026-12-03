@@ -1,0 +1,55 @@
+{
+  "entry_id": "bitcoin/consensus",
+  "kind": "certified",
+  "title": "Partial Bitcoin mainnet consensus model (certified)",
+  "family": "bitcoin",
+  "english": "Dovetail's certified partial Bitcoin mainnet consensus formalization (protocols/bitcoin-consensus.json, 65 requirements), referenced to Bitcoin Core v30.0 but not a verified Core implementation or production node. Certified: monetary safety (global supply cap, transaction and block conservation, every accepted input checked against a mature coin) for arbitrary primitives, branches, delivery schedules and adaptive clients; concrete Script, signature-message and wire-encoding properties (round trips, injectivity, stack and fuel bounds); the issuance schedule and proof-of-work retargeting; fork choice by maximum valid work; an isolated IID mining-race catch-up bound (q/(1-q))^z for attacker share q < 1/2. Boundaries are certified too: valid reorganisations remove outputs, partitions can disagree, and height is not work. No common prefix, chain quality, permanent finality, privacy or mining-incentive theorem is claimed. Its closure is large, so verification is slow. It has no requester-owned specification, so v1 accepts it only through the library-trust rule; the authoritative claim is the manifest's exact requirement list.",
+  "properties": [
+    "Dovetail.Temporal.Always"
+  ],
+  "cost": "hours",
+  "validated": false,
+  "params_schema": {
+    "type": "object",
+    "properties": {},
+    "required": [],
+    "additionalProperties": false
+  },
+  "spec": {
+    "files": {
+      "@@spec_path@@": "import Dovetail.Examples.BitcoinAssumptions\n\n/-! Library entry `bitcoin/consensus` (certified), recorded for client `@@client@@`, negotiation\n`@@neg@@`, spec version @@version@@. Documentation only: this entry has no requester-owned\nspecification and is accepted only through the library-trust rule.\n\nDovetail manifest: `protocols/bitcoin-consensus.json` (dovetail-verification-v3)\nBundle: `Dovetail.Examples.Bitcoin.bundle`\nCertificate: `Dovetail.Examples.Bitcoin.certificate` -/\n"
+    },
+    "module": "@@spec_module@@"
+  },
+  "reference": {
+    "files": {},
+    "manifest": {
+      "schema": "dovetail-verification-v3",
+      "module": "Dovetail.Examples.BitcoinAssumptions",
+      "bundle": "Dovetail.Examples.Bitcoin.bundle",
+      "certificate": "Dovetail.Examples.Bitcoin.certificate",
+      "assurance": "Dovetail.Examples.Bitcoin.assurance",
+      "assumption_audit": "Dovetail.Examples.Bitcoin.assumptionAudit",
+      "assumptions": [
+        "Partial Bitcoin mainnet consensus formalization referenced to Core v30.0 commit d0f6d9953a15d7c7111d46dcb76ab2bb18e5dee3. Not a verified Core implementation, complete historical validator or production network node.",
+        "The deterministic supply and valid-selection theorems quantify over arbitrary primitive functions, transaction data, branches, delivery schedules and adaptive DSL clients. No hash-majority, authorization or collision-resistance premise is needed for those amount-safety statements. Rejecting all branches is not the only model: accepted conflicting forks and reorganizations are checked.",
+        "Concrete SHA256d, header/transaction serialization, txid/wtxid, Merkle mutation detection, witness commitments and block weight are implemented. SHA256(empty) and the real genesis header hash/PoW have kernel-checked vectors; more vectors run against hashlib. This does not prove full FIPS or Core correspondence, collision resistance or a random-oracle model.",
+        "Concrete legacy/P2SH/SegWit/Taproot Script execution, signature-message construction, ECDSA and Schnorr verifiers are implemented. Concrete.primitives connects them to actual spent outputs and height/block-hash flags; the generic model still quantifies over arbitrary implementations. Script fuel completeness, stack bounds and semantic soundness of UTXO pruning are proved. Both signed-number roundtrip directions, minimality, encoding injectivity and exact encoded-operand length acceptance are proved; the byte roundtrip requires minimal encoding. Every accepted transaction input is checked against a mature original coin. Under a unique UTXO and active witness/Taproot flags, accepted native 32-byte Taproot key-path inputs entail the concrete Schnorr predicate on the actual transaction sighash and ordered spent outputs, with or without a marked annex. The selected hash type determines field commitments. This extraction theorem is not cryptographic unforgeability and does not cover every output policy. Binary modular exponentiation is proved correct for every modulus. Both secp256k1 field and scalar moduli have kernel-reconstructed Lucas/Pratt primality proofs; curve cardinality and executable group correspondence remain separate obligations. Independent signature and Core Script fixtures test finite computations; full group-law, all-input Core correspondence and cryptographic unforgeability remain open. Contextual sigop counting and Taproot execution budgets are concrete. Wire parser completeness and encoding injectivity hold on the explicit representable domain. Historical BIP30 exceptions remain open. The node is a theoretical full-replay verifier with a fixed admission clock, without Core storage, P2P, mempool or fork-index refinement. Burned outputs are accounted separately from transaction fees.",
+        "Mainnet retarget intervals, integer rounding, target bounds, coinbase maturity, absolute locks and BIP68/BIP113 height/time rules are represented. The node keeps its incumbent on equal work and uses unbounded natural chainwork with a fixed admission-time clock. Full correspondence to Core's candidate ordering, 256-bit accumulated work and moving-clock behavior is not proved.",
+        "The isolated mining-race theorem is for an actual absorbing PMF race with IID block winners, fixed difficulty, pooled attacker share q < 1/2, known initial deficit, and a common honest branch. Ties count as attacker success. It bounds every finite horizon and the actual infinite ever-catchup event by (q/(1-q))^z, with lower bound q^z. Finite prefix/endpoint and hitting-event agreement are proved. The external race-law package still describes finite endpoint laws only; it is insufficient to infer an external infinite-path guarantee. It is not connected by a refinement theorem to the node/network model and is not a six-confirmation merchant risk theorem.",
+        "Network examples allow suppression, duplication, reordering and adversarial candidate construction. All honest validating nodes retain monetary safety; an explicit partition witness has valid disagreeing tips. A separate connected finite experiment now samples candidate blocks on actual node tips, validates them with connect and completely disseminates discoveries before the next attempt. Given a finite-horizon bound on the actual fraction of rejected candidate samples at every reachable state, it proves an exponential lower-tail bound on delivered chain work at every node, plus validation and supply invariants. Controllers may adapt using arbitrary memory and issue rushing deliveries. Fresh seeds are independent uniform finite samples; success is computed by validation. Epochs are not wall-clock intervals, and the half-success specialization is not a SHA256 mining-rate estimate. No random-oracle query-budget refinement, bounded-delay concurrent mining, common prefix, chain quality, merchant settlement, unconditional liveness, permanent finality, privacy or coalition-proof mining incentive theorem is claimed.",
+        "Typed assumption packages separately expose external evaluator conformance and isolated IID race-law conformance. Neither assumes the desired supply cap or probability inequality. A concrete reference subject establishes joint satisfiability. The closed formal-model certificate has no external-premise dependencies."
+      ],
+      "requirement_notes": {
+        "chain/exact-issuance-accounting": {
+          "kind": "Exact execution accounting",
+          "scope": "Accepted replay partitions scheduled issuance into UTXO balance, pruned-output burns, unclaimed reward and the unspendable genesis reward. This is value accounting, not global coin-lifetime uniqueness."
+        },
+        "utxo/removed-output-unavailable": {
+          "kind": "Local consumption invariant",
+          "scope": "A consumed output is absent from the remaining unique UTXO. This alone does not forbid future recreation of an outpoint."
+        }
+      }
+    }
+  }
+}

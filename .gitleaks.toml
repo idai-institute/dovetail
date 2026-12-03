@@ -27,3 +27,16 @@ regexes = [
   '^ec18ce6af99f43815db543f47b8af5ff5df3b2cb7315c955aa4a86e8143d2bf5$',
   '^f36bb07a11e469ce941d16b63b11b9b9120a84d9d87cff2c84a8d4affb438f4e$',
 ]
+
+# keep: The imported exchange history describes a 27k-token probe at this path.
+# Gitleaks interprets the word "tokens" followed by the path as an API key.
+# The scanner regression quotes the same public path.
+[[allowlists]]
+description = "Documented exchange probe path, not a credential"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = [
+  '(?:^|/)(?:exchange/)?eval/sats/NIGHT_LOG\.md$',
+  '(?:^|/)tests/test_secret_scan\.py$',
+]
+regexes = ['^runs/sats/x6/probe$']

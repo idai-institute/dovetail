@@ -30,6 +30,8 @@ if ARGS.require_clean and ARGS.evidence_dir is None:
 RECORDER = None
 
 def command(args, log=None, check=None):
+    if args[:3] == ['lake', 'env', 'lean']:
+        args = [sys.executable, 'scripts/lean_run.py', *args[3:]]
     result = (RECORDER.run(args) if RECORDER else
               subprocess.run(args, cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT))
     if log:
@@ -44,7 +46,7 @@ def command(args, log=None, check=None):
 
 
 def validate():
-    # Every production module must be reachable by the audited umbrella.
+    # keep: Every production module must be reachable by the audited umbrella.
     imports = set((ROOT/'Dovetail.lean').read_text().splitlines())
     modules = {'import ' + str(p.relative_to(ROOT).with_suffix('')).replace('/', '.')
                for p in (ROOT/'Dovetail').rglob('*.lean')}
@@ -58,6 +60,8 @@ def validate():
     command([sys.executable, 'tests/test_source_fingerprint.py'])
     command([sys.executable, 'tests/test_source_manifest.py'])
     command([sys.executable, 'tests/test_validation_evidence.py'])
+    command([sys.executable, 'tests/test_kernel_replay.py'])
+    command([sys.executable, 'tests/test_resource_limited_run.py'])
 
     spec = importlib.util.spec_from_file_location('catalog_generator', ROOT/'scripts/make_catalog.py')
     generator = importlib.util.module_from_spec(spec)
@@ -81,6 +85,7 @@ def validate():
     command(['lake','build'], 'review/build-output.txt', check='production_build')
     command(['lake','env','lean','Audit.lean'], 'review/audit-output.txt', check='axiom_audit')
     command(['lake','env','lean','tests/LibraryReferences.lean'], check='library_references')
+    command(['lake', 'env', 'lean', 'tests/EthereumBallotRegressions.lean'], check='ethereum_registry_regressions')
     command(['lake','build','dovetail-audit'])
     command([sys.executable, 'tests/test_library_templates.py'], check='template_instances')
     if ARGS.core:
@@ -92,6 +97,7 @@ def validate():
     command(['lake','env','lean','tests/AuditRegressions.lean'])
     command(['lake','env','lean','tests/FinalAuditRegressions.lean'])
     command(['lake','env','lean','tests/GDocFollowupRegressions.lean'])
+    command(['lake','env','lean','tests/RedAuditRegressions.lean'])
     command(['lake','env','lean','tests/AuditExtensionRegressions.lean'])
     command(['lake','env','lean','tests/BoundaryRegressions.lean'])
     command(['lake','env','lean','tests/Automation.lean'])
@@ -162,7 +168,7 @@ def validate():
     command([sys.executable, 'tests/test_bitcoin_concrete.py'])
     if RECORDER:
         RECORDER.passed('regressions')
-    # Recheck every production proof body once. Manifest inspection below is then
+    # keep: Recheck every production proof body once. Manifest inspection below is then
     # joined to this source-identical library result instead of repeating large
     # dependency closures for every certificate.
     dovetail_spec = importlib.util.spec_from_file_location('dovetail_cli', ROOT/'scripts/dovetail.py')
@@ -173,14 +179,14 @@ def validate():
     try:
         library_replay = json.loads(kernel_output.strip().splitlines()[-1])
     except (IndexError, json.JSONDecodeError) as error:
-        raise SystemExit(f'Invalid whole-library kernel-replay report: {error}')
+        raise SystemExit(f'Invalid whole-library kernel-replay report: {error}') from error
     if library_replay.get('status') != 'verified':
         raise SystemExit(f'Whole-library kernel replay failed: {library_replay}')
     if dovetail_cli.input_digest() != replay_source_digest:
         raise SystemExit('Source changed during whole-library kernel replay.')
     if RECORDER:
         RECORDER.passed('kernel_replay', library_replay)
-    # Discover every checked protocol, not just the original auction fixture.
+    # keep: Discover every checked protocol, not just the original auction fixture.
     protocols = sorted((ROOT/'protocols').rglob('*.json'))
     if not protocols:
         raise SystemExit('No protocol manifests found.')

@@ -1,0 +1,18 @@
+{
+  "steps": [
+    {
+      "tool": "verify_proposal",
+      "args": {
+        "neg_id": "${neg_id}"
+      },
+      "save": "verified"
+    },
+    {
+      "tool": "request_human_review",
+      "args": {
+        "neg_id": "${neg_id}",
+        "summary": "Spec v2 raises the minimum group to 5 as you asked; the rest is unchanged. Dovetail check-request passed for the provider's round-2 package against spec v2. Approve to accept."
+      }
+    }
+  ]
+}

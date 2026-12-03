@@ -8,7 +8,7 @@ namespace DovetailMetaAudit
 open Dovetail
 open scoped Classical BigOperators
 
--- The proposed EventuallyAlways replacement permits an earlier completed state
+-- keep: The proposed EventuallyAlways replacement permits an earlier completed state
 -- to be undone. Persistence from every completion is a separate condition.
 theorem eventual_stability_allows_earlier_reversal :
     Temporal.EventuallyAlways (fun s : Nat => s ≠ 1) id ∧
@@ -18,7 +18,7 @@ theorem eventual_stability_allows_earlier_reversal :
   change u ≠ 1
   omega
 
--- The imported compact formula really is equivalent, even for empty
+-- keep: The imported compact formula really is equivalent, even for empty
 -- participant sets. This is simplification, not a stronger contract.
 theorem atomicity_compact_iff {S Player Tx : Type}
     (participants : Tx → Set Player) (effect : S → Tx → Player → Prop)
@@ -46,7 +46,7 @@ theorem atomicity_compact_iff {S Player Tx : Type}
       have absent : ¬ committed tx (ρ t) := fun hc => exclusive t tx ⟨hc, h⟩
       exact ⟨absent, fun i member he => absent ((equivalent t tx i member).mp he)⟩
 
--- Gab row 8 incorrectly turns a bound against allJoin into a claim about
+-- keep: Gab row 8 incorrectly turns a bound against allJoin into a claim about
 -- every baseline. The same actual coalition model rejects allDecline.
 theorem assurance_not_every_baseline_resists :
     ¬ Examples.Assurance.outcomeCoalitions.NoMemberGain 4 Examples.Assurance.allDecline := by
@@ -67,7 +67,7 @@ theorem assurance_not_every_baseline_resists :
   rw [declined, funded] at h
   norm_num at h
 
--- A negative-refund mutation cannot supply the existing result type's bound.
+-- keep: A negative-refund mutation cannot supply the existing result type's bound.
 theorem combinatorial_overcharge_not_a_result
     (out : Mechanisms.Combinatorial.Result 1 1 1) : out.payments 0 ≠ 2 := by
   have h := out.bounded 0

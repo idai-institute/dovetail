@@ -19,7 +19,7 @@ See the [contribution and review workflow](LIBRARY_CONTRIBUTIONS.md) and
 Incomplete templates with missing formalization dependencies are preserved under
 [library/proposals](../library/proposals/README.md) and excluded from this catalog.
 
-48 entries; 0 human reviewed.
+51 entries; 0 human reviewed.
 
 ## Properties
 
@@ -83,7 +83,8 @@ for consensus, quorum commit, committee handover, and reliable broadcast.
 A desired state is eventually reached, or every triggering event
 eventually receives its corresponding response. Dovetail distinguishes:
 
-- `Eventually Q` and `Termination Q`;
+- `Eventually Q` (reached once) and `Termination Q` (reached and never
+  revoked; `Termination (Quiescent enabled)` when nothing is left to do);
 - `LeadsTo P Q`, which responds separately to every occurrence of `P`;
 - `Within k P Q`, which imposes a finite bound;
 - eventual stability and infinitely-often progress.
@@ -175,8 +176,20 @@ transaction eventually commits or aborts.
 
 [`Properties.Atomicity`](../Dovetail/Properties/Trace.lean),
 `TransactionResolution`, and `ExclusiveResolution` keep safety, liveness, and
-mutual exclusion separate. This family is used when reasoning about escrow,
-settlement, two-phase commit, durable auctions, and payments.
+mutual exclusion separate. `ExclusiveResolution` compares the whole run: a
+commit at any time excludes an abort at any time, so an abort followed by a
+commit is rejected. `Atomicity` and `TransactionResolution` are checked one
+state at a time, so on their own they do not forbid a decision that is later
+reversed or a run that aborts every transaction.
+[`DurableAtomicity`](../Dovetail/Properties/Transactions.lean) adds stable
+decisions to `Atomicity`, so effects persist after commit and never follow an
+abort. They are building blocks: the complete contracts in
+[`Properties.Transactions`](../Dovetail/Properties/Transactions.lean),
+`GlobalAtomicTransaction` and `DistributedAtomicCommitment`, add stable
+decisions, commit validity, non-triviality and termination. These contracts
+target escrow, settlement, two-phase commit, durable auctions, and payments.
+No protocol in the repository instantiates them yet; for example,
+`Examples/TwoPC.lean` proves only the one-state predicate `commitSafe`.
 
 **Lean references.** [`Dovetail.Properties.Atomicity`](../Dovetail/Properties/Trace.lean) (declaration), [`Dovetail.Properties.TransactionResolution`](../Dovetail/Properties/Trace.lean) (declaration), [`Dovetail.Properties.ExclusiveResolution`](../Dovetail/Properties/Trace.lean) (declaration)
 
@@ -194,6 +207,20 @@ same observable law, or laws within a stated statistical distance.
 `Confidentiality` and `ConfidentialUntil` adapters additionally quantify over
 coalition views, retained memory, environments, attacks, and time horizons.
 Privacy therefore protects only what the specified observer can see.
+
+These adapters compare, at each time, the coalition's current view and its
+retained memory, and memory is updated only on rounds where `active` holds. They
+therefore protect the whole view history only when `active` holds at every round;
+with inactive rounds, two views that are each uniform can together reveal the
+secret. The full-transcript versions are
+[`ThreatContext.BoundedConfidentiality`](../Dovetail/ThreatContext.lean) and
+[`AllTimeConfidentiality`](../Dovetail/Protocol/PrivacyScope.lean), which no
+protocol proves yet. The proved results are `ConfidentialUntil` before release
+in the sealed auction (`Examples/AuctionPrivacy.lean`) and the sealed mechanisms
+(`Mechanisms/Privacy.lean`): exact equality of laws for every coalition, with
+`active` true at every round and one fixed environment, whose own observations
+are not part of the compared view. `StatisticalPrivacy` has no operational
+adapter and no protocol result.
 
 **Lean references.** [`Dovetail.Properties.PerfectPrivacy`](../Dovetail/Properties/Privacy.lean) (declaration), [`Dovetail.Properties.StatisticalPrivacy`](../Dovetail/Properties/Privacy.lean) (declaration)
 
@@ -264,7 +291,11 @@ U_i(\sigma[i\leftarrow\tau_i])\le U_i(\sigma)+\varepsilon.
 [`OperationalContext.RobustNash`](../Dovetail/OperationalContext.lean) cover
 strategic protocols for which dominance is unavailable. `Implementation.Specification.Full`
 separately requires equilibrium existence and that every equilibrium has the
-desired outcome.
+desired outcome. Its `equilibrium` is a declared predicate: build it with
+`Specification.nash`, or prove `Specification.CoversNash`, so a predicate that
+only selects good profiles cannot pass. `Full` with `CoversNash` makes every pure
+Nash equilibrium good but does not prove one exists; with `Specification.nash`
+existence is of a pure Nash equilibrium.
 
 **Lean references.** [`Dovetail.StrategicGame.EpsilonNash`](../Dovetail/GameTheory.lean) (declaration), [`Dovetail.OperationalContext.RobustNash`](../Dovetail/OperationalContext.lean) (declaration), [`Dovetail.StrategicGame.Nash`](../Dovetail/GameTheory.lean) (declaration), [`Dovetail.Implementation.Specification.Full`](../Dovetail/Principals.lean) (declaration)
 
@@ -310,7 +341,9 @@ U_i(\sigma)\ge U_i^{\mathrm{outside}}.
 mechanism-specific ex-post IR definitions are in
 [`GameTheory`](../Dovetail/GameTheory.lean) and the mechanism library. Dovetail
 does not infer IR from incentive compatibility unless abstention is a real
-available deviation with the claimed payoff.
+available deviation with the claimed payoff. `Sealed.IndividuallyRational`
+compares with a literal zero; `Sealed.AbstentionRational` compares with the
+mechanism's own abstention report and follows from `Sealed.Dominant`.
 
 **Lean references.** [`Dovetail.GameTheory`](../Dovetail/GameTheory.lean) (module), [`Dovetail.StrategicGame.IndividuallyRational`](../Dovetail/GameTheory.lean) (declaration)
 
@@ -659,6 +692,48 @@ crash behavior. Repeated reconfiguration, state transfer, and Byzantine
 equivocation during handover require a larger model.
 
 **Lean references.** [`Dovetail.Examples.UseCases.CommitteeHandover.all_guarded_paths_agree`](../Dovetail/Examples/UseCases/CommitteeHandover.lean) (declaration)
+
+### Three-party certified public ballot
+
+`certified-public-ballot` · source `dovetail`
+
+**Human review.** Not human reviewed.
+
+The executable plurality tally returns a maximal-score in-range choice and breaks ties by the least index. Its guard permits only the recorded signing root. Two unanimous certificates agree when one authenticated participant preserves its signing lock.
+
+**Boundary.** Public ballots. A withholding participant can block completion. Cryptography, durable I/O, adapters, compiler and local host remain trusted. No remote software attestation is claimed.
+
+**Lean references.** [`Dovetail.Consensus.UnanimousBallot.tally_valid`](../Dovetail/Consensus/UnanimousBallot.lean) (declaration), [`Dovetail.Consensus.UnanimousBallot.tally_tie_break`](../Dovetail/Consensus/UnanimousBallot.lean) (declaration), [`Dovetail.Consensus.UnanimousBallot.locked_trace_unique`](../Dovetail/Consensus/UnanimousBallot.lean) (declaration), [`Dovetail.Consensus.UnanimousBallot.complete_covers`](../Dovetail/Consensus/UnanimousBallot.lean) (declaration), [`Dovetail.Consensus.UnanimousBallot.unanimous_agreement`](../Dovetail/Consensus/UnanimousBallot.lean) (declaration)
+
+**Related entries.** `agreement`
+
+### Unanimous ballot with Ethereum testnet attestation
+
+`ethereum-unanimous-ballot` · source `dovetail`
+
+**Human review.** Not human reviewed.
+
+Three independently operated nodes certify a public ballot and each registered Ethereum account attests its root and result. Lean proves the off-chain tally, a separate registry state machine, and conditional composition through one account enforcing the certificate policy. Solidity assertion evidence and EVM regressions remain separate from a bytecode refinement proof.
+
+**Boundary.** Testnets only; no asset transfer. Registry proofs describe a Lean state machine, not Solidity or EVM semantics. The tally composition requires one account to enforce the off-chain certificate policy. Ethereum finality, RPC integrity, the Solidity compiler and SMT solver remain explicit assumptions in ethereum-ballot-v1.
+
+**Lean references.** [`Dovetail.Consensus.UnanimousBallot.unanimous_agreement`](../Dovetail/Consensus/UnanimousBallot.lean) (declaration), [`Dovetail.Ethereum.Ballot.run_locked`](../Dovetail/Ethereum/Ballot.lean) (declaration), [`Dovetail.Ethereum.Ballot.signer_provenance`](../Dovetail/Ethereum/Ballot.lean) (declaration), [`Dovetail.Ethereum.Ballot.withholding_prevents_finalization`](../Dovetail/Ethereum/Ballot.lean) (declaration), [`Dovetail.Ethereum.Ballot.cooperating_finalizes`](../Dovetail/Ethereum/Ballot.lean) (declaration), [`Dovetail.Ethereum.Ballot.finalized_tally`](../Dovetail/Ethereum/BallotComposition.lean) (declaration)
+
+**Related entries.** `agreement`
+
+### Private field projection on a trusted provider
+
+`private-field-projection` · source `dovetail`
+
+**Human review.** Not human reviewed.
+
+The shared executable projection returns exactly requested fields within the approved field set. Every reply factors through the approved view, so datasets with the same visible rows produce identical answers. Asking for all allowed fields delivers that view.
+
+**Boundary.** The provider is a trusted executor and can read all input. Approved values and row counts are disclosed. The theorem covers answer values, not timing, host compromise or differential privacy. Signed responses authenticate the provider; they are not zero-knowledge proofs.
+
+**Lean references.** [`Dovetail.Exchange.DataAccess.answer_factors`](../Dovetail/Runtime/ProjectionProof.lean) (declaration), [`Dovetail.Exchange.DataAccess.answer_noninterference`](../Dovetail/Runtime/ProjectionProof.lean) (declaration), [`Dovetail.Exchange.DataAccess.answer_delivery`](../Dovetail/Runtime/ProjectionProof.lean) (declaration), [`Dovetail.Exchange.DataAccess.answer_field_ceiling`](../Dovetail/Runtime/ProjectionProof.lean) (declaration)
+
+**Related entries.** `confidentiality-and-perfect-statistical-privacy`
 
 ## Primitives
 

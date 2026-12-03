@@ -1,0 +1,56 @@
+{
+  "steps": [
+    {
+      "tool": "get_output",
+      "args": {
+        "neg_id": "${neg_id}",
+        "run": 2
+      },
+      "save": "out"
+    },
+    {
+      "tool": "start_run",
+      "args": {
+        "neg_id": "${neg_id}",
+        "inputs": {
+          "bid": [
+            0,
+            13,
+            5,
+            22,
+            7,
+            23,
+            14,
+            34,
+            21,
+            40,
+            31,
+            54,
+            33,
+            56,
+            46,
+            73,
+            10,
+            27,
+            18,
+            39,
+            20,
+            41,
+            31,
+            55,
+            37,
+            61,
+            50,
+            78,
+            52,
+            80,
+            68,
+            100
+          ]
+        }
+      },
+      "save": "run"
+    }
+  ],
+  "final": "run 2 outcome: ${out}; started run ${run.run} with a new bid"
+}

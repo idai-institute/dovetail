@@ -4,7 +4,7 @@ import Dovetail.Protocol.ControllerRefinement
 
 namespace Dovetail.Protocol.RustMachine
 
-/- An extracted honest machine is a controller, not a substrate restricting
+/- keep: An extracted honest machine is a controller, not a substrate restricting
 malicious participants to honest transitions. Only its own memory is inspected.
 The arena's interface determines what requests actually do. -/
 /-- Dispatch on entry to waiting, never on each pending poll. -/

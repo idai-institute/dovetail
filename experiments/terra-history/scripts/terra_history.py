@@ -16,7 +16,6 @@ from pathlib import Path
 SCALE = 10**18
 DISABLE_HEIGHT = 7_607_790
 
-
 def dec(value: str | int) -> int:
     """Parse an exact SDK decimal; deliberately refuse binary floats."""
     if not isinstance(value, (str, int)):
@@ -27,19 +26,16 @@ def dec(value: str | int) -> int:
         raise ValueError('more than 18 decimal places')
     return checked(scaled.numerator)
 
-
 def checked(value: int) -> int:
-    # SDK maxBitLen=256 and DecimalPrecisionBits=60.
+    # keep: SDK maxBitLen=256 and DecimalPrecisionBits=60.
     if abs(value).bit_length() > 316:
         raise OverflowError('SDK Dec overflow')
     return value
-
 
 def trunc_div(a: int, b: int) -> int:
     if not b:
         raise ZeroDivisionError('SDK decimal division by zero')
     return (-1 if (a < 0) != (b < 0) else 1) * (abs(a) // abs(b))
-
 
 def chop_round(value: int) -> int:
     q, r = divmod(abs(value), SCALE)
@@ -47,15 +43,12 @@ def chop_round(value: int) -> int:
         q += 1
     return checked(-q if value < 0 else q)
 
-
 def mul(a: int, b: int) -> int:
     return chop_round(a * b)
 
-
 def quo(a: int, b: int) -> int:
-    # Match SDK Quo's TWO operations, including truncation before rounding.
+    # keep: Match SDK Quo's TWO operations, including truncation before rounding.
     return chop_round(trunc_div(a * SCALE * SCALE, b))
-
 
 def settle(gross: int, fee: int) -> tuple[int, int]:
     """Trader microcoins and oracle-reward microcoins, including net dust."""
@@ -67,11 +60,10 @@ def settle(gross: int, fee: int) -> tuple[int, int]:
         raise OverflowError('SDK coin overflow')
     return trader, rewards
 
-
 @dataclass(frozen=True)
 class Parameters:
-    base_pool: int  # SDK decimal microSDR, NOT spendable cash
-    recovery_period: int  # blocks
+    base_pool: int  # keep: SDK decimal microSDR, NOT spendable cash
+    recovery_period: int
     minimum_spread: int
 
     def __post_init__(self):
@@ -80,10 +72,9 @@ class Parameters:
         if not 0 <= self.minimum_spread <= SCALE:
             raise ValueError('minimum spread outside [0,1]')
 
-
 @dataclass(frozen=True)
 class Oracle:
-    # microdenom per microLUNA == whole denom per whole LUNA.
+    # keep: microdenom per microLUNA == whole denom per whole LUNA.
     ust_per_luna: int
     sdr_per_luna: int
 
@@ -101,7 +92,6 @@ class Oracle:
             raise ValueError('nonpositive internal swap')
         return result
 
-
 @dataclass(frozen=True)
 class Quote:
     gross: int
@@ -110,7 +100,6 @@ class Quote:
     trader: int
     rewards: int
     delta_change: int
-
 
 def quote(amount: int, offer: str, ask: str, delta: int,
           params: Parameters, oracle: Oracle) -> Quote:
@@ -121,7 +110,7 @@ def quote(amount: int, offer: str, ask: str, delta: int,
         raise OverflowError('SDK offer coin overflow')
     amount_dec = checked(amount * SCALE)
     base_offer = oracle.convert(amount_dec, offer, 'usdr')
-    # Core converts THROUGH SDR, even when an algebraic cancellation exists.
+    # keep: Core converts THROUGH SDR, even when an algebraic cancellation exists.
     gross = oracle.convert(base_offer, 'usdr', ask)
     cp = mul(params.base_pool, params.base_pool)
     terra_pool = checked(params.base_pool + delta)
@@ -135,11 +124,10 @@ def quote(amount: int, offer: str, ask: str, delta: int,
     fee = mul(spread, gross) if spread > 0 else 0
     trader, rewards = settle(gross, fee)
     net = gross - fee
-    # UST->LUNA changes delta by gross offer; reverse uses NET UST output.
+    # keep: UST->LUNA changes delta by gross offer; reverse uses NET UST output.
     change = (base_offer if offer == 'uusd' else
               -oracle.convert(net, 'uusd', 'usdr'))
     return Quote(gross, spread, net, trader, rewards, change)
-
 
 @dataclass(frozen=True)
 class Market:
@@ -153,13 +141,11 @@ class Market:
     height: int = 0
     halted: bool = False
 
-
 def recover(state: Market, params: Parameters) -> Market:
     """One executed end-block recovery. Halting is not a price recovery."""
     if state.halted:
         return state
     return replace(state, delta=checked(state.delta - trunc_div(state.delta, params.recovery_period)))
-
 
 def disable_fork(state: Market, params: Parameters, *, patch_loaded: bool,
                  chain_id: str = 'columbus-5') -> Parameters:
@@ -167,7 +153,6 @@ def disable_fork(state: Market, params: Parameters, *, patch_loaded: bool,
     if patch_loaded and chain_id == 'columbus-5' and state.height == DISABLE_HEIGHT:
         return replace(params, minimum_spread=SCALE)
     return params
-
 
 def execute(state: Market, amount: int, offer: str, ask: str,
             params: Parameters, oracle: Oracle, *, patch_loaded: bool = False,
@@ -210,7 +195,6 @@ def execute(state: Market, amount: int, offer: str, ask: str,
     except (ValueError, ZeroDivisionError, OverflowError) as error:
         return state, None, str(error)
 
-
 def diagnostic_report(panel: dict) -> dict:
     """Observational accounting only; observed prices are NOT simulated outputs."""
     daily = panel['daily']
@@ -243,14 +227,12 @@ def diagnostic_report(panel: dict) -> dict:
                 'Floating-point research extracts cannot certify integer-microcoin chain replay.',
             ], 'daily': rows, 'cohorts': panel['cohorts']}
 
-
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--panel', type=Path,
                         default=Path(__file__).resolve().parents[1] / 'tests/fixtures/terra/may2022.json')
     args = parser.parse_args()
     print(json.dumps(diagnostic_report(json.loads(args.panel.read_text())), indent=2, allow_nan=False))
-
 
 if __name__ == '__main__':
     main()

@@ -50,6 +50,8 @@ theorem interruption_preserves (s : State) (fault : Interruption) :
   | recover => rfl
   | delay => rfl
 
+/-- Running any list of interruptions (crashes, aborted preparations, delays) leaves the projected
+auction state unchanged. -/
 theorem interruptions_preserve (s : State) (faults : List Interruption) :
     project (run s (faults.map Interruption.command)) = project s := by
   induction faults generalizing s with
@@ -75,6 +77,8 @@ theorem window_length (faults : List Interruption) (actions : Player → Action)
 def session (faults : Fin 3 → List Interruption) (actions : Fin 3 → Player → Action) : List Command :=
   window (faults 0) (actions 0) ++ window (faults 1) (actions 1) ++ window (faults 2) (actions 2)
 
+/-- Whatever interruptions occur, the server state after a full session projects to three
+fault-free auction rounds over the same actions. -/
 theorem session_projects (faults : Fin 3 → List Interruption) (actions : Fin 3 → Player → Action) :
     project (run initial (session faults actions)) =
       transition (transition (transition Auction.initial true (actions 0)) true (actions 1)) true (actions 2) := by
@@ -226,6 +230,7 @@ theorem step_clock (s : State) (c : Command) :
   | recover => exact Nat.le_refl _
   | idle => exact Nat.le_refl _
 
+/-- An arbitrary finite command schedule never decreases the committed auction clock. -/
 theorem run_clock (s : State) (commands : List Command) :
     (project s).clock ≤ (project (run s commands)).clock := by
   induction commands generalizing s with
@@ -289,12 +294,14 @@ theorem serves_settles {commands : List Command} (fair : Serves 3 commands) :
   have start : (project initial).clock = 0 := rfl
   omega
 
+/-- Prepending arbitrary commands preserves the service windows already present in a schedule. -/
 theorem serves_prepend (before : List Command) {k : ℕ} {commands : List Command}
     (fair : Serves k commands) : Serves k (before ++ commands) := by
   induction before with
   | nil => exact fair
   | cons c rest ih => exact Serves.other c ih
 
+/-- An interruption prefix followed by one uninterrupted service window adds one guaranteed round. -/
 theorem serves_window (faults : List Interruption) (actions : Player → Action) {k : ℕ}
     {commands : List Command} (fair : Serves k commands) :
     Serves (k + 1) (window faults actions ++ commands) := by
@@ -326,16 +333,19 @@ def RecurringService (schedule : ℕ → Command) : Prop :=
     schedule u = Command.recover ∧ schedule (u + 1) = Command.prepare (true, actions) ∧
       schedule (u + 2) = Command.commit
 
+/-- One command of an infinite schedule cannot decrease the committed clock. -/
 theorem trace_clock_step (schedule : ℕ → Command) (t : ℕ) :
     (project (trace schedule t)).clock ≤ (project (trace schedule (t + 1))).clock :=
   step_clock (trace schedule t) (schedule t)
 
+/-- The committed clock is monotone in time on every infinite command schedule. -/
 theorem trace_clock_mono (schedule : ℕ → Command) {t u : ℕ} (le : t ≤ u) :
     (project (trace schedule t)).clock ≤ (project (trace schedule u)).clock := by
   induction u, le using Nat.le_induction with
   | base => exact Nat.le_refl _
   | succ k _ ih => exact Nat.le_trans ih (trace_clock_step schedule k)
 
+/-- A recover/prepare/commit window has exactly the effect of executing its service request. -/
 theorem trace_window (schedule : ℕ → Command) (u : ℕ) (actions : Player → Action)
     (first : schedule u = Command.recover)
     (second : schedule (u + 1) = Command.prepare (true, actions))
@@ -349,6 +359,7 @@ theorem trace_window (schedule : ℕ → Command) (u : ℕ) (actions : Player �
         rw [first, second, third]
     _ = execute (trace schedule u) (true, actions) := rfl
 
+/-- Recurring service eventually advances the clock by any requested number of rounds, capped at settlement. -/
 theorem trace_progress (schedule : ℕ → Command) (fair : RecurringService schedule) (k : ℕ) :
     ∀ t, ∃ u ≥ t, min 3 ((project (trace schedule t)).clock + k) ≤
       (project (trace schedule u)).clock := by
@@ -377,11 +388,13 @@ def steadySchedule : ℕ → Command
   | 2 => Command.commit
   | t + 3 => steadySchedule t
 
+/-- The uninterrupted example schedule repeats every three commands. -/
 theorem steadySchedule_period (t : ℕ) : steadySchedule (t + 3) = steadySchedule t := by
   first
     | rfl
     | rw [steadySchedule]
 
+/-- Each three-command block of the steady schedule is a service window for silent bidders. -/
 theorem steadySchedule_window (t : ℕ) :
     steadySchedule (3 * t) = Command.recover ∧
     steadySchedule (3 * t + 1) = Command.prepare (true, fun _ => Action.silence) ∧
@@ -395,6 +408,7 @@ theorem steadySchedule_window (t : ℕ) :
       rw [e2, e1, e0, steadySchedule_period, steadySchedule_period, steadySchedule_period]
       exact ih
 
+/-- The steady schedule satisfies the recurring-service fairness assumption. -/
 theorem steadySchedule_fair : RecurringService steadySchedule := by
   intro t
   obtain ⟨first, second, third⟩ := steadySchedule_window t

@@ -1,4 +1,4 @@
-name: Downstream consumer
+name: "library: downstream consumer"
 on:
   pull_request:
     paths:
@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   consumer:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.CI_RUNNER || 'idai-box1' }}
     timeout-minutes: 60
     env:
       LEAN_NUM_THREADS: '1'

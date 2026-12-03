@@ -1,0 +1,88 @@
+{
+  "entry_id": "data-access/row-filter",
+  "kind": "request",
+  "title": "Client may read selected fields of matching rows only",
+  "family": "data-access",
+  "english": "The provider holds a private dataset of rows (JSON objects with string values); the client sends queries, each a list of field names. Only rows whose field filter_field equals (filter_op \"eq\") or differs from (filter_op \"ne\") filter_value are visible, and of those only the allowed fields (allowed_fields). The client learns these fields of the matching rows, hence how many rows match, and nothing else, not even how many rows do not match: for every client program, the client's result and whole query/reply transcript are identically distributed on any two datasets with the same visible rows. Asking for the allowed fields returns exactly the visible rows. A row without filter_field counts as different from filter_value.",
+  "properties": [
+    "Dovetail.Verification.Specification",
+    "Dovetail.Properties.PerfectPrivacy",
+    "Dovetail.Protocol.Program.traced",
+    "Dovetail.Exchange.DataAccess.OnlyLearns",
+    "Dovetail.Exchange.DataAccess.Delivers"
+  ],
+  "cost": "minutes",
+  "validated": true,
+  "params_schema": {
+    "type": "object",
+    "properties": {
+      "allowed_fields": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uniqueItems": true,
+        "description": "Field names the client may read."
+      },
+      "filter_field": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Field the row filter tests."
+      },
+      "filter_op": {
+        "type": "string",
+        "enum": [
+          "eq",
+          "ne"
+        ],
+        "description": "eq: keep rows whose field equals the value; ne: keep the others."
+      },
+      "filter_value": {
+        "type": "string",
+        "description": "Value compared with the field."
+      }
+    },
+    "required": [
+      "allowed_fields",
+      "filter_field",
+      "filter_op",
+      "filter_value"
+    ],
+    "additionalProperties": false
+  },
+  "spec": {
+    "files": {
+      "@@spec_path@@": "import Dovetail.Exchange.DataAccess\n\n/-! Library entry `data-access/row-filter`: requester specification of client `@@client@@` for\nnegotiation `@@neg@@`, spec version @@version@@.\n\nThe subject may learn only the fields `allowed` of the rows that pass the row filter\n(and so how many rows pass it), and must be able to obtain them.\nThe exact requirements are `Dovetail.Exchange.DataAccess.specification`: a fixed model\nwhose only free part is the deterministic answering code, `OnlyLearns` (perfect privacy\nof every client program's result and complete call/reply transcript between datasets\nwith the same visible rows) and `Delivers` (one query returns the visible rows). -/\nnoncomputable section\nnamespace @@spec_module@@\n\n/-- The requester's parameters. -/\ndef params : Dovetail.Exchange.DataAccess.Params :=\n  { allowed := @@param.allowed_fields@@,\n    filter := Dovetail.Exchange.DataAccess.RowFilter.parse @@param.filter_op@@ @@param.filter_field@@\n      @@param.filter_value@@ }\n\n/-- The sealed requirement family. -/\ndef specification : Dovetail.Verification.Specification 1 :=\n  Dovetail.Exchange.DataAccess.specification params\n\nend @@spec_module@@\n"
+    },
+    "module": "@@spec_module@@",
+    "declaration": "@@spec_module@@.specification"
+  },
+  "reference": {
+    "files": {
+      "@@candidate_path@@": "import @@spec_module@@\nimport Dovetail.Exchange.Reference.Projection\n\n/-! Library reference candidate for `data-access/row-filter`, proposed by `@@provider@@` in round\n@@round@@ of negotiation `@@neg@@`. The code keeps, in every row that passes the filter,\nthe requested fields that are allowed. `Dovetail.Exchange.Reference.Projection.certificate`\nproves the sealed requirements for every parameter instance. -/\nnoncomputable section\nnamespace @@candidate_module@@\n\n/-- The answering code the executor runs (see the entrypoint). -/\ndef code : Dovetail.Exchange.DataAccess.Code :=\n  Dovetail.Exchange.Reference.Projection.answer @@spec_module@@.params\n\n/-- The client's sealed family applied to the model of `code`. -/\ndef bundle : Dovetail.Verification.Bundle 1 :=\n  Dovetail.Verification.Specification.bundle @@spec_module@@.specification\n    (Dovetail.Exchange.DataAccess.model code)\n\ntheorem certificate : Dovetail.Verification.Certificate bundle :=\n  Dovetail.Exchange.Reference.Projection.certificate @@spec_module@@.params\n\nend @@candidate_module@@\n",
+      "@@candidate_dir@@/@@neg@@R@@round@@Exec.lean": "import @@candidate_module@@\nimport Dovetail.Exchange.DataAccess.Exec\n\n/-! Executor entrypoint of the `data-access/row-filter` reference package (`lake env lean --run`).\nstdin:  {\"dataset\": [{\"field\": \"value\", ...}, ...], \"queries\": [[\"field\", ...], ...]}\nstdout: {\"answers\": [[{\"field\": \"value\", ...}, ...], ...]}, one reply per query. -/\n\n/-- The executed code is the certified code: elaboration (hence execution) fails otherwise. -/\nexample : @@candidate_module@@.bundle =\n    Dovetail.Verification.Specification.bundle @@spec_module@@.specification\n      (Dovetail.Exchange.DataAccess.model @@candidate_module@@.code) := rfl\n\ndef main : IO UInt32 := Dovetail.Exchange.DataAccess.Exec.serve @@candidate_module@@.code\n"
+    },
+    "manifest": {
+      "schema": "dovetail-verification-v1",
+      "module": "@@candidate_module@@",
+      "bundle": "@@candidate_module@@.bundle",
+      "certificate": "@@candidate_module@@.certificate",
+      "assumptions": [
+        "The requester fixes the data-access interface (a query is a list of field names, a reply is a list of rows), a stateless service over the provider's private dataset, and the pipelined arena, context and substrate of Dovetail.Exchange.DataAccess. Only the deterministic answering code varies.",
+        "Privacy is perfect privacy (equal laws) of every terminating client program's result and complete ordered call/reply transcript between datasets with the same visible rows. The visible rows include their number; values are strings.",
+        "The executor glue (Dovetail.Exchange.DataAccess.Exec: JSON parsing and IO) is trusted and outside the certificate; the entrypoint checks by rfl that it runs the certified code."
+      ]
+    },
+    "entrypoint": "@@candidate_dir@@/@@neg@@R@@round@@Exec.lean",
+    "io": {
+      "inputs": {
+        "dataset": "provider",
+        "queries": "client"
+      },
+      "outputs": {
+        "answers": "client"
+      }
+    }
+  }
+}

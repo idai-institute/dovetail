@@ -1,0 +1,217 @@
+{
+ "scraped_at": "2026-12-01T09:39:05+00:00",
+ "sources": {
+  "codex_rs": "rust-v0.172.0/codex-rs",
+  "cache": null,
+  "kept_from_earlier_snapshot": [
+   "gpt-5.2",
+   "gpt-5.4",
+   "gpt-5.4-mini",
+   "gpt-reserve"
+  ]
+ },
+ "apply_patch_freeform": {
+  "description": "The `apply_patch` tool can be used to edit files. This is a FREEFORM tool, so do not wrap the patch in JSON.",
+  "grammar": "start: begin_patch hunk+ end_patch\nbegin_patch: \"*** Begin Patch\" LF\nend_patch: \"*** End Patch\" LF?\n\nhunk: add_hunk | delete_hunk | update_hunk\nadd_hunk: \"*** Add File: \" filename LF add_line+\ndelete_hunk: \"*** Delete File: \" filename LF\nupdate_hunk: \"*** Update File: \" filename LF change_move? change?\n\nfilename: /(.+)/\nadd_line: \"+\" /(.*)/ LF -> line\n\nchange_move: \"*** Move to: \" filename LF\nchange: (change_context | change_line)+ eof_line?\nchange_context: (\"@@\" | \"@@ \" /(.+)/) LF\nchange_line: (\"+\" | \"-\" | \" \") /(.*)/ LF\neof_line: \"*** End of File\" LF\n\n%import common.LF\n"
+ },
+ "models": {
+  "codex-auto-review": {
+   "display_name": "Codex Auto Review",
+   "apply_patch_tool_type": "freeform",
+   "supported_in_api": true,
+   "default_reasoning_level": "medium",
+   "support_verbosity": true,
+   "default_verbosity": "low",
+   "shell_type": "shell_command",
+   "context_window": 272000,
+   "from": "bundled models.json"
+  },
+  "gpt-5.2": {
+   "display_name": "GPT-5.2",
+   "apply_patch_tool_type": "freeform",
+   "supported_in_api": true,
+   "default_reasoning_level": "medium",
+   "support_verbosity": true,
+   "default_verbosity": "low",
+   "shell_type": "shell_command",
+   "context_window": 272000,
+   "from": "earlier snapshot (bundled models.json)"
+  },
+  "gpt-5.4": {
+   "display_name": "GPT-5.4",
+   "apply_patch_tool_type": "freeform",
+   "supported_in_api": true,
+   "default_reasoning_level": "medium",
+   "support_verbosity": true,
+   "default_verbosity": "low",
+   "shell_type": "shell_command",
+   "context_window": 272000,
+   "from": "earlier snapshot (bundled models.json)"
+  },
+  "gpt-5.4-mini": {
+   "display_name": "GPT-5.4-Mini",
+   "apply_patch_tool_type": "freeform",
+   "supported_in_api": true,
+   "default_reasoning_level": "medium",
+   "support_verbosity": true,
+   "default_verbosity": "medium",
+   "shell_type": "shell_command",
+   "context_window": 272000,
+   "from": "earlier snapshot (bundled models.json)"
+  },
+  "gpt-5.5": {
+   "display_name": "GPT-5.5",
+   "apply_patch_tool_type": "freeform",
+   "supported_in_api": true,
+   "default_reasoning_level": "medium",
+   "support_verbosity": true,
+   "default_verbosity": "low",
+   "shell_type": "shell_command",
+   "context_window": 272000,
+   "from": "bundled models.json"
+  },
+  "gpt-5.6-luna": {
+   "display_name": "GPT-5.6-Luna",
+   "apply_patch_tool_type": "freeform",
+   "supported_in_api": true,
+   "default_reasoning_level": "medium",
+   "support_verbosity": true,
+   "default_verbosity": "low",
+   "shell_type": "shell_command",
+   "context_window": 272000,
+   "from": "bundled models.json"
+  },
+  "gpt-5.6-sol": {
+   "display_name": "GPT-5.6-Sol",
+   "apply_patch_tool_type": "freeform",
+   "supported_in_api": true,
+   "default_reasoning_level": "low",
+   "support_verbosity": true,
+   "default_verbosity": "low",
+   "shell_type": "shell_command",
+   "context_window": 272000,
+   "from": "bundled models.json"
+  },
+  "gpt-5.6-terra": {
+   "display_name": "GPT-5.6-Terra",
+   "apply_patch_tool_type": "freeform",
+   "supported_in_api": true,
+   "default_reasoning_level": "medium",
+   "support_verbosity": true,
+   "default_verbosity": "low",
+   "shell_type": "shell_command",
+   "context_window": 272000,
+   "from": "bundled models.json"
+  },
+  "gpt-6-astra": {
+   "display_name": "GPT-6-Astra",
+   "apply_patch_tool_type": "freeform",
+   "supported_in_api": true,
+   "default_reasoning_level": "low",
+   "support_verbosity": true,
+   "default_verbosity": "low",
+   "shell_type": "shell_command",
+   "context_window": 272000,
+   "from": "bundled models.json"
+  },
+  "gpt-6-luna": {
+   "display_name": "GPT-6-Luna",
+   "apply_patch_tool_type": "freeform",
+   "supported_in_api": true,
+   "default_reasoning_level": "medium",
+   "support_verbosity": true,
+   "default_verbosity": "low",
+   "shell_type": "shell_command",
+   "context_window": 272000,
+   "from": "bundled models.json"
+  },
+  "gpt-6-sol": {
+   "display_name": "GPT-6-Sol",
+   "apply_patch_tool_type": "freeform",
+   "supported_in_api": true,
+   "default_reasoning_level": "medium",
+   "support_verbosity": true,
+   "default_verbosity": "low",
+   "shell_type": "shell_command",
+   "context_window": 272000,
+   "from": "bundled models.json"
+  },
+  "gpt-6.1-sol": {
+   "display_name": "GPT-6.1-Sol",
+   "apply_patch_tool_type": "freeform",
+   "supported_in_api": true,
+   "default_reasoning_level": "low",
+   "support_verbosity": true,
+   "default_verbosity": "low",
+   "shell_type": "shell_command",
+   "context_window": 500000,
+   "from": "bundled models.json"
+  },
+  "gpt-6.1-terra": {
+   "display_name": "GPT-6.1 Terra",
+   "apply_patch_tool_type": "freeform",
+   "supported_in_api": true,
+   "default_reasoning_level": "low",
+   "support_verbosity": true,
+   "default_verbosity": "low",
+   "shell_type": "shell_command",
+   "context_window": 500000,
+   "from": "bundled models.json"
+  },
+  "gpt-6.2-astra": {
+   "display_name": "GPT-6.2-Astra",
+   "apply_patch_tool_type": "freeform",
+   "supported_in_api": true,
+   "default_reasoning_level": "low",
+   "support_verbosity": true,
+   "default_verbosity": "low",
+   "shell_type": "shell_command",
+   "context_window": 272000,
+   "from": "bundled models.json"
+  },
+  "gpt-6.2-sol": {
+   "display_name": "GPT-6.2-Sol",
+   "apply_patch_tool_type": "freeform",
+   "supported_in_api": true,
+   "default_reasoning_level": "low",
+   "support_verbosity": true,
+   "default_verbosity": "low",
+   "shell_type": "shell_command",
+   "context_window": 500000,
+   "from": "bundled models.json"
+  },
+  "gpt-daybreak-blue-latest": {
+   "display_name": "Daybreak Blue",
+   "apply_patch_tool_type": "freeform",
+   "supported_in_api": true,
+   "default_reasoning_level": "low",
+   "support_verbosity": true,
+   "default_verbosity": "low",
+   "shell_type": "shell_command",
+   "context_window": 272000,
+   "from": "bundled models.json"
+  },
+  "gpt-daybreak-red-latest": {
+   "display_name": "Daybreak Red",
+   "apply_patch_tool_type": "freeform",
+   "supported_in_api": true,
+   "default_reasoning_level": "medium",
+   "support_verbosity": true,
+   "default_verbosity": "high",
+   "shell_type": "shell_command",
+   "context_window": 372000,
+   "from": "bundled models.json"
+  },
+  "gpt-reserve": {
+   "display_name": "GPT-Reserve",
+   "apply_patch_tool_type": "freeform",
+   "supported_in_api": true,
+   "default_reasoning_level": "medium",
+   "support_verbosity": true,
+   "default_verbosity": "low",
+   "shell_type": "unified_exec",
+   "context_window": 272000,
+   "from": "earlier snapshot (~/.codex/models_cache.json)"
+  }
+ }
+}

@@ -1,0 +1,11 @@
+{
+  "steps": [
+    {
+      "tool": "publish_card",
+      "args": {
+        "display_name": "Bob's records service",
+        "description": "Serves its private records dataset under verified data-access policies."
+      }
+    }
+  ]
+}

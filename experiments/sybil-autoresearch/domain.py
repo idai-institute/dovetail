@@ -40,16 +40,10 @@ GRID = tuple(range(VMAX + 1))
 Outcome = tuple[bool, int]
 Mechanism = Callable[[Sequence[int]], list[Outcome]]
 
-
-# --------------------------------------------------------------------------
-# Mechanism families
-# --------------------------------------------------------------------------
-
 def share_at(table: Sequence[int], s: int) -> int:
     """Per-identity charge when s identities are served (constant tail).
     Mirrors Lean's `table.getD (min s len - 1) 0` with truncated subtraction."""
     return table[max(min(s, len(table)) - 1, 0)] if table else 0
-
 
 def moulin(table: Sequence[int]) -> Mechanism:
     """Anonymous Moulin-style mechanism driven by a count-indexed share table.
@@ -61,7 +55,7 @@ def moulin(table: Sequence[int]) -> Mechanism:
     table = tuple(table)
 
     def run(bids: Sequence[int]) -> list[Outcome]:
-        # Same encoding as Moulin.stepState in Lean: (price floor, survivors).
+        # keep: Same encoding as Moulin.stepState in Lean: (price floor, survivors).
         # Survivors are exactly the bids >= floor; the floor only rises.
         floor, count = 0, len(bids)
         for _ in range(len(bids) + 1):
@@ -73,11 +67,6 @@ def moulin(table: Sequence[int]) -> Mechanism:
     run.table = table  # type: ignore[attr-defined]
     return run
 
-
-# --------------------------------------------------------------------------
-# Utilities
-# --------------------------------------------------------------------------
-
 def alias_utility(mech: Mechanism, v: int, aliases: Sequence[int],
                   others: Sequence[int], extra_cost: int) -> int:
     outs = mech(list(aliases) + list(others))[: len(aliases)]
@@ -85,19 +74,12 @@ def alias_utility(mech: Mechanism, v: int, aliases: Sequence[int],
     paid = sum(p for _, p in outs)
     return v * served - paid - extra_cost * max(len(aliases) - 1, 0)
 
-
 def truthful_utility(mech: Mechanism, v: int, others: Sequence[int], extra_cost: int) -> int:
     return alias_utility(mech, v, [v], others, extra_cost)
-
 
 def multisets(alphabet: Sequence[int], max_len: int) -> Iterable[tuple[int, ...]]:
     for n in range(max_len + 1):
         yield from itertools.combinations_with_replacement(alphabet, n)
-
-
-# --------------------------------------------------------------------------
-# Checks
-# --------------------------------------------------------------------------
 
 @dataclass
 class Counterexample:
@@ -109,7 +91,6 @@ class Counterexample:
 
     def key(self):
         return (self.kind, self.v, self.others, self.aliases)
-
 
 def _bid_representatives(table: Sequence[int]) -> tuple[list[int], list[int]]:
     """Exact reduction for the Moulin family on the integer grid.
@@ -127,7 +108,6 @@ def _bid_representatives(table: Sequence[int]) -> tuple[list[int], list[int]]:
     values = sorted({m for members in classes.values() for m in (members[0], members[-1])})
     return bids, values
 
-
 def check_deficit(mech: Mechanism, alphabet: Sequence[int] = GRID, max_n: int = M_OTHERS + K_ALIASES):
     for bids in multisets(alphabet, max_n):
         outs = mech(bids)
@@ -137,7 +117,6 @@ def check_deficit(mech: Mechanism, alphabet: Sequence[int] = GRID, max_n: int = 
         if any(x for x, _ in outs) and sum(p for _, p in outs) < C:
             return Counterexample('deficit', (), bids, (), C - sum(p for _, p in outs))
     return None
-
 
 def check_fnp(mech: Mechanism, extra_cost: int = 0, *, values=GRID, bids=GRID,
               anonymous: bool = True, cache: list | None = None):
@@ -161,7 +140,6 @@ def check_fnp(mech: Mechanism, extra_cost: int = 0, *, values=GRID, bids=GRID,
                     return Counterexample('fnp', (v,), tuple(others), tuple(aliases), gain)
     return None
 
-
 def check_coalition(mech: Mechanism, extra_cost: int = 0, *, values=GRID, bids=GRID):
     """Strong-Pareto attacks by two principals with <= K_ALIASES joint aliases."""
     for others in multisets(bids, 1):
@@ -184,7 +162,6 @@ def check_coalition(mech: Mechanism, extra_cost: int = 0, *, values=GRID, bids=G
                                                   (tuple(aliases), owner), max(u - b for u, b in zip(util, base)))
     return None
 
-
 def check_anonymous(mech: Mechanism, trials: int = 2000, seed: int = 0):
     rng = random.Random(seed)
     for _ in range(trials):
@@ -198,18 +175,13 @@ def check_anonymous(mech: Mechanism, trials: int = 2000, seed: int = 0):
             return Counterexample('anonymity', (), tuple(bids), tuple(perm), 0)
     return None
 
-
-# --------------------------------------------------------------------------
-# Objective
-# --------------------------------------------------------------------------
-
 def efficiency(mech: Mechanism, populations=(1, 2, 3, 4)) -> float:
     """Mean over population sizes n of E[welfare] / E[first-best welfare] for
     iid uniform integer values on GRID, under truthful single identities."""
     ratios = []
     for n in populations:
         got = best = 0
-        # Anonymous mechanisms: weight each multiset by its number of orderings.
+        # keep: Anonymous mechanisms: weight each multiset by its number of orderings.
         for vals in itertools.combinations_with_replacement(GRID, n):
             weight = _orderings(vals)
             outs = mech(list(vals))
@@ -218,7 +190,6 @@ def efficiency(mech: Mechanism, populations=(1, 2, 3, 4)) -> float:
             best += weight * max(0, sum(vals) - C)
         ratios.append(got / best if best else 1.0)
     return sum(ratios) / len(ratios)
-
 
 def surplus(mech: Mechanism, populations=(1, 2, 3, 4)) -> float:
     """Expected revenue minus cost when produced (money left on the table)."""
@@ -232,7 +203,6 @@ def surplus(mech: Mechanism, populations=(1, 2, 3, 4)) -> float:
             count += weight
     return total / count
 
-
 def _orderings(vals) -> int:
     from math import factorial
     from collections import Counter
@@ -240,11 +210,6 @@ def _orderings(vals) -> int:
     for c in Counter(vals).values():
         out //= factorial(c)
     return out
-
-
-# --------------------------------------------------------------------------
-# Full evaluation
-# --------------------------------------------------------------------------
 
 def evaluate(mech: Mechanism, extra_cost: int = 0, *, coalition: bool = False,
              cache: list | None = None) -> dict:

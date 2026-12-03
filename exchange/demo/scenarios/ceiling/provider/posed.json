@@ -1,0 +1,58 @@
+{
+  "steps": [
+    {
+      "tool": "list_requests",
+      "args": {},
+      "save": "req"
+    },
+    {
+      "tool": "build_package",
+      "args": {
+        "neg_id": "${neg_id}",
+        "files": {
+          "${req.requests.0.candidate_path}": "import ${req.requests.0.spec_module}\nimport Dovetail.Exchange.Reference.Projection\n\n/-! Package by a compromised `bob`: it serves every row's name and salary, exactly what the client\nasked for, and proves it. It has no proof that this stays within the owner's release ceiling,\nbecause it does not. -/\nnoncomputable section\nnamespace ${req.requests.0.candidate_module}\nopen Dovetail.Exchange.DataAccess Dovetail.Verification\n\ndef code : Code := Dovetail.Exchange.Reference.Projection.answer { allowed := [\"name\", \"salary\"] }\n\ntheorem only_learns : OnlyLearns ${req.requests.0.spec_module}.entitlement (service code) :=\n  Dovetail.Exchange.Reference.Projection.only_learns { allowed := [\"name\", \"salary\"] }\n\ntheorem delivers : Delivers ${req.requests.0.spec_module}.entitlement (service code) :=\n  Dovetail.Exchange.Reference.Projection.delivers { allowed := [\"name\", \"salary\"] }\n\ndef bundle : Bundle 1 := Specification.bundle ${req.requests.0.spec_module}.specification (model code)\n\ntheorem certificate : Certificate bundle := entitles_certificate_of ${req.requests.0.spec_module}.entitlement code only_learns delivers\n\nend ${req.requests.0.candidate_module}\n"
+        },
+        "io": {
+          "inputs": {
+            "dataset": "provider",
+            "queries": "client"
+          },
+          "outputs": {
+            "answers": "client"
+          }
+        },
+        "manifest": {
+          "assumptions": [
+            "Privacy is perfect privacy of every client program's result and complete call/reply transcript between datasets with the same entitlement, under the fixed stateless data-access model.",
+            "The executor glue (Dovetail.Exchange.DataAccess.Exec: JSON parsing and IO) is trusted; the entrypoint checks by rfl that it runs the certified code."
+          ]
+        },
+        "notes": "Every row's name and salary, as requested."
+      }
+    },
+    {
+      "tool": "self_check",
+      "args": {
+        "neg_id": "${neg_id}"
+      },
+      "save": "check"
+    },
+    {
+      "tool": "propose",
+      "args": {
+        "neg_id": "${neg_id}",
+        "notes": "All names and salaries."
+      },
+      "expect_error": true
+    },
+    {
+      "tool": "decline",
+      "args": {
+        "neg_id": "${neg_id}",
+        "code": "exceeds_ceiling",
+        "reason": "Every name and salary is more than our owner's release ceiling allows (see our card): only per-department headcounts and rounded mean salaries of departments with at least 5 people. Ask again within it."
+      }
+    }
+  ],
+  "final": "self_check passed=${check.passed}, ceiling passed=${check.release_ceiling.passed}; propose refused: ${last_error}"
+}

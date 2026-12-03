@@ -1,0 +1,7 @@
+target-version = "py312"
+line-length = 120
+extend-exclude = ["exchange/eval/sats/mechanisms", "audits/evidence"]
+
+[lint]
+select = ["F", "E9", "PLE", "B"]
+ignore = ["B905"]

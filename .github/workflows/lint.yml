@@ -1,0 +1,39 @@
+name: "scripts: lint (every language)"
+# Every language, every pull request: the comment and docstring rules (scripts/lint.py),
+# ruff, shellcheck and Biome (not the stale rust/ prototype). A missing linter is an error here.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: lint-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  lint:
+    runs-on: ${{ vars.CI_RUNNER || 'idai-box1' }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22.23.4'
+      - name: Install pinned linters
+        run: |
+          python3 -m pip install --quiet 'ruff==0.17.6'
+          npm install --global --silent '@biomejs/biome@1.9.4'
+          shellcheck --version | head -2
+      - name: Test lint rules
+        run: python3 tests/test_lint.py
+      - name: Lint
+        env:
+          BASELINE_REF: ${{ github.event.pull_request.base.sha || (github.event.before != '0000000000000000000000000000000000000000' && github.event.before) || github.sha }}
+        run: python3 scripts/lint.py --require-tools --baseline-ref "$BASELINE_REF"

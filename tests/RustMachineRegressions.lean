@@ -27,7 +27,7 @@ example (startStates : Nat → State) :
   process_correspondence (decode_program source) startStates
 example : ¬ Certificate source [encode (.call .send [.constant 0, .constant 8] 0 1), encode (.halt (.register 0))] := by decide
 
-/- Audit all new safe declarations, rather than just the public theorem names. -/
+/- keep: Audit all new safe declarations, rather than just the public theorem names. -/
 open Lean in
 run_cmd do
   let env ← getEnv

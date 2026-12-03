@@ -7,7 +7,7 @@
 
 site_name: Dovetail
 site_description: Protocol modeling and verification in Lean
-site_url: https://idai-institute.github.io/dovetail/
+site_url: !ENV [DOVETAIL_SITE_URL, 'http://docs.idai.internal/']
 repo_url: https://github.com/idai-institute/dovetail
 repo_name: idai-institute/dovetail
 edit_uri: edit/main/website/content/   # per-page URLs: website/hooks/source_links.py
@@ -76,6 +76,9 @@ extra:
     # Site directory -> repository directory mounted there verbatim.
     mounts:
       developers: docs
+      exchange/index.md: exchange/README.md
+      exchange/docs: exchange/docs
+      lean2exec/index.md: lean2exec/README.md
     # Mounted paths left out of the site (linked to the repository instead).
     mount_exclude:
       - docs/examples/
@@ -135,6 +138,11 @@ nav:
       - guide/index.md
       - Installation: guide/installation.md
       - Quickstart: guide/quickstart.md
+      - Agent protocol workflow: developers/AGENT_WORKFLOW.md
+      - Registry and local libraries: developers/LIBRARY_REGISTRY.md
+      - Live voting and Ethereum demos: developers/LIVE_DEMOS.md
+      - CLI protocol showcases: developers/CLI_SHOWCASES.md
+      - Ethereum verification: developers/ETHEREUM_VERIFICATION.md
       - Core concepts: guide/concepts.md
       - Writing a protocol: guide/writing-a-protocol.md
       - What a result means: guide/trust-and-scope.md
@@ -200,3 +208,11 @@ nav:
           - Publication and releases: developers/PUBLICATION.md
           - Library contributions and review: developers/LIBRARY_CONTRIBUTIONS.md
           - Validation evidence: developers/reference/VALIDATION_EVIDENCE.md
+  - Protocol exchange:
+      - exchange/index.md
+      - Author workflow: exchange/docs/author.md
+      - Lean workspace and toolkit: exchange/docs/lean.md
+      - Negotiation loop design: exchange/docs/design/negotiation-loop.md
+      - Statements awaiting review: exchange/docs/needs-human-review.md
+  - Verified executable:
+      - lean2exec/index.md

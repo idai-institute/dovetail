@@ -1,0 +1,8 @@
+{
+  "steps": [
+    {
+      "tool": "list_requests",
+      "args": {}
+    }
+  ]
+}

@@ -21,12 +21,13 @@ import dovetail
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = 'dovetail-validation-evidence-v1'
 GENERATED = frozenset({
+    'source-manifest.sha256',
     'review/build-output.txt', 'review/audit-output.txt', 'review/catalog-output.txt',
     'review/protocol-output.json', 'review/kernel.txt',
     'docs/reference/MODULE_INDEX.md', 'docs/reference/PROTOCOL_CATALOG.md',
 })
 CORE_CHECKS = ('metadata', 'production_build', 'axiom_audit', 'library_references',
-               'template_instances')
+               'template_instances', 'ethereum_registry_regressions')
 FULL_CHECKS = CORE_CHECKS + ('regressions', 'kernel_replay', 'protocol_certificates')
 REQUIRED = {'core': CORE_CHECKS, 'full': FULL_CHECKS}
 
@@ -59,7 +60,7 @@ def snapshot():
     object_format = git('rev-parse', '--show-object-format').strip()
     if object_format not in ('sha1', 'sha256'):
         raise ValueError(f'Unsupported Git object format: {object_format}')
-    # The existing provenance guard also discovers ignored and aliased Lean
+    # keep: The existing provenance guard also discovers ignored and aliased Lean
     # sources. An ignored source must not disappear from the evidence inventory.
     lean = {str(path.relative_to(ROOT)) for path in dovetail.lean_sources()}
     paths = (tracked | untracked | lean) - GENERATED
@@ -72,7 +73,7 @@ def snapshot():
         link = os.readlink(path) if path.is_symlink() else None
         files.append({'path': name, 'sha256': sha256(data),
                       'executable': executable, 'symlink': link})
-        # Compare actual bytes and modes with HEAD, independently of index
+        # keep: Compare actual bytes and modes with HEAD, independently of index
         # stat caches, assume-unchanged, skip-worktree and core.fileMode.
         blob = hashlib.new(object_format)
         blob.update(b'blob ' + str(len(data)).encode() + b'\0')
@@ -83,7 +84,7 @@ def snapshot():
     inputs = {'files': files, 'proof_source_sha256': dovetail.input_digest()}
     return {'commit': git('rev-parse', 'HEAD').strip(),
             'tree': git('rev-parse', 'HEAD^{tree}').strip(),
-            # Git pins symlink targets, not the bytes at an external target.
+            # keep: Git pins symlink targets, not the bytes at an external target.
             'inputs_match_commit': matches_commit,
             'input_sha256': sha256(encoded(inputs)), 'inputs': inputs}
 

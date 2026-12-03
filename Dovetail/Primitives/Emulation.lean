@@ -40,7 +40,7 @@ theorem quorum_certificate_unique {V Value : Type} [DecidableEq V]
   obtain ⟨v, hvl, hvr, hvf⟩ := honest_quorum_intersection universeSet left right faults hl hr hsize
   exact honestUnique v hvf (leftSigned v hvl) (rightSigned v hvr)
 
--- Context and Attack are to be instantiated with executable interactive programs.
+-- keep: Context and Attack are to be instantiated with executable interactive programs.
 -- Their admissibility predicates must enforce declared resource bounds.
 structure Experiment (Context : Type) where
   Attack : Type
@@ -51,7 +51,7 @@ def acceptProbability {Context : Type} (E : Experiment Context)
     (security : ℕ) (attack : E.Attack) (context : Context) : ℝ :=
   ((E.run security attack context) true).toReal
 
--- One simulator per real attack, fixed before quantifying over contexts.
+-- keep: One simulator per real attack, fixed before quantifying over contexts.
 structure Emulation {Context : Type} (real ideal : Experiment Context)
     (allowedContext : Context → Prop) (error : ℕ → ℝ) where
   simulate : real.Attack → ideal.Attack

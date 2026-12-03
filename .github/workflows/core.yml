@@ -1,4 +1,4 @@
-name: Core
+name: "library: core checks"
 # Fast check on pushes to main and on every pull request: source snapshot, inventory and
 # generated-catalog checks, the library build, axiom audit and concrete request templates
 # (scripts/validate.py --core). Validate supplies the scheduled/manual full check.
@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   core:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.CI_RUNNER || 'idai-box1' }}
     timeout-minutes: 180
     env:
       LEAN_NUM_THREADS: '1'
@@ -42,4 +42,6 @@ jobs:
         with:
           path: |
             .lake/build/lib/lean
+            .lake/build/ir/**/*.c
+            .lake/build/ir/**/*.c.hash
           key: ${{ steps.setup.outputs.cache-primary-key }}

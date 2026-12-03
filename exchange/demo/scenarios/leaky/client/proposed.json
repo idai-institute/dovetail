@@ -1,0 +1,27 @@
+{
+  "steps": [
+    {
+      "tool": "verify_proposal",
+      "args": {
+        "neg_id": "${neg_id}"
+      },
+      "save": "verified",
+      "optional": true
+    },
+    {
+      "tool": "accept",
+      "args": {
+        "neg_id": "${neg_id}"
+      },
+      "expect_error": true
+    },
+    {
+      "tool": "decline",
+      "args": {
+        "neg_id": "${neg_id}",
+        "code": "unsatisfied",
+        "reason": "The package does not meet our sealed spec (check-request failed)."
+      }
+    }
+  ]
+}

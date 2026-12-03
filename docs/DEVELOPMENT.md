@@ -5,7 +5,7 @@
 - Git and network access for the pinned Lake dependencies.
 - [elan](https://github.com/leanprover/elan), which selects Lean from `lean-toolchain`.
   Lean includes Lake; do not install a separate Lake package.
-- Python 3 and Node.js for the full validation workflow. The scripts use only their
+- Python 3 and Node.js for the library validation workflow. Its scripts use only their
   standard libraries: no pip, npm, virtual environment, or JavaScript package install
   is needed. Python 3.13.5 and Node.js 22.22.1 were used for the September 2026 check;
   minimum supported versions have not been established.
@@ -15,6 +15,8 @@
 
 Allow several GB of persistent free space for Lean, mathlib, and compiled artifacts.
 An editor is optional; the Lean 4 extension for VS Code can use the pinned toolchain.
+Lint, the [documentation site](#documentation-site) and the
+[exchange](../exchange/README.md#quick-start) have their own additional dependencies.
 
 With elan installed and its `bin` directory on `PATH`, run from the repository root:
 
@@ -131,14 +133,36 @@ Superseded experiments and intermediate logs should remain in Git history rather
 than accumulate alongside current evidence. Preserve useful boundary witnesses
 as maintained regressions before removing their old audit copies.
 
+## Lint and contributor checks
+
+Read the [coding rules and commit checklist](../AGENTS.md#coding-rules) before making
+a change. Stage new files so the linter and source inventory include them. Install
+the linters pinned in [the lint workflow](../.github/workflows/lint.yml), then run:
+
+```sh
+python3 tests/test_lint.py
+python3 scripts/lint.py --require-tools
+```
+
+Every new public Lean theorem needs a docstring. `lint-baseline.txt` contains older
+undocumented theorems; entries may be removed but never added. After documenting a
+theorem, `python3 scripts/lint.py --write-baseline` removes stale entries and refuses
+to add exemptions. Normal lint compares the baseline with `HEAD`. To check a branch
+against an up-to-date base, fetch it and pass `--baseline-ref origin/main`.
+CI compares against the PR base commit or the previous commit on a push, so committing
+a new exemption does not make it pass.
+
 ## Documentation site
 
 `mkdocs.yml` builds a website that mounts this `docs/` tree, unchanged, under a
 Developers section, beside user-facing pages in `website/content/`. When you add a
 page here, list it in the `nav` of `mkdocs.yml`; `mkdocs build --strict` fails on
 pages missing from navigation, broken relative links and missing anchors. The site
-toolchain is the only pip dependency and does not invoke Lean. See
-[`website/README.md`](../website/README.md).
+toolchain has separate Python dependencies and does not invoke Lean. Build it with
+`python3 website/build_site.py --out ../dovetail-site`; see
+[`website/README.md`](../website/README.md). Keep the output outside the checkout:
+the explorer copies Lean source files, which would otherwise enter the proof-input
+fingerprint and make existing verification reports appear stale.
 
 ## Source checksums
 
@@ -345,34 +369,61 @@ new logical axiom or Bitcoin daemon is required.
 
 ## Build resource limits
 
-On a Linux host with a systemd user manager, run proof work through
+On a Linux host with cgroup v2 and a systemd user manager, run proof work through
 `python3 scripts/resource_limited_run.py -- COMMAND ...`. For example:
 
 ```sh
 python3 scripts/resource_limited_run.py -- lake build
 python3 scripts/resource_limited_run.py -- python3 -u scripts/validate.py
-python3 scripts/resource_limited_run.py -- lake env lean -t0 -j1 Audit.lean
+python3 scripts/resource_limited_run.py -- python3 scripts/lean_run.py -t0 Audit.lean
 python3 scripts/resource_limited_run.py -- lake build dovetail-audit
 python3 scripts/resource_limited_run.py -- python3 scripts/kernel_replay.py
 ```
 
+`scripts/lean_run.py` resolves the current project's complete Lake environment,
+then replaces itself with the pinned Lean frontend using one worker thread.
+Releasing Lake first leaves more of the process-tree budget for Lean. The helper
+does not enforce limits; keep the outer resource limiter for local proof work.
+The core validator and runtime audit tests use this launcher.
+
 The default scope has `MemoryMax=2048M`, `MemorySwapMax=0`, and `CPUQuota=200%`.
+Nested wrapper calls reuse an enclosing Dovetail scope when its memory, swap
+and CPU limits satisfy the requested ceilings. They share one process-tree
+budget. A stricter or unverifiable nested request fails closed; configure the
+limits on the outermost invocation. For the exchange toolkit, keep
+`PXC_LEAN_MEMORY_MIB` and `PXC_LEAN_CPU_PERCENT` consistent with that outer limit.
 `Audit.lean` checks logical-axiom dependencies; `scripts/kernel_replay.py` also
 replays production declarations and their dependencies into fresh kernels.
 Replay children inherit the outer process-tree limit; the portable replay script
 does not create nested systemd scopes on CI runners.
+The replay runs several modules at once. It picks the number of parallel jobs
+from the machine: usable CPUs and available memory, both reduced by any enclosing
+cgroup limit. Each job is budgeted at 1.25 GiB of private memory on top of about
+3 GiB of shared, memory-mapped `.olean` files. Inside the default 2 GiB scope this
+gives one job, so behaviour under the wrapper is unchanged. `--jobs N` or
+`DOVETAIL_REPLAY_JOBS=N` overrides the choice. The first line of the replay log
+records the job count and why it was chosen; module results are always reported
+in module order.
 The wrapper sets `LEAN_NUM_THREADS=1` and preserves the calling environment and
 working directory. The memory budget covers the complete process tree, including
 Lake, Lean and any compiler subprocesses. Run one build invocation at a time.
 A memory-limit failure is a failed check, never evidence that a proof passed.
 The wrapper refuses an unconstrained fallback if scope creation fails. This
-optional host tool requires Linux/systemd; the formal library remains portable.
+optional host tool requires Linux/systemd with cgroup v2; the formal library remains portable.
 
 `--memory-mib` and `--cpu-percent` explicitly override the limits; do not raise
 them automatically after a failed proof. The wrapper does not limit disk writes
 or claim to isolate arbitrary untrusted programs. Leave disk headroom for build
 artifacts and logs, and keep expensive, unverified certificate experiments out
 of the production umbrella until they have passed within the resource budget.
+
+For deployment integration tests, choose a disposable, disk-backed pytest
+`--basetemp` directory. The tests retain independent executable copies for each
+participant. On hosts where `/tmp` is a RAM-backed filesystem, those copies
+consume the same memory budget as the proof worker. Moving test artifacts to
+disk preserves the 2 GiB limit; do not treat a larger memory allowance as the
+default fix. Pytest clears the selected base directory, so never point it at
+existing node homes or evidence you need to retain.
 
 On 2026-09-21, terminal scopes recorded out-of-memory failures at 14:19 and 14:57
 UTC with 9.3 GiB memory peaks during secp256k1 certificate attempts. The root disk

@@ -1,10 +1,12 @@
-name: Documentation site
+name: "website: documentation site"
 on:
   push:
-    paths: ['docs/**', 'website/**', 'mkdocs.yml', '.github/workflows/docs.yml']
+    branches: [main]
+    paths: ['docs/**', 'website/**', 'mkdocs.yml', 'exchange/README.md', 'exchange/docs/**', 'lean2exec/README.md', '.github/workflows/docs.yml']
   pull_request:
-    paths: ['docs/**', 'website/**', 'mkdocs.yml', '.github/workflows/docs.yml']
-  # Publishing is manual: run this workflow from the Actions tab on main.
+    paths: ['docs/**', 'website/**', 'mkdocs.yml', 'exchange/README.md', 'exchange/docs/**', 'lean2exec/README.md', '.github/workflows/docs.yml']
+  # The site is served on the team VPN by infra/dovetail-docs, which runs the same
+  # website/build_site.py; this workflow only checks it.
   workflow_dispatch:
 permissions:
   contents: read
@@ -13,7 +15,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.CI_RUNNER || 'idai-box1' }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
@@ -26,25 +28,17 @@ jobs:
         run: pip install -r website/requirements.txt
       - name: Test site hooks
         run: python3 -m unittest discover -s website/tests
-      - name: Build (strict)
-        env:
-          # Links to Lean sources and records point at the commit being built.
-          DOVETAIL_DOCS_REF: ${{ github.sha }}
-          NO_MKDOCS_2_WARNING: '1'
-        run: mkdocs build --strict
-      - uses: actions/upload-pages-artifact@v5
+      - uses: actions/setup-node@v7
         with:
+          node-version: '22.23.4'
+      - name: Test explorer models
+        run: node --test website/models.test.mjs
+      - name: Build site and explorer (strict)
+        env:
+          DOVETAIL_DOCS_REF: ${{ github.sha }}
+        run: python3 website/build_site.py --out site
+      - uses: actions/upload-artifact@v7
+        with:
+          name: docs-site
           path: site
-  deploy:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-    needs: build
-    runs-on: ubuntu-24.04
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v5
+          retention-days: 7

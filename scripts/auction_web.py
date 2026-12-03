@@ -124,7 +124,7 @@ def make_server(binary, port=8765):
             else:
                 self.respond(200, result)
 
-    # Serial runs avoid overlapping process groups and keep the demo predictable.
+    # keep: Serial runs avoid overlapping process groups and keep the demo predictable.
     return HTTPServer(('127.0.0.1', port), Handler)
 
 

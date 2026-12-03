@@ -1,23 +1,8 @@
-name: Rust and WebAssembly
+name: "rust: Rust and WebAssembly (stale, manual only)"
+# The Rust channel-machine prototype (rust/) is a retired direction: kept for
+# reference, not developed, not checked on pull requests or in Validate. Run it
+# by hand from the Actions tab if you need to know whether it still builds.
 on:
-  pull_request:
-    paths:
-      - 'rust/**'
-      - 'Dovetail/**'
-      - 'scripts/rust_machine.py'
-      - 'scripts/run_rust_machine.py'
-      - 'scripts/auction_web.py'
-      - 'scripts/build_auction_site.py'
-      - 'scripts/dovetail.py'
-      - 'scripts/specification.py'
-      - 'tests/test_rust*'
-      - 'tests/test_auction_web.py'
-      - 'tests/test_auction_wasm.mjs'
-      - 'lean-toolchain'
-      - 'lakefile.lean'
-      - 'lake-manifest.json'
-      - '.github/actions/**'
-      - '.github/workflows/rust.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -26,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   rust:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.CI_RUNNER || 'idai-box1' }}
     timeout-minutes: 120
     env:
       LEAN_NUM_THREADS: '1'

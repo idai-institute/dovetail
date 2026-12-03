@@ -128,7 +128,7 @@ import Dovetail
 #print axioms Dovetail.Institutions.ParticipatoryBudgeting.Election.candidate_count_le
 #print axioms Dovetail.Institutions.ParticipatoryBudgeting.single_voter_fjr_optimal
 
-/- Audit all safe kernel declarations defined in Dovetail modules, including
+/- keep: Audit all safe kernel declarations defined in Dovetail modules, including
    unreferenced private helpers and declarations outside the public namespace.
    Lean also generates unsafe compiler implementation stubs; these
    are not logical declarations available to proofs. Every dependency of every

@@ -13,6 +13,9 @@ notices. See [licensing and attribution](LICENSING.md).
 - Use [development and resource limits](docs/DEVELOPMENT.md) for local commands.
   On the shared Linux host, every proof build or check must run through
   `scripts/resource_limited_run.py`, one invocation at a time.
+- Follow the [coding rules and commit checklist](AGENTS.md#coding-rules), and run
+  the [repository lint](docs/DEVELOPMENT.md#lint-and-contributor-checks). New public
+  Lean theorems need docstrings; existing docstring exemptions may only be removed.
 - Attach [validation evidence](docs/reference/VALIDATION_EVIDENCE.md) for the
   actual candidate source. Preserve the distinction between machine checks,
   human review and external deployment assumptions.

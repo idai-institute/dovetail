@@ -1,0 +1,23 @@
+work/
+state/
+runs/
+
+# Python tooling
+build/
+dist/
+
+# Viewer (Node)
+viewer/dist/
+*.tsbuildinfo
+
+# Editors, OS, local agent settings
+.idea/
+.vscode/
+.DS_Store
+*.swp
+*.swo
+*~
+.claude/settings.local.json
+
+# Overleaf project: a separate git repo (remote: Overleaf). TeX lives there, code here.
+eval/overleaf/

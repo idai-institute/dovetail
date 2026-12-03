@@ -1,0 +1,102 @@
+:root {
+	color-scheme: dark;
+	font-family: system-ui, sans-serif;
+	background: #10191c;
+	color: #edf5f3;
+}
+body {
+	margin: 0;
+}
+main {
+	max-width: 1100px;
+	padding: 48px 24px;
+	margin: auto;
+}
+header {
+	max-width: 780px;
+}
+h1 {
+	font-size: clamp(2.2rem, 5vw, 3.8rem);
+	line-height: 1.06;
+	letter-spacing: -0.04em;
+}
+h2 {
+	font-size: 1.35rem;
+}
+p {
+	line-height: 1.6;
+}
+.eyebrow {
+	color: #8ddcb7;
+	letter-spacing: 0.13em;
+	font-size: 0.8rem;
+}
+.progress {
+	display: flex;
+	justify-content: space-between;
+	gap: 20px;
+	padding: 20px 0;
+	border-top: 1px solid #40504c;
+}
+#phase {
+	color: #8ddcb7;
+	font-weight: 700;
+	text-transform: capitalize;
+}
+#updated,
+footer,
+.digest {
+	color: #adc2ba;
+	font-size: 0.85rem;
+}
+.nodes {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 16px;
+}
+article,
+.result {
+	border: 1px solid #40504c;
+	border-radius: 12px;
+	padding: 24px;
+	background: #172326;
+}
+article h2 {
+	text-transform: capitalize;
+	margin-top: 0;
+}
+.digest,
+#certificate,
+#chain {
+	overflow-wrap: anywhere;
+}
+.result {
+	margin: 24px 0;
+	border-color: #548f78;
+}
+#winner {
+	font-size: 2rem;
+}
+#error {
+	color: #ffc1b8;
+}
+ol {
+	padding-left: 22px;
+}
+li {
+	padding: 6px 0;
+	line-height: 1.45;
+}
+footer {
+	margin-top: 40px;
+	border-top: 1px solid #40504c;
+	padding-top: 16px;
+}
+@media (max-width: 650px) {
+	.nodes {
+		grid-template-columns: 1fr;
+	}
+	main {
+		padding: 24px 16px;
+	}
+}

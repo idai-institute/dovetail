@@ -1,0 +1,11 @@
+{
+  "bidders": 3,
+  "items": 2,
+  "bound": 20,
+  "bids": [
+    {"wants": [0, 1], "value": 10},
+    {"wants": [0], "value": 6},
+    {"wants": [1], "value": 6}
+  ],
+  "allowed": [[0, 0]]
+}

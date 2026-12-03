@@ -1,5 +1,6 @@
 import Dovetail.Protocol.Metadata
 import Dovetail.Protocol.KernelReplay
+import Dovetail.Protocol.ExecutableAudit
 import Lean
 
 /-! Isolated verifier backend. The target module is loaded as data after this
@@ -120,6 +121,58 @@ private def replayRoots (moduleName : Name) (rootTexts : List String) : IO UInt3
   pure 0
 
 def run (args : List String) : IO UInt32 := do
+  if let "--code" :: moduleText :: rootTexts := args then
+    unless !rootTexts.isEmpty do throw <| IO.userError "compiled entry points are required"
+    initSearchPath (← findSysroot)
+    let env ← importModules (loadExts := false) #[{ module := moduleText.toName }] {} 0
+    let roots := rootTexts.map String.toName
+    let code := ExecutableAudit.checkCode env roots
+    let (coreModules, originFailures) ← ExecutableAudit.checkCoreOrigin env.header.moduleNames (← searchPathRef.get)
+    let failures := code.failures ++ originFailures
+    unless failures.isEmpty do throw <| IO.userError (String.intercalate "\n" failures.toList)
+    let axioms ← checkAxioms env roots.toArray #[]
+    IO.println <| (Json.mkObj [("status", .str "verified"), ("reachable", toJson code.reachable),
+      ("core_externs", toJson code.coreExterns), ("core_modules", toJson coreModules),
+      ("axioms", toJson (axioms.map Name.toString)),
+      ("missing_ir", toJson (code.noIR.map Name.toString)),
+      ("roots", toJson rootTexts)]).compress
+    return 0
+  if let ["--claim", moduleText, declarationText, expectedText] := args then
+    initSearchPath (← findSysroot)
+    let moduleName := moduleText.toName
+    unless moduleName.getRoot == `Dovetail do throw <| IO.userError "claim module must use Dovetail namespace"
+    let env ← importModules (loadExts := false) #[{ module := moduleName }] {} 0
+    let declarationName := declarationText.toName
+    let expectedName := expectedText.toName
+    unless (env.find? declarationName).any (fun info => match info with | .thmInfo _ => true | _ => false) do
+      throw <| IO.userError "candidate claim must be a theorem"
+    let (_, _, _) ← (do
+      let expected ← constant expectedName
+      unless ← isProp expected do throwError "sealed requirement must be a proposition"
+      requireType declarationName (pure expected)
+      : MetaM Unit).toIO { fileName := "<sealed-claim>", fileMap := default } { env := env }
+    let (_, checked) ← KernelReplay.checkModule moduleName
+    let axioms ← checkAxioms env #[declarationName, expectedName] #[]
+    IO.println <| (Json.mkObj [("status", .str "verified"), ("claim", toJson declarationText),
+      ("sealed_requirement", toJson expectedText), ("kernel_checked_declarations", toJson checked),
+      ("axioms", toJson (axioms.map Name.toString))]).compress
+    return 0
+  if let ["--module-strict", moduleText] := args then
+    initSearchPath (← findSysroot)
+    let moduleName := moduleText.toName
+    unless moduleName.getRoot == `Dovetail do
+      throw <| IO.userError "untrusted modules must use the Dovetail namespace"
+    let (roots, checked) ← KernelReplay.checkModule moduleName
+    unless !roots.isEmpty do throw <| IO.userError "module has no replayed declarations"
+    let env ← importModules (loadExts := false) #[{ module := moduleName }] {} 0
+    let axioms ← checkAxioms env roots #[]
+    IO.println <| (Json.mkObj [("status", .str "verified"),
+      ("module", .str moduleName.toString),
+      ("module_roots", toJson roots.size),
+      ("kernel_checked_declarations", toJson checked),
+      ("axioms", toJson (axioms.map Name.toString)),
+      ("roots", toJson (roots.map Name.toString))]).compress
+    return 0
   if let ["--specification", moduleText, specificationText] := args then
     initSearchPath (← findSysroot)
     let moduleName := moduleText.toName

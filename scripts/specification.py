@@ -116,7 +116,7 @@ def main():
     if replay.get('status') != 'verified':
         raise ValueError('Specification failed kernel replay')
     verify_request(data)
-    # Do not overwrite the request accepted by a caller in an earlier run.
+    # keep: Do not overwrite the request accepted by a caller in an earlier run.
     with args.output.open('x') as handle:
         handle.write(json.dumps(data, indent=2) + '\n')
     print(json.dumps({'specification': str(args.output), 'sha256': digest(args.output),

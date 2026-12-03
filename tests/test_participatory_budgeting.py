@@ -38,7 +38,7 @@ def score_reference(case):
                 voters = [i for i in members(remaining, n) if level <= values[i][T]]
                 if voters and n * costs[T] <= len(voters) * case['budget'] and level > best[0]:
                     best = level, sum(1 << i for i in voters), T
-        # An independent exhaustive coalition search checks global maximality;
+        # keep: An independent exhaustive coalition search checks global maximality;
         # it imposes no expectation about which equally good coalition is used.
         optimum = max(min(values[i][T] for i in members(S, n))
                       for S in range(1, 1 << n) if S & remaining == S
@@ -128,7 +128,7 @@ class BudgetingTests(unittest.TestCase):
                  dict(budget=0, costs=[0, 0, 1], scores=[[0, 0, 3]]),
                  dict(budget=10, costs=[], scores=[[]]),
                  dict(budget=0, costs=[1], scores=[[10]])]
-        # Every 2-voter/3-project approval profile, for every budget 0..3.
+        # keep: Every 2-voter/3-project approval profile, for every budget 0..3.
         for bits in product((0, 1), repeat=6):
             cases.extend(dict(budget=b, costs=[1]*3, scores=[list(bits[:3]), list(bits[3:])])
                          for b in range(4))
@@ -154,7 +154,7 @@ class BudgetingTests(unittest.TestCase):
         print(f'Cross-checked {len(cases)} compiled elections, all coalition/bundle pairs, and settlement ledgers')
 
     def test_large_domains_do_not_enumerate_coalitions_or_approval_bundles(self):
-        # 2^80 bundles and 2^160 coalitions are deliberately infeasible to enumerate.
+        # keep: 2^80 bundles and 2^160 coalitions are deliberately infeasible to enumerate.
         # The identical ballots give an independently known exact outcome.
         cases = [dict(budget=12, costs=[1]*80, scores=[[1]*80 for _ in range(160)]),
                  dict(budget=3, costs=[1]*6, scores=[[10**15]*6 for _ in range(100)])]

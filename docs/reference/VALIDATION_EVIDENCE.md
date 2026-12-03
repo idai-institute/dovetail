@@ -58,6 +58,10 @@ protocol catalog pages under `docs/reference/`. Their changing output cannot
 silently change a source claim. Command logs and fresh protocol reports are hashed
 separately as evidence artifacts.
 
+The derived `source-manifest.sha256` is also excluded: refreshing its checksums
+after generating reports must not invalidate the run. Evidence hashes the actual
+source files directly, so updating this manifest cannot conceal a source change.
+
 The overall input fingerprint is the SHA-256 of the canonical `inputs.json`
 serialization (UTF-8 JSON, sorted keys, two-space indentation and a final newline).
 The receipt's `source.input_sha256` and `final_input_sha256` must agree. The
@@ -83,7 +87,7 @@ but the receipt as a whole remains failed. An abrupt kill may leave partial file
 without a final receipt; those files are not successful validation evidence.
 
 The full profile covers `scripts/validate.py`. Native Rust/compiler/WebAssembly
-steps later in the GitHub Validate job have separate workflow logs: a successful
+steps later in the GitHub "library: full validation" job have separate workflow logs: a successful
 formal receipt does not certify those later steps or the entire job. Check the
 overall workflow result and its other evidence as well. The separately pinned
 `rust/verification/` project retains its own validation boundary.

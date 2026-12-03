@@ -1,5 +1,10 @@
 # Contributing to the protocol library
 
+For discovery, installation and publication of released versions, see the
+[default registry and local sources](LIBRARY_REGISTRY.md). Submission opens a
+reviewable contribution; publishing a signed registry version is a separate
+maintainer action.
+
 The library lives with the checker so that changes to definitions, proofs,
 templates and their assumptions can be reviewed together. Git records authorship
 and revisions; CI produces evidence for an exact source snapshot. The
@@ -26,6 +31,109 @@ same checks and review as a new active entry; an old `validated` flag is not
 evidence of a working instance.
 
 ## Prepare a contribution
+
+### Submit through Dovetail
+
+Use `dovetail library` to contribute as well as discover and install protocols.
+Its `submit`, `submission`, `submissions`, `prepare`, `export` and `publish`
+subcommands invoke the same typed tools available through `dovetail call`, MCP
+and HTTP. Contribution responses include status, review requirements and
+`next_actions` with typed arguments and copyable CLI commands for the same home
+and identity.
+
+The unified CLI, MCP and HTTP tool registry includes `library.submit`,
+`library.submission`, `library.submissions`, `library.export`, `library.prepare`
+and `library.publish`. These operations require a local operator session; remote
+peer requests cannot use the operator's Git or GitHub credentials.
+
+`library.submit` accepts a catalog `entry`, a `rationale`, and a `files` object
+mapping new repository-relative paths to source text. It supports all four entry
+kinds, including protocol templates. Supply the new protocol's Lean modules,
+manifest and meaningful regression tests together. Allowed new files are
+`Dovetail/**/*.lean`, `protocols/<slug>.json` and `tests/test_<name>.py`.
+References may also point to existing library modules. Existing files, checker
+scripts, workflow configuration and secrets cannot be overwritten through this
+submission interface. Changes to existing sources use the ordinary reviewed PR
+workflow.
+
+The sequence is:
+
+1. Inspect `tools.describe library.submit`, then submit the contribution JSON.
+   Dovetail stores an immutable proposal and returns its digest. Repeating the
+   same proposal at the same base commit returns the same digest. No submitted
+   Lean or Python code executes, and nothing is pushed.
+2. Call `library.prepare` with `{"submission":"<digest>"}`. This makes an
+   isolated Git worktree at the recorded base commit, adds the new files and
+   catalog entry, imports new production modules into `Dovetail.lean`, regenerates
+   the catalog/reference checks and checksum inventory, and creates a local
+   review commit. The active checkout stays unchanged.
+3. Review the prepared diff with `library.export`, using `artifact: "patch"`.
+   Large patches are returned in character-offset chunks; follow `next_offset`
+   until `complete`. `artifact: "proposal"` exposes the original submitted
+   material through the same tool. The response also gives local worktree and
+   patch paths for a human reviewer. Preparation performs metadata checks only;
+   it never reports a proof check as passed.
+4. When ready to publish, call `library.publish` with the submission digest,
+   `expected_commit` from preparation, and `expected_repository`, such as
+   `idai-institute/dovetail`. Optional `remote` and `base` default to `origin` and
+   `main`. The push remote must match the named GitHub repository. This explicit
+   call pushes only the prepared proposal branch and opens a **draft** PR using
+   the operator's configured Git identity and authenticated `gh` CLI. Retrying
+   locates an existing PR. It never merges or grants review status.
+5. Run the checks and semantic review below against the candidate source before
+   accepting the PR. A draft's generated checklist starts with validation
+   **not run**. An unavailable GitHub Actions runner is not successful evidence.
+   Run the supplied regression scripts explicitly as well: preparation does not
+   register new scripts in the validator's fixed regression list. A maintainer
+   must wire them into the appropriate checks before accepting the contribution.
+
+For a JSON proposal saved locally:
+
+```sh
+dovetail --home ~/.local/share/dovetail/author --identity author \
+  call identity.create --json '{"identity":"author"}'
+dovetail --home ~/.local/share/dovetail/author --identity author \
+  library submit --json - < contribution.json
+```
+
+Use the same home and identity throughout. Setting `DOVETAIL_HOME` and
+`DOVETAIL_IDENTITY` supplies those defaults for the following commands. Replace
+`SUBMISSION_DIGEST` with the returned `submission`, then `PREPARED_COMMIT` with
+the `commit` returned by preparation:
+
+```sh
+export DOVETAIL_HOME=~/.local/share/dovetail/author
+export DOVETAIL_IDENTITY=author
+dovetail library submissions
+dovetail library submission SUBMISSION_DIGEST
+dovetail library prepare SUBMISSION_DIGEST
+dovetail library export SUBMISSION_DIGEST --artifact patch
+dovetail library publish SUBMISSION_DIGEST \
+  --expected-commit PREPARED_COMMIT \
+  --expected-repository idai-institute/dovetail
+```
+
+`submit --json` accepts inline JSON or `-` for standard input. `export` returns
+the proposal by default; `--artifact patch` selects the prepared diff. Its JSON
+response includes `content`, `complete` and `next_offset`. If incomplete, continue
+with `--offset NEXT_OFFSET`; `--limit` sets the chunk size in characters.
+
+`library publish` opens a draft contribution PR. It requires a local source
+checkout, a configured Git identity, authenticated `gh` and push access to the
+named repository; it does not create a fork automatically. Optional `--remote`
+and `--base` default to `origin` and `main`. Maintainers separately use
+[`dovetail registry publish`](LIBRARY_REGISTRY.md) to distribute signed library
+releases. Neither command implies that proof validation or review has passed.
+
+New submissions cannot claim `human_reviewed`, machine-check success or imported
+historical receipts. The authoritative catalog changes only after a reviewed
+merge. Adding an entry does not install a new executable runtime profile;
+`library.show` continues to disclose runtime availability separately.
+Proposals and prepared worktrees live under the operator's private Dovetail home.
+If preparation fails partway through, its worktree is retained for inspection;
+it cannot be silently overwritten on retry.
+
+### Author and validate the sources
 
 1. State the claim and its boundary before writing the entry. Identify the
    players, observations, adversary, scheduler, probability law, horizon, bounds
@@ -75,10 +183,11 @@ python3 scripts/resource_limited_run.py -- python3 -u scripts/validate.py --core
 python3 scripts/validation_evidence.py /tmp/dovetail-core-run-1 --against-worktree
 ```
 
-Core checks the inventory, metadata, generated files, exploration, production
-build, axiom policy, library reference identities and all concrete request-template
-fixtures. It does not independently replay the entire production library or
-validate every protocol manifest. The evidence marks those checks `not_run`.
+The "library: core checks" workflow checks the inventory, metadata, generated
+files, exploration, production build, axiom policy, library reference identities
+and all concrete request-template fixtures. It does not independently replay the
+entire production library or validate every protocol manifest. The evidence marks
+those checks `not_run`.
 
 For changes to proofs, protocol behavior, assumptions, certificates or template
 claims, also run the full validator before acceptance:
@@ -129,7 +238,7 @@ record for the candidate source before merging; Core alone is insufficient.
 GitHub branch protection and reviewer assignments are repository settings and are
 not installed by editing these files.
 
-The Validate workflow runs weekly, on `v*` tags and by manual dispatch. Before a
+The "library: full validation" workflow runs weekly, on `v*` tags and by manual dispatch. Before a
 release, run it on the release candidate and retain the successful artifact and
 review links. A tag-triggered check is additional evidence, not a publication gate;
 publication remains a maintainer decision after the checks pass.

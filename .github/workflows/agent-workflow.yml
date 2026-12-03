@@ -1,0 +1,110 @@
+name: "exchange: agent protocol workflow"
+on:
+  pull_request:
+    paths:
+      - 'ethereum/**'
+      - 'Dovetail/**'
+      - 'Dovetail.lean'
+      - 'DovetailNodeCore.lean'
+      - 'DovetailAudit.lean'
+      - 'exchange/src/**'
+      - 'exchange/demo/scenarios/benchmark/**'
+      - 'exchange/lean/**'
+      - 'exchange/tests/lean/test_showcase_lean.py'
+      - 'exchange/tests/host/**'
+      - 'exchange/tests/agents/**'
+      - 'docs/CLI_SHOWCASES.md'
+      - 'exchange/tests/dovetail/**'
+      - 'exchange/pyproject.toml'
+      - 'exchange/uv.lock'
+      - 'lakefile.lean'
+      - 'lake-manifest.json'
+      - 'lean-toolchain'
+      - 'scripts/resource_limited_run.py'
+      - '.github/actions/lean-setup/**'
+      - '.github/workflows/agent-workflow.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'ethereum/**'
+      - 'Dovetail/**'
+      - 'Dovetail.lean'
+      - 'DovetailNodeCore.lean'
+      - 'DovetailAudit.lean'
+      - 'exchange/**'
+      - 'lakefile.lean'
+      - 'lake-manifest.json'
+      - 'lean-toolchain'
+      - 'scripts/resource_limited_run.py'
+      - '.github/actions/lean-setup/**'
+      - '.github/workflows/agent-workflow.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: agent-workflow-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  independent-deployments:
+    runs-on: ${{ vars.CI_RUNNER || 'idai-box1' }}
+    timeout-minutes: 180
+    env:
+      LEAN_NUM_THREADS: '1'
+      DOVETAIL_E2E: '1'
+      DOVETAIL_NATIVE_TESTS: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/lean-setup
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Install Python environment and isolated-worker prerequisites
+        run: |
+          python3 -m pip install --quiet 'uv==0.13.10'
+          uv sync --project exchange --all-extras --locked
+          printf 'XDG_RUNTIME_DIR=/run/user/%s\n' "$(id -u)" >> "$GITHUB_ENV"
+          printf 'DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/%s/bus\n' "$(id -u)" >> "$GITHUB_ENV"
+          # A self-hosted runner (infra/gh-runner) has no sudo and already provides
+          # bubblewrap, a lingering user manager and an AppArmor profile for bwrap.
+          if test "$RUNNER_ENVIRONMENT" != github-hosted; then
+            bwrap --unshare-all --ro-bind / / true
+            exit 0
+          fi
+          sudo apt-get update -qq
+          sudo apt-get install -y bubblewrap dbus-user-session
+          sudo loginctl enable-linger "$(id -un)"
+          sudo systemctl start "user@$(id -u).service"
+          if test -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+      - name: Verify the resource scope and build the trusted tools
+        run: python3 scripts/resource_limited_run.py -- lake build dovetail-audit dovetail-node-core Dovetail.Consensus.UnanimousBallot Dovetail.Runtime.ProjectionProof
+      - name: Prepare the authored showcase checking workspace
+        run: python3 scripts/resource_limited_run.py -- exchange/.venv/bin/dovetail showcase setup --workspace "$RUNNER_TEMP/showcase-checker/dovetail"
+      - name: Compile the authored showcase certificate templates with real Lean
+        env:
+          PXC_DOVETAIL_WORKSPACE: ${{ runner.temp }}/showcase-checker/dovetail
+        run: python3 scripts/resource_limited_run.py -- exchange/.venv/bin/python -m pytest -q exchange/tests/lean/test_showcase_lean.py -m lean --junitxml="$RUNNER_TEMP/showcase-lean.xml"
+      - name: Prepare the independent Ethereum proof backend
+        working-directory: ethereum
+        run: |
+          python3 ../scripts/resource_limited_run.py -- lake exe cache get
+          python3 ../scripts/resource_limited_run.py -- lake build DovetailEthereum.Audit
+      - name: Install checksum-pinned contract tools through Dovetail
+        run: |
+          exchange/.venv/bin/dovetail --home "$RUNNER_TEMP/tool-setup" call toolchain.install --json '{"tool":"solc"}'
+          exchange/.venv/bin/dovetail --home "$RUNNER_TEMP/tool-setup" call toolchain.install --json '{"tool":"z3"}'
+          exchange/.venv/bin/dovetail --home "$RUNNER_TEMP/tool-setup" call toolchain.install --json '{"tool":"anvil"}'
+      - name: Independent builds, adversarial claims, actual nodes and local EVM
+        run: python3 scripts/resource_limited_run.py -- exchange/.venv/bin/python -m pytest -q exchange/tests/dovetail --basetemp="$RUNNER_TEMP/dovetail-tests" --junitxml="$RUNNER_TEMP/agent-workflow.xml"
+      - name: Upload test results without node homes or private keys
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: agent-workflow-${{ github.sha }}-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/agent-workflow.xml
+            ${{ runner.temp }}/showcase-lean.xml
+          if-no-files-found: warn

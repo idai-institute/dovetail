@@ -1,8 +1,8 @@
-name: Validate
+name: "library: full validation"
 # Complete validation, weekly, on release tags, or by hand (Actions tab, or
 # `gh workflow run validate.yml --ref <branch>`): every regression, demo, CLI and
 # hostile-input test, whole-library kernel replay and every protocol manifest.
-# This takes hours; the Core workflow runs the fast subset on every push.
+# This takes hours; the "library: core checks" workflow runs the fast subset on every push.
 on:
   workflow_dispatch:
   schedule:
@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   lean:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.CI_RUNNER || 'idai-box1' }}
     timeout-minutes: 360
     env:
       LEAN_NUM_THREADS: '1'
@@ -37,8 +37,6 @@ jobs:
           name: full-evidence-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/full-evidence/
           if-no-files-found: warn
-      - name: Check Rust, native nodes and WebAssembly
-        uses: ./.github/actions/rust-checks
       - name: Report disk usage
         if: always()
         run: df -h /
@@ -65,4 +63,6 @@ jobs:
         with:
           path: |
             .lake/build/lib/lean
+            .lake/build/ir/**/*.c
+            .lake/build/ir/**/*.c.hash
           key: ${{ steps.setup.outputs.cache-primary-key }}

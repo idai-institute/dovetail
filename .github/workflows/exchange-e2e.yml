@@ -1,0 +1,77 @@
+name: "exchange: browser e2e"
+# Pages of the exchange in headless Chromium (Playwright): the author inspector and the viewer's Author view
+# show every step of a session without JavaScript errors. The runner host needs Chromium's system libraries (on idai-box1 they
+# come from infra/dev-tools); Playwright downloads its pinned Chromium into the runner's cache.
+on:
+  pull_request:
+    paths:
+      - 'exchange/src/pxc/author/**'
+      - 'exchange/src/pxc/viewer/**'
+      - 'exchange/src/pxc/host/showcase*.py'
+      - 'exchange/src/pxc/dovetail/evm.py'
+      - 'exchange/viewer/**'
+      - 'exchange/tests/author/**'
+      - 'exchange/tests/viewer/**'
+      - 'exchange/tests/host/test_showcase*.py'
+      - 'exchange/tests/conftest.py'
+      - 'exchange/pyproject.toml'
+      - 'exchange/uv.lock'
+      - '.github/workflows/exchange-e2e.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'exchange/src/pxc/author/**'
+      - 'exchange/src/pxc/viewer/**'
+      - 'exchange/src/pxc/host/showcase*.py'
+      - 'exchange/src/pxc/dovetail/evm.py'
+      - 'exchange/viewer/**'
+      - 'exchange/tests/author/**'
+      - 'exchange/tests/viewer/**'
+      - 'exchange/tests/host/test_showcase*.py'
+      - 'exchange/tests/conftest.py'
+      - 'exchange/pyproject.toml'
+      - 'exchange/uv.lock'
+      - '.github/workflows/exchange-e2e.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: exchange-e2e-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  e2e:
+    runs-on: ${{ vars.CI_RUNNER || 'idai-box1' }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: exchange
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Install pinned uv
+        run: python3 -m pip install --quiet 'uv==0.13.10'
+      - name: Install the exchange with the browser test tools
+        run: uv sync --locked --all-extras --group e2e --python 3.13
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22.23.4'
+      - name: Install pinned package manager
+        run: npm install --global pnpm@10.34.9
+      - name: Build the viewer
+        working-directory: exchange/viewer
+        run: pnpm install --frozen-lockfile && pnpm build
+      - name: Install Playwright's Chromium
+        run: .venv/bin/playwright install chromium
+      - name: Install the pinned local EVM for the live dashboard test
+        env:
+          DOVETAIL_TOOLCHAIN_DIR: ${{ runner.temp }}/dovetail-browser-tools
+        run: .venv/bin/python -c "from pxc.dovetail.toolchain import install_tool; install_tool('anvil')"
+      - name: Browser tests
+        env:
+          DOVETAIL_TOOLCHAIN_DIR: ${{ runner.temp }}/dovetail-browser-tools
+          DOVETAIL_E2E: '1'
+        run: .venv/bin/python -m pytest -q -m e2e

@@ -45,7 +45,7 @@ class AuctionWebTests(unittest.TestCase):
             connection.close()
 
     def test_all_valid_profiles_in_native_processes(self):
-        # Independent outcome oracle; production results come only from Rust.
+        # keep: Independent outcome oracle; production results come only from Rust.
         for profile in itertools.product(range(4), repeat=4):
             bids = list(profile)
             result = auction_web.execute_auction(self.binary, {'bids': bids, 'values': bids})

@@ -1,0 +1,28 @@
+{
+  "steps": [
+    {
+      "tool": "draft_spec",
+      "args": {
+        "provider": "${provider}",
+        "title": "${title}",
+        "english": "For every department with at least 3 usable salaries: the headcount and the mean salary rounded half-up to the nearest 1,000, departments in alphabetical order. Nothing about smaller departments (not even that they exist), no individual row, no other field. A usable row has a dept and a salary of decimal digits; other rows are ignored."
+      },
+      "save": "draft"
+    },
+    {
+      "tool": "seal_requirements",
+      "args": {
+        "neg_id": "${draft.neg_id}",
+        "lean_text": "import Dovetail.Exchange.DataAccess\n\n/-! Salary benchmark requested by `alice`, spec version 1.\n\nThe client may learn `entitlement`, and nothing else:\n* the departments with at least `minGroup` = 3 usable salaries, in alphabetical order;\n* for each of them, the number of usable salaries and their mean, rounded half-up to the\n  nearest `unit` = 1000.\n\nEverything else stays hidden: every individual row, every other field (names, levels),\nthe order of the rows, and the existence, size and salaries of smaller departments.\n\nA row is usable when it has a `dept` and a `salary` made only of decimal digits. Other\nrows are ignored entirely: they are not counted anywhere.\n\nThe requirements are the data-access ones (`Dovetail.Exchange.DataAccess`) with a new\nentitlement: the candidate fixes only the deterministic answering code, and must prove\n`OnlyLearns entitlement` (every client program's result and transcript depend on the\ndataset only through `entitlement`) and `Delivers entitlement` (some client program\nobtains it exactly). -/\nnamespace ${draft.module}\nopen Dovetail.Exchange.DataAccess\n\n/-- Smallest department whose statistics may be revealed. -/\ndef minGroup : Nat := 3\n\n/-- Rounding unit for the mean salary. -/\ndef unit : Nat := 1000\n\n/-- A salary is a non-empty string of decimal digits (no sign, separator or unit). -/\ndef digits : List Char → Option Nat\n  | [] => none\n  | cs => cs.foldl (fun acc c => acc.bind fun n =>\n      if c.isDigit then some (10 * n + (c.toNat - '0'.toNat)) else none) (some 0)\n\ndef parseSalary (s : String) : Option Nat := digits s.data\n\n/-- The usable part of a row: its department and salary. -/\ndef record (row : Row) : Option (String × Nat) := do\n  let dept ← row.lookup \"dept\"\n  let salary ← (row.lookup \"salary\").bind parseSalary\n  pure (dept, salary)\n\ndef records (data : Dataset) : List (String × Nat) := data.filterMap record\n\n/-- Departments with at least one usable salary, alphabetical, without repeats. -/\ndef departments (data : Dataset) : List String :=\n  ((records data).map Prod.fst).eraseDups.insertionSort (· ≤ ·)\n\ndef salaries (data : Dataset) (dept : String) : List Nat :=\n  (records data).filterMap fun r => if r.1 = dept then some r.2 else none\n\n/-- Mean rounded half-up to the nearest `unit`. -/\ndef roundedMean (xs : List Nat) : Nat :=\n  (xs.sum + xs.length * (unit / 2)) / (xs.length * unit) * unit\n\ndef statRow (dept : String) (xs : List Nat) : Row :=\n  [(\"dept\", dept), (\"count\", toString xs.length), (\"avg_salary\", toString (roundedMean xs))]\n\n/-- Everything the client is entitled to learn, as the rows of one reply. -/\ndef entitlement (data : Dataset) : Reply :=\n  (departments data).filterMap fun dept =>\n    let xs := salaries data dept\n    if minGroup ≤ xs.length then some (statRow dept xs) else none\n\n/-- The entitlement is informative: no rows, and one department just large enough, differ. -/\ntheorem entitlement_nonVacuous : NonVacuous entitlement :=\n  ⟨[], List.replicate minGroup [(\"dept\", \"a\"), (\"salary\", \"1\")], by decide⟩\n\n/-- The sealed requirements. -/\ndef specification : Dovetail.Verification.Specification 1 where\n  requirements M :=\n    [⟨\"data-access/fixed-model\", ∃ code : Code, M = model code⟩,\n     ⟨\"benchmark/only-learns-entitlement\",\n       ∀ code : Code, M = model code → OnlyLearns entitlement (service code)⟩,\n     ⟨\"benchmark/delivers-entitlement\",\n       ∀ code : Code, M = model code → Delivers entitlement (service code)⟩]\n  nonempty _ := by simp\n  unique_names _ := by simp\n\nend ${draft.module}\n"
+      },
+      "save": "sealed"
+    },
+    {
+      "tool": "pose_problem",
+      "args": {
+        "neg_id": "${draft.neg_id}"
+      }
+    }
+  ],
+  "final": "posed ${draft.neg_id} with a hand-written spec (sha ${sealed.source_sha256})"
+}

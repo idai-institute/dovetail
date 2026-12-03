@@ -26,6 +26,7 @@ def charge (b : Bids) (i : Player) : ℕ :=
   if clicks b i = 2 then (b (otherA i)).val + (b (otherB i)).val
   else if clicks b i = 1 then min (b (otherA i)).val (b (otherB i)).val else 0
 
+/-- Every advertiser's charge is below 9. -/
 theorem charge_bounded (b : Bids) (i : Player) : charge b i < 9 := by
   have h := (b (otherA i)).isLt
   have h' := (b (otherB i)).isLt
@@ -51,26 +52,34 @@ def welfare (values : Bids) (out : Allocation) : ℕ := ∑ i, (values i).val * 
 set_option maxRecDepth 32768
 set_option maxHeartbeats 0
 
+/-- Reporting one's true value per click is a dominant strategy: no alternative report, including
+abstaining, gives an advertiser a higher payoff. -/
 theorem local_dominance : ∀ (value : Value) (r : Reports) (i : Player) (d : Option Value),
     payoff value (settle (Function.update r i d)) i ≤
       payoff value (settle (Function.update r i (some value))) i := by
   intro value r i d
   fin_cases value <;> fin_cases i <;> revert r d <;> decide +kernel
 
+/-- The sponsored-search mechanism is dominant-strategy truthful. -/
 theorem dominant : mechanism.Dominant := fun values r i d => local_dominance (values i) r i d
 
+/-- The sponsored-search mechanism is individually rational: truthful advertisers never end with
+negative utility. -/
 theorem participation : mechanism.IndividuallyRational := by
   change ∀ (values : Bids) (i : Player), 0 ≤ payoff (values i) (settleBids values) i
   decide +kernel
 
+/-- The click assignment is feasible: each slot goes to at most one advertiser. -/
 theorem feasible : ∀ b : Bids, Feasible (clicks b) := by decide +kernel
 
+/-- The click assignment maximises the total value of clicks among all feasible allocations. -/
 theorem efficient : ∀ (values : Bids) (alternative : Allocation), Feasible alternative →
     welfare values alternative ≤ welfare values (clicks values) := by decide +kernel
 
 def wallet (out : Outcome) (i : Player) : ℕ := 8 - (out.2 i).val
 def platform (out : Outcome) : ℕ := ∑ i, (out.2 i).val
 
+/-- Money is conserved: wallets and the platform always hold 24 in total. -/
 theorem accounting_identity (out : Outcome) : (∑ i, wallet out i) + platform out = 24 := by
   simp only [wallet, platform, Fin.sum_univ_succ, Finset.sum_empty, Finset.univ_eq_empty, add_zero]
   have h0 := (out.2 0).isLt
@@ -88,6 +97,8 @@ def gspPayoff (values b : Bids) (i : Player) : ℚ :=
 
 def witnessValues : Bids := ![4,3,1]
 def shadedBids : Bids := ![2,3,1]
+/-- The generalized second-price rule is not truthful: on the witness values, shading the bid pays
+bidder 0 more than bidding truthfully. -/
 theorem GSP_not_truthful : gspPayoff witnessValues shadedBids 0 >
     gspPayoff witnessValues witnessValues 0 := by decide +kernel
 

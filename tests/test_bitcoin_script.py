@@ -48,7 +48,7 @@ for edge in edges:
     requests.append({'kind': 'ecdsa-der', 'hex': edge['der']})
     expected.append({'parsed': edge['parsed'], 'strict': edge['strict']})
     labels.append(('DER parser', edge['name']))
-    # An empty pubkey makes ECDSA false. CHECKSIG NOT succeeds only if encoding
+    # keep: An empty pubkey makes ECDSA false. CHECKSIG NOT succeeds only if encoding
     # checks permit reaching that result. NULLFAIL forbids this nonempty signature.
     sig, pub = push(raw + b'\x01'), b'\x00\xac\x91'
     for flags in [['LOW_S'], ['LOW_S', 'NULLFAIL'], ['DERSIG']]:

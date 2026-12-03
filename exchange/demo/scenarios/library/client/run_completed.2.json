@@ -1,0 +1,20 @@
+{
+  "steps": [
+    {
+      "tool": "get_output",
+      "args": {
+        "neg_id": "${neg_id}",
+        "run": 2
+      },
+      "save": "out"
+    },
+    {
+      "tool": "close_agreement",
+      "args": {
+        "neg_id": "${neg_id}",
+        "reason": "Got what I needed; closing the agreement."
+      }
+    }
+  ],
+  "final": "run 2 output: ${out}; agreement closed"
+}

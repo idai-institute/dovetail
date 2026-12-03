@@ -31,7 +31,7 @@ assert 'synthetic' in data['model_scope']
 print('Passed: SHA256 padding and genesis vectors, 100-block maturity, conflicting spends and reorganization')
 
 
-# This test checks policy metadata. Proof-body replay is exercised by the CLI
+# keep: This test checks policy metadata. Proof-body replay is exercised by the CLI
 # rejection suite and the whole-library validator; repeating Bitcoin's full
 # dependency replay for each policy previously exceeded this test's deadline.
 def policy(*args):

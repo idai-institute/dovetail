@@ -1,0 +1,14 @@
+{
+  "bidders": 3,
+  "items": 3,
+  "bound": 10,
+  "bids": [
+    {"wants": [0, 1], "value": 9},
+    {"bundles": [
+      {"items": [0], "value": 5},
+      {"items": [1], "value": 4},
+      {"items": [0, 1], "value": 8}
+    ]},
+    {"wants": [2], "value": 3}
+  ]
+}

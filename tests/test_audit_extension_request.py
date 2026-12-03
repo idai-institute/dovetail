@@ -38,10 +38,10 @@ class FixedInterfaceRequestTest(unittest.TestCase):
             self.assertTrue(report['request_satisfied'])
             self.assertEqual(report['specification_status'], 'matched')
             self.assertEqual(report['requirement_count'], 1)
-            # Independently supplied caller pins cannot be replaced by the candidate.
+            # keep: Independently supplied caller pins cannot be replaced by the candidate.
             wrong_digest = args[:-1] + ['0' * 64]
             self.assertNotEqual(run(*wrong_digest, success=False).returncode, 0)
-            # A valid self-declared certificate is insufficient for this sealed request.
+            # keep: A valid self-declared certificate is insufficient for this sealed request.
             substituted = list(args)
             substituted[2] = 'protocols/use-cases/randomized-response.json'
             self.assertNotEqual(run(*substituted, success=False).returncode, 0)

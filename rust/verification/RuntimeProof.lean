@@ -244,7 +244,7 @@ theorem step_success (code : Slice runtime.Instruction) (s : runtime.State) (inp
     subst status
     simp [runtime.step, h, step, eraseState, eraseStatus]
 
--- Repeated interpreter calls; the task scheduler remains a separate obligation.
+-- keep: Repeated interpreter calls; the task scheduler remains a separate obligation.
 def runNative (code : Slice runtime.Instruction) : runtime.State → List runtime.Input → RustM runtime.State
   | s, [] => ok s
   | s, input :: rest => do

@@ -80,6 +80,7 @@ theorem dominant_truthful (v : Bid) (b : Bids) (i : Fin 4) (d : Bid) :
       exact_mod_cast h
     · simp [hd, hv]
 
+/-- Everyone bidding their true value is a Nash equilibrium of the Vickrey game. -/
 theorem truthful_nash (v : Bids) : (game v).Nash v := by
   intro i d
   have h := dominant_truthful (v i) v i d
@@ -89,6 +90,7 @@ theorem truthful_real_nash (v : Bids) : (game v).toReal.Nash v :=
   (game v).nash_toReal (truthful_nash v)
 
 
+/-- At most one bidder is allocated the item. -/
 theorem allocated_unique (b : Bids) (i j : Fin 4)
     (hi : allocated b i) (hj : allocated b j) : i = j := by
   fin_cases i <;> fin_cases j <;>
@@ -104,6 +106,7 @@ theorem winner_allocated (b : Bids) : allocated b (winner b) := by
   · simp [allocated] at h0 h1 h2 ⊢
     omega
 
+/-- A bidder is allocated the item exactly when it is the winner. -/
 theorem allocated_iff_winner (b : Bids) (i : Fin 4) :
     allocated b i ↔ winner b = i := by
   constructor
@@ -117,6 +120,7 @@ theorem allocated_iff_winner (b : Bids) (i : Fin 4) :
 theorem winner_eq_fold : ∀ b : Bids, winner b = foldWinner b := by
   decide +kernel
 
+/-- The specified critical price equals the executable fold computation. -/
 theorem price_eq_fold : ∀ b : Bids, price b = foldPrice b := by
   decide +kernel
 

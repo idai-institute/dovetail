@@ -18,7 +18,7 @@ class EvidenceTests(unittest.TestCase):
         self.base = Path(temporary.name)
         self.root = self.base / 'repo'
         (self.root / 'scripts').mkdir(parents=True)
-        for name in ('dovetail.py', 'kernel_replay.py', 'specification.py'):
+        for name in ('dovetail.py', 'kernel_replay.py', 'lean_run.py', 'specification.py'):
             (self.root / 'scripts' / name).write_text('# fixture, never executed\n')
         (self.root / 'lean-toolchain').write_text('leanprover/lean4:v4.34.1\n')
         (self.root / 'lake-manifest.json').write_text('{}\n')
@@ -210,6 +210,20 @@ class EvidenceTests(unittest.TestCase):
         (self.root / 'review').mkdir()
         (self.root / 'review/kernel.txt').write_text('new generated output\n')
         evidence.verify(self.output, against_worktree=True)
+
+    def test_refreshed_manifest_preserves_evidence_but_cannot_hide_source_changes(self):
+        manifest = self.root / 'source-manifest.sha256'
+        manifest.write_text('initial checksums\n')
+        self.successful()
+        (self.root / 'review').mkdir()
+        (self.root / 'review/kernel.txt').write_text('new generated output\n')
+        manifest.write_text('refreshed report checksums\n')
+        evidence.verify(self.output, against_worktree=True)
+        (self.root / 'Example.lean').write_text('def example := 2\n')
+        manifest.write_text('refreshed source and report checksums\n')
+        with self.assertRaisesRegex(ValueError, 'stale'):
+            evidence.verify(self.output, against_worktree=True)
+        self.assertFalse(evidence.snapshot()['inputs_match_commit'])
 
     def test_evidence_inside_checkout_is_rejected(self):
         with self.assertRaisesRegex(ValueError, 'outside the source checkout'):
