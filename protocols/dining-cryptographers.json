@@ -1,0 +1,41 @@
+{
+  "schema": "dovetail-verification-v3",
+  "module": "Dovetail.Examples.DiningCryptographersAssumptions",
+  "bundle": "Dovetail.Examples.DiningCryptographers.bundle",
+  "certificate": "Dovetail.Examples.DiningCryptographers.certificate",
+  "assurance": "Dovetail.Examples.DiningCryptographers.assurance",
+  "assumption_audit": "Dovetail.Examples.DiningCryptographers.assumptionAudit",
+  "assumptions": [
+    "Dining cryptographers (Chaum): every pair of parties, or every pair of ring neighbours, shares key material; each party announces its message masked by its keys; the announcements sum to the sum of the messages. Results hold over any finite commutative group; Booleans give the classic one-bit protocol and vectors of integers mod q give secure aggregation.",
+    "Keys are uniform, independent, and known only to their two holders. Key generation and key agreement are not modelled; with keys derived from a computational exchange the guarantee would be computational, which is not claimed here.",
+    "All parties see the same announcements on an authenticated broadcast, one per party, and announce simultaneously. Transcript agreement and simultaneity are premises; reliable broadcast and a commit-then-reveal round are the intended means and are not composed here.",
+    "Anonymity is against a passive coalition: its members follow the protocol and pool everything they observe. The observation compared is the coalition's whole view: every announcement, every key it holds and its own messages. On the complete graph any coalition is covered; on the ring the coalition must be contiguous, so that the honest parties form one arc.",
+    "An active party is covered only by the boundary results: a false announcement is indistinguishable from an honest run with a different message, and a missing announcement leaves the remaining ones uninformative. No disruption resistance, fairness or availability is claimed.",
+    "Secure aggregation is the same protocol with vector-valued messages and a server that holds no keys. A server acting alone observes a law that depends on the clients' inputs only through their sum. The differential-privacy transfer is for pure differential privacy and for a server that does not collude with clients; the privacy of the perturbed sum is a hypothesis, not a result, and no particular noise mechanism is analysed.",
+    "The three-party arena is the classic instance with at most one payer. Its two epistemic properties are possibilistic: they concern which worlds a cryptographer cannot rule out, not their probabilities. The biased-coin boundary shows both properties holding on an instance whose transcript law depends on the payer.",
+    "Deployment obligations for the three-party instance are typed premises on a platform: the law of the coins dealt, what each party's code can read, what each party's code announces having heard nothing and having heard others, and the transcript each party receives. Three conditional arguments state what follows from which premises: the table has the arena's law, every party learns whether someone paid, and a non-payer cannot tell which other paid. Two established boundaries show that the simultaneity and coin-secrecy premises are not redundant. Premises are obligations on a deployment; none is discharged here.",
+    "No incentive, timing or side-channel property is claimed. Compiled code, random-number generation and network transport are outside the certificate."
+  ],
+  "requirement_notes": {
+    "epistemic/odd-parity-nonpayer-cannot-identify-payer": {
+      "kind": "Exhaustive evaluation",
+      "scope": "Fixed three-party instance; possibilistic knowledge over each cryptographer's local state (own two coins, own payer bit, parity)."
+    },
+    "epistemic/even-parity-common-knowledge-nobody-paid": {
+      "kind": "Exhaustive evaluation with an invariant",
+      "scope": "Fixed three-party instance; common knowledge as reachability through indistinguishable worlds."
+    },
+    "boundary/biased-coin-leaks-while-epistemic-properties-hold": {
+      "kind": "Checked counterexample",
+      "scope": "One coin true on 12 of 16 seeds: a transcript has probability 3/16 or 1/16 depending on the payer, while every coin combination remains possible."
+    },
+    "anonymity/ring-arc-all-lengths": {
+      "kind": "Parametric theorem",
+      "scope": "Contiguous coalition only. Coalitions that split the honest parties into several arcs leak each arc's sum and are not covered."
+    },
+    "aggregation/private-sum-gives-private-server-observation": {
+      "kind": "Conditional transfer",
+      "scope": "If the sum of the locally perturbed updates is epsilon-differentially private, so is everything the server observes. Delta is zero; client collusion, dropout and misreporting are not covered."
+    }
+  }
+}

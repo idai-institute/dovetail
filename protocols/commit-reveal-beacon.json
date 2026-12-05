@@ -1,0 +1,108 @@
+{
+  "schema": "dovetail-verification-v3",
+  "module": "Dovetail.Examples.CommitRevealAssumptions",
+  "bundle": "Dovetail.Examples.CommitReveal.bundle",
+  "certificate": "Dovetail.Examples.CommitReveal.certificate",
+  "assurance": "Dovetail.Examples.CommitReveal.assurance",
+  "assumption_audit": "Dovetail.Examples.CommitReveal.assumptionAudit",
+  "assumptions": [
+    "A commit-and-reveal randomness beacon: every participant commits to a value in a finite commutative group and then reveals it, and the output is the sum of the revealed values. The last revealer sees every other value before deciding whether to reveal its own.",
+    "Commitments are hiding and binding: nobody learns a value before it is revealed and nobody can change one after committing. No commitment scheme is modelled and no computational claim is made.",
+    "In the main model a withheld value is left out of the output. Two other rules are covered as boundaries, each changing only this: a default output in place of a withheld value, and a restart of the round. A further rule, which drops the withholder and runs the round again, is compared with the main model.",
+    "One honest value is uniform and independent of everything else. The other participants' committed values are arbitrary; the results hold whatever they are. Only the last revealer is strategic.",
+    "Withholding forfeits a deposit. That the deposit is actually collected, and that the last position is fixed and known, are assumptions about the surrounding system.",
+    "The bias results count the sums at which the output lands in a set of outcomes; with a uniform honest value these counts, divided by the size of the group, are probabilities. One withholding option at most doubles the probability of any event.",
+    "The incentive condition is on the consumer of the beacon: if no two outcomes differ in value to the last revealer by more than the deposit, always revealing is a Nash profile of the arena's game, randomised strategies included, and the consumer's outcome then has the law a uniform source would give.",
+    "With no reliance on the deposit, every event on a consumer's outcome is at most twice as likely as with a uniform source, and the total of any non-negative function of the output is at most doubled. These bounds are for one round with one participant in the last position.",
+    "The election consumer takes the output as the name of the leader. The statement about the existing four-coin election assumes a bijection between the group and the sixteen outcomes of four coins; that election's own modules are unchanged.",
+    "As a component, the beacon is a service with one call per round. The last revealer's committed value and rule may differ from round to round but are fixed in advance and do not depend on earlier outputs. Under revealing, every client program has the same law of results as against an ideal uniform source.",
+    "Boundary, default output: the last revealer can force the default at every sum, so the default's probability can be one; it gains nothing on any set of outcomes that does not contain the default; and the deposit that removes the incentive is the same as in the main model.",
+    "Boundary, two participants who reveal last and act together: they choose among four outputs, so any event is at most four times as likely, and four is attained on an instance modulo five. Each forfeits a deposit on withholding. Their stakes add: revealing both is best when the deposit covers the value they attach to the outcome together, and a deposit that deters each alone need not deter the pair. Coalitions of more than two are not covered.",
+    "Boundary, restart: a withheld value restarts the round with fresh values, at most a fixed number of times, and each restart forfeits a deposit. This rule is analysed as a decision problem for the last revealer alone, with a uniform output in every fresh round; it is not run in the arena, and the other participants are not strategic. Its expected payoff is defined by the recursion a fresh uniform draw gives, and with no deposit the probability is also proved for the law of the output built from composed uniform draws. A deposit of the average gain suffices, which for a prize is the prize divided by the size of the group; with no deposit the chance of missing the target shrinks geometrically in the number of restarts.",
+    "Comparison, rerun without the withholder: a participant that withholds forfeits its deposit and is dropped, and the round is run again, so a coalition of c participants causes at most c reruns. Like the restart rule this is analysed as a decision problem for the withholding side, with a uniform output in every round and a rule that may differ from round to round; it is not run in the arena. Any deposit that deters withholding in the main model deters it under rerun, and for a prize the prize divided by the size of the group suffices where the main model needs the whole prize. With no deposit and k reruns, no rule gives a set holding a share s of the outputs a probability above 1 - (1 - s)^(k + 1). Counted over every withheld value, the main model's rule gives exactly the bound for one rerun, so for some withheld value the main model is at least as biased as any rule with one rerun, and for a single target it is strictly more biased for every nonzero value. The comparison does not hold for each withheld value separately: a set that subtracting the withheld value carries to itself cannot be favoured in the main model and is favoured by a rerun. Each withholder adds a round. When nothing is withheld the output is uniform and no round is rerun, so with a deposit that deters, reruns arise only from participants that fail to reveal for other reasons; what a rerun costs, and how often such failures occur, are not modelled. Against the boundary rule that replaces a withheld value by a default, which lets the last revealer obtain the default at every sum, one rerun reaches no output as often; that rule in turn gives no influence over a set that does not contain the default, where a rerun gives some.",
+    "Apart from the boundaries, incentives are analysed for one round and one participant in the last position. Incentives across several rounds, bias carried from one round to the next, and other beacon designs are outside the certificate. The existing beacon and leader-election examples are separate and unchanged.",
+    "The assumption package states four of these assumptions as typed premises about a deployment over the group with three elements: the sum of the other values is uniform, commitments hide, commitments bind, and a withheld value forfeits the deposit posted. Each deployment-level conclusion names the premises it uses: the bias bound and the uniform output under revealing use the first three and not the deposit; the incentive conclusion uses the deposit alone. Three installations that each break one premise are certified as boundaries. The premises are obligations on a deployment; that a commitment scheme or a contract meets them is not shown. For the rule that drops a withholder and runs the round again there are two further premises: the round run again has a uniform output, and a participant that withholds takes no part in it, so that it causes one rerun and no more. With those and the three premises on the values, no rule gives a set of outputs more than the bound for one rerun, and with nothing withheld the output is uniform; with the deposit premise alone, no rerun pays when the deposit posted covers the average gain. Three further boundaries: a withholder that is not dropped exceeds the bound, a round run again whose output is known gives the target with certainty, and a deposit that is not collected makes rerunning pay. That a withholder can be identified and excluded, and that the remaining participants draw fresh values, are obligations on a deployment. One installation is an instance and not a boundary: with a deposit of one for a prize of two, withholding pays when a withheld value is left out and does not when the withholder is dropped and the round run again."
+  ],
+  "requirement_notes": {
+    "bias/one-withholding-option-at-most-doubles-any-event": {
+      "kind": "Parametric bound",
+      "scope": "Every finite commutative group, every committed value, every withholding rule and every set of outcomes."
+    },
+    "incentive/no-deterministic-rule-beats-revealing": {
+      "kind": "Bound on deterministic strategies",
+      "scope": "Every setting in which the largest payoff difference between two outputs is at most the deposit. Superseded by the Nash requirement, which also covers randomised strategies; kept as the exact-payoff form."
+    },
+    "incentive/revealing-not-nash-when-a-prize-exceeds-the-deposit": {
+      "kind": "Exhibited profitable deviation",
+      "scope": "Every finite commutative group and setting with a prize for one output above the deposit, and a nonzero committed value. The arena's own strategic game at horizon one."
+    },
+    "bias/target-probability-doubles-in-the-arena": {
+      "kind": "Exact payoff",
+      "scope": "A prize of one for a single target and no deposit, so that the payoff is the probability of hitting the target."
+    },
+    "incentive/revealing-is-nash-when-the-deposit-covers-the-stake": {
+      "kind": "Equilibrium",
+      "scope": "Every finite commutative group and every setting in which the largest payoff difference between two outputs is at most the deposit. Every strategy of the last revealer, randomised included. The arena's own strategic game at horizon one."
+    },
+    "consumer/every-event-on-the-outcome-at-most-doubles": {
+      "kind": "Parametric bound",
+      "scope": "Every finite commutative group, committed value, withholding rule, consumer and event on its outcome. Needs no deposit. The sum of the other values is uniform."
+    },
+    "election/existing-four-coin-election-keeps-its-law": {
+      "kind": "Conditional on a bijection",
+      "scope": "Any group in bijection with the sixteen outcomes of four coins, with the last value revealed."
+    },
+    "component/revealing-beacon-is-an-ideal-source-for-every-client": {
+      "kind": "Refinement",
+      "scope": "Every client program over the one-call interface, with any number of calls, and every sequence of committed values fixed in advance."
+    },
+    "boundary/default-rule-forces-the-default-at-every-sum": {
+      "kind": "Boundary, exact count",
+      "scope": "Every finite commutative group and every committed value. A count of sums; with a uniform honest value the default has probability one."
+    },
+    "boundary/two-late-revealers-at-most-quadruple-any-event": {
+      "kind": "Boundary, bound on every joint rule",
+      "scope": "Every finite commutative group, every two committed values, every joint withholding rule and every set of outcomes."
+    },
+    "boundary/a-deposit-that-deters-each-alone-does-not-deter-the-pair": {
+      "kind": "Exhibited profitable deviation",
+      "scope": "Each member values the target at one, the pair at two, and the deposit is three halves. The exhibited rule has only the second member withhold."
+    },
+    "boundary/restart-for-a-prize-is-deterred-by-the-prize-over-the-group-size": {
+      "kind": "Bound on every restart rule",
+      "scope": "Every rule for when to restart and every number of possible restarts, for the recursion that defines the expected payoff. A decision problem for the last revealer, not a game in the arena."
+    },
+    "boundary/restart-miss-probability-shrinks-geometrically-with-the-restarts": {
+      "kind": "Exact probability",
+      "scope": "No deposit, the rule that restarts on every miss, any number of possible restarts. Stated for the recursion and for the law of the output."
+    },
+    "rerun/a-deposit-that-deters-under-exclusion-deters-under-rerun": {
+      "kind": "Comparison of two rules",
+      "scope": "Every finite commutative group, every valuation, every rule that may differ between rounds and every number of reruns. The hypothesis is the condition under which revealing is best in the main model: no two outputs differ in value by more than the deposit."
+    },
+    "rerun/no-rule-exceeds-the-bound-for-any-set-of-outputs": {
+      "kind": "Parametric bound",
+      "scope": "No deposit. Every set of outputs, every rule and every number of reruns, for the recursion that defines the expected payoff and for the law of the output. The density of a set is its share of the outputs."
+    },
+    "rerun/some-withheld-value-does-as-well-under-exclusion-as-any-rule-with-one-rerun": {
+      "kind": "Comparison of two rules",
+      "scope": "No deposit and one rerun. The withheld value depends on the set; the statement is not made for each value. It follows from the count over every withheld value, which equals the bound for one rerun."
+    },
+    "rerun/modulo-five-two-reruns-are-below-the-colluding-pair": {
+      "kind": "Instance",
+      "scope": "A group of five and the target zero. Two reruns stand for a coalition of two under the rerun rule. That reading, one rerun for each member, is part of the model and is not derived from an arena."
+    },
+    "boundary/exclusion-cannot-favour-a-set-the-withheld-value-preserves": {
+      "kind": "Limit of the comparison",
+      "scope": "Every group, withheld value and rule, and every set that subtracting the value carries to itself. With the two requirements that follow it, this shows that the rerun rule is not the less biased one for each withheld value separately."
+    },
+    "rerun/without-withholding-the-output-is-uniform-and-no-round-is-rerun": {
+      "kind": "Exact law",
+      "scope": "Every finite commutative group and any number of possible reruns. The count of reruns is an expectation defined by the same recursion as the payoff. Together with the deposit requirement this says that reruns are off the path of play when the deposit deters; it says nothing about participants that fail to reveal for other reasons."
+    },
+    "rerun/a-default-output-is-forced-where-one-rerun-reaches-no-output-as-often": {
+      "kind": "Comparison of two rules",
+      "scope": "More than one possible output, no deposit, one rerun. The default rule is the boundary rule of this certificate, with the default as the chosen output. The comparison is of the worst case only: the default rule gives no influence over sets without the default."
+    }
+  }
+}
