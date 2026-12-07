@@ -55,6 +55,46 @@ lean_exe «participatory-budgeting-demo» where
   root := `ParticipatoryBudgetingDemo
   srcDir := "demos"
 
+lean_exe «dining-cryptographers-demo» where
+  root := `DiningCryptographersDemo
+  srcDir := "demos"
+
+lean_exe «market-maker-demo» where
+  root := `MarketMakerDemo
+  srcDir := "demos"
+
+lean_exe «commit-reveal-beacon-demo» where
+  root := `CommitRevealDemo
+  srcDir := "demos"
+
+lean_exe «transaction-fee-demo» where
+  root := `TransactionFeeDemo
+  srcDir := "demos"
+
+lean_exe «selfish-mining-demo» where
+  root := `SelfishMiningDemo
+  srcDir := "demos"
+
+lean_exe «timelock-swap-demo» where
+  root := `TimelockSwapDemo
+  srcDir := "demos"
+
+lean_exe «schelling-oracle-demo» where
+  root := `SchellingOracleDemo
+  srcDir := "demos"
+
+lean_exe «threshold-sharing-demo» where
+  root := `ThresholdSharingDemo
+  srcDir := "demos"
+
+lean_exe «accountable-consensus-demo» where
+  root := `AccountableConsensusDemo
+  srcDir := "demos"
+
+lean_exe «randomised-agreement-demo» where
+  root := `RandomisedAgreementDemo
+  srcDir := "demos"
+
 
 lean_exe «rust-machine-audit» where
   root := `RustMachineAudit

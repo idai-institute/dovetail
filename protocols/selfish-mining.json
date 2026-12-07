@@ -1,0 +1,59 @@
+{
+  "schema": "dovetail-verification-v3",
+  "module": "Dovetail.Examples.SelfishMiningAssumptions",
+  "bundle": "Dovetail.Examples.SelfishMining.bundle",
+  "certificate": "Dovetail.Examples.SelfishMining.certificate",
+  "assurance": "Dovetail.Examples.SelfishMining.assurance",
+  "assumption_audit": "Dovetail.Examples.SelfishMining.assumptionAudit",
+  "assumptions": [
+    "Selfish mining (Eyal and Sirer): a mining pool withholds blocks it finds so that honest miners waste work on a branch that will be orphaned. One strategic pool faces miners who follow the protocol.",
+    "Each block discovery goes to the pool with probability equal to its share of hash power, independently of the others. Difficulty is fixed and every block carries the same reward. Transaction fees are not modelled.",
+    "When two branches of equal length compete, an honest discovery extends the pool's branch with a fixed probability. This tie-breaking fraction summarises network propagation and is a parameter, not a result.",
+    "The arena covers three block discoveries, drawn as a tape at the start and hidden from the pool. The pool keeps at most one block withheld. A block still withheld, or a tie still open, when the three discoveries end counts for nobody.",
+    "The pool's utility is its excess over a proportional share: its blocks on the main chain minus its hash share times the length of the main chain. Its expectation is positive exactly when the pool's expected blocks exceed that share of the expected main chain. Reading it as revenue per unit time relies on difficulty adjustment, which is not modelled, and on a renewal argument, which is not proved.",
+    "The arena's incentive result exhibits one deviation: withholding a block found in the first round and mining honestly afterwards. Its threshold share (1 - tie fraction) / (2 - tie fraction) is an upper bound on the share at which honest mining stops being a best response.",
+    "A patient pool goes on withholding once it is two blocks ahead. While it is ahead by two or more, every honest block will be left off the main chain. When the honest miners find a block and the pool is two ahead it publishes everything; when it is further ahead it publishes one block and stays ahead. It stops after a limited number of further discoveries and publishes what it holds, so a cycle has bounded length. Some limit gives a positive expected excess exactly when the share exceeds (1 - tie fraction) / (3 - 2 tie fraction), for shares below one half. This is at the level of the mathematics: the three-discovery arena is not extended.",
+    "The decision problem has the pool choose, whenever it holds blocks back, between publishing them all and going on. Its answers to honest discoveries are those of the patient pool and are fixed. A pool with nothing held back may give up for good, which stands for honest mining from then on and is worth nothing. The number of blocks held back is capped, and the results hold for every cap. At the horizon the pool publishes what it holds and an open tie counts at its expected value. Policies may be randomised and may depend on the time remaining.",
+    "Within that decision problem, and for shares strictly between zero and one half, no policy has a positive expected excess at any horizon exactly when the share is at or below (1 - tie fraction) / (3 - 2 tie fraction). Strategies outside the problem, such as mining on a branch that has fallen behind or holding a block back during a tie, are not covered, so this threshold is not claimed to be the lowest share at which some strategy beats honest mining.",
+    "Nothing is claimed about several competing pools or about the existing Bitcoin consensus certificate.",
+    "The assumption package states four of these assumptions as typed premises about a deployment: the three discoveries and the tie-breaking draw are independent, each discovery goes to the pool with the hash share against which its blocks are measured, an honest discovery in a tie extends the pool's branch with the declared fraction, and the declared share is below one half and at or below the lower threshold. Each deployment-level conclusion names the premises it uses: that honest mining earns a proportional share uses the first two; that withholding the first block earns the cycle gain, and pays exactly above the threshold, use the first three; that no policy of the decision problem gains uses the bound on the share alone, the decision problem taking independent discoveries at the declared odds as part of its definition. Four deployments that each break one premise are certified as boundaries. The premises are obligations on a deployment; that a network meets them is not shown."
+  ],
+  "requirement_notes": {
+    "incentive/honest-mining-not-nash-above-threshold": {
+      "kind": "Exhibited profitable deviation",
+      "scope": "Every share below one and every tie-breaking fraction in the unit interval; the arena's own strategic game at horizon three; one deterministic deviation."
+    },
+    "boundary/this-deviation-does-not-pay-at-or-below-threshold": {
+      "kind": "Converse for one deviation",
+      "scope": "Concerns only the withhold-one deviation. It is not a statement that no other strategy profits."
+    },
+    "semantics/payoff-is-expected-excess-over-the-tape": {
+      "kind": "Exact payoff",
+      "scope": "Deterministic policies of the pool. The expectation over histories is reduced to a finite sum over the sixteen tapes."
+    },
+    "interpretation/gain-positive-iff-expected-chain-share-exceeds-hash-share": {
+      "kind": "Algebraic equivalence",
+      "scope": "Ratio of expected block counts over one cycle. The equivalence with long-run revenue share is not proved."
+    },
+    "threshold/patient-pool-profits-iff-share-above-lower-threshold": {
+      "kind": "Exact threshold of a family of strategies",
+      "scope": "Every share strictly between zero and one half and every tie-breaking fraction up to one. The family is indexed by the number of further discoveries allowed once the pool is two blocks ahead; the gain is exact for each member."
+    },
+    "decision/no-policy-gains-at-or-below-lower-threshold": {
+      "kind": "Bound on every policy",
+      "scope": "Every policy of the decision problem, randomised and time-dependent ones included, every horizon and every cap on the blocks held back. Shares below one half. The pool's answers to honest discoveries are fixed by the problem."
+    },
+    "decision/honest-mining-is-best-iff-share-at-or-below-lower-threshold": {
+      "kind": "Characterisation within a strategy class",
+      "scope": "Shares strictly between zero and one half. The class is the policies of the decision problem: the pool decides when to publish and nothing else. Not a statement about all mining strategies."
+    },
+    "decision/patient-policy-is-worth-the-patient-gain": {
+      "kind": "Exact payoff",
+      "scope": "The policy that goes on at every lead and gives up after one cycle, at a horizon of two more than the number of further discoveries allowed, with a cap large enough not to bind."
+    },
+    "instance/twenty-seven-hundredths-gains-only-with-three-more-discoveries": {
+      "kind": "Instance",
+      "scope": "A share of 27/100 and a tie-breaking fraction of one half, where the lower threshold is one quarter. One or two further discoveries lose and three gain."
+    }
+  }
+}
